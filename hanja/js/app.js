@@ -973,9 +973,9 @@
         return b;
       }))
     ]);
+    var guideLabel = el("span", { text: guide ? "안내 보기" : "안내 숨김" });
     var guideBtn = el("button", {
       class: "btn btn-ghost btn-small" + (guide ? " is-active" : ""), type: "button",
-      "aria-label": "안내 글자 보기",
       "aria-pressed": guide ? "true" : "false",
       on: {
         click: function () {
@@ -983,10 +983,11 @@
           get().prefs.guide = guide; save();
           guideBtn.classList.toggle("is-active", guide);
           guideBtn.setAttribute("aria-pressed", guide ? "true" : "false");
+          guideLabel.textContent = guide ? "안내 보기" : "안내 숨김";
           redraw();
         }
       }
-    }, [ico("grid"), guide ? "안내 보기" : "안내 숨김"]);
+    }, [ico("grid"), guideLabel]);
     var gridLabel = el("span", { text: get().prefs.gridMode === "mi" ? "격자 米자" : "격자 田자" });
     var gridBtn = mode === "hanja" ? el("button", {
       class: "btn btn-ghost btn-small", type: "button",
@@ -1001,7 +1002,6 @@
     }, [ico("grid"), gridLabel]) : null;
     var undoBtn = el("button", {
       class: "btn btn-ghost btn-small", type: "button",
-      "aria-label": "한 획 지우기",
       on: {
         click: function () {
           if (anim) { anim = null; syncOrderBtn(); }
@@ -1009,10 +1009,9 @@
           setHint(strokes.length ? "마지막 한 획을 지웠어요." : "연습장이 비었어요. 다시 써 보세요.");
         }
       }
-    }, [ico("undo"), "한 획 지우기"]);
+    }, [ico("undo"), el("span", { text: "한 획 지우기" })]);
     var clearBtn = el("button", {
       class: "btn btn-ghost btn-small", type: "button",
-      "aria-label": "전체 지우기",
       on: {
         click: function () {
           if (anim) { anim = null; syncOrderBtn(); }
@@ -1023,7 +1022,7 @@
           setHint("연습장을 모두 지웠어요. 같은 회차를 다시 써 보세요.");
         }
       }
-    }, [ico("trash"), "전체 지우기"]);
+    }, [ico("trash"), el("span", { text: "전체 지우기" })]);
     var toolSeg = el("div", { class: "tool-seg", role: "group", "aria-label": "펜과 지우개" }, [
       toolButton("pen", "펜", "pen"),
       toolButton("eraser", "지우개", "eraser")
@@ -1043,7 +1042,6 @@
       }, [ico("play"), el("span", { class: "order-play-label", text: "쓰기 순서 보기" })]);
       numBtn = el("button", {
         class: "btn btn-ghost btn-small" + (numbersOn ? " is-active" : ""), type: "button",
-        "aria-label": "획 시작 번호와 방향 보기",
         "aria-pressed": numbersOn ? "true" : "false",
         on: {
           click: function () {
@@ -1055,7 +1053,7 @@
             redraw();
           }
         }
-      }, [ico("order"), "순서 번호"]);
+      }, [ico("order"), el("span", { text: "순서 번호" })]);
       orderRow = el("div", { class: "pad-row order-row" }, [
         orderBtn, numBtn, el("span", { class: "order-count", text: order.length + "획" })
       ]);
