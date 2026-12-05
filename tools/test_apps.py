@@ -20,6 +20,25 @@ STUB = r"""
 })(typeof window !== "undefined" ? window : globalThis);
 """
 
+SEED = r"""
+(function (g) {
+  // 예전 버전이 저장해 둔 모양(회차·도구 설정이 없는 상태)을 넣어 두고, 새 버전이
+  // 기존 기록을 지키면서 새 설정을 더하는지 확인합니다.
+  var key = g.APP_DATA.storageKey;
+  g.localStorage.setItem(key, JSON.stringify({
+    version: 1,
+    lang: g.APP_DATA.courses[0].code,
+    unit: 1,
+    xp: 42,
+    daily: {},
+    streak: { count: 3, best: 5, last: null },
+    progress: {},
+    mastered: { "keep-me": true },
+    prefs: { sound: true, slow: false, guide: true, gridMode: "ta", pen: { width: 9, color: "#1f2937" }, letter: 2, char: 1, tone: -1 }
+  }));
+})(typeof window !== "undefined" ? window : globalThis)
+"""
+
 TESTS = r"""
 (function (g) {
   "use strict";
@@ -58,6 +77,16 @@ TESTS = r"""
   var D = g.APP_DATA;
   var app = g.KingApp;
   var store = app.get();
+
+  /* --- 0. 예전 저장 데이터 보존 --- */
+  check("예전 저장 XP 보존", store.xp === 42, store.xp);
+  check("예전 저장 mastered 보존", !!store.mastered["keep-me"]);
+  check("예전 글자 위치 보존", store.prefs.letter === 2 && store.prefs.char === 1,
+    store.prefs.letter + "," + store.prefs.char);
+  check("새 설정 기본값(회차·도구·순서번호)",
+    !!store.prefs.rounds && typeof store.prefs.rounds === "object" &&
+    store.prefs.pen.tool === "pen" && store.prefs.orderNums === true,
+    JSON.stringify({ r: typeof store.prefs.rounds, t: store.prefs.pen.tool, n: store.prefs.orderNums }));
 
   /* --- 1. 데이터 --- */
   var units = 0, items = 0;
@@ -104,6 +133,52 @@ TESTS = r"""
       u.items.forEach(function (it) { if ((it.ex || []).length < 2) exOk = false; });
     });
     check("예시 낱말 2개 이상", exOk);
+  }
+
+  /* --- 1-1. 획순 자료 --- */
+  var ORDER = g.STROKE_ORDER || {};
+  var noOrder = [];
+  function needOrder(ch) { if (ch && ch !== " " && ch !== "\u00a0" && !ORDER[ch]) noOrder.push(ch); }
+  if (D.mode === "beginner") {
+    Object.keys(D.writing).forEach(function (code) {
+      D.writing[code].groups.forEach(function (gr) {
+        gr.letters.forEach(function (l) { for (var i = 0; i < l.ch.length; i++) needOrder(l.ch[i]); });
+      });
+      (D.writing[code].tones || []).forEach(function (t) { for (var i = 0; i < t.ex.length; i++) needOrder(t.ex[i]); });
+    });
+  } else {
+    D.courses.forEach(function (c) {
+      c.units.forEach(function (u) {
+        u.items.forEach(function (it) { for (var i = 0; i < it.text.length; i++) needOrder(it.text[i]); });
+      });
+    });
+  }
+  check("획순 자료 모든 글자", noOrder.length === 0, noOrder.slice(0, 8).join(""));
+  check("획순 자료 좌표 범위", (function () {
+    var ok = true;
+    var keys = Object.keys(ORDER);
+    if (!keys.length) return false;
+    keys.forEach(function (k) {
+      if (!ORDER[k].length) ok = false;
+      ORDER[k].forEach(function (st) {
+        if (st.length < 1) ok = false;
+        st.forEach(function (p) {
+          if (!(p[0] >= -5 && p[0] <= 105 && p[1] >= -5 && p[1] <= 105)) ok = false;
+        });
+      });
+    });
+    return ok;
+  })(), Object.keys(ORDER).length + "자");
+  if (D.mode === "hanja") {
+    var badCount = [];
+    D.courses[0].units.forEach(function (u) {
+      u.items.forEach(function (it) {
+        if (it.text.length === 1 && ORDER[it.text] && ORDER[it.text].length !== it.strokes) {
+          badCount.push(it.text + ":" + ORDER[it.text].length + "≠" + it.strokes);
+        }
+      });
+    });
+    check("한자 획수 자료 일치", badCount.length === 0, badCount.join(","));
   }
 
   /* --- 2. 첫 화면 --- */
@@ -156,7 +231,108 @@ TESTS = r"""
   }
   check("연습장 있음", byClass("pad-canvas").length === 1);
   check("연습장 도구", byClass("pad-tools").length === 1);
-  tap(findBtn("모두 지우기"), "모두 지우기");
+
+  /* --- 5-1. 쓰기 도구: 지우개·한 획 지우기·전체 지우기 --- */
+  var padEl = first("pad");
+  var pad = padEl && padEl.__pad;
+  check("연습장 손잡이", !!pad);
+  var canvas = first("pad-canvas");
+  check("지우개 토글 버튼", !!findBtn("지우개"));
+  check("한 획 지우기 버튼", !!findBtn("한 획 지우기"));
+  check("전체 지우기 버튼", !!findBtn("전체 지우기"));
+  check("지우개 기본값 펜", pad.tool() === "pen", pad.tool());
+
+  function drawLine(x1, y1, x2, y2) {
+    canvas.dispatch("pointerdown", { clientX: x1, clientY: y1 });
+    canvas.dispatch("pointermove", { clientX: (x1 + x2) / 2, clientY: (y1 + y2) / 2 });
+    canvas.dispatch("pointermove", { clientX: x2, clientY: y2 });
+    canvas.dispatch("pointerup", { clientX: x2, clientY: y2 });
+  }
+  drawLine(40, 40, 160, 40);
+  drawLine(40, 200, 160, 200);
+  check("획 2개 그리기", pad.count() === 2, pad.count());
+  var rawAfterDraw = JSON.parse(g.localStorage.getItem(D.storageKey) || "{}");
+  check("그린 획 저장", !!rawAfterDraw.prefs && !!rawAfterDraw.prefs.rounds, "ok");
+
+  tap(findBtn("지우개"), "지우개");
+  check("지우개 모드 전환", pad.tool() === "eraser", pad.tool());
+  canvas.dispatch("pointerdown", { clientX: 100, clientY: 40 });
+  canvas.dispatch("pointermove", { clientX: 104, clientY: 41 });
+  canvas.dispatch("pointerup", { clientX: 104, clientY: 41 });
+  check("지우개가 닿은 획만 삭제", pad.count() === 1, pad.count());
+  tap(findBtn("펜"), "펜");
+  check("펜 모드 복귀", pad.tool() === "pen", pad.tool());
+  check("지우개 모드 저장", JSON.parse(g.localStorage.getItem(D.storageKey)).prefs.pen.tool === "pen");
+
+  drawLine(40, 120, 160, 120);
+  check("다시 그리기", pad.count() === 2, pad.count());
+  tap(findBtn("한 획 지우기"), "한 획 지우기");
+  check("한 획 지우기", pad.count() === 1, pad.count());
+  tap(findBtn("전체 지우기"), "전체 지우기");
+  check("전체 지우기", pad.count() === 0, pad.count());
+
+  /* --- 5-2. 5회 반복 쓰기 --- */
+  check("회차 칸 5개", byClass("rdot").length === 5, byClass("rdot").length);
+  check("회차 배지 1/5", txt(first("round-badge")) === "1 / 5회", txt(first("round-badge")));
+  check("다음 회차 버튼", !!findBtn("다음 회차 (1/5 완료)"));
+  var xpBeforeRound = store.xp;
+  tap(findBtn("다음 회차 (1/5 완료)"), "빈 연습장으로 다음 회차");
+  check("빈 연습장은 넘어가지 않음", pad.round() === 0, pad.round());
+  check("빈 연습장 안내", txt(first("pad-hint")).indexOf("먼저") === 0, txt(first("pad-hint")));
+
+  drawLine(60, 60, 140, 140);
+  tap(findBtn("다음 회차 (1/5 완료)"), "1회차 완료");
+  check("1회차 저장", pad.round() === 1, pad.round());
+  check("회차 후 연습장 비움", pad.count() === 0, pad.count());
+  check("회차 배지 2/5", txt(first("round-badge")) === "2 / 5회", txt(first("round-badge")));
+  check("회차 점 1개 채움", byClass("rdot").filter(function (d) { return d.className.indexOf("is-done") >= 0; }).length === 1);
+  check("2회차 버튼", !!findBtn("다음 회차 (2/5 완료)"));
+  var savedRound = JSON.parse(g.localStorage.getItem(D.storageKey)).prefs.rounds[pad.glyph()];
+  check("회차 저장값", savedRound && savedRound.n === 1, JSON.stringify(savedRound));
+
+  var guard2 = 0;
+  while (pad.round() < 4 && guard2 < 10) {
+    guard2 += 1;
+    drawLine(60, 60, 140, 140);
+    var label = pad.round() === 4 ? "5회 완료!" : "다음 회차 (" + (pad.round() + 1) + "/5 완료)";
+    tap(findBtn(label), label);
+  }
+  check("4회차까지 진행", pad.round() === 4, pad.round());
+  check("5회차 버튼 이름", !!findBtn("5회 완료!"), txt(first("round-next")));
+  drawLine(60, 60, 140, 140);
+  tap(findBtn("5회 완료!"), "5회 완료");
+  check("5회 완료", pad.round() === 5, pad.round());
+  check("5/5 배지", txt(first("round-badge")) === "5 / 5회", txt(first("round-badge")));
+  check("완료 표시", txt(first("round-next")).indexOf("5회 완료") === 0, txt(first("round-next")));
+  check("완료 XP +5", store.xp === xpBeforeRound + 5, store.xp - xpBeforeRound);
+  check("완료 뱃지 점 5개", byClass("rdot").filter(function (d) { return d.className.indexOf("is-done") >= 0; }).length === 5);
+  check("다음 글자 버튼", !!findBtn("다음 글자") || !!findBtn("다음 한자"));
+
+  tap(findBtn("다시 1/5부터"), "다시 1/5부터");
+  check("다시 1회차", pad.round() === 0, pad.round());
+  check("다시 1/5 배지", txt(first("round-badge")) === "1 / 5회", txt(first("round-badge")));
+
+  /* --- 5-3. 획순 보기·순서 번호 --- */
+  check("획순 자료 있음", pad.order() > 0, pad.order());
+  check("쓰기 순서 보기 버튼", !!findBtn("쓰기 순서 보기"));
+  check("순서 번호 기본 켜짐", pad.numbers() === true);
+  tap(findBtn("쓰기 순서 보기"), "쓰기 순서 보기");
+  var anim = pad.anim();
+  check("획순 재생 시작", !!anim && anim.active === true && anim.total > 0, JSON.stringify(anim));
+  var stepped = pad.advance(1);
+  check("획순 재생 진행", !!stepped && stepped.elapsed === 1, JSON.stringify(stepped));
+  var gone = pad.advance(999999);
+  check("획순 재생 끝", !!gone && gone.done === true && gone.active === false, JSON.stringify(gone));
+  check("획순 다시 보기 이름", !!findBtn("다시 보기"), txt(first("order-row")));
+  tap(findBtn("다시 보기"), "다시 보기");
+  check("획순 다시 재생", pad.anim().active === true);
+  pad.advance(999999);
+  tap(findBtn("순서 번호"), "순서 번호 끄기");
+  check("순서 번호 끔", pad.numbers() === false);
+  tap(findBtn("순서 번호"), "순서 번호 켜기");
+  check("순서 번호 켬", pad.numbers() === true);
+  check("필순 팁", txt(ids.main).indexOf("필순") >= 0);
+  check("획 수 표시", txt(first("order-count")) === pad.order() + "획", txt(first("order-count")));
 
   /* --- 6. 카드 --- */
   var tabs2 = byClass("tab", ids.tabbar);
@@ -214,7 +390,8 @@ TESTS = r"""
 
 def run(folder):
     files = [SHIM,
-             os.path.join(HERE, folder, "js", "data.js")]
+             os.path.join(HERE, folder, "js", "data.js"),
+             os.path.join(HERE, folder, "js", "strokes.js")]
     ctx = quickjs.Context()
     for path in files:
         with open(path, encoding="utf-8") as f:
@@ -224,6 +401,7 @@ def run(folder):
                 print("EVAL FAIL:", folder, os.path.basename(path), e)
                 return 1
     ctx.eval(STUB)
+    ctx.eval(SEED)
     with open(os.path.join(HERE, folder, "js", "app.js"), encoding="utf-8") as f:
         try:
             ctx.eval(f.read())
