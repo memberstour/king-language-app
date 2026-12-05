@@ -4425,13 +4425,25 @@ body.in-lesson .main { padding-bottom: 0; }
     return total;
   }
 
+  /** 두 날 사이가 모두 주말이면 연속 기록을 끊지 않습니다. */
+  function weekendGap(fromKey, toKey) {
+    if (!fromKey || !toKey) return false;
+    var gap = C.diffDays(fromKey, toKey);
+    if (!(gap > 1)) return false;
+    for (var i = 1; i < gap; i++) {
+      var day = C.parseKey(C.addDays(fromKey, i)).getDay();
+      if (day !== 0 && day !== 6) return false;
+    }
+    return true;
+  }
+
   function touchStreak() {
     var st = get();
     var today = C.dateKey();
     var s = st.streak;
     if (s.last === today) return;
     var gap = s.last ? C.diffDays(s.last, today) : null;
-    if (gap === 1) s.count += 1;
+    if (gap === 1 || weekendGap(s.last, today)) s.count += 1;
     else s.count = 1;
     s.last = today;
     if (s.count > s.best) s.best = s.count;
@@ -4513,7 +4525,7 @@ body.in-lesson .main { padding-bottom: 0; }
     var today = C.dateKey();
     var last = st.streak.last;
     var gap = last ? C.diffDays(last, today) : null;
-    var live = gap === 0 || gap === 1 ? st.streak.count : 0;
+    var live = gap === 0 || gap === 1 || weekendGap(last, today) ? st.streak.count : 0;
     return {
       count: live,
       best: st.streak.best,
@@ -4875,6 +4887,7 @@ body.in-lesson .main { padding-bottom: 0; }
     markNativeSeen: markNativeSeen,
     nativeSeenCount: nativeSeenCount,
     streakInfo: streakInfo,
+    weekendGap: weekendGap,
     last7: last7,
     setPref: setPref,
     resetAll: resetAll
@@ -8604,6 +8617,10 @@ body.in-lesson .main { padding-bottom: 0; }
 
   function buildPronItems(drill) {
     var items = [];
+    function pairItem(say, ko, a, b, style) {
+      var opts = C.shuffle([a, b]);
+      return { say: say, ko: ko, options: opts, answer: opts.indexOf(say), style: !!style };
+    }
     if (drill.items && drill.items.length) {
       drill.items.forEach(function (it) {
         items.push({
@@ -8613,12 +8630,12 @@ body.in-lesson .main { padding-bottom: 0; }
       });
     } else if (drill.mode === "style") {
       drill.pairs.forEach(function (p) {
-        items.push({ say: p.b, ko: p.koB, options: [p.a, p.b], answer: 1, style: true });
+        items.push(pairItem(p.b, p.koB, p.a, p.b, true));
       });
     } else {
       drill.pairs.forEach(function (p) {
-        items.push({ say: p.a, ko: p.koA, options: [p.a, p.b], answer: 0, style: false });
-        items.push({ say: p.b, ko: p.koB, options: [p.a, p.b], answer: 1, style: false });
+        items.push(pairItem(p.a, p.koA, p.a, p.b, false));
+        items.push(pairItem(p.b, p.koB, p.a, p.b, false));
       });
     }
     return C.shuffle(items).slice(0, Math.min(6, items.length));
@@ -8706,7 +8723,9 @@ body.in-lesson .main { padding-bottom: 0; }
 
     wrap.appendChild(el("div", { class: "audio-row audio-row-center" }, [
       el("button", { class: "btn btn-blue btn-small", type: "button", on: { click: function () { playText(q.say, drill.lang === "en" ? "en-US" : locale(), rateFor(false)); } } }, [icon("speaker", "btn-ico"), "다시 듣기"]),
-      el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { playText(q.say, drill.lang === "en" ? "en-US" : locale(), rateFor(true)); } } }, [icon("slow", "btn-ico"), "천천히"])
+      el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { playText(q.say, drill.lang === "en" ? "en-US" : locale(), rateFor(true)); } } }, [icon("slow", "btn-ico"), "천천히"]),
+      drill.mode === "style" ? el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { playText(q.options[0], "en-US", 0.85); } } }, ["A 듣기"]) : null,
+      drill.mode === "style" ? el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { playText(q.options[1], "en-US", 0.85); } } }, ["B 듣기"]) : null
     ]));
 
     var optRow = el("div", { class: "pron-options" + (q.options.length === 3 ? " is-three" : "") });

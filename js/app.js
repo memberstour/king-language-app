@@ -3139,6 +3139,10 @@
 
   function buildPronItems(drill) {
     var items = [];
+    function pairItem(say, ko, a, b, style) {
+      var opts = C.shuffle([a, b]);
+      return { say: say, ko: ko, options: opts, answer: opts.indexOf(say), style: !!style };
+    }
     if (drill.items && drill.items.length) {
       drill.items.forEach(function (it) {
         items.push({
@@ -3148,12 +3152,12 @@
       });
     } else if (drill.mode === "style") {
       drill.pairs.forEach(function (p) {
-        items.push({ say: p.b, ko: p.koB, options: [p.a, p.b], answer: 1, style: true });
+        items.push(pairItem(p.b, p.koB, p.a, p.b, true));
       });
     } else {
       drill.pairs.forEach(function (p) {
-        items.push({ say: p.a, ko: p.koA, options: [p.a, p.b], answer: 0, style: false });
-        items.push({ say: p.b, ko: p.koB, options: [p.a, p.b], answer: 1, style: false });
+        items.push(pairItem(p.a, p.koA, p.a, p.b, false));
+        items.push(pairItem(p.b, p.koB, p.a, p.b, false));
       });
     }
     return C.shuffle(items).slice(0, Math.min(6, items.length));
@@ -3241,7 +3245,9 @@
 
     wrap.appendChild(el("div", { class: "audio-row audio-row-center" }, [
       el("button", { class: "btn btn-blue btn-small", type: "button", on: { click: function () { playText(q.say, drill.lang === "en" ? "en-US" : locale(), rateFor(false)); } } }, [icon("speaker", "btn-ico"), "다시 듣기"]),
-      el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { playText(q.say, drill.lang === "en" ? "en-US" : locale(), rateFor(true)); } } }, [icon("slow", "btn-ico"), "천천히"])
+      el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { playText(q.say, drill.lang === "en" ? "en-US" : locale(), rateFor(true)); } } }, [icon("slow", "btn-ico"), "천천히"]),
+      drill.mode === "style" ? el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { playText(q.options[0], "en-US", 0.85); } } }, ["A 듣기"]) : null,
+      drill.mode === "style" ? el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { playText(q.options[1], "en-US", 0.85); } } }, ["B 듣기"]) : null
     ]));
 
     var optRow = el("div", { class: "pron-options" + (q.options.length === 3 ? " is-three" : "") });
