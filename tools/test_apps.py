@@ -179,6 +179,25 @@ TESTS = r"""
       });
     });
     check("한자 획수 자료 일치", badCount.length === 0, badCount.join(","));
+    // Make Me a Hanzi 좌표는 Y축이 위로 증가하므로 캔버스용으로 뒤집어 저장합니다.
+    // 三은 1획이 맨 위, 3획이 맨 아래이므로 획 순서대로 y좌표가 커져야 합니다.
+    check("획순 Y 방향(三: 1획 위→3획 아래)", (function () {
+      var st = ORDER["三"];
+      if (!st || st.length !== 3) return false;
+      function avgY(stroke) {
+        var sum = 0;
+        for (var i = 0; i < stroke.length; i++) sum += stroke[i][1];
+        return sum / stroke.length;
+      }
+      return avgY(st[0]) < avgY(st[1]) && avgY(st[1]) < avgY(st[2]);
+    })(), (function () {
+      var st = ORDER["三"] || [];
+      return st.map(function (stroke) {
+        var sum = 0;
+        for (var i = 0; i < stroke.length; i++) sum += stroke[i][1];
+        return Math.round(sum / (stroke.length || 1));
+      }).join("<");
+    })());
   }
 
   /* --- 2. 첫 화면 --- */

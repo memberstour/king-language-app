@@ -88,8 +88,11 @@ def main(path):
         strokes = []
         for stroke in med:
             pts = resample(stroke, POINTS_PER_STROKE)
+            # Make Me a Hanzi 그래픽 좌표는 SVG 폰트 좌표계라 Y축이 위로 증가합니다
+            # (범위 -124 ~ 900, SVG 변환 scale(1,-1) translate(0,-900)).
+            # 캔버스는 아래로 증가하므로 y를 900 기준으로 뒤집습니다.
             strokes.append([[round(min(100.0, max(0.0, x * 100.0 / 1024.0)), 1),
-                             round(min(100.0, max(0.0, y * 100.0 / 1024.0)), 1)] for x, y in pts])
+                             round(min(100.0, max(0.0, (900.0 - y) * 100.0 / 1024.0)), 1)] for x, y in pts])
         rows.append((app_ch, strokes))
     lines = ["/* 킹한자 획순 데이터 — 글자마다 획 순서대로 중심선 좌표(0~100 칸).",
              " * 자료: Make Me a Hanzi (github.com/skishore/makemeahanzi), Arphic Public License.",
