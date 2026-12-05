@@ -767,7 +767,7 @@
       var cur = Math.min(n + 1, ROUNDS_MAX);
       badge.textContent = cur + " / " + ROUNDS_MAX + "회";
       badge.classList.toggle("is-done", n >= ROUNDS_MAX);
-      roundStrip.setAttribute("aria-label", "반복 쓰기 " + n + "회 완료");
+      roundStrip.setAttribute("aria-label", "반복 쓰기 " + n + "/" + ROUNDS_MAX + "회 완료");
     }
     function setHint(text) { hintEl.textContent = text; }
     function renderNext(fresh) {
@@ -975,6 +975,7 @@
     ]);
     var guideBtn = el("button", {
       class: "btn btn-ghost btn-small" + (guide ? " is-active" : ""), type: "button",
+      "aria-label": "안내 글자 보기",
       "aria-pressed": guide ? "true" : "false",
       on: {
         click: function () {
@@ -1000,6 +1001,7 @@
     }, [ico("grid"), gridLabel]) : null;
     var undoBtn = el("button", {
       class: "btn btn-ghost btn-small", type: "button",
+      "aria-label": "한 획 지우기",
       on: {
         click: function () {
           if (anim) { anim = null; syncOrderBtn(); }
@@ -1010,6 +1012,7 @@
     }, [ico("undo"), "한 획 지우기"]);
     var clearBtn = el("button", {
       class: "btn btn-ghost btn-small", type: "button",
+      "aria-label": "전체 지우기",
       on: {
         click: function () {
           if (anim) { anim = null; syncOrderBtn(); }
@@ -1040,6 +1043,7 @@
       }, [ico("play"), el("span", { class: "order-play-label", text: "쓰기 순서 보기" })]);
       numBtn = el("button", {
         class: "btn btn-ghost btn-small" + (numbersOn ? " is-active" : ""), type: "button",
+        "aria-label": "획 시작 번호와 방향 보기",
         "aria-pressed": numbersOn ? "true" : "false",
         on: {
           click: function () {
