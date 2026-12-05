@@ -657,6 +657,320 @@
     check("도서관 복귀", ui.view === "library");
   }
 
+  /* ---------- 새 기능: 데이터 ---------- */
+  function newDataChecks() {
+    var chain = g.KING_CHAIN;
+    var words = g.KING_WORDS;
+    var pron = g.KING_PRON;
+    var dict = g.KING_DICTATION;
+    var nat = g.KING_NATIVE;
+
+    check("사슬 영어 15세트 이상", chain.byLang("en").length >= 15, chain.byLang("en").length);
+    check("사슬 중국어 8세트 이상", chain.byLang("zh").length >= 8, chain.byLang("zh").length);
+    check("사슬 일본어 8세트 이상", chain.byLang("ja").length >= 8, chain.byLang("ja").length);
+    check("목표 트랙 3개", (g.KING_TRACKS || []).length === 3, (g.KING_TRACKS || []).length);
+
+    function norm(x) {
+      return String(x).toLowerCase().replace(/[\s.,!?;:'"，。？！、]/g, "");
+    }
+    var bad = [];
+    chain.sets.forEach(function (s) {
+      if (!s.stages || s.stages.length !== 3) bad.push(s.id + ":stages");
+      if (!s.track) bad.push(s.id + ":track");
+      (s.stages || []).forEach(function (st, i) {
+        if (!st.text || !st.ko || !(st.blocks || []).length) bad.push(s.id + ":" + i);
+        var joined = st.blocks.join(s.lang === "en" ? " " : "");
+        if (norm(joined) !== norm(st.text)) bad.push(s.id + ":" + i + ":join");
+      });
+    });
+    check("사슬 단계·블록 정합", bad.length === 0, bad.slice(0, 4).join(","));
+
+    check("단어 영어 50개 이상", words.byLang("en").length >= 50, words.byLang("en").length);
+    check("단어 중국어 30개 이상", words.byLang("zh").length >= 30, words.byLang("zh").length);
+    check("단어 일본어 30개 이상", words.byLang("ja").length >= 30, words.byLang("ja").length);
+    var wbad = [];
+    var wids = {};
+    var dup = 0;
+    words.words.forEach(function (w) {
+      if (!w.text || !w.read || !w.ko || !w.ex || !w.exKo || !w.tag || !w.track) wbad.push(w.id);
+      if (wids[w.id]) dup += 1;
+      wids[w.id] = true;
+    });
+    check("단어 필수 필드", wbad.length === 0, wbad.slice(0, 4).join(","));
+    check("단어 ID 중복 없음", dup === 0, dup);
+
+    check("발음 특강 영어 10개 이상", pron.byLang("en").length >= 10, pron.byLang("en").length);
+    check("발음 특강 중국어·일본어", pron.byLang("zh").length >= 2 && pron.byLang("ja").length >= 1,
+      pron.byLang("zh").length + "/" + pron.byLang("ja").length);
+    var pbad = [];
+    pron.drills.forEach(function (d) {
+      if (!d.tip || !(d.pairs || []).length) pbad.push(d.id);
+    });
+    check("발음 특강 필수 필드", pbad.length === 0, pbad.slice(0, 4).join(","));
+
+    check("딕테이션 영어 6문장 이상", dict.byLang("en").length >= 6, dict.byLang("en").length);
+    var dbad = [];
+    dict.items.forEach(function (d) {
+      if (String(d.text).indexOf(d.blank) < 0 || d.options.indexOf(d.blank) < 0) dbad.push(d.id);
+    });
+    check("딕테이션 빈칸·보기 정합", dbad.length === 0, dbad.slice(0, 4).join(","));
+
+    check("원어민 표현 12세트 이상", nat.sets.length >= 12, nat.sets.length);
+    var nbad = [];
+    nat.sets.forEach(function (n) {
+      if (!n.ko || !n.textbook || !n.native || !n.note) nbad.push(n.id);
+    });
+    check("원어민 표현 필수 필드", nbad.length === 0, nbad.slice(0, 4).join(","));
+  }
+
+  /* ---------- 새 기능: 평일/주말 로직 ---------- */
+  function planChecks() {
+    var P = g.KingPlan;
+    check("토요일은 주말", P.isWeekend("2026-12-05") === true);
+    check("일요일은 주말", P.isWeekend("2026-12-06") === true);
+    check("월요일은 평일", P.isWeekend("2026-12-07") === false);
+    check("월요일 인덱스 0", P.weekdayIndex("2026-12-07") === 0, P.weekdayIndex("2026-12-07"));
+    check("금요일 인덱스 4", P.weekdayIndex("2026-12-04") === 4, P.weekdayIndex("2026-12-04"));
+    var week = P.weekdayKeys("2026-12-09");
+    check("주중 5일 (월~금)", week.length === 5 && week[0] === "2026-12-07" && week[4] === "2026-12-11", week.join(","));
+
+    var ok = { chain: true, words: true, speak: true };
+    var dayMap = { "2026-12-03": ok, "2026-12-04": ok };
+    check("주말 건너뛴 평일 연속 2일", P.missionStreak(dayMap, "2026-12-07") === 2, P.missionStreak(dayMap, "2026-12-07"));
+    dayMap["2026-12-07"] = ok;
+    check("오늘까지 3일", P.missionStreak(dayMap, "2026-12-07") === 3, P.missionStreak(dayMap, "2026-12-07"));
+    var d2 = { "2026-12-04": ok, "2026-12-07": { chain: true } };
+    check("오늘 미완료면 어제까지", P.missionStreak(d2, "2026-12-07") === 1, P.missionStreak(d2, "2026-12-07"));
+
+    var stamp = P.weekStamp(dayMap, "2026-12-07");
+    check("주간 스탬프 7칸", stamp.length === 7 && stamp[5].weekend && stamp[0].done, stamp.length);
+    var prog = P.challengeProgress(dayMap, { target: 60, start: "2026-12-01" }, "2026-12-07");
+    check("챌린지 평일만 카운트", !!prog && prog.done === 3, prog && prog.done);
+    check("금→월 스트릭 유지", g.KingStore.weekendGap("2026-12-04", "2026-12-07") === true);
+    check("목→월은 끊김", g.KingStore.weekendGap("2026-12-03", "2026-12-07") === false);
+
+    var sorted = g.KING_CHAIN.sortForTrack(g.KING_CHAIN.byLang("en"), "business");
+    check("사슬 트랙 우선 정렬", sorted[0].track === "business", sorted[0].id);
+    var ws = g.KING_WORDS.sortForTrack(g.KING_WORDS.byLang("en"), "travel");
+    check("단어 트랙 우선 정렬", ws[0].track === "travel", ws[0].id);
+  }
+
+  /* ---------- 새 기능: 화면 ---------- */
+  function wordbookChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    g.KingPlan.setToday("2026-12-07");
+    ui.view = "today";
+    g.KingApp.render();
+    tapText("단어집");
+    check("단어집 화면", ui.view === "words");
+    check("단어 카드 렌더", byClass("word-card").length > 0, byClass("word-card").length);
+
+    var lang = store.get().lang;
+    var ordered = g.KING_WORDS.sortForTrack(g.KING_WORDS.byLang(lang), store.get().prefs.track);
+    var w0 = ordered[0];
+
+    clickNode(first("word-star"), "별표");
+    check("별표 저장", store.isWordStarred(w0.id) === true, w0.id);
+    tapText("외웠어요");
+    check("단어 외움 저장", store.isWordMastered(w0.id) === true, w0.id);
+    var saved = JSON.parse(g.localStorage.getItem(store.KEY) || "{}");
+    check("단어 상태 localStorage 저장", !!(saved.words && saved.words.starred && saved.words.starred[w0.id] && saved.words.mastered[w0.id]));
+
+    clickNode(first("word-mode"), "뜻 가리기");
+    check("암기 모드 뜻 가리기", byClass("word-ko").filter(function (n) { return n.className.indexOf("is-hidden") >= 0; }).length > 0);
+
+    tapText("⭐ 별표");
+    check("별표 필터 1개", byClass("word-card").length === 1, byClass("word-card").length);
+    tapText("외웠음");
+    check("외웠음 필터 1개", byClass("word-card").length === 1, byClass("word-card").length);
+    tapText("안 외움");
+    var expectCards = Math.min(15, ordered.length - 1);
+    check("안 외움 필터", byClass("word-card").length === expectCards, byClass("word-card").length + "/" + expectCards);
+
+    tapText("5개 다 봤어요");
+    check("오늘 단어 과제 완료", store.missionDay("2026-12-07").words === true);
+
+    ui.words.tag = "";
+    ui.words.state = "all";
+    ui.words.hideKo = false;
+    g.KingApp.render();
+  }
+
+  function chainChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    g.KingPlan.setToday("2026-12-07");
+    ui.view = "chain";
+    g.KingApp.render();
+    check("사슬 목록", byClass("chain-row").length === g.KING_CHAIN.byLang(store.get().lang).length, byClass("chain-row").length);
+    var rows = byClass("chain-row");
+    clickNode(rows[0], "사슬 세트");
+    check("사슬 훈련 열림", ui.view === "chainDrill");
+    var set = g.KING_CHAIN.byId(ui.chainDrill.id);
+    var xpBefore = store.totalXp();
+
+    for (var stage = 0; stage < 3; stage++) {
+      var blocks = set.stages[stage].blocks;
+      for (var i = 0; i < blocks.length; i++) {
+        var btn = byClass("chain-block").filter(function (n) { return txt(n) === blocks[i]; })[0];
+        if (!btn) { check("블록 찾기 " + stage + "-" + i, false, blocks[i]); break; }
+        btn.click();
+      }
+      check("사슬 " + (stage + 1) + "단계 조립", ui.chainDrill.solved === true);
+      var next = collect(ids.main).filter(function (n) {
+        return n.tagName === "BUTTON" && (txt(n).indexOf("다음 단계") >= 0 || txt(n).indexOf("사슬 완성") >= 0);
+      })[0];
+      if (next) next.click();
+      else check("다음 단계 버튼 " + stage, false);
+    }
+    check("사슬 완료 기록", store.chainRecord(set.id).done === true);
+    check("사슬 XP 지급", store.totalXp() > xpBefore, store.totalXp() - xpBefore);
+    check("사슬 과제 완료", store.missionDay("2026-12-07").chain === true);
+    tapText("목록으로");
+    check("사슬 목록 복귀", ui.view === "chain");
+  }
+
+  function pronChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    g.KingPlan.setToday("2026-12-07");
+    ui.view = "pron";
+    g.KingApp.render();
+    check("발음 특강 목록", byClass("pron-row").length >= 10, byClass("pron-row").length);
+    clickNode(byClass("pron-row")[0], "발음 특강 열기");
+    check("발음 퀴즈 열림", ui.view === "pronDrill");
+    var drillId = ui.pron.drillId;
+    var guard = 0;
+    while (!ui.pron.done && guard < 20) {
+      guard += 1;
+      var q = ui.pron.items[ui.pron.idx];
+      var opts = byClass("pron-option");
+      if (!opts[q.answer]) { check("발음 보기 찾기", false); break; }
+      opts[q.answer].click();
+      var next = collect(ids.main).filter(function (n) {
+        return n.tagName === "BUTTON" && (txt(n).indexOf("다음 문제") >= 0 || txt(n).indexOf("결과 보기") >= 0);
+      })[0];
+      if (next) next.click();
+    }
+    check("발음 퀴즈 완주", ui.pron.done === true);
+    check("발음 100점", ui.pron.score === 100, ui.pron.score);
+    check("발음 점수 저장", store.pronRecord(drillId).tries === 1 && store.pronRecord(drillId).best === 100);
+    check("스피킹 과제 완료", store.missionDay("2026-12-07").speak === true);
+    tapText("목록으로");
+    check("발음 목록 복귀", ui.view === "pron");
+
+    /* 딕테이션 */
+    clickNode(byClass("pron-entry")[0], "딕테이션 열기");
+    check("딕테이션 열림", ui.view === "dictation");
+    var d = ui.dict;
+    var guard2 = 0;
+    while (!d.done && guard2 < 20) {
+      guard2 += 1;
+      var q2 = d.items[d.idx];
+      var opts2 = byClass("pron-option");
+      if (!opts2[q2.answer]) { check("딕테이션 보기 찾기", false); break; }
+      opts2[q2.answer].click();
+      var next2 = collect(ids.main).filter(function (n) {
+        return n.tagName === "BUTTON" && (txt(n).indexOf("다음 문제") >= 0 || txt(n).indexOf("결과 보기") >= 0);
+      })[0];
+      if (next2) next2.click();
+    }
+    check("딕테이션 완주", d.done === true);
+    check("딕테이션 100점", d.score === 100, d.score);
+    var rec = store.dictRecord(d.items[0].item.id);
+    check("딕테이션 기록 저장", rec.tries === 1 && rec.best === 100, rec.best);
+    tapText("목록으로");
+  }
+
+  function shadowChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    g.KingPlan.setToday("2026-12-07");
+    ui.view = "today";
+    g.KingApp.render();
+    var before = store.shadowTotal();
+    var xpBefore = store.totalXp();
+    var shadowTile = byClass("feature-tile").filter(function (n) { return txt(n).indexOf("쉐도잉") >= 0; })[0];
+    clickNode(shadowTile, "쉐도잉 타일");
+    check("쉐도잉 열림", ui.view === "shadow");
+    tapText("1.0× 원어민");
+    check("쉐도잉 1.0배속", ui.shadow.rate === 1, ui.shadow.rate);
+    tapText("0.8× 천천히");
+    check("쉐도잉 0.8배속", ui.shadow.rate === 0.8, ui.shadow.rate);
+    var count = ui.shadow.queue.length;
+    var guard = 0;
+    while (!ui.shadow.done && guard < 10) {
+      guard += 1;
+      tapText("따라 말했어요");
+    }
+    check("쉐도잉 완료", ui.shadow.done === true);
+    check("쉐도잉 기록 저장", store.shadowTotal() === before + count, store.shadowTotal() - before);
+    check("쉐도잉 XP 지급", store.totalXp() > xpBefore, store.totalXp() - xpBefore);
+    tapText("오늘로");
+    check("오늘로 복귀", ui.view === "today");
+  }
+
+  function nativeChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    ui.view = "native";
+    g.KingApp.render();
+    check("원어민 표현 카드", byClass("native-card").length === g.KING_NATIVE.sets.length, byClass("native-card").length);
+    var before = store.nativeSeenCount();
+    var btns = byClass("round-btn-blue");
+    clickNode(btns[0], "원어민 표현 듣기");
+    check("원어민 표현 들음 기록", store.nativeSeenCount() === before + 1, store.nativeSeenCount() - before);
+    ui.view = "today";
+    g.KingApp.render();
+  }
+
+  function weekdayUiChecks() {
+    var ui = g.KingApp.__ui;
+    g.KingPlan.setToday("2026-12-06");
+    ui.view = "today";
+    g.KingApp.render();
+    check("주말 안내 문구", txt(ids.main).indexOf("오늘은 주말이라 과제가 없어요") >= 0);
+    check("주말엔 과제 체크 없음", byClass("daily-task").length === 0, byClass("daily-task").length);
+    check("주말 스탬프", byClass("stamp").length === 7, byClass("stamp").length);
+
+    g.KingPlan.setToday("2026-12-07");
+    g.KingApp.render();
+    check("평일 과제 3개", byClass("daily-task").length === 3, byClass("daily-task").length);
+    check("평일 과제 모두 완료 표시", byClass("daily-task").filter(function (n) { return n.className.indexOf("is-done") >= 0; }).length === 3,
+      byClass("daily-task").filter(function (n) { return n.className.indexOf("is-done") >= 0; }).length);
+
+    var uncheck = byClass("daily-check")[0];
+    clickNode(uncheck, "과제 체크 해제");
+    check("과제 체크 토글", g.KingStore.missionDoneCount("2026-12-07") === 2, g.KingStore.missionDoneCount("2026-12-07"));
+    clickNode(byClass("daily-check")[0], "과제 체크");
+    check("과제 다시 체크", g.KingStore.missionDoneCount("2026-12-07") === 3);
+
+    goTabId("진도");
+    check("5영역 진단", byClass("area-row").length === 5, byClass("area-row").length);
+    check("보완 영역 추천", byClass("weak-card").length === 1);
+    var rep = g.KingPlan.report(g.KingStore.get(), g.KingStore.get().lang);
+    check("진단 점수 0~100", rep.areas.every(function (a) { return a.score >= 0 && a.score <= 100; }));
+    check("가장 약한 영역 선택", !!rep.weakest && rep.areas.every(function (a) { return a.score >= rep.weakest.score; }));
+    g.KingPlan.setToday(null);
+  }
+
+  function migrationChecks() {
+    var store = g.KingStore;
+    var snapshot = JSON.stringify(store.get());
+    g.localStorage.setItem(store.KEY, JSON.stringify({
+      version: 1, lang: "en", xp: 42,
+      streak: { count: 2, best: 3, last: "2026-12-04" },
+      progress: {}, mastered: {}, daily: {},
+      prefs: { sound: true, slow: false, installDismissed: true, readerRate: 0.9, readerKo: false }
+    }));
+    var st = store.load();
+    check("옛 저장 유지 (XP)", st.xp === 42, st.xp);
+    check("옛 저장에 새 칸 생성", !!st.words && !!st.chain && !!st.missions && !!st.challenge && !!st.shadow && st.prefs.track === "daily");
+    g.localStorage.setItem(store.KEY, snapshot);
+    store.load();
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -676,6 +990,15 @@
       bankChecks();
       wrongNoteChecks();
       libraryChecks();
+      newDataChecks();
+      planChecks();
+      wordbookChecks();
+      chainChecks();
+      pronChecks();
+      shadowChecks();
+      nativeChecks();
+      weekdayUiChecks();
+      migrationChecks();
       edgeChecks();
       storageChecks();
       resetChecks();

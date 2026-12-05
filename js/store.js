@@ -21,7 +21,15 @@
       exams: {},
       wrong: {},
       library: {},
-      prefs: { sound: true, slow: false, installDismissed: false, readerRate: 0.9, readerKo: false },
+      prefs: { sound: true, slow: false, installDismissed: false, readerRate: 0.9, readerKo: false, track: "daily" },
+      words: { mastered: {}, starred: {} },
+      chain: {},
+      pron: {},
+      missions: {},
+      challenge: { target: 0, start: null },
+      shadow: { total: 0, last: null, days: {} },
+      dict: {},
+      native: { seen: {} },
       createdAt: C.dateKey()
     };
   }
@@ -50,9 +58,20 @@
     var rate = Number(st.prefs.readerRate);
     st.prefs.readerRate = isFinite(rate) && rate >= 0.5 && rate <= 1.5 ? rate : 0.9;
     if (typeof st.prefs.readerKo !== "boolean") st.prefs.readerKo = false;
+    var tracks = global.KING_TRACKS || [];
+    var trackOk = !tracks.length || tracks.some(function (t) { return t.id === st.prefs.track; });
+    if (!trackOk) st.prefs.track = "daily";
     st.exams = normalizeExams(st.exams);
     st.wrong = normalizeWrong(st.wrong);
     st.library = normalizeLibrary(st.library);
+    st.words = normalizeWords(st.words);
+    st.chain = normalizeChain(st.chain);
+    st.pron = normalizePron(st.pron);
+    st.missions = normalizeMissions(st.missions);
+    st.challenge = normalizeChallenge(st.challenge);
+    st.shadow = normalizeShadow(st.shadow);
+    st.dict = normalizeDict(st.dict);
+    st.native = normalizeNative(st.native);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -117,6 +136,124 @@
         quizBest: C.clamp(Math.floor(Number(r.quizBest) || 0), 0, 100),
         at: typeof r.at === "string" ? r.at : null
       };
+    });
+    return out;
+  }
+
+  function normalizeWords(raw) {
+    var out = { mastered: {}, starred: {} };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.mastered)) {
+      Object.keys(raw.mastered).forEach(function (k) {
+        if (raw.mastered[k]) out.mastered[k] = true;
+      });
+    }
+    if (isObj(raw.starred)) {
+      Object.keys(raw.starred).forEach(function (k) {
+        if (raw.starred[k]) out.starred[k] = true;
+      });
+    }
+    return out;
+  }
+
+  function normalizeChain(raw) {
+    var out = {};
+    if (!isObj(raw)) return out;
+    Object.keys(raw).forEach(function (k) {
+      var r = raw[k];
+      if (!isObj(r)) return;
+      out[k] = {
+        done: !!r.done,
+        stages: C.clamp(Math.floor(Number(r.stages) || 0), 0, 3),
+        at: typeof r.at === "string" ? r.at : null
+      };
+    });
+    return out;
+  }
+
+  function normalizePron(raw) {
+    var out = {};
+    if (!isObj(raw)) return out;
+    Object.keys(raw).forEach(function (k) {
+      var r = raw[k];
+      if (!isObj(r)) return;
+      out[k] = {
+        best: C.clamp(Math.floor(Number(r.best) || 0), 0, 100),
+        tries: Math.max(0, Math.floor(Number(r.tries) || 0)),
+        at: typeof r.at === "string" ? r.at : null
+      };
+    });
+    return out;
+  }
+
+  function normalizeMissions(raw) {
+    var out = {};
+    if (!isObj(raw)) return out;
+    var cutoff = C.addDays(C.dateKey(), -200);
+    Object.keys(raw).forEach(function (k) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k < cutoff) return;
+      var r = raw[k];
+      if (!isObj(r)) return;
+      var rec = {};
+      var tasks = global.KingPlan ? global.KingPlan.TASKS : [];
+      tasks.forEach(function (t) {
+        if (r[t.id]) rec[t.id] = true;
+      });
+      if (typeof r.at === "string") rec.at = r.at;
+      if (typeof r.chainId === "string") rec.chainId = r.chainId;
+      if (typeof r.missionId === "string") rec.missionId = r.missionId;
+      out[k] = rec;
+    });
+    return out;
+  }
+
+  function normalizeChallenge(raw) {
+    var out = { target: 0, start: null };
+    if (!isObj(raw)) return out;
+    var target = Math.floor(Number(raw.target) || 0);
+    out.target = target === 60 || target === 100 ? target : 0;
+    out.start = out.target && typeof raw.start === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.start)
+      ? raw.start : null;
+    if (!out.start) out.target = 0;
+    return out;
+  }
+
+  function normalizeShadow(raw) {
+    var out = { total: 0, last: null, days: {} };
+    if (!isObj(raw)) return out;
+    out.total = Math.max(0, Math.floor(Number(raw.total) || 0));
+    out.last = typeof raw.last === "string" ? raw.last : null;
+    if (isObj(raw.days)) {
+      var cutoff = C.addDays(C.dateKey(), -200);
+      Object.keys(raw.days).forEach(function (k) {
+        var v = Math.floor(Number(raw.days[k]) || 0);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || v <= 0 || k < cutoff) return;
+        out.days[k] = v;
+      });
+    }
+    return out;
+  }
+
+  function normalizeDict(raw) {
+    var out = {};
+    if (!isObj(raw)) return out;
+    Object.keys(raw).forEach(function (k) {
+      var r = raw[k];
+      if (!isObj(r)) return;
+      out[k] = {
+        best: C.clamp(Math.floor(Number(r.best) || 0), 0, 100),
+        tries: Math.max(0, Math.floor(Number(r.tries) || 0)),
+        at: typeof r.at === "string" ? r.at : null
+      };
+    });
+    return out;
+  }
+
+  function normalizeNative(raw) {
+    var out = { seen: {} };
+    if (!isObj(raw) || !isObj(raw.seen)) return out;
+    Object.keys(raw.seen).forEach(function (k) {
+      if (raw.seen[k]) out.seen[k] = true;
     });
     return out;
   }
@@ -219,13 +356,25 @@
     return total;
   }
 
+  /** 두 날 사이가 모두 주말이면 연속 기록을 끊지 않습니다. */
+  function weekendGap(fromKey, toKey) {
+    if (!fromKey || !toKey) return false;
+    var gap = C.diffDays(fromKey, toKey);
+    if (!(gap > 1)) return false;
+    for (var i = 1; i < gap; i++) {
+      var day = C.parseKey(C.addDays(fromKey, i)).getDay();
+      if (day !== 0 && day !== 6) return false;
+    }
+    return true;
+  }
+
   function touchStreak() {
     var st = get();
     var today = C.dateKey();
     var s = st.streak;
     if (s.last === today) return;
     var gap = s.last ? C.diffDays(s.last, today) : null;
-    if (gap === 1) s.count += 1;
+    if (gap === 1 || weekendGap(s.last, today)) s.count += 1;
     else s.count = 1;
     s.last = today;
     if (s.count > s.best) s.best = s.count;
@@ -307,7 +456,7 @@
     var today = C.dateKey();
     var last = st.streak.last;
     var gap = last ? C.diffDays(last, today) : null;
-    var live = gap === 0 || gap === 1 ? st.streak.count : 0;
+    var live = gap === 0 || gap === 1 || weekendGap(last, today) ? st.streak.count : 0;
     return {
       count: live,
       best: st.streak.best,
@@ -422,8 +571,186 @@
     return Object.keys(lib).filter(function (k) { return lib[k].done; }).length;
   }
 
+  /* ---------- 단어집 ---------- */
+  function isWordMastered(id) {
+    return !!get().words.mastered[id];
+  }
+
+  function setWordMastered(id, value) {
+    var st = get();
+    if (!id) return;
+    if (value === false) delete st.words.mastered[id];
+    else st.words.mastered[id] = true;
+    save();
+  }
+
+  function isWordStarred(id) {
+    return !!get().words.starred[id];
+  }
+
+  function toggleWordStar(id) {
+    var st = get();
+    if (!id) return false;
+    if (st.words.starred[id]) delete st.words.starred[id];
+    else st.words.starred[id] = true;
+    save();
+    return !!st.words.starred[id];
+  }
+
+  function wordMasteredCount(lang) {
+    var code = lang || get().lang;
+    return Object.keys(get().words.mastered).filter(function (k) {
+      return k.indexOf(code + "-") === 0;
+    }).length;
+  }
+
+  /* ---------- 사슬 문장 잇기 ---------- */
+  function chainRecord(id) {
+    var r = get().chain[id];
+    return isObj(r) ? r : { done: false, stages: 0, at: null };
+  }
+
+  function recordChain(id, stages) {
+    var st = get();
+    var cur = isObj(st.chain[id]) ? st.chain[id] : { done: false, stages: 0, at: null };
+    var first = !cur.done;
+    cur.stages = Math.max(cur.stages || 0, C.clamp(Math.floor(Number(stages) || 0), 0, 3));
+    cur.done = cur.stages >= 3;
+    cur.at = new Date().toISOString();
+    st.chain[id] = cur;
+    save();
+    return { first: first && cur.done, record: cur };
+  }
+
+  function chainDoneCount(lang) {
+    var code = lang || get().lang;
+    return Object.keys(get().chain).filter(function (k) {
+      return k.indexOf(code + "-") === 0 && get().chain[k].done;
+    }).length;
+  }
+
+  /* ---------- 발음·연음 특강 ---------- */
+  function pronRecord(id) {
+    var r = get().pron[id];
+    return isObj(r) ? r : { best: 0, tries: 0, at: null };
+  }
+
+  function recordPron(id, score) {
+    var st = get();
+    var cur = isObj(st.pron[id]) ? st.pron[id] : { best: 0, tries: 0, at: null };
+    var s = C.clamp(Math.round(Number(score) || 0), 0, 100);
+    var improved = s > cur.best;
+    cur.best = Math.max(cur.best, s);
+    cur.tries = (cur.tries || 0) + 1;
+    cur.at = new Date().toISOString();
+    st.pron[id] = cur;
+    save();
+    return { best: cur.best, improved: improved };
+  }
+
+  /* ---------- 평일 과제 ---------- */
+  function missionDay(key) {
+    var r = get().missions[key];
+    return isObj(r) ? r : {};
+  }
+
+  function setMission(key, taskId, value) {
+    var st = get();
+    if (!key || !taskId) return {};
+    var rec = isObj(st.missions[key]) ? st.missions[key] : {};
+    if (value === false) delete rec[taskId];
+    else rec[taskId] = true;
+    rec.at = new Date().toISOString();
+    st.missions[key] = rec;
+    save();
+    return rec;
+  }
+
+  function missionDoneCount(key) {
+    var rec = missionDay(key);
+    return global.KingPlan.TASKS.filter(function (t) { return !!rec[t.id]; }).length;
+  }
+
+  function missionStreak() {
+    return global.KingPlan.missionStreak(get().missions, global.KingPlan.today());
+  }
+
+  /* ---------- 챌린지 ---------- */
+  function challenge() {
+    return get().challenge;
+  }
+
+  function startChallenge(target) {
+    var st = get();
+    var t = Number(target) === 100 ? 100 : 60;
+    st.challenge = { target: t, start: global.KingPlan.today() };
+    save();
+    return st.challenge;
+  }
+
+  function stopChallenge() {
+    var st = get();
+    st.challenge = { target: 0, start: null };
+    save();
+    return st.challenge;
+  }
+
+  /* ---------- 쉐도잉 ---------- */
+  function addShadow(n) {
+    var st = get();
+    var amount = Math.max(0, Math.floor(Number(n) || 0));
+    if (!amount) return st.shadow;
+    var today = global.KingPlan.today();
+    st.shadow.total += amount;
+    st.shadow.days[today] = (st.shadow.days[today] || 0) + amount;
+    st.shadow.last = today;
+    save();
+    return st.shadow;
+  }
+
+  function shadowTotal() {
+    return get().shadow.total;
+  }
+
+  /* ---------- 딕테이션 ---------- */
+  function dictRecord(id) {
+    var r = get().dict[id];
+    return isObj(r) ? r : { best: 0, tries: 0, at: null };
+  }
+
+  function recordDict(id, score) {
+    var st = get();
+    var cur = isObj(st.dict[id]) ? st.dict[id] : { best: 0, tries: 0, at: null };
+    var s = C.clamp(Math.round(Number(score) || 0), 0, 100);
+    var improved = s > cur.best;
+    cur.best = Math.max(cur.best, s);
+    cur.tries = (cur.tries || 0) + 1;
+    cur.at = new Date().toISOString();
+    st.dict[id] = cur;
+    save();
+    return { best: cur.best, improved: improved };
+  }
+
+  /* ---------- 원어민 표현 ---------- */
+  function nativeSeen(id) {
+    return !!get().native.seen[id];
+  }
+
+  function markNativeSeen(id) {
+    var st = get();
+    if (!id) return;
+    st.native.seen[id] = true;
+    save();
+  }
+
+  function nativeSeenCount() {
+    return Object.keys(get().native.seen).length;
+  }
+
   function resetAll() {
+    var track = get().prefs.track;
     state = defaults();
+    state.prefs.track = track || "daily";
     save();
     return state;
   }
@@ -466,7 +793,32 @@
     libraryOf: libraryOf,
     saveLibrary: saveLibrary,
     libraryDoneCount: libraryDoneCount,
+    isWordMastered: isWordMastered,
+    setWordMastered: setWordMastered,
+    isWordStarred: isWordStarred,
+    toggleWordStar: toggleWordStar,
+    wordMasteredCount: wordMasteredCount,
+    chainRecord: chainRecord,
+    recordChain: recordChain,
+    chainDoneCount: chainDoneCount,
+    pronRecord: pronRecord,
+    recordPron: recordPron,
+    missionDay: missionDay,
+    setMission: setMission,
+    missionDoneCount: missionDoneCount,
+    missionStreak: missionStreak,
+    challenge: challenge,
+    startChallenge: startChallenge,
+    stopChallenge: stopChallenge,
+    addShadow: addShadow,
+    shadowTotal: shadowTotal,
+    dictRecord: dictRecord,
+    recordDict: recordDict,
+    nativeSeen: nativeSeen,
+    markNativeSeen: markNativeSeen,
+    nativeSeenCount: nativeSeenCount,
     streakInfo: streakInfo,
+    weekendGap: weekendGap,
     last7: last7,
     setPref: setPref,
     resetAll: resetAll

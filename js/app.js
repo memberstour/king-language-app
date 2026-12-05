@@ -32,7 +32,12 @@
     play: SVG_OPEN + '<path d="M7.5 4.8 19 12 7.5 19.2V4.8Z"/>',
     pause: SVG_OPEN + '<path d="M9 4.8v14.4"/><path d="M15 4.8v14.4"/>',
     note: SVG_OPEN + '<path d="M6 5h9l4 4v10.2H6V5Z"/><path d="M14.6 5v4.2H19"/><path d="M9 12.4h6"/><path d="M9 15.8h4"/>',
-    trophy: SVG_OPEN + '<path d="M8 4h8v4.6a4 4 0 0 1-8 0V4Z"/><path d="M8 5.6H5.5V8a3 3 0 0 0 3 3"/><path d="M16 5.6h2.5V8a3 3 0 0 1-3 3"/><path d="M12 12.6V17"/><path d="M8.5 20h7l-1-3h-5l-1 3Z"/>'
+    trophy: SVG_OPEN + '<path d="M8 4h8v4.6a4 4 0 0 1-8 0V4Z"/><path d="M8 5.6H5.5V8a3 3 0 0 0 3 3"/><path d="M16 5.6h2.5V8a3 3 0 0 1-3 3"/><path d="M12 12.6V17"/><path d="M8.5 20h7l-1-3h-5l-1 3Z"/>',
+    link: SVG_OPEN + '<path d="M9.5 14.5 14.5 9.5"/><path d="M7.5 16.5a3.5 3.5 0 0 1 0-5l2-2"/><path d="M16.5 7.5a3.5 3.5 0 0 1 0 5l-2 2"/>',
+    words: SVG_OPEN + '<path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5Z"/><path d="M9 15l2.5-6 2.5 6"/><path d="M10 13h3"/>',
+    target: SVG_OPEN + '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/>',
+    pencil: SVG_OPEN + '<path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/><path d="M13.5 7.5l3 3"/>',
+    swap: SVG_OPEN + '<path d="M4 8h13"/><path d="M14 5l3 3-3 3"/><path d="M20 16H7"/><path d="M10 13l-3 3 3 3"/>'
   };
 
   /* ---------- 작은 도우미 ---------- */
@@ -118,6 +123,13 @@
     report: null,
     reader: { bookId: null, page: 0, line: 0, playing: false, showKo: false },
     readerQuiz: null,
+    chain: { filter: "goal", topic: "" },
+    chainDrill: null,
+    pron: null,
+    dict: null,
+    words: { tag: "", state: "all", hideKo: false, limit: 15, reveal: {} },
+    mission: {},
+    shadow: null,
     micOn: false,
     recog: null
   };
@@ -405,6 +417,10 @@
       renderReaderTop(top);
       return;
     }
+    if (UI.view === "chainDrill" || UI.view === "pronDrill" || UI.view === "shadow") {
+      renderDrillTop(top);
+      return;
+    }
     top.className = "topbar";
     var st = S.streakInfo();
     var todayXp = S.todayXp();
@@ -463,6 +479,8 @@
         el("span", {}, [icon("flame", "meta-ico"), el("span", { text: st.count > 0 ? st.count + "일 연속" : "오늘부터 시작" })])
       ])
     ]));
+
+    wrap.appendChild(dailyTaskCard());
 
     if (!isStandalone() && !S.get().prefs.installDismissed) {
       wrap.appendChild(el("div", { class: "install-strip" }, [
@@ -571,7 +589,30 @@
       UI.view = "library";
       render();
     }));
+    featureGrid.appendChild(featureTile("link", "사슬훈련", "완료 " + S.chainDoneCount() + " / " + CH().byLang(L()).length, "purple", function () {
+      UI.view = "chain";
+      render();
+    }));
+    featureGrid.appendChild(featureTile("speaker", "발음특강", "특강 " + PR().byLang(L()).length + "개", "orange", function () {
+      UI.view = "pron";
+      render();
+    }));
+    featureGrid.appendChild(featureTile("words", "단어집", "외운 " + S.wordMasteredCount() + " / " + WD().byLang(L()).length, "blue", function () {
+      UI.view = "words";
+      render();
+    }));
+    featureGrid.appendChild(featureTile("target", "실전미션", "평일 연속 " + S.missionStreak() + "일", "green", function () {
+      UI.view = "mission";
+      render();
+    }));
+    featureGrid.appendChild(featureTile("mic", "쉐도잉", "0.8× · 1.0×", "rose", function () {
+      startShadow();
+    }));
+    featureGrid.appendChild(featureTile("pencil", "딕테이션", "빈칸 듣기", "yellow", function () {
+      startDictation();
+    }));
     wrap.appendChild(featureGrid);
+    wrap.appendChild(nativeBanner());
 
     wrap.appendChild(el("div", { class: "quick-row" }, [
       el("button", {
@@ -585,6 +626,8 @@
         on: { click: function () { UI.speak.unit = unit.no; UI.speak.idx = 0; UI.speak.result = null; UI.view = "speak"; render(); } }
       }, ["🎤 따라 말하기 연습"])
     ]));
+
+    wrap.appendChild(trackCard());
 
     wrap.appendChild(el("section", { class: "card today-sentence" }, [
       el("div", { class: "section-head section-head-tight" }, [
@@ -976,6 +1019,8 @@
       statCard("check", "외운 문장", S.masteredCount(L()) + "개", course().name + " 기준"),
       statCard("chart", "완료한 날", S.doneDays(L()) + " / " + course().units.length, "14일 코스")
     ]));
+
+    wrap.appendChild(reportCard());
 
     wrap.appendChild(el("section", { class: "card week-card" }, [
       el("div", { class: "section-head section-head-tight" }, [
@@ -1573,6 +1618,25 @@
    * ========================================================= */
   function BK() { return global.KingBank; }
   function RD() { return global.KING_READERS; }
+  function PL() { return global.KingPlan; }
+  function CH() { return global.KING_CHAIN; }
+  function WD() { return global.KING_WORDS; }
+  function PR() { return global.KING_PRON; }
+  function MS() { return global.KING_MISSIONS; }
+  function TRACKS() { return global.KING_TRACKS || []; }
+  function trackId() { return S.get().prefs.track || "daily"; }
+  function trackName() {
+    var t = TRACKS().filter(function (x) { return x.id === trackId(); })[0];
+    return t ? t.emoji + " " + t.name : "";
+  }
+  function findSentence(lang, id) {
+    var course = D.courses[lang || L()];
+    var hit = null;
+    course.units.forEach(function (u) {
+      u.sentences.forEach(function (s) { if (s.id === id) hit = s; });
+    });
+    return hit;
+  }
 
   function playText(text, loc, rate) {
     var ok = Speech.speak(text, loc, rate);
@@ -2676,6 +2740,1074 @@
     ]));
   }
 
+  /* ============================================================
+   * 목표 트랙 · 평일 과제 · 사슬훈련 · 발음특강 · 단어집 · 미션 · 쉐도잉 · 딕테이션
+   * ============================================================ */
+
+  function trackLabel(id) {
+    var t = TRACKS().filter(function (x) { return x.id === id; })[0];
+    return t ? t.emoji + " " + t.name : id;
+  }
+
+  function backLink() {
+    return el("button", {
+      class: "back-link", type: "button",
+      on: { click: function () { Speech.stop(); UI.view = "today"; render(); } }
+    }, [icon("back", "back-ico"), el("span", { text: "오늘로" })]);
+  }
+
+  function trackChips(activeId, onPick) {
+    var row = el("div", { class: "chips" });
+    TRACKS().forEach(function (t) {
+      var on = t.id === activeId;
+      row.appendChild(el("button", {
+        class: "unit-chip filter-chip" + (on ? " is-active" : ""),
+        type: "button", "aria-pressed": on ? "true" : "false",
+        on: { click: function () { onPick(t.id); } }
+      }, [el("span", { class: "unit-chip-label", text: t.emoji + " " + t.name })]));
+    });
+    return row;
+  }
+
+  function openFeature(action) {
+    Speech.stop();
+    if (action === "chain") UI.view = "chain";
+    else if (action === "pron") UI.view = "pron";
+    else if (action === "words") UI.view = "words";
+    else if (action === "dictation") { startDictation(); return; }
+    else if (action === "native") UI.view = "native";
+    else if (action === "shadow") { startShadow(); return; }
+    else if (action === "bank") { UI.bank.tab = "bank"; UI.view = "bank"; }
+    else if (action === "exam") UI.view = "exam";
+    else if (action === "library") UI.view = "library";
+    else UI.view = "mission";
+    render();
+  }
+
+  /* ---------- 목표 트랙 카드 ---------- */
+  function trackCard() {
+    var t = TRACKS().filter(function (x) { return x.id === trackId(); })[0];
+    var box = el("section", { class: "card track-card" });
+    box.appendChild(el("div", { class: "section-head section-head-tight" }, [
+      el("h2", { text: "내 목표 트랙" }),
+      el("span", { class: "section-right", text: t ? t.desc : "" })
+    ]));
+    box.appendChild(trackChips(trackId(), function (id) {
+      S.setPref("track", id);
+      render();
+      toast("목표를 바꿨어요. 추천 순서도 바뀌어요");
+    }));
+    box.appendChild(el("p", { class: "foot-hint", text: "사슬훈련 · 단어집 · 평일 과제가 이 목표에 맞춰 먼저 나와요" }));
+    return box;
+  }
+
+  /* ---------- 평일 과제 카드 ---------- */
+  function stampRow(stamp) {
+    return el("div", { class: "stamp-row" }, stamp.map(function (d) {
+      return el("div", {
+        class: "stamp" + (d.done ? " is-done" : "") + (d.weekend ? " is-off" : "") + (d.isToday ? " is-today" : "")
+      }, [
+        el("span", { class: "stamp-day", text: d.label }),
+        el("span", { class: "stamp-mark", text: d.weekend ? "쉼" : (d.done ? "✓" : "·") })
+      ]);
+    }));
+  }
+
+  function openTask(id) {
+    if (id === "chain") UI.view = "chain";
+    else if (id === "words") UI.view = "words";
+    else if (id === "speak") UI.view = "pron";
+    render();
+  }
+
+  function dailyTaskCard() {
+    var key = PL().today();
+    var weekend = PL().isWeekend(key);
+    var stamp = PL().weekStamp(S.get().missions, key);
+
+    if (weekend) {
+      var wbox = el("section", { class: "card daily-card is-weekend" });
+      wbox.appendChild(el("div", { class: "section-head section-head-tight" }, [
+        el("h2", { text: "오늘은 주말" }),
+        el("span", { class: "section-right", text: "토·일은 자동으로 쉬어요" })
+      ]));
+      wbox.appendChild(el("p", { class: "weekend-note", text: MS().weekendNote }));
+      wbox.appendChild(stampRow(stamp));
+      wbox.appendChild(el("div", { class: "quick-row" }, [
+        el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { UI.view = "words"; render(); } } }, ["📚 단어 복습"]),
+        el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: startShadow } }, ["🎤 쉐도잉 복습"])
+      ]));
+      return wbox;
+    }
+
+    var tasks = PL().tasksFor(S.get().missions, key);
+    var done = PL().tasksDone(S.get().missions, key);
+    var box = el("section", { class: "card daily-card" });
+    box.appendChild(el("div", { class: "section-head section-head-tight" }, [
+      el("h2", { text: "오늘의 평일 과제" }),
+      el("span", { class: "section-right", text: PL().WEEKDAY_NAMES[PL().weekdayIndex(key)] + "요일 · " + done + "/" + tasks.length })
+    ]));
+    tasks.forEach(function (t) {
+      box.appendChild(el("div", { class: "daily-task" + (t.done ? " is-done" : "") }, [
+        el("button", {
+          class: "daily-check", type: "button",
+          "aria-label": t.title + (t.done ? " 완료 취소" : " 완료"),
+          on: {
+            click: function () {
+              S.setMission(key, t.id, !t.done);
+              if (!t.done) { beep("correct"); toast("과제 하나를 끝냈어요!"); }
+              render();
+            }
+          }
+        }, [t.done ? icon("check", "daily-check-ico") : null]),
+        el("button", { class: "daily-copy", type: "button", on: { click: function () { openTask(t.id); } } }, [
+          el("span", { class: "daily-emoji", text: t.emoji }),
+          el("span", { class: "daily-text" }, [
+            el("span", { class: "daily-title", text: t.title }),
+            el("span", { class: "daily-sub", text: t.sub })
+          ])
+        ]),
+        el("span", { class: "daily-xp", text: "+" + t.xp })
+      ]));
+    });
+    box.appendChild(stampRow(stamp));
+    box.appendChild(el("p", { class: "foot-hint", text: "평일 연속 " + PL().missionStreak(S.get().missions, key) + "일 · 주말은 연속 기록에서 쉬어요" }));
+    return box;
+  }
+
+  /* ---------- 사슬 문장 잇기 ---------- */
+  function viewChain() {
+    var sets = CH().byLang(L());
+    var done = S.chainDoneCount(L());
+    var wrap = el("div", { class: "view view-chain" });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("사슬 문장 잇기", "짧은 문장에 꼬리를 하나씩 붙여 길게 말해요"));
+
+    wrap.appendChild(el("section", { class: "chain-summary" }, [
+      el("div", { class: "chain-summary-main" }, [
+        el("span", { class: "chain-summary-num", text: done + " / " + sets.length }),
+        el("span", { class: "chain-summary-label", text: "완료한 세트" })
+      ]),
+      el("span", { class: "chain-summary-track", text: trackName() + " 우선" })
+    ]));
+
+    wrap.appendChild(el("p", { class: "filter-label", text: "목표 트랙" }));
+    var trackRow = el("div", { class: "chips" });
+    trackRow.appendChild(filterChip("내 목표 우선", UI.chain.filter === "goal", function () { UI.chain.filter = "goal"; render(); }));
+    trackRow.appendChild(filterChip("전체", UI.chain.filter === "all", function () { UI.chain.filter = "all"; render(); }));
+    TRACKS().forEach(function (t) {
+      trackRow.appendChild(filterChip(t.emoji + " " + t.name, UI.chain.filter === t.id, function () { UI.chain.filter = t.id; render(); }));
+    });
+    wrap.appendChild(trackRow);
+
+    wrap.appendChild(el("p", { class: "filter-label", text: "주제" }));
+    var topicRow = el("div", { class: "chips" });
+    topicRow.appendChild(filterChip("전체 주제", UI.chain.topic === "", function () { UI.chain.topic = ""; render(); }));
+    CH().topics(L()).forEach(function (topic) {
+      topicRow.appendChild(filterChip(topic, UI.chain.topic === topic, function () { UI.chain.topic = topic; render(); }));
+    });
+    wrap.appendChild(topicRow);
+
+    var list = sets.slice();
+    if (UI.chain.filter !== "all" && UI.chain.filter !== "goal") {
+      list = list.filter(function (s) { return s.track === UI.chain.filter; });
+    }
+    if (UI.chain.topic) list = list.filter(function (s) { return s.topic === UI.chain.topic; });
+    if (UI.chain.filter === "goal") list = CH().sortForTrack(list, trackId());
+
+    var rows = el("div", { class: "chain-list" });
+    list.forEach(function (s) {
+      var rec = S.chainRecord(s.id);
+      rows.appendChild(el("button", {
+        class: "chain-row" + (rec.done ? " is-done" : ""),
+        type: "button",
+        on: { click: function () { startChain(s.id); } }
+      }, [
+        el("span", { class: "chain-emoji", text: s.emoji }),
+        el("span", { class: "chain-copy" }, [
+          el("span", { class: "chain-tag", text: s.topic + " · " + trackLabel(s.track) }),
+          el("span", { class: "chain-text", lang: s.lang, text: s.stages[0].text }),
+          el("span", { class: "chain-ko", text: s.stages[0].ko })
+        ]),
+        el("span", { class: "chain-state", text: rec.done ? "완료 ✓" : (rec.stages ? rec.stages + "/3" : "시작") })
+      ]));
+    });
+    wrap.appendChild(rows);
+    if (!list.length) wrap.appendChild(el("p", { class: "foot-hint", text: "이 조건에 맞는 세트가 없어요" }));
+    wrap.appendChild(el("p", { class: "footnote", text: "기본 문장 → 꼬리 1개 → 꼬리 2개 순서로 블록을 놓아 보세요. 단계마다 듣고 따라 말할 수 있어요." }));
+    return wrap;
+  }
+
+  function startChain(id) {
+    var set = CH().byId(id);
+    if (!set) return;
+    UI.chainDrill = {
+      id: id, stage: 0, picked: [], solved: false, done: false,
+      pool: C.shuffle(set.stages[0].blocks.map(function (_, i) { return i; }))
+    };
+    UI.view = "chainDrill";
+    Speech.stop();
+    render();
+  }
+
+  function pickChainBlock(bi) {
+    var d = UI.chainDrill;
+    if (!d || d.solved) return;
+    var stage = CH().byId(d.id).stages[d.stage];
+    d.picked.push(bi);
+    if (d.picked.length === stage.blocks.length) {
+      var ok = true;
+      for (var i = 0; i < d.picked.length; i++) if (d.picked[i] !== i) ok = false;
+      if (ok) { d.solved = true; beep("correct"); }
+      else { beep("wrong"); toast("순서가 달라요. '하나 지우기'로 다시 놓아 보세요"); }
+    }
+    render();
+  }
+
+  function nextChainStage() {
+    var d = UI.chainDrill;
+    var set = CH().byId(d.id);
+    if (d.stage >= set.stages.length - 1) { finishChain(); return; }
+    d.stage += 1;
+    d.picked = [];
+    d.solved = false;
+    d.pool = C.shuffle(set.stages[d.stage].blocks.map(function (_, i) { return i; }));
+    render();
+  }
+
+  function finishChain() {
+    var d = UI.chainDrill;
+    var set = CH().byId(d.id);
+    var res = S.recordChain(set.id, 3);
+    S.addXp(res.first ? 15 : 5);
+    if (PL().isWeekday(PL().today())) S.setMission(PL().today(), "chain", true);
+    d.done = true;
+    beep("win");
+    confetti();
+    render();
+    toast(res.first ? "사슬 완성! +15 XP" : "한 번 더 완성했어요 +5 XP");
+  }
+
+  function viewChainDrill() {
+    var d = UI.chainDrill;
+    if (!d) { UI.view = "chain"; return viewChain(); }
+    var set = CH().byId(d.id);
+    var stage = set.stages[d.stage];
+    var wrap = el("div", { class: "view view-chain-drill" });
+
+    wrap.appendChild(el("div", { class: "chain-steps" }, set.stages.map(function (s, i) {
+      return el("span", {
+        class: "chain-step" + (d.done || i < d.stage ? " is-done" : i === d.stage ? " is-on" : "")
+      }, [el("b", { text: d.done || i < d.stage ? "✓" : String(i + 1) })]);
+    })));
+
+    if (d.done) {
+      var doneBox = el("section", { class: "chain-done-card" });
+      doneBox.appendChild(el("span", { class: "chain-done-emoji", text: "🔗" }));
+      doneBox.appendChild(el("h2", { class: "chain-done-title", text: "사슬 완성!" }));
+      doneBox.appendChild(el("p", { class: "chain-done-sub", text: "기본 문장에 꼬리 두 개를 붙여 길게 말했어요" }));
+      doneBox.appendChild(el("p", { class: "chain-answer", lang: set.lang, text: set.stages[2].text }));
+      if (set.stages[2].read) doneBox.appendChild(el("p", { class: "chain-read", text: set.stages[2].read }));
+      doneBox.appendChild(el("p", { class: "chain-ko", text: set.stages[2].ko }));
+      doneBox.appendChild(el("div", { class: "chain-actions" }, [
+        el("button", { class: "btn btn-primary btn-wide", type: "button", on: { click: function () { UI.chainDrill = null; UI.view = "chain"; render(); } } }, ["목록으로"]),
+        el("button", { class: "btn btn-ghost btn-wide", type: "button", on: { click: function () { startChain(nextChainId(set)); } } }, ["다음 세트"])
+      ]));
+      wrap.appendChild(doneBox);
+      return wrap;
+    }
+
+    wrap.appendChild(el("section", { class: "chain-hint-card" }, [
+      el("span", { class: "chain-hint-label", text: stage.label }),
+      el("p", { class: "chain-hint-ko", text: stage.ko }),
+      el("div", { class: "audio-row" }, [
+        el("button", { class: "btn btn-blue btn-small", type: "button", on: { click: function () { playText(stage.text, locale(), rateFor(false)); } } }, [icon("speaker", "btn-ico"), "문장 듣기"]),
+        el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { playText(stage.text, locale(), rateFor(true)); } } }, [icon("slow", "btn-ico"), "천천히"])
+      ])
+    ]));
+
+    var built = el("div", { class: "chain-built" + (d.solved ? " is-solved" : "") });
+    if (!d.picked.length) built.appendChild(el("span", { class: "chain-empty", text: "아래 블록을 순서대로 눌러 보세요" }));
+    d.picked.forEach(function (bi) {
+      built.appendChild(el("span", { class: "chain-chip", text: stage.blocks[bi] }));
+    });
+    wrap.appendChild(built);
+
+    if (d.solved) {
+      wrap.appendChild(el("p", { class: "chain-answer", lang: set.lang }, [
+        el("span", { text: stage.text }),
+        stage.read ? el("span", { class: "chain-read", text: stage.read }) : null
+      ]));
+      wrap.appendChild(el("div", { class: "chain-actions" }, [
+        el("button", { class: "btn btn-primary btn-wide", type: "button", on: { click: nextChainStage } },
+          [d.stage < set.stages.length - 1 ? "다음 단계 →" : "사슬 완성!"]),
+        el("button", { class: "btn btn-ghost btn-wide", type: "button", on: { click: function () { playText(stage.text, locale(), 0.9); } } }, [icon("speaker", "btn-ico"), "듣고 따라 말하기"])
+      ]));
+      return wrap;
+    }
+
+    wrap.appendChild(el("p", { class: "filter-label", text: "블록을 순서대로 골라요" }));
+    var pool = el("div", { class: "chain-pool" });
+    d.pool.forEach(function (bi) {
+      if (d.picked.indexOf(bi) >= 0) return;
+      pool.appendChild(el("button", {
+        class: "chain-block", type: "button", lang: set.lang,
+        on: { click: function () { pickChainBlock(bi); } }
+      }, [el("span", { text: stage.blocks[bi] })]));
+    });
+    wrap.appendChild(pool);
+    wrap.appendChild(el("div", { class: "chain-actions" }, [
+      el("button", {
+        class: "btn btn-ghost btn-small", type: "button", disabled: !d.picked.length,
+        on: { click: function () { d.picked.pop(); render(); } }
+      }, ["하나 지우기"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { d.picked = []; render(); } } }, ["다시 놓기"])
+    ]));
+    return wrap;
+  }
+
+  function nextChainId(set) {
+    var list = CH().byLang(set.lang);
+    var i = list.map(function (s) { return s.id; }).indexOf(set.id);
+    return list[(i + 1) % list.length].id;
+  }
+
+  /* ---------- 발음·연음 특강 ---------- */
+  function bestDictScore() {
+    var items = global.KING_DICTATION.byLang(L());
+    var best = 0;
+    items.forEach(function (it) {
+      var rec = S.dictRecord(it.id);
+      if (rec.best > best) best = rec.best;
+    });
+    return best;
+  }
+
+  function viewPron() {
+    var drills = PR().byLang(L());
+    var wrap = el("div", { class: "view view-pron" });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("발음·연음 특강", "헷갈리는 소리를 듣고 골라요 · 듣기 훈련"));
+
+    var dictItems = global.KING_DICTATION.byLang(L());
+    wrap.appendChild(el("button", {
+      class: "pron-entry is-dict", type: "button",
+      on: { click: startDictation }
+    }, [
+      el("span", { class: "pron-entry-emoji", text: "✍️" }),
+      el("span", { class: "pron-entry-copy" }, [
+        el("span", { class: "pron-entry-title", text: "딕테이션 · 빈칸 듣기" }),
+        el("span", { class: "pron-entry-sub", text: dictItems.length + "문장 · 최고 " + bestDictScore() + "점" })
+      ]),
+      el("span", { class: "pron-entry-go", text: "시작" })
+    ]));
+
+    wrap.appendChild(el("button", {
+      class: "pron-entry is-native", type: "button",
+      on: { click: function () { UI.view = "native"; render(); } }
+    }, [
+      el("span", { class: "pron-entry-emoji", text: "🔄" }),
+      el("span", { class: "pron-entry-copy" }, [
+        el("span", { class: "pron-entry-title", text: "한국식 vs 원어민 표현" }),
+        el("span", { class: "pron-entry-sub", text: global.KING_NATIVE.sets.length + "세트 · 들은 표현 " + S.nativeSeenCount() + "개" })
+      ]),
+      el("span", { class: "pron-entry-go", text: "보기" })
+    ]));
+
+    var rows = el("div", { class: "pron-list" });
+    drills.forEach(function (d) {
+      var rec = S.pronRecord(d.id);
+      var preview = d.pairs.map(function (p) { return p.a + " / " + p.b; }).slice(0, 2).join("  ·  ");
+      rows.appendChild(el("button", {
+        class: "pron-row" + (rec.best ? " has-score" : ""),
+        type: "button",
+        on: { click: function () { startPron(d.id); } }
+      }, [
+        el("span", { class: "pron-emoji", text: d.emoji }),
+        el("span", { class: "pron-copy" }, [
+          el("span", { class: "pron-title", text: d.title }),
+          el("span", { class: "pron-preview", text: preview })
+        ]),
+        el("span", { class: "pron-score", text: rec.best ? rec.best + "점" : "시작" })
+      ]));
+    });
+    wrap.appendChild(rows);
+    if (!drills.length) wrap.appendChild(el("p", { class: "foot-hint", text: "이 언어는 발음 특강을 준비 중이에요" }));
+    wrap.appendChild(el("p", { class: "footnote", text: "듣기 문제는 소리로만 나와요. 정답을 고르면 바로 알려 주고, 최고 점수는 계속 남아요." }));
+    return wrap;
+  }
+
+  function buildPronItems(drill) {
+    var items = [];
+    if (drill.items && drill.items.length) {
+      drill.items.forEach(function (it) {
+        items.push({
+          say: it.say, ko: it.ko || "", answer: it.answer,
+          options: it.options || drill.tipOptions || [], style: false
+        });
+      });
+    } else if (drill.mode === "style") {
+      drill.pairs.forEach(function (p) {
+        items.push({ say: p.b, ko: p.koB, options: [p.a, p.b], answer: 1, style: true });
+      });
+    } else {
+      drill.pairs.forEach(function (p) {
+        items.push({ say: p.a, ko: p.koA, options: [p.a, p.b], answer: 0, style: false });
+        items.push({ say: p.b, ko: p.koB, options: [p.a, p.b], answer: 1, style: false });
+      });
+    }
+    return C.shuffle(items).slice(0, Math.min(6, items.length));
+  }
+
+  function startPron(id) {
+    var drill = PR().byId(id);
+    if (!drill) return;
+    UI.pron = {
+      drillId: id, items: buildPronItems(drill),
+      idx: 0, correct: 0, picked: null, done: false, score: 0
+    };
+    UI.view = "pronDrill";
+    Speech.stop();
+    render();
+  }
+
+  function answerPron(i) {
+    var p = UI.pron;
+    if (!p || p.picked !== null) return;
+    var q = p.items[p.idx];
+    p.picked = i;
+    q.got = i === q.answer;
+    if (q.got) { p.correct += 1; beep("correct"); } else beep("wrong");
+    render();
+  }
+
+  function nextPron() {
+    var p = UI.pron;
+    p.idx += 1;
+    p.picked = null;
+    if (p.idx >= p.items.length) { finishPron(); return; }
+    render();
+  }
+
+  function finishPron() {
+    var p = UI.pron;
+    var score = Math.round((p.correct / Math.max(1, p.items.length)) * 100);
+    S.recordPron(p.drillId, score);
+    if (score >= 60) S.addXp(10);
+    if (PL().isWeekday(PL().today())) S.setMission(PL().today(), "speak", true);
+    p.score = score;
+    p.done = true;
+    beep(score >= 60 ? "win" : "correct");
+    render();
+  }
+
+  function drillResult(title, score, best, retry, goBack) {
+    var box = el("section", { class: "drill-result" });
+    box.appendChild(el("span", { class: "drill-result-emoji", text: score >= 80 ? "🎉" : score >= 60 ? "👍" : "💪" }));
+    box.appendChild(el("h2", { class: "drill-result-title", text: title }));
+    box.appendChild(el("p", { class: "drill-result-score", text: score + "점" }));
+    box.appendChild(el("p", { class: "drill-result-best", text: "최고 점수 " + best + "점 · 기록은 계속 남아요" }));
+    box.appendChild(el("div", { class: "chain-actions" }, [
+      el("button", { class: "btn btn-primary btn-wide", type: "button", on: { click: retry } }, ["한 번 더"]),
+      el("button", { class: "btn btn-ghost btn-wide", type: "button", on: { click: goBack } }, ["목록으로"])
+    ]));
+    return box;
+  }
+
+  function viewPronDrill() {
+    var p = UI.pron;
+    if (!p) { UI.view = "pron"; return viewPron(); }
+    var drill = PR().byId(p.drillId);
+    var wrap = el("div", { class: "view view-pron-drill" });
+
+    if (p.done) {
+      wrap.appendChild(drillResult("발음 특강 완료", p.score, S.pronRecord(drill.id).best, function () { startPron(drill.id); }, function () { UI.view = "pron"; render(); }));
+      return wrap;
+    }
+
+    var q = p.items[p.idx];
+    wrap.appendChild(el("div", { class: "quiz-count" }, [
+      el("span", { text: (p.idx + 1) + " / " + p.items.length }),
+      el("span", { text: "정답 " + p.correct })
+    ]));
+
+    var prompt = drill.mode === "style" ? "일상 대화에서 더 자연스러운 쪽은?" :
+      drill.mode === "sound" ? "끝소리를 골라 보세요" : "들리는 쪽을 골라 보세요";
+    wrap.appendChild(el("section", { class: "pron-q-card" }, [
+      el("span", { class: "pron-q-label", text: drill.title }),
+      el("p", { class: "pron-q-prompt", text: prompt }),
+      drill.mode === "style" && q.ko ? el("p", { class: "pron-q-ko", text: q.ko }) : null
+    ]));
+
+    wrap.appendChild(el("div", { class: "audio-row audio-row-center" }, [
+      el("button", { class: "btn btn-blue btn-small", type: "button", on: { click: function () { playText(q.say, drill.lang === "en" ? "en-US" : locale(), rateFor(false)); } } }, [icon("speaker", "btn-ico"), "다시 듣기"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { playText(q.say, drill.lang === "en" ? "en-US" : locale(), rateFor(true)); } } }, [icon("slow", "btn-ico"), "천천히"])
+    ]));
+
+    var optRow = el("div", { class: "pron-options" + (q.options.length === 3 ? " is-three" : "") });
+    q.options.forEach(function (opt, i) {
+      var cls = "pron-option";
+      if (p.picked !== null) {
+        if (i === q.answer) cls += " is-correct";
+        else if (i === p.picked) cls += " is-wrong";
+      }
+      optRow.appendChild(el("button", {
+        class: cls, type: "button",
+        on: { click: function () { answerPron(i); } }
+      }, [el("span", { class: "pron-option-text", lang: drill.lang, text: opt })]));
+    });
+    wrap.appendChild(optRow);
+
+    if (p.picked !== null) {
+      wrap.appendChild(el("p", { class: "pron-feedback " + (q.got ? "is-ok" : "is-no"), text: q.got ? "맞았어요!" : "정답은 " + q.options[q.answer] + "예요" }));
+      wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", on: { click: nextPron } }, [p.idx + 1 >= p.items.length ? "결과 보기" : "다음 문제"]));
+    }
+
+    wrap.appendChild(el("div", { class: "pron-tip" }, [el("b", { text: "발음 팁" }), el("p", { text: drill.tip })]));
+    return wrap;
+  }
+
+  /* ---------- 딕테이션 ---------- */
+  function startDictation() {
+    var items = global.KING_DICTATION.buildQuiz(L(), 6);
+    if (!items.length) { toast("이 언어는 딕테이션이 아직 없어요"); return; }
+    UI.dict = {
+      items: items.map(function (it) {
+        var opts = C.shuffle(it.options.slice());
+        return { item: it, options: opts, answer: opts.indexOf(it.blank) };
+      }),
+      idx: 0, correct: 0, picked: null, done: false, score: 0
+    };
+    UI.view = "dictation";
+    Speech.stop();
+    render();
+  }
+
+  function answerDictation(i) {
+    var d = UI.dict;
+    if (!d || d.picked !== null) return;
+    var q = d.items[d.idx];
+    d.picked = i;
+    q.got = i === q.answer;
+    if (q.got) { d.correct += 1; beep("correct"); } else beep("wrong");
+    render();
+  }
+
+  function nextDictation() {
+    var d = UI.dict;
+    d.idx += 1;
+    d.picked = null;
+    if (d.idx >= d.items.length) { finishDictation(); return; }
+    render();
+  }
+
+  function finishDictation() {
+    var d = UI.dict;
+    d.items.forEach(function (q) { S.recordDict(q.item.id, q.got ? 100 : 0); });
+    var score = Math.round((d.correct / Math.max(1, d.items.length)) * 100);
+    if (score >= 60) S.addXp(10);
+    d.score = score;
+    d.done = true;
+    beep(score >= 60 ? "win" : "correct");
+    render();
+  }
+
+  function viewDictation() {
+    var d = UI.dict;
+    if (!d) { UI.view = "pron"; return viewPron(); }
+    var wrap = el("div", { class: "view view-dictation" });
+    if (d.done) {
+      var best = 0;
+      d.items.forEach(function (q) {
+        var rec = S.dictRecord(q.item.id);
+        if (rec.best > best) best = rec.best;
+      });
+      wrap.appendChild(drillResult("딕테이션 완료", d.score, best, startDictation, function () { UI.view = "pron"; render(); }));
+      return wrap;
+    }
+    var q = d.items[d.idx];
+    var item = q.item;
+    wrap.appendChild(el("div", { class: "quiz-count" }, [
+      el("span", { text: (d.idx + 1) + " / " + d.items.length }),
+      el("span", { text: "정답 " + d.correct })
+    ]));
+
+    var parts = String(item.text).split(item.blank);
+    var line = el("p", { class: "dict-sentence", lang: item.lang }, [
+      parts[0],
+      el("span", { class: "dict-blank" + (d.picked !== null ? (q.got ? " is-ok" : " is-no") : ""), text: d.picked !== null ? q.options[d.picked] : "______" }),
+      parts.slice(1).join(item.blank)
+    ]);
+    wrap.appendChild(el("section", { class: "dict-card" }, [
+      el("span", { class: "pron-q-label", text: "듣고 빈칸을 채워요" }),
+      line,
+      el("p", { class: "pron-q-ko", text: item.ko })
+    ]));
+
+    wrap.appendChild(el("div", { class: "audio-row audio-row-center" }, [
+      el("button", { class: "btn btn-blue btn-small", type: "button", on: { click: function () { playText(item.text, item.lang === "en" ? "en-US" : locale(), rateFor(false)); } } }, [icon("speaker", "btn-ico"), "문장 듣기"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { playText(item.text, item.lang === "en" ? "en-US" : locale(), rateFor(true)); } } }, [icon("slow", "btn-ico"), "천천히"])
+    ]));
+
+    var optRow = el("div", { class: "pron-options" + (q.options.length === 3 ? " is-three" : "") });
+    q.options.forEach(function (opt, i) {
+      var cls = "pron-option";
+      if (d.picked !== null) {
+        if (i === q.answer) cls += " is-correct";
+        else if (i === d.picked) cls += " is-wrong";
+      }
+      optRow.appendChild(el("button", { class: cls, type: "button", on: { click: function () { answerDictation(i); } } }, [
+        el("span", { class: "pron-option-text", lang: item.lang, text: opt })
+      ]));
+    });
+    wrap.appendChild(optRow);
+
+    if (d.picked !== null) {
+      wrap.appendChild(el("p", { class: "pron-feedback " + (q.got ? "is-ok" : "is-no"), text: q.got ? "맞았어요!" : "정답은 " + q.options[q.answer] + "예요" }));
+      wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", on: { click: nextDictation } }, [d.idx + 1 >= d.items.length ? "결과 보기" : "다음 문제"]));
+    }
+    return wrap;
+  }
+
+  /* ---------- 한국식 vs 원어민 표현 ---------- */
+  function viewNative() {
+    var sets = global.KING_NATIVE.sets;
+    var wrap = el("div", { class: "view view-native" });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("한국식 vs 원어민 표현", "교과서 표현을 실제로 쓰는 말로 바꿔 들어 보세요"));
+    wrap.appendChild(el("p", { class: "native-count", text: "들은 표현 " + S.nativeSeenCount() + " / " + sets.length }));
+
+    sets.forEach(function (n) {
+      var card = el("section", { class: "native-card" });
+      card.appendChild(el("p", { class: "native-ko", text: n.ko }));
+      card.appendChild(el("div", { class: "native-row" }, [
+        el("span", { class: "native-label", text: "교과서" }),
+        el("span", { class: "native-text", text: n.textbook }),
+        el("button", {
+          class: "round-btn round-btn-ghost", type: "button", "aria-label": "교과서 표현 듣기",
+          on: { click: function () { playText(n.textbook, "en-US", 0.9); } }
+        }, [icon("speaker")])
+      ]));
+      card.appendChild(el("div", { class: "native-row is-native" }, [
+        el("span", { class: "native-label", text: "원어민" }),
+        el("span", { class: "native-text", text: n.native }),
+        el("button", {
+          class: "round-btn round-btn-blue", type: "button", "aria-label": "원어민 표현 듣기",
+          on: { click: function () { playText(n.native, "en-US", 0.95); S.markNativeSeen(n.id); } }
+        }, [icon("speaker")])
+      ]));
+      card.appendChild(el("p", { class: "native-note", text: n.note }));
+      wrap.appendChild(card);
+    });
+    return wrap;
+  }
+
+  /* ---------- 단어집 ---------- */
+  function wordCard(w, lang) {
+    var mastered = S.isWordMastered(w.id);
+    var starred = S.isWordStarred(w.id);
+    var hidden = UI.words.hideKo && !UI.words.reveal[w.id];
+    var card = el("section", { class: "word-card" + (mastered ? " is-done" : "") });
+
+    card.appendChild(el("div", { class: "word-head" }, [
+      el("div", { class: "word-main" }, [
+        el("span", { class: "word-text", lang: lang, text: w.text }),
+        el("span", { class: "word-read", text: w.read }),
+        el("span", { class: "word-tag", text: w.tag })
+      ]),
+      el("button", {
+        class: "word-star" + (starred ? " is-on" : ""), type: "button", "aria-label": "별표",
+        on: {
+          click: function () {
+            var on = S.toggleWordStar(w.id);
+            beep("correct");
+            toast(on ? "별표에 담았어요" : "별표를 풀었어요");
+            render();
+          }
+        }
+      }, [icon("star", "word-star-ico")])
+    ]));
+
+    card.appendChild(el("button", {
+      class: "word-ko" + (hidden ? " is-hidden" : ""), type: "button",
+      on: {
+        click: function () {
+          if (!hidden) return;
+          UI.words.reveal[w.id] = true;
+          render();
+        }
+      }
+    }, [hidden ? "뜻 보기 (눌러서 확인)" : w.ko]));
+
+    card.appendChild(el("p", { class: "word-ex", lang: lang, text: w.ex }));
+    card.appendChild(el("p", { class: "word-ex-ko", text: w.exKo }));
+    card.appendChild(el("div", { class: "word-actions" }, [
+      el("button", {
+        class: "btn btn-blue btn-small", type: "button",
+        on: { click: function () { playText(w.text, locale(), rateFor(false)); } }
+      }, [icon("speaker", "btn-ico"), "듣기"]),
+      el("button", {
+        class: "btn " + (mastered ? "btn-primary" : "btn-ghost") + " btn-small", type: "button",
+        on: {
+          click: function () {
+            var on = !S.isWordMastered(w.id);
+            S.setWordMastered(w.id, on);
+            if (on) beep("correct");
+            render();
+          }
+        }
+      }, [mastered ? "외웠어요 ✓" : "외웠어요"])
+    ]));
+    return card;
+  }
+
+  function finishTodayWords(list) {
+    var key = PL().today();
+    if (S.missionDay(key).words) {
+      toast("오늘 단어는 이미 봤어요. 복습은 언제든 좋아요!");
+      return;
+    }
+    S.setMission(key, "words", true);
+    S.addXp(5);
+    beep("correct");
+    toast("오늘의 단어 5개 완료! +5 XP");
+    render();
+  }
+
+  function nativeBanner() {
+    return el("button", {
+      class: "native-banner", type: "button",
+      on: { click: function () { UI.view = "native"; render(); } }
+    }, [
+      el("span", { class: "native-banner-emoji", text: "🔄" }),
+      el("span", { class: "native-banner-copy" }, [
+        el("b", { text: "한국식 표현 vs 원어민 표현" }),
+        el("span", { text: "What's your hobby? → What do you do for fun?" })
+      ]),
+      el("span", { class: "native-banner-go", text: "보기" })
+    ]);
+  }
+
+  function viewWords() {
+    var lang = L();
+    var all = WD().byLang(lang);
+    var wrap = el("div", { class: "view view-words" });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("단어집", course().name + " 핵심 단어 " + all.length + "개 · 뜻을 가리고 외워요"));
+
+    var key = PL().today();
+    var todayWords = WD().daily(lang, key, 5, trackId());
+    var todayCard = el("section", { class: "card today-words" });
+    todayCard.appendChild(el("div", { class: "section-head section-head-tight" }, [
+      el("h2", { text: "오늘의 단어 5개" }),
+      el("span", { class: "section-right", text: trackName() + " 우선" })
+    ]));
+    var twList = el("div", { class: "today-word-list" });
+    todayWords.forEach(function (w, i) {
+      twList.appendChild(el("div", { class: "today-word" }, [
+        el("span", { class: "today-word-num", text: String(i + 1) }),
+        el("span", { class: "today-word-main" }, [
+          el("span", { class: "today-word-text", lang: lang, text: w.text }),
+          el("span", { class: "today-word-read", text: w.read })
+        ]),
+        el("span", { class: "today-word-ko", text: S.isWordMastered(w.id) ? "외움" : w.ko })
+      ]));
+    });
+    todayCard.appendChild(twList);
+    todayCard.appendChild(el("button", {
+      class: "btn " + (S.missionDay(key).words ? "btn-primary" : "btn-ghost") + " btn-wide",
+      type: "button",
+      on: { click: function () { finishTodayWords(todayWords); } }
+    }, [S.missionDay(key).words ? "오늘 단어 봤어요 ✓" : "5개 다 봤어요" + (PL().isWeekday(key) ? " (+5 XP)" : "")]));
+    wrap.appendChild(todayCard);
+
+    var tools = el("div", { class: "word-tools" }, [
+      el("button", {
+        class: "word-mode" + (UI.words.hideKo ? " is-on" : ""), type: "button",
+        on: { click: function () { UI.words.hideKo = !UI.words.hideKo; UI.words.reveal = {}; render(); } }
+      }, [UI.words.hideKo ? "🙈 뜻 가리기 켜짐" : "👀 뜻 가리기 꺼짐"]),
+      el("span", { class: "word-count", text: "외운 단어 " + S.wordMasteredCount(lang) + " / " + all.length })
+    ]);
+    wrap.appendChild(tools);
+
+    wrap.appendChild(el("p", { class: "filter-label", text: "주제" }));
+    var tagRow = el("div", { class: "chips" });
+    tagRow.appendChild(filterChip("전체", UI.words.tag === "", function () { UI.words.tag = ""; render(); }));
+    WD().topics(lang).forEach(function (tag) {
+      tagRow.appendChild(filterChip(tag, UI.words.tag === tag, function () { UI.words.tag = tag; render(); }));
+    });
+    wrap.appendChild(tagRow);
+
+    var stateRow = el("div", { class: "chips" });
+    [
+      ["all", "전체"], ["new", "안 외움"], ["mastered", "외웠음"], ["starred", "⭐ 별표"]
+    ].forEach(function (pair) {
+      stateRow.appendChild(filterChip(pair[1], UI.words.state === pair[0], function () { UI.words.state = pair[0]; render(); }));
+    });
+    wrap.appendChild(stateRow);
+
+    var list = all.slice();
+    if (UI.words.tag) list = list.filter(function (w) { return w.tag === UI.words.tag; });
+    if (UI.words.state === "new") list = list.filter(function (w) { return !S.isWordMastered(w.id); });
+    if (UI.words.state === "mastered") list = list.filter(function (w) { return S.isWordMastered(w.id); });
+    if (UI.words.state === "starred") list = list.filter(function (w) { return S.isWordStarred(w.id); });
+    list = WD().sortForTrack(list, trackId());
+
+    var shown = list.slice(0, UI.words.limit);
+    var grid = el("div", { class: "word-list" });
+    shown.forEach(function (w) { grid.appendChild(wordCard(w, lang)); });
+    wrap.appendChild(grid);
+    if (!list.length) wrap.appendChild(el("p", { class: "foot-hint", text: "조건에 맞는 단어가 없어요" }));
+    if (list.length > shown.length) {
+      wrap.appendChild(el("button", {
+        class: "btn btn-ghost btn-wide", type: "button",
+        on: { click: function () { UI.words.limit += 15; render(); } }
+      }, ["더 보기 (" + (list.length - shown.length) + ")"]));
+    }
+    wrap.appendChild(nativeBanner());
+    return wrap;
+  }
+
+  /* ---------- 실전 미션 & 챌린지 ---------- */
+  function challengeCard() {
+    var ch = S.challenge();
+    var prog = PL().challengeProgress(S.get().missions, ch, PL().today());
+    var box = el("section", { class: "card challenge-card" });
+    box.appendChild(el("div", { class: "section-head section-head-tight" }, [
+      el("h2", { text: "챌린지" }),
+      el("span", { class: "section-right", text: ch.target ? PL().challengeLabel(ch.target) + " · 주말 제외" : "주말은 자동으로 쉬어요" })
+    ]));
+    if (prog) {
+      box.appendChild(el("div", { class: "challenge-num" }, [
+        el("b", { text: String(prog.done) }),
+        el("span", { text: " / " + prog.target + "일" })
+      ]));
+      box.appendChild(bar(prog.pct, "green"));
+      box.appendChild(el("p", { class: "foot-hint", text: "평일 기준 · 남은 " + prog.left + "일 · 주말 때문에 끊기지 않아요" }));
+      box.appendChild(el("button", {
+        class: "btn btn-ghost btn-small", type: "button",
+        on: { click: function () { S.stopChallenge(); render(); toast("챌린지를 접었어요"); } }
+      }, ["그만두기"]));
+    } else {
+      box.appendChild(el("p", { class: "challenge-lead", text: "평일마다 3과제를 끝내면 하루가 쌓여요. 토·일은 세지 않아요." }));
+      box.appendChild(el("div", { class: "quick-row" }, [
+        el("button", { class: "btn btn-primary", type: "button", on: { click: function () { S.startChallenge(60); render(); toast("60일 챌린지 시작!"); } } }, ["60일 챌린지"]),
+        el("button", { class: "btn btn-blue", type: "button", on: { click: function () { S.startChallenge(100); render(); toast("100일 챌린지 시작!"); } } }, ["100일 챌린지"])
+      ]));
+    }
+    return box;
+  }
+
+  function finishMission() {
+    var key = PL().today();
+    if (!S.missionDay(key).speak) {
+      S.setMission(key, "speak", true);
+      S.addXp(5);
+      beep("correct");
+      toast("오늘의 실전 미션 완료! +5 XP");
+    } else {
+      toast("오늘 스피킹 미션은 이미 했어요");
+    }
+    render();
+  }
+
+  function viewMission() {
+    var key = PL().today();
+    var weekend = PL().isWeekend(key);
+    var mission = MS().byWeekday(PL().weekdayIndex(key));
+    var wrap = el("div", { class: "view view-mission" });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("실전 미션 & 챌린지", "월~금 하루 한 가지 롤플레이 · 주말은 쉬어요"));
+
+    if (weekend) {
+      wrap.appendChild(el("section", { class: "card daily-card is-weekend" }, [
+        el("h2", { class: "weekend-title", text: "오늘은 주말이라 과제가 없어요" }),
+        el("p", { class: "weekend-note", text: MS().weekendNote })
+      ]));
+    } else if (mission) {
+      var model = mission.models[L()] || mission.models.en;
+      var card = el("section", { class: "mission-card" });
+      card.appendChild(el("span", { class: "mission-emoji", text: mission.emoji }));
+      card.appendChild(el("h2", { class: "mission-title", text: mission.title }));
+      card.appendChild(el("p", { class: "mission-ko", text: mission.ko }));
+      card.appendChild(el("p", { class: "mission-model", lang: L(), text: model.text }));
+      if (model.read) card.appendChild(el("p", { class: "chain-read", text: model.read }));
+      card.appendChild(el("p", { class: "mission-model-ko", text: model.ko }));
+      card.appendChild(el("div", { class: "audio-row" }, [
+        el("button", { class: "btn btn-blue btn-small", type: "button", on: { click: function () { playText(model.text, locale(), rateFor(false)); } } }, [icon("speaker", "btn-ico"), "모델 문장 듣기"]),
+        el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { playText(model.text, locale(), rateFor(true)); } } }, [icon("slow", "btn-ico"), "천천히"])
+      ]));
+      card.appendChild(el("button", {
+        class: "btn " + (S.missionDay(key).speak ? "btn-primary" : "btn-ghost") + " btn-wide",
+        type: "button", on: { click: finishMission }
+      }, [S.missionDay(key).speak ? "오늘 미션 해봤어요 ✓" : "소리 내어 해봤어요" + (PL().isWeekday(key) ? " (+5 XP)" : "")]));
+      wrap.appendChild(card);
+    }
+
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "이번 주 스탬프" }),
+      el("span", { class: "section-right", text: "평일 연속 " + PL().missionStreak(S.get().missions, key) + "일" })
+    ]));
+    wrap.appendChild(el("section", { class: "card stamp-card" }, [stampRow(PL().weekStamp(S.get().missions, key))]));
+    wrap.appendChild(challengeCard());
+    wrap.appendChild(el("p", { class: "footnote", text: "챌린지는 평일 3과제를 모두 끝낸 날만 셉니다. 주말에 쉬어도 기록이 끊기지 않아요." }));
+    return wrap;
+  }
+
+  /* ---------- 쉐도잉 ---------- */
+  function startShadow() {
+    var lang = L();
+    var queue = [];
+    var seen = {};
+    S.wrongEntries(lang).forEach(function (w) {
+      var s = findSentence(lang, w.sentenceId);
+      if (s && !seen[s.id]) { seen[s.id] = true; queue.push(s); }
+    });
+    var fromWrong = queue.length;
+    var unit = S.unitOf(lang, UI.day);
+    unit.sentences.forEach(function (s) {
+      if (queue.length < 5 && !seen[s.id]) { seen[s.id] = true; queue.push(s); }
+    });
+    if (!queue.length) { toast("쉐도잉할 문장이 없어요"); return; }
+    UI.shadow = { lang: lang, queue: queue.slice(0, 5), idx: 0, rate: 0.8, done: false, fromWrong: fromWrong };
+    UI.view = "shadow";
+    Speech.stop();
+    render();
+  }
+
+  function nextShadow() {
+    var sh = UI.shadow;
+    sh.idx += 1;
+    if (sh.idx >= sh.queue.length) { finishShadow(); return; }
+    render();
+  }
+
+  function finishShadow() {
+    var sh = UI.shadow;
+    S.addShadow(sh.queue.length);
+    S.addXp(10);
+    if (PL().isWeekday(PL().today())) S.setMission(PL().today(), "speak", true);
+    sh.done = true;
+    beep("win");
+    confetti();
+    render();
+    toast("쉐도잉 완료! +10 XP");
+  }
+
+  function viewShadow() {
+    var sh = UI.shadow;
+    if (!sh) { return viewToday(); }
+    var wrap = el("div", { class: "view view-shadow" });
+    if (sh.done) {
+      var box = el("section", { class: "drill-result" });
+      box.appendChild(el("span", { class: "drill-result-emoji", text: "🎤" }));
+      box.appendChild(el("h2", { class: "drill-result-title", text: "쉐도잉 완료!" }));
+      box.appendChild(el("p", { class: "drill-result-score", text: sh.queue.length + "문장" }));
+      box.appendChild(el("p", { class: "drill-result-best", text: "0.8×와 1.0×로 듣고 따라 말했어요. 말하기 기록에 쌓였어요." }));
+      box.appendChild(el("div", { class: "chain-actions" }, [
+        el("button", { class: "btn btn-primary btn-wide", type: "button", on: { click: startShadow } }, ["한 번 더"]),
+        el("button", { class: "btn btn-ghost btn-wide", type: "button", on: { click: function () { UI.view = "today"; render(); } } }, ["오늘로"])
+      ]));
+      wrap.appendChild(box);
+      return wrap;
+    }
+    var s = sh.queue[sh.idx];
+    wrap.appendChild(el("div", { class: "quiz-count" }, [
+      el("span", { text: (sh.idx + 1) + " / " + sh.queue.length }),
+      el("span", { text: sh.fromWrong ? "오답 문장 포함" : "오늘 문장" })
+    ]));
+
+    wrap.appendChild(el("section", { class: "shadow-card" }, [
+      el("p", { class: "shadow-text", lang: sh.lang, text: s.text }),
+      reading(s) ? el("p", { class: "pinyin", text: reading(s) }) : null,
+      el("p", { class: "shadow-ko", text: s.ko })
+    ]));
+
+    wrap.appendChild(el("div", { class: "seg seg-block shadow-speed" }, [
+      segBlockBtn("0.8× 천천히", sh.rate === 0.8, function () { sh.rate = 0.8; render(); }),
+      segBlockBtn("1.0× 원어민", sh.rate === 1.0, function () { sh.rate = 1.0; render(); })
+    ]));
+
+    wrap.appendChild(el("button", {
+      class: "btn btn-blue btn-wide", type: "button",
+      on: { click: function () { playText(s.text, locale(), sh.rate); } }
+    }, [icon("speaker", "btn-ico"), "듣기 (" + sh.rate.toFixed(1) + "×)"]));
+
+    wrap.appendChild(el("button", {
+      class: "btn btn-primary btn-wide shadow-done", type: "button",
+      on: { click: nextShadow }
+    }, [sh.idx + 1 >= sh.queue.length ? "따라 말했어요 ✓ · 마치기" : "따라 말했어요 ✓"]));
+
+    wrap.appendChild(el("p", { class: "foot-hint", text: "먼저 0.8×로 듣고, 1.0×로 한 번 더 들은 뒤 바로 따라 말해 보세요." }));
+    return wrap;
+  }
+
+  /* ---------- 진도: 5영역 리포트 ---------- */
+  function reportCard() {
+    var r = PL().report(S.get(), L());
+    var box = el("section", { class: "card report-card" });
+    box.appendChild(el("div", { class: "section-head section-head-tight" }, [
+      el("h2", { text: "5영역 진단" }),
+      el("span", { class: "section-right", text: "평균 " + r.average + "점" })
+    ]));
+    r.areas.forEach(function (a) {
+      box.appendChild(el("div", { class: "area-row" }, [
+        el("span", { class: "area-emoji", text: a.emoji }),
+        el("span", { class: "area-copy" }, [
+          el("span", { class: "area-top" }, [
+            el("span", { class: "area-name", text: a.name }),
+            el("span", { class: "area-score", text: a.score + "점" })
+          ]),
+          bar(a.score, "green"),
+          el("span", { class: "area-sub", text: a.sub })
+        ])
+      ]));
+    });
+    var w = r.weakest;
+    box.appendChild(el("div", { class: "weak-card" }, [
+      el("span", { class: "weak-label", text: "지금 가장 보완할 영역" }),
+      el("div", { class: "weak-main" }, [
+        el("span", { class: "weak-emoji", text: w.emoji }),
+        el("span", { class: "weak-copy" }, [
+          el("b", { text: w.name + " " + w.score + "점" }),
+          el("span", { text: w.sub })
+        ])
+      ]),
+      el("button", { class: "btn btn-primary btn-wide", type: "button", on: { click: function () { openFeature(w.action); } } }, [w.cta])
+    ]));
+    return box;
+  }
+
+  /* ---------- 훈련 화면 상단 ---------- */
+  function renderDrillTop(top) {
+    var title = "";
+    var sub = "";
+    if (UI.view === "chainDrill" && UI.chainDrill) {
+      var set = CH().byId(UI.chainDrill.id);
+      title = "사슬 문장 잇기";
+      sub = set ? "DAY " + set.unit + " · " + set.topic + " · " + (UI.chainDrill.done ? 3 : UI.chainDrill.stage + 1) + "/3" : "";
+    } else if (UI.view === "pronDrill" && UI.pron) {
+      var drill = PR().byId(UI.pron.drillId);
+      title = drill ? drill.title : "발음 특강";
+      sub = "발음·연음 특강";
+    } else if (UI.view === "dictation" && UI.dict) {
+      title = "딕테이션";
+      sub = "빈칸 듣기 · " + (UI.dict.done ? UI.dict.items.length : UI.dict.idx + 1) + "/" + UI.dict.items.length;
+    } else if (UI.view === "shadow" && UI.shadow) {
+      title = "쉐도잉";
+      sub = "0.8× · 1.0× 듣고 따라 말하기";
+    }
+    top.className = "topbar drill-top";
+    top.appendChild(el("div", { class: "drill-top-row" }, [
+      iconBtn("back", "뒤로", exitDrill, "close-btn"),
+      el("div", { class: "drill-top-copy" }, [
+        el("span", { class: "drill-top-title", text: title }),
+        el("span", { class: "drill-top-sub", text: sub })
+      ]),
+      el("span", { class: "drill-top-flag", text: course().flag })
+    ]));
+  }
+
   /* ---------- 탭바 ---------- */
   var TABS = [
     { id: "today", label: "오늘", icon: "home" },
@@ -2698,11 +3830,16 @@
   }
 
   function immersiveView() {
-    return ["lesson", "run", "report", "reader", "readerQuiz"].indexOf(UI.view) >= 0;
+    return ["lesson", "run", "report", "reader", "readerQuiz", "chainDrill", "pronDrill", "dictation", "shadow"].indexOf(UI.view) >= 0;
   }
 
   function goTab(id) {
-    if (immersiveView()) return;
+    if (UI.view === "lesson" || UI.view === "run" || UI.view === "report" ||
+      UI.view === "reader" || UI.view === "readerQuiz") return;
+    UI.chainDrill = null;
+    UI.pron = null;
+    UI.dict = null;
+    UI.shadow = null;
     stopReader();
     stopRecognize();
     Speech.stop();
@@ -2710,6 +3847,14 @@
     else if (id === "bank") UI.view = "bank";
     else if (id === "library") UI.view = "library";
     else if (id === "progress") UI.view = "progress";
+    else UI.view = "today";
+    render();
+  }
+
+  function exitDrill() {
+    Speech.stop();
+    if (UI.view === "chainDrill") UI.view = "chain";
+    else if (UI.view === "pronDrill" || UI.view === "dictation") UI.view = "pron";
     else UI.view = "today";
     render();
   }
@@ -2769,6 +3914,15 @@
     else if (UI.view === "library") node = viewLibrary();
     else if (UI.view === "reader") node = viewReader();
     else if (UI.view === "readerQuiz") node = viewReaderQuiz();
+    else if (UI.view === "chain") node = viewChain();
+    else if (UI.view === "chainDrill") node = viewChainDrill();
+    else if (UI.view === "pron") node = viewPron();
+    else if (UI.view === "pronDrill") node = viewPronDrill();
+    else if (UI.view === "dictation") node = viewDictation();
+    else if (UI.view === "words") node = viewWords();
+    else if (UI.view === "native") node = viewNative();
+    else if (UI.view === "mission") node = viewMission();
+    else if (UI.view === "shadow") node = viewShadow();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -2788,7 +3942,8 @@
     try {
       var hash = global.location && global.location.hash ? String(global.location.hash).replace("#", "") : "";
       if (hash === "today" || hash === "cards" || hash === "speak" || hash === "progress" ||
-        hash === "exam" || hash === "bank" || hash === "library") UI.view = hash;
+        hash === "exam" || hash === "bank" || hash === "library" ||
+        hash === "chain" || hash === "pron" || hash === "words" || hash === "mission") UI.view = hash;
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {
