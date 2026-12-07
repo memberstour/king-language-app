@@ -750,8 +750,8 @@
           el("p", { class: "exam-kicker", text: u.no + "단원" }),
           el("p", { class: "exam-title", text: u.title }),
           el("p", { class: "exam-best" }, [
-            el("span", { class: "pill-score" + (pass ? " is-pass" : ""), text: rec.best ? rec.best + "점" : "미응시" }),
-            el("span", { text: pass ? "통과" : (rec.best ? "다시 도전" : "10문항") })
+            el("span", { class: "pill-score" + (pass ? " is-pass" : ""), text: rec.attempts ? (rec.best || 0) + "점" : "미응시" }),
+            el("span", { text: pass ? "통과" : (rec.attempts ? "다시 도전" : "10문항") })
           ])
         ]),
         btn(rec.best ? "다시" : "시작", function () { startExam(u.id); }, "btn-primary btn-small")
