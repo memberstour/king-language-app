@@ -1,0 +1,527 @@
+#!/usr/bin/env python3
+"""킹수학 데이터 점검 — 문제 생성기와 쪽지시험 문항을 계산으로 검증합니다.
+
+사용: python3 tools/math_check.py
+검증 내용
+  · 모든 단원에서 생성기 문제가 4개의 서로 다른 보기로 만들어지는가
+  · 정답이 보기 안에 있는가 (4지선다 성립)
+  · 문제에 적힌 식(예: 38 + 15 = ?)을 직접 계산한 값이 정답과 같은가
+  · 분수 문제의 정답 표기가 약분·대분수 규칙에 맞는가
+  · 엄선 문장제·쪽지시험 문항의 정답이 보기에 들어 있는가
+"""
+import json
+import math
+import os
+import re
+import sys
+from fractions import Fraction
+
+import quickjs
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SAMPLES = int(os.environ.get("MATH_SAMPLES", "120"))
+
+
+def reduce_str(n, d):
+    f = Fraction(n, d)
+    if f.denominator == 1:
+        return str(f.numerator)
+    if abs(f.numerator) > f.denominator:
+        w = abs(f.numerator) // f.denominator
+        r = abs(f.numerator) - w * f.denominator
+        sign = "-" if f.numerator < 0 else ""
+        return "%s%d %d/%d" % (sign, w, r, f.denominator)
+    return "%d/%d" % (f.numerator, f.denominator)
+
+
+def num(s):
+    """'3.65' → Decimal 없는 비교를 위해 Fraction 으로"""
+    return Fraction(s)
+
+
+def eval_expr(text):
+    """'482 + 219 - 156' 같은 사칙 식을 Fraction 으로 계산합니다."""
+    t = text.replace("×", "*").replace("÷", "/").replace(" ", "")
+    if not re.fullmatch(r"[0-9./+\-*]+", t):
+        return None
+    try:
+        # 나눗셈은 Fraction 으로 정확히 계산
+        tokens = re.findall(r"[0-9.]+|[+\-*/]", t)
+        total = Fraction(tokens[0])
+        i = 1
+        while i < len(tokens) - 1:
+            op, val = tokens[i], Fraction(tokens[i + 1])
+            if op == "+":
+                total += val
+            elif op == "-":
+                total -= val
+            elif op == "*":
+                total *= val
+            elif op == "/":
+                total /= val
+            i += 2
+        return total
+    except Exception:
+        return None
+
+
+NUM_RE = re.compile(r"^(-?\d+)\s+(\d+)/(\d+)$|^(-?\d+)/(\d+)$|^(-?\d+(?:\.\d+)?)$")
+
+
+def choice_value(s):
+    """'1 1/2', '3/4', '31.4cm', '8개', '5시 30분', '몫 21, 나머지 17' 같은 보기를 수로 읽습니다.
+
+    수로 읽을 수 없으면 None. 단위·말은 떼고 알맹이만 봅니다.
+    """
+    t = str(s).strip()
+    if "나머지" in t or "몫" in t:
+        nums = re.findall(r"-?\d+", t)
+        return tuple(int(x) for x in nums) if len(nums) == 2 else None
+    m = re.match(r"^(.+?)(?:와|과)\s*(.+)$", t)
+    if m and "/" in t:
+        a, b = choice_value(m.group(1)), choice_value(m.group(2))
+        return (a, b) if a is not None and b is not None else None
+    m = re.match(r"^(-?\d+)억(?:\s*(\d+)만)?$", t)
+    if m:
+        return Fraction(int(m.group(1)) * 100000000 + int(m.group(2) or 0) * 10000)
+    m = re.match(r"^(-?\d+)시(?:\s*(\d+)분)?$", t)
+    if m:
+        if int(m.group(2) or 0) >= 60:   # '1시 90분' 같은 어긋난 표기는 답으로 보지 않습니다.
+            return None
+        return Fraction(int(m.group(1)) * 60 + int(m.group(2) or 0))
+    m = re.match(r"^(-?\d+)시간(?:\s*(\d+)분)?", t)
+    if m:
+        return Fraction(int(m.group(1)) * 60 + int(m.group(2) or 0))
+    m = re.match(r"^(-?\d+)m(?:\s*(\d+)cm)?$", t)
+    if m:
+        if int(m.group(2) or 0) >= 100:  # '3m 120cm' 같은 어긋난 표기
+            return None
+        return Fraction(int(m.group(1)) * 100 + int(m.group(2) or 0))
+    m = re.match(r"^(-?\d+)\s+(\d+)/(\d+)", t)
+    if m:
+        w, n, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if not d:
+            return None
+        return Fraction(w * d + (n if w >= 0 else -n), d)
+    m = re.match(r"^(-?\d+)/(-?\d+)", t)
+    if m and int(m.group(2)):
+        return Fraction(int(m.group(1)), int(m.group(2)))
+    m = re.match(r"^(-?\d+(?:\.\d+)?)", t)
+    if m:
+        return Fraction(m.group(1))
+    return None
+
+
+def same_value(a, b):
+    va, vb = choice_value(a), choice_value(b)
+    return va is not None and vb is not None and va == vb
+
+
+def check_math(q, answer):
+    """문제 문장에서 식을 뽑아 정답을 검증합니다. 검증할 수 없으면 None."""
+    ans = answer.strip()
+
+    # a/b op c/d = ?
+    m = re.match(r"^(\d+)/(\d+)\s*([+\-×÷])\s*(\d+)/(\d+)\s*=\s*\?$", q)
+    if m:
+        a, b, c, d, op = int(m.group(1)), int(m.group(2)), int(m.group(4)), int(m.group(5)), m.group(3)
+        f1, f2 = Fraction(a, b), Fraction(c, d)
+        val = f1 + f2 if op == "+" else f1 - f2 if op == "-" else f1 * f2 if op == "×" else f1 / f2
+        return reduce_str(val.numerator, val.denominator) == ans
+
+    # 자연수 × a/b
+    m = re.match(r"^(\d+)\s*×\s*(\d+)/(\d+)\s*=\s*\?$", q)
+    if m:
+        w, a, b = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        val = Fraction(w * a, b)
+        return reduce_str(val.numerator, val.denominator) == ans
+
+    # a/b ÷ c/d 는 위 패턴에 포함되지만 '÷' 가 × 로 바뀌는 경우도 처리
+    # 두 수 사칙 (정수·소수)
+    m = re.match(r"^([\d.]+)\s*([+\-×÷])\s*([\d.]+)\s*=\s*\?$", q)
+    if m:
+        a, op, b = Fraction(m.group(1)), m.group(2), Fraction(m.group(3))
+        if op == "+":
+            val = a + b
+        elif op == "-":
+            val = a - b
+        elif op == "×":
+            val = a * b
+        else:
+            if b == 0:
+                return None
+            val = a / b
+        if val.denominator == 1:
+            return str(val.numerator) == ans
+        # 소수 답은 소수 표기로 비교 (0.1 단위까지만 다룸)
+        dec = float(val)
+        return abs(float(ans) - dec) < 1e-9 if re.fullmatch(r"-?\d+(\.\d+)?", ans) else False
+
+    # 세 수 혼합식
+    m = re.match(r"^([\d.]+)\s*([+\-])\s*([\d.]+)\s*([+\-])\s*([\d.]+)\s*=\s*\?$", q)
+    if m:
+        val = eval_expr("%s%s%s%s%s" % (m.group(1), m.group(2), m.group(3), m.group(4), m.group(5)))
+        return val is not None and str(val.numerator if val.denominator == 1 else float(val)) == ans
+
+    # n × ? = k  → 정답은 n
+    m = re.match(r"^(\d+)\s*×\s*\?\s*=\s*(\d+)", q)
+    if m:
+        return int(m.group(2)) // int(m.group(1)) == int(ans) and int(m.group(2)) % int(m.group(1)) == 0
+
+    # □ : b = c : d  → 정답 a (c/b*d 형태)
+    return check_shape(q, ans)
+
+
+KOR_D = {2: "이", 3: "삼", 4: "사", 5: "오", 6: "육", 7: "칠", 8: "팔", 9: "구", 10: "십", 12: "십이"}
+KOR_N = {1: "일", 2: "이", 3: "삼", 4: "사", 5: "오", 6: "육", 7: "칠", 8: "팔", 9: "구", 10: "십"}
+
+
+def plain(s):
+    """'232cm²', '50분', '5/8', '1 1/2' 같은 답에서 수만 읽습니다."""
+    v = choice_value(s)
+    return v if isinstance(v, Fraction) else None
+
+
+def eq(ans, value, tol=1e-9):
+    v = plain(ans)
+    if v is None:
+        return False
+    if not isinstance(value, Fraction):
+        value = Fraction(value)
+    return abs(float(v - value)) < tol
+
+
+def pair_eq(ans, a, b):
+    """'4/12와 3/12' 같은 두 분수 답을 약분 여부와 상관없이 값으로 비교합니다."""
+    v = choice_value(ans)
+    return isinstance(v, tuple) and v == (a, b)
+
+
+def check_shape(q, ans):
+    """문장제·생성기 문제의 정답을 문제 문장에서 다시 계산해 확인합니다."""
+    m = re.match(r"^(\d+) ÷ (\d+) = \? \(몫과 나머지\)$", q)
+    if m:
+        a, b = int(m.group(1)), int(m.group(2))
+        mm = re.match(r"^몫 (\d+), 나머지 (\d+)$", ans)
+        if not mm:
+            return False
+        quo, rem = int(mm.group(1)), int(mm.group(2))
+        return b * quo + rem == a and 0 <= rem < b
+
+    m = re.match(r"^(가로|밑변)이? (\d+)cm, (세로|높이)가? (\d+)cm(?:, 높이가? (\d+)cm)?인 (직육면체|직사각형|삼각형|평행사변형)의 (겉넓이|부피|넓이|둘레)(?:는|은)?\?$", q)
+    if m:
+        a, b, c = int(m.group(2)), int(m.group(4)), (int(m.group(5)) if m.group(5) else None)
+        kind, what = m.group(6), m.group(7)
+        if kind == "직육면체" and c is not None:
+            if what == "겉넓이":
+                return eq(ans, 2 * (a * b + b * c + a * c))
+            if what == "부피":
+                return eq(ans, a * b * c)
+            return None
+        if kind == "직사각형":
+            return eq(ans, a * b) if what == "넓이" else eq(ans, 2 * (a + b))
+        # 삼각형·평행사변형은 밑변(가로)과 높이(세로)만 씁니다.
+        if kind == "삼각형":
+            return eq(ans, a * b / 2)
+        if kind == "평행사변형":
+            return eq(ans, a * b)
+        return None
+
+    m = re.match(r"^윗변이 (\d+)cm, 아랫변이 (\d+)cm, 높이가 (\d+)cm인 사다리꼴의 넓이는\?$", q)
+    if m:
+        return eq(ans, (int(m.group(1)) + int(m.group(2))) * int(m.group(3)) / 2)
+
+    m = re.match(r"^1/(\d+)이 (\d+)개 있으면 얼마일까요\?$", q)
+    if m:
+        return eq(ans, Fraction(int(m.group(2)), int(m.group(1))))
+
+    m = re.match(r"^□ : (\d+) = (\d+) : (\d+)", q)
+    if m:
+        b, c, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        return d != 0 and eq(ans, Fraction(b * c, d))
+
+    m = re.match(r"^(\d+) : (\d+) = (\d+) : □", q)
+    if m:
+        a, b, c = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        return a != 0 and eq(ans, Fraction(b * c, a))
+
+    m = re.match(r"^(\d+) : (\d+) = □ : (\d+)", q)
+    if m:
+        a, b, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        return b != 0 and eq(ans, Fraction(a * d, b))
+
+    m = re.match(r"^지름이 (\d+)cm인 원의 둘레", q)
+    if m:
+        return eq(ans, 3.14 * int(m.group(1)))
+
+    m = re.match(r"^반지름(?:이| )?\s?(\d+)cm인 원의 (둘레|넓이)", q)
+    if m:
+        r = int(m.group(1))
+        return eq(ans, 2 * 3.14 * r if m.group(2) == "둘레" else 3.14 * r * r)
+
+    m = re.match(r"^삼각형의 두 각이 (\d+)°, (\d+)°일 때 나머지 한 각은\?$", q)
+    if m:
+        return eq(ans, 180 - int(m.group(1)) - int(m.group(2)))
+
+    m = re.match(r"^사각형의 세 각이 (\d+)°, (\d+)°, (\d+)°일 때 나머지 각은\?$", q)
+    if m:
+        return eq(ans, 360 - int(m.group(1)) - int(m.group(2)) - int(m.group(3)))
+
+    m = re.match(r"^각도 (\d+)°는 어떤 각일까요\?$", q)
+    if m:
+        a = int(m.group(1))
+        want = "예각" if a < 90 else "직각" if a == 90 else "둔각" if a < 180 else "평각"
+        return ans == want
+
+    m = re.match(r"^오후 (\d+)시 (\d+)분에서 (\d+)분 뒤는 몇 시 몇 분일까요\?$", q)
+    if m:
+        total = int(m.group(1)) * 60 + int(m.group(2)) + int(m.group(3))
+        h, mi = total // 60, total % 60
+        want = "%d시" % h + (" %d분" % mi if mi else "")
+        return ans == want
+
+    m = re.match(r"^오전 (\d+)시 (\d+)분부터 (\d+)시 ?(?: (\d+)분)?까지는 몇 분일까요\?$", q)
+    if m:
+        h1, m1 = int(m.group(1)), int(m.group(2))
+        h2, m2 = int(m.group(3)), int(m.group(4) or 0)
+        return eq(ans, (h2 * 60 + m2) - (h1 * 60 + m1))
+
+    m = re.match(r"^(\d+)시간 (\d+)분은 몇 분일까요\?$", q)
+    if m:
+        return eq(ans, int(m.group(1)) * 60 + int(m.group(2)))
+
+    m = re.match(r"^(\d+)m (\d+)cm는 몇 cm일까요\?$", q)
+    if m:
+        return eq(ans, int(m.group(1)) * 100 + int(m.group(2)))
+
+    m = re.match(r"^(\d+)cm는 몇 m 몇 cm일까요\?$", q)
+    if m:
+        v = int(m.group(1))
+        return ans == "%dm %dcm" % (v // 100, v % 100)
+
+    m = re.match(r"^(.+?) (\d+)m (\d+)cm와 (\d+)cm를 이어 붙이면 몇 m 몇 cm일까요\?$", q)
+    if m:
+        total = int(m.group(2)) * 100 + int(m.group(3)) + int(m.group(4))
+        return ans == "%dm %dcm" % (total // 100, total % 100)
+
+    m = re.match(r"^(\d+)억 (\d+)만을 숫자로 쓰면\?$", q)
+    if m:
+        return ans == str(int(m.group(1)) * 100000000 + int(m.group(2)) * 10000)
+
+    m = re.match(r"^(1000만|1억|10억)의 (\d+)배는\?$", q)
+    if m:
+        base = {"1000만": 10000000, "1억": 100000000, "10억": 1000000000}[m.group(1)]
+        v = base * int(m.group(2))
+        names = {10000000: "1000만", 100000000: "1억", 1000000000: "10억",
+                 10000000000: "100억", 100000000000: "1000억", 1000000000000: "1조"}
+        return ans == names.get(v, str(v))
+
+    m = re.match(r"^숫자 (\d+)은 몇 억 몇 만일까요\?$", q)
+    if m:
+        v = int(m.group(1))
+        eok, man, rest = v // 100000000, (v % 100000000) // 10000, v % 10000
+        if rest:
+            return None
+        return ans == ("%d억 %d만" % (eok, man)).replace(" 0만", "만")
+
+    m = re.match(r"^(\d+)의 약수는 모두 몇 개일까요\?$", q)
+    if m:
+        n = int(m.group(1))
+        return eq(ans, sum(1 for i in range(1, n + 1) if n % i == 0))
+
+    m = re.match(r"^(\d+)(?:와|과) (\d+)의 (최대공약수|최소공배수)는\?$", q)
+    if m:
+        a, b = int(m.group(1)), int(m.group(2))
+        want = math.gcd(a, b) if m.group(3) == "최대공약수" else a * b // math.gcd(a, b)
+        return eq(ans, want)
+
+    m = re.match(r"^(\d+)/(\d+)(?:을|를) 기약분수로 나타내면\?$", q)
+    if m:
+        n, d = int(m.group(1)), int(m.group(2))
+        return ans == reduce_str(n, d)
+
+    m = re.match(r"^(\d+)/(\d+)(?:과|와) (\d+)/(\d+)(?:을|를) 통분하면\?$", q)
+    if m:
+        d1, d2 = int(m.group(2)), int(m.group(4))
+        l = d1 * d2 // math.gcd(d1, d2)
+        return pair_eq(ans, Fraction(l // d1, l), Fraction(l // d2, l))
+
+    m = re.match(r"^(\d+)/(\d+) = □/(\d+)", q)
+    if m:
+        n, base, den = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if den % base:
+            return None
+        return eq(ans, n * (den // base))
+
+    m = re.match(r"^0\.1이 (\d+)개 있으면 얼마일까요\?$", q)
+    if m:
+        return eq(ans, Fraction(int(m.group(1)), 10))
+
+    m = re.match(r"^(\d+)의 (\d+)%는(?: 얼마일까요)?\?$", q)
+    if m:
+        return eq(ans, Fraction(int(m.group(1)) * int(m.group(2)), 100))
+
+    m = re.match(r"^(\d+) : (\d+)의 비율을 소수로 나타내면\?$", q)
+    if m:
+        b = int(m.group(2))
+        return b != 0 and abs(float(plain(ans) or -1) - int(m.group(1)) / b) < 1e-3
+
+    m = re.match(r"^비율이 ([\d.]+)일 때 백분율은\?$", q)
+    if m:
+        return eq(ans, Fraction(m.group(1)) * 100)
+
+    m = re.match(r"^전체 (\d+)명 중 (\d+)명이 참가했어요. 참가한 사람의 비율은 몇 %일까요\?$", q)
+    if m:
+        return eq(ans, Fraction(int(m.group(2)), int(m.group(1))) * 100)
+
+    m = re.match(r"^한 변이 (\d+)cm인 정사각형의 (둘레|넓이)는\?$", q)
+    if m:
+        a = int(m.group(1))
+        return eq(ans, 4 * a) if m.group(2) == "둘레" else eq(ans, a * a)
+
+    m = re.match(r"^(\d+)/(\d+)(?:와|과) (\d+)/(\d+) 중 더 큰 분수는\?$", q)
+    if m:
+        f1 = Fraction(int(m.group(1)), int(m.group(2)))
+        f2 = Fraction(int(m.group(3)), int(m.group(4)))
+        big = f1 if f1 > f2 else f2
+        return plain(ans) is not None and Fraction(plain(ans)) == big
+
+    m = re.match(r"^분수 (\d+)/(\d+)은 어떻게 읽을까요\?$", q)
+    if m:
+        n, d = int(m.group(1)), int(m.group(2))
+        if d not in KOR_D or n not in KOR_N:
+            return None
+        return ans == KOR_D[d] + "분의 " + KOR_N[n]
+
+    m = re.match(r"^1/(\d+)(?:과|와) 1/(\d+)(?:을|를) 통분하면\?$", q)
+    if m:
+        d1, d2 = int(m.group(1)), int(m.group(2))
+        l = d1 * d2 // math.gcd(d1, d2)
+        return pair_eq(ans, Fraction(l // d1, l), Fraction(l // d2, l))
+
+    return None
+
+
+def main():
+    ctx = quickjs.Context()
+    with open(os.path.join(HERE, "math/js/data.js"), encoding="utf-8") as f:
+        ctx.eval(f.read())
+    with open(os.path.join(HERE, "math/js/quizbank.js"), encoding="utf-8") as f:
+        ctx.eval(f.read())
+
+    script = """
+    (function () {
+      var D = MATH_DATA, out = { units: [], drill: {}, gugu: [], quiz: {} };
+      D.grades.forEach(function (g) {
+        g.units.forEach(function (u) {
+          var probs = [];
+          for (var i = 0; i < %d; i++) {
+            var p = D.makeOne(u);
+            probs.push(p ? { q: p.q, answer: p.answer, choices: p.choices, steps: p.steps, formula: p.formula, gen: u.gen } : null);
+          }
+          var words = u.problems.map(function (w) {
+            var c = D.curated(u);
+            return { q: c.q, answer: c.answer, choices: c.choices, steps: c.steps };
+          });
+          out.units.push({ id: u.id, gen: u.gen, title: u.title, problems: probs, words: words });
+        });
+        out.drill[g.g] = (function () {
+          var arr = [];
+          for (var i = 0; i < 60; i++) { var p = D.drill(g.g); arr.push(p ? { q: p.q, answer: p.answer, choices: p.choices, steps: p.steps } : null); }
+          return arr;
+        })();
+      });
+      for (var d = 0; d <= 9; d++) {
+        for (var i = 0; i < 20; i++) {
+          var p = D.gugudan(d);
+          out.gugu.push({ dan: d, q: p && p.q, answer: p && p.answer, choices: p && p.choices, steps: p && p.steps });
+        }
+      }
+      Object.keys(MATH_QUIZ).forEach(function (k) {
+        out.quiz[k] = MATH_QUIZ[k].map(function (it) {
+          return { t: it.t, q: it.q, a: it.a, opts: it.opts || [], why: it.why };
+        });
+      });
+      return JSON.stringify(out);
+    })()
+    """ % SAMPLES
+    data = json.loads(ctx.eval(script))
+
+    problems = 0
+    unchecked = 0
+    fails = []
+
+    def check_problem(p, where):
+        nonlocal problems, unchecked
+        problems += 1
+        if not p:
+            fails.append("%s: 문제 생성 실패(null)" % where)
+            return
+        ch = p.get("choices") or []
+        if len(ch) != 4:
+            fails.append("%s: 보기가 %d개 — %s" % (where, len(ch), p.get("q")))
+            return
+        if len(set(ch)) != 4:
+            fails.append("%s: 보기가 겹침 %s — %s" % (where, ch, p.get("q")))
+            return
+        if p["answer"] not in ch:
+            fails.append("%s: 정답이 보기에 없음 %s — %s" % (where, p["answer"], p.get("q")))
+            return
+        reducible = "기약분수" in p.get("q", "")
+        for i in range(len(ch)):
+            for j in range(i + 1, len(ch)):
+                if not reducible and same_value(ch[i], ch[j]):
+                    fails.append("%s: 보기 %s·%s 가 같은 값 — %s" % (where, ch[i], ch[j], p.get("q")))
+
+        if not (p.get("steps") and len(p["steps"]) >= 1):
+            fails.append("%s: 풀이 없음 — %s" % (where, p.get("q")))
+            return
+        res = check_math(p["q"], p["answer"])
+        if res is None:
+            unchecked += 1
+        elif not res:
+            fails.append("%s: 계산 검증 실패 — %s (정답 %s)" % (where, p["q"], p["answer"]))
+
+    for u in data["units"]:
+        for p in u["problems"]:
+            check_problem(p, "%s/%s" % (u["id"], u["gen"]))
+        for w in u["words"]:
+            check_problem(w, "%s/문장제" % u["id"])
+
+    for g, arr in data["drill"].items():
+        for p in arr:
+            check_problem(p, "drill%s" % g)
+    for p in data["gugu"]:
+        check_problem(p, "gugu%d" % p["dan"])
+
+    for uid, items in data["quiz"].items():
+        if len(items) < 4:
+            fails.append("%s: 쪽지시험 문항이 %d개" % (uid, len(items)))
+        for it in items:
+            if it["t"] == "ox":
+                if not isinstance(it["a"], bool):
+                    fails.append("%s: OX 정답이 참/거짓이 아님 — %s" % (uid, it["q"]))
+            else:
+                if it["a"] not in it["opts"] and str(it["a"]) == str(it["a"]):
+                    if len(set(it["opts"])) != len(it["opts"]):
+                        fails.append("%s: 빈칸 보기 겹침 — %s" % (uid, it["q"]))
+                if len(it["opts"]) != 3:
+                    fails.append("%s: 빈칸 보기가 3개가 아님 — %s" % (uid, it["q"]))
+                if it["a"] in it["opts"]:
+                    fails.append("%s: 빈칸 정답이 오답 목록에 있음 — %s" % (uid, it["q"]))
+            if not it["why"]:
+                fails.append("%s: 해설 없음 — %s" % (uid, it["q"]))
+
+    print("문제 %d개 점검 · 계산 검증 불가 %d개 · 실패 %d개" % (problems, unchecked, len(fails)))
+    if fails:
+        for f in fails[:40]:
+            print("  ✗", f)
+        if len(fails) > 40:
+            print("  ... 그 밖에 %d개" % (len(fails) - 40))
+        return 1
+    print("✓ 모든 문제의 보기 4개·정답 포함·계산 검증 통과")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

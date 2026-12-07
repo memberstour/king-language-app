@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>킹수학 — 초등 2~6학년 수학</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="초등 2~6학년 수학 개념 카드와 쪽지시험, 단원 문제, 단원평가, 오답노트, 3분 연산 챌린지를 한 앱에 담았습니다.">
+  <meta name="theme-color" content="#0d9488">
+  <meta name="color-scheme" content="light">
+  <meta name="format-detection" content="telephone=no">
+
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="킹수학">
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body data-app="math">
+  <div class="app">
+    <header id="topbar" class="topbar"></header>
+    <main id="main" class="main" tabindex="-1">
+      <div class="day-head"><p class="eyebrow">킹수학</p><h1 class="day-title">불러오는 중…</h1></div>
+    </main>
+    <nav id="tabbar" class="tabbar" aria-label="주요 메뉴"></nav>
+  </div>
+
+  <div id="memo" class="memo" hidden>
+    <div class="memo-head">
+      <b>계산 메모장</b>
+      <div class="memo-actions">
+        <button id="memoClear" class="chip-btn" type="button">전체 지우기</button>
+        <button id="memoClose" class="chip-btn" type="button">닫기</button>
+      </div>
+    </div>
+    <canvas id="memoCanvas" class="memo-canvas" aria-label="손가락으로 계산을 적는 메모장"></canvas>
+    <p class="memo-hint">손가락으로 식을 끄적여 보세요. 지우개 없이 전체 지우기로 새로 씁니다.</p>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <noscript><div class="noscript">킹수학은 자바스크립트가 필요해요.</div></noscript>
+
+  <script src="./js/data.js"></script>
+  <script src="./js/quizbank.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
