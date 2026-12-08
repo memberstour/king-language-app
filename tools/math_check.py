@@ -8,6 +8,8 @@
   · 문제에 적힌 식(예: 38 + 15 = ?)을 직접 계산한 값이 정답과 같은가
   · 분수 문제의 정답 표기가 약분·대분수 규칙에 맞는가
   · 엄선 문장제·쪽지시험 문항의 정답이 보기에 들어 있는가
+  · 꺾은선그래프(4학년 6단원): 눈금 위의 자료인가, 그림(SVG)의 점·축·물결선이 자료와
+    맞는가, 정답이 그래프에 찍힌 값으로 계산되는가
 """
 import json
 import math
@@ -402,6 +404,137 @@ def check_shape(q, ans):
     return None
 
 
+GRAPH_KINDS = {"read", "high", "low", "diff", "steep", "same", "next"}
+LG_PL, LG_PR, LG_PT, LG_PB, LG_W, LG_H = 38, 12, 14, 30, 320, 200
+
+
+def graph_expected(g, ck):
+    """그래프 자료만 보고 정답을 다시 계산합니다. 계산할 수 없으면 None."""
+    x, v, unit = g["x"], g["v"], g["unit"]
+    k = ck.get("k")
+    if k == "read":
+        i = ck.get("i")
+        return None if not isinstance(i, int) or not (0 <= i < len(v)) else "%s%s" % (v[i], unit)
+    if k in ("high", "low"):
+        best = max(v) if k == "high" else min(v)
+        return None if v.count(best) != 1 else x[v.index(best)]
+    if k == "diff":
+        i, j = ck.get("i"), ck.get("j")
+        if not isinstance(i, int) or not isinstance(j, int) or not (0 <= i < j < len(v)):
+            return None
+        return "%s%s" % (abs(v[j] - v[i]), unit)
+    if k == "steep":
+        d = [abs(v[i + 1] - v[i]) for i in range(len(v) - 1)]
+        m = max(d)
+        return None if d.count(m) != 1 or m == 0 else "%s~%s" % (x[d.index(m)], x[d.index(m) + 1])
+    if k == "same":
+        eq = [i for i in range(len(v) - 1) if v[i] == v[i + 1]]
+        return None if len(eq) != 1 else "%s~%s" % (x[eq[0]], x[eq[0] + 1])
+    if k == "next":
+        d = v[-1] - v[-2]
+        return None if d == 0 or d != v[-2] - v[-3] else "%s%s" % (v[-1] + d, unit)
+    return None
+
+
+def check_graph(where, p, fails):
+    """꺾은선그래프 문제 하나를 자료·그림·정답 세 가지로 확인합니다."""
+    g = p.get("graph")
+    if not isinstance(g, dict):
+        fails.append("%s: 그래프 문제인데 그래프 자료가 없음 — %s" % (where, p.get("q")))
+        return
+    problem = [None]
+
+    def bad(msg):
+        if problem[0] is None:
+            problem[0] = msg
+
+    x = g.get("x") or []
+    v = g.get("v") or []
+    lo, hi, st = g.get("min"), g.get("max"), g.get("step")
+    unit = g.get("unit") or ""
+    if len(x) != len(v) or not (4 <= len(v) <= 8):
+        bad("자료 점이 %d개(가로축 이름 %d개)" % (len(v), len(x)))
+    if not all(isinstance(lab, str) and lab.strip() for lab in x):
+        bad("가로축 이름이 비어 있음")
+    ticks = 0
+    if not all(isinstance(n, (int, float)) for n in (lo, hi, st)) or not (lo < hi and st > 0):
+        bad("세로축 범위·눈금이 없음")
+    elif (hi - lo) % st:
+        bad("세로축 범위 %s~%s가 눈금 %s로 나누어지지 않음" % (lo, hi, st))
+    else:
+        ticks = int(round((hi - lo) / st)) + 1
+        if not (4 <= ticks <= 9):
+            bad("눈금이 %d개" % ticks)
+        for val in v:
+            if val < lo or val > hi or (val - lo) % st:
+                bad("값 %s가 눈금 위에 없어 읽을 수 없음" % val)
+                break
+    if not unit:
+        bad("단위가 없음")
+    if not (g.get("yTitle") or "").strip():
+        bad("세로축 단위 이름이 없음")
+    if not (g.get("alt") or "").strip():
+        bad("그래프 설명(alt)이 없음")
+    if lo and not g.get("breakAxis"):
+        bad("0부터 그리지 않는데 물결선이 없음")
+
+    ck = g.get("check") or {}
+    if ck.get("k") not in GRAPH_KINDS:
+        bad("검증 정보(check)가 없음")
+    else:
+        exp = graph_expected(g, ck)
+        if exp is None:
+            bad("검증 정보로 정답을 계산할 수 없음 %s" % (ck,))
+        elif exp != p["answer"]:
+            bad("그래프로 계산한 정답은 '%s'인데 보기 정답은 '%s'" % (exp, p["answer"]))
+
+    svg = p.get("svg") or ""
+    if not svg.startswith("<svg"):
+        bad("그래프 그림(SVG)이 없음")
+    elif "NaN" in svg or "undefined" in svg or "Infinity" in svg:
+        bad("그림에 잘못된 좌표가 있음")
+    else:
+        if svg.count("<circle") != len(v):
+            bad("찍힌 점이 %d개(값은 %d개)" % (svg.count("<circle"), len(v)))
+        if svg.count('class="lg-xlab"') != len(x):
+            bad("가로축 이름이 %d개(자료는 %d개)" % (svg.count('class="lg-xlab"'), len(x)))
+        elif not all((">%s</text>" % lab) in svg for lab in x):
+            bad("가로축에 적히지 않은 이름이 있음 %s" % x)
+        if ticks and svg.count('class="lg-grid"') != ticks:
+            bad("눈금선이 %d개(눈금은 %d개)" % (svg.count('class="lg-grid"'), ticks))
+        want_break = 1 if g.get("breakAxis") else 0
+        if svg.count('class="lg-break"') != want_break:
+            bad("물결선이 %d개(필요 %d개)" % (svg.count('class="lg-break"'), want_break))
+        m = re.search(r'<polyline class="lg-line" points="([^"]+)"', svg)
+        pts = [tuple(float(t) for t in one.split(",")) for one in m.group(1).split(" ")] if m else []
+        if len(pts) != len(v):
+            bad("꺾은선의 점이 %d개(값은 %d개)" % (len(pts), len(v)))
+        dots = [(float(a), float(b)) for a, b in
+                re.findall(r'<circle class="lg-dot" cx="([-\d.]+)" cy="([-\d.]+)"', svg)]
+        if len(dots) != len(pts):
+            bad("점 %d개와 꺾은선 %d개가 서로 다름" % (len(dots), len(pts)))
+        elif any(abs(a[0] - b[0]) > 0.1 or abs(a[1] - b[1]) > 0.1 for a, b in zip(dots, pts)):
+            bad("찍힌 점과 꺾은선이 지나가는 자리가 다름")
+        elif len(pts) > 2:
+            gaps = [round(pts[i + 1][0] - pts[i][0], 2) for i in range(len(pts) - 1)]
+            if max(gaps) - min(gaps) > 0.3:
+                bad("가로 간격이 고르지 않음 %s" % gaps)
+        ph = LG_H - LG_PT - LG_PB
+        for i, (cx, cy) in enumerate(dots if len(dots) == len(pts) else pts):
+            if not (LG_PL - 0.5 <= cx <= LG_W - LG_PR + 0.5) or not (LG_PT - 0.5 <= cy <= LG_H - LG_PB + 0.5):
+                bad("%d번째 점이 그림 밖에 있음 (%s, %s)" % (i + 1, cx, cy))
+                break
+            want = LG_PT + ph * (1 - (v[i] - lo) / (hi - lo)) if ticks else None
+            if want is not None and abs(cy - want) > 0.3:
+                bad("%d번째 점의 높이가 값 %s와 맞지 않음 (%.1f ≠ %.1f)" % (i + 1, v[i], cy, want))
+                break
+            if i and cx <= pts[i - 1][0]:
+                bad("가로 위치가 왼쪽에서 오른쪽으로 늘어서지 않음")
+                break
+    if problem[0]:
+        fails.append("%s: %s — %s" % (where, problem[0], p.get("q")))
+
+
 def main():
     ctx = quickjs.Context()
     with open(os.path.join(HERE, "math/js/data.js"), encoding="utf-8") as f:
@@ -417,11 +550,12 @@ def main():
           var probs = [];
           for (var i = 0; i < %d; i++) {
             var p = D.makeOne(u);
-            probs.push(p ? { q: p.q, answer: p.answer, choices: p.choices, steps: p.steps, formula: p.formula, gen: u.gen } : null);
+            probs.push(p ? { q: p.q, answer: p.answer, choices: p.choices, steps: p.steps, formula: p.formula, gen: u.gen,
+              graph: p.graph || null, svg: p.graph ? D.graphSVG(p.graph) : "" } : null);
           }
-          var words = u.problems.map(function (w) {
-            var c = D.curated(u);
-            return { q: c.q, answer: c.answer, choices: c.choices, steps: c.steps };
+          var words = D.words(u).map(function (c) {
+            return { q: c.q, answer: c.answer, choices: c.choices, steps: c.steps,
+              graph: c.graph || null, svg: c.graph ? D.graphSVG(c.graph) : "" };
           });
           out.units.push({ id: u.id, gen: u.gen, title: u.title, problems: probs, words: words });
         });
@@ -451,7 +585,9 @@ def main():
     unchecked = 0
     fails = []
 
-    def check_problem(p, where):
+    graph_checked = [0]
+
+    def check_problem(p, where, require_graph=False):
         nonlocal problems, unchecked
         problems += 1
         if not p:
@@ -476,6 +612,10 @@ def main():
         if not (p.get("steps") and len(p["steps"]) >= 1):
             fails.append("%s: 풀이 없음 — %s" % (where, p.get("q")))
             return
+        if p.get("graph") or require_graph:
+            graph_checked[0] += 1
+            check_graph(where, p, fails)
+            return
         res = check_math(p["q"], p["answer"])
         if res is None:
             unchecked += 1
@@ -483,10 +623,11 @@ def main():
             fails.append("%s: 계산 검증 실패 — %s (정답 %s)" % (where, p["q"], p["answer"]))
 
     for u in data["units"]:
+        need_graph = u["id"] == "g4u6"
         for p in u["problems"]:
-            check_problem(p, "%s/%s" % (u["id"], u["gen"]))
+            check_problem(p, "%s/%s" % (u["id"], u["gen"]), need_graph)
         for w in u["words"]:
-            check_problem(w, "%s/문장제" % u["id"])
+            check_problem(w, "%s/문장제" % u["id"], need_graph)
 
     for g, arr in data["drill"].items():
         for p in arr:
@@ -512,7 +653,8 @@ def main():
             if not it["why"]:
                 fails.append("%s: 해설 없음 — %s" % (uid, it["q"]))
 
-    print("문제 %d개 점검 · 계산 검증 불가 %d개 · 실패 %d개" % (problems, unchecked, len(fails)))
+    print("문제 %d개 점검(그래프 %d개) · 계산 검증 불가 %d개 · 실패 %d개"
+          % (problems, graph_checked[0], unchecked, len(fails)))
     if fails:
         for f in fails[:40]:
             print("  ✗", f)

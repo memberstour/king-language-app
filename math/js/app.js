@@ -491,11 +491,13 @@
       el("span", { class: "note-count", text: u.concept.length + "가지" })
     ]));
     u.concept.forEach(function (c, i) {
+      var cg = graphBlock(c.g, "is-concept");
       note.appendChild(el("div", { class: "concept" }, [
         el("span", { class: "concept-n", text: String(i + 1) }),
-        el("div", {}, [
+        el("div", { class: "concept-body" }, [
           el("p", { class: "concept-t", text: c.t }),
           el("p", { class: "concept-d", text: c.d }),
+          cg,
           el("p", { class: "concept-ex", text: "예) " + c.ex })
         ])
       ]));
@@ -520,6 +522,15 @@
   }
 
   /* ---------- 문제 카드 ---------- */
+  /** 꺾은선그래프처럼 자료를 그림으로 보여 주는 문제의 그림 상자 */
+  function graphBlock(g, cls) {
+    if (!g) return null;
+    var svg = D.graphSVG(g);
+    if (!svg) return null;
+    var box = el("div", { class: "graph-box" + (cls ? " " + cls : "") });
+    box.innerHTML = svg;
+    return box;
+  }
   function questionView(p, opts) {
     opts = opts || {};
     var card = el("div", { class: "quiz-card" });
@@ -528,6 +539,8 @@
       opts.counter ? el("span", { class: "quiz-counter", text: opts.counter }) : null
     ]));
     card.appendChild(el("p", { class: "quiz-q", text: p.q }));
+    var gb = graphBlock(p.graph);
+    if (gb) card.appendChild(gb);
     var isDrill = S && (S.mode === "drill" || S.mode === "gugu" || S.mode === "challenge");
     var grid = choiceGrid(p, function (v) { if (isDrill) drillPick(v); else pickChoice(v); });
     card.appendChild(grid);
@@ -595,7 +608,7 @@
     list.unshift({
       id: id, unit: p.unit || S.unitId, q: p.q, sub: p.sub || "", answer: p.answer,
       choices: (p.choices || []).slice(), steps: (p.steps || []).slice(),
-      formula: p.formula || "", kind: p.kind || "gen", at: dateKey()
+      formula: p.formula || "", kind: p.kind || "gen", graph: p.graph || null, at: dateKey()
     });
     get().wrong = list.slice(0, 60);
     save();
@@ -834,6 +847,7 @@
       wrongList.forEach(function (p) {
         box.appendChild(el("div", { class: "wrong-mini-row" }, [
           el("p", { class: "wm-q", text: p.q }),
+          graphBlock(p.graph, "is-small"),
           el("p", { class: "wm-a", text: "정답 " + p.answer })
         ]));
       });
@@ -1051,6 +1065,7 @@
         box.appendChild(el("div", { class: "wrong-row" }, [
           el("p", { class: "wrong-unit", text: u ? u.grade.label + " · " + u.unit.title : "문제" }),
           el("p", { class: "wrong-q", text: w.q }),
+          graphBlock(w.graph, "is-small"),
           el("p", { class: "wrong-answer", text: "정답 " + w.answer })
         ]));
       });
@@ -1063,7 +1078,7 @@
       return {
         kind: w.kind === "ox" ? "ox" : (w.kind === "word" ? "word" : "gen"),
         q: w.q, sub: w.sub || "오답 다시 풀기", answer: w.answer, choices: shuffle(w.choices.slice()),
-        steps: w.steps.slice(), formula: w.formula || "", unit: w.unit
+        steps: w.steps.slice(), formula: w.formula || "", unit: w.unit, graph: w.graph || null
       };
     });
     if (!items.length) { toast("오답노트가 비어 있어요."); return; }

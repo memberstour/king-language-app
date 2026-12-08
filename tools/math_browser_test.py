@@ -77,6 +77,37 @@ PICK_JS = """
 }
 """
 
+GRAPH_JS = """
+() => {
+  const KM = window.KingMath, p = KM.current();
+  if (!p) return { error: 'no current problem' };
+  const card = document.querySelector('.quiz-card');
+  const svg = card.querySelector('svg.line-graph');
+  if (!svg) return { error: 'no svg: ' + p.q };
+  if (!p.graph) return { error: 'problem has no graph data: ' + p.q };
+  const g = p.graph;
+  const dots = [...svg.querySelectorAll('circle.lg-dot')];
+  const poly = svg.querySelector('polyline.lg-line');
+  const labels = [...svg.querySelectorAll('.lg-xlab')].map(n => n.textContent.trim());
+  const ticks = [...svg.querySelectorAll('.lg-tick')].map(n => +n.textContent);
+  const unit = svg.querySelector('.lg-unit');
+  const box = svg.getBoundingClientRect(), cbox = card.getBoundingClientRect();
+  const pts = poly ? poly.getAttribute('points').split(' ').map(s => s.split(',').map(Number)) : [];
+  const dotsPos = dots.map(d => [+d.getAttribute('cx'), +d.getAttribute('cy')]);
+  return {
+    q: p.q, answer: p.answer, kind: p.kind,
+    values: g.v, xs: g.x, min: g.min, max: g.max, step: g.step, gu: g.unit,
+    dots: dots.length, pts: pts.length, labels: labels, ticks: ticks,
+    unitText: unit ? unit.textContent.trim() : '',
+    breaks: svg.querySelectorAll('.lg-break').length,
+    grids: svg.querySelectorAll('line.lg-grid').length,
+    nan: /NaN|undefined/.test(svg.outerHTML),
+    svgRight: box.right, cardRight: cbox.right, svgW: box.width,
+    dotsPos: dotsPos, ptsPos: pts
+  };
+}
+"""
+
 NEXT_JS = """
 () => {
   const b = document.querySelector('.quiz-actions .btn');
@@ -312,6 +343,91 @@ def main():
         r.check(r.screen() == "wrongResult", "오답 결과 화면 아님 (%s)" % r.screen())
         after = page.evaluate("() => window.KingMath.state().wrong.length")
         r.check(after < before, "오답을 모두 맞혔는데 오답노트가 %d → %d 로 줄지 않음" % (before, after))
+
+        # ---------- 4학년 6단원 꺾은선그래프: 실제 그림 검사 ----------
+        page.evaluate("(g) => window.KingMath.setGrade(g)", 4)
+        page.wait_for_timeout(20)
+        page.evaluate("() => window.KingMath.openUnit('g4u6')")
+        page.wait_for_timeout(30)
+        r.screen()
+        cg = page.evaluate("() => document.querySelectorAll('.note-card .graph-box svg.line-graph').length")
+        r.check(cg >= 2, "g4u6 개념 노트에 꺾은선그래프 그림이 %d개" % cg)
+        r.overflow("g4u6 개념 그림")
+
+        def graph_check(where):
+            """지금 화면의 문제 카드에 그려진 그래프가 자료와 맞는지 확인합니다."""
+            info = page.evaluate(GRAPH_JS)
+            if info.get("error"):
+                r.fail("%s: %s" % (where, info["error"]))
+                return False
+            n = len(info["values"])
+            ok = True
+            ok = r.check(info["dots"] == n, "%s: 찍힌 점 %d개 ≠ 값 %d개 — %s" % (where, info["dots"], n, info["q"])) and ok
+            ok = r.check(info["pts"] == n, "%s: 꺾은선 점 %d개 ≠ 값 %d개 — %s" % (where, info["pts"], n, info["q"])) and ok
+            ok = r.check(info["labels"] == info["xs"], "%s: 가로축 %s ≠ %s" % (where, info["labels"], info["xs"])) and ok
+            ok = r.check(not info["nan"], "%s: 그림에 NaN/undefined — %s" % (where, info["q"])) and ok
+            ok = r.check(info["unitText"] == "(" + info["gu"] + ")",
+                         "%s: 세로축 단위가 '%s'(기대 '(%s)') — %s" % (where, info["unitText"], info["gu"], info["q"])) and ok
+            ok = r.check(info["breaks"] == 1, "%s: 물결선이 %d개 — %s" % (where, info["breaks"], info["q"])) and ok
+            want_ticks = int(round((info["max"] - info["min"]) / info["step"])) + 1
+            ok = r.check(len(info["ticks"]) == want_ticks and info["grids"] == want_ticks,
+                         "%s: 눈금 %d개/눈금선 %d개(기대 %d개) — %s" % (where, len(info["ticks"]), info["grids"], want_ticks, info["q"])) and ok
+            ok = r.check(info["svgRight"] <= info["cardRight"] + 0.5 and info["svgW"] > 200,
+                         "%s: 그림이 카드 밖으로 나감 (%.1f > %.1f) — %s" % (where, info["svgRight"], info["cardRight"], info["q"])) and ok
+            # 값이 높을수록 점이 위(작은 y)에 찍혔는지
+            pos = info["dotsPos"]
+            if len(pos) == n:
+                by_val = sorted(range(n), key=lambda i: -info["values"][i])
+                by_y = sorted(range(n), key=lambda i: pos[i][1])
+                ok = r.check(by_val == by_y or len(set(info["values"])) < n,
+                             "%s: 점 높이가 값과 다름 %s / %s — %s" % (where, info["values"], [p[1] for p in pos], info["q"])) and ok
+            return ok
+
+        page.evaluate("() => window.KingMath.startPractice('g4u6', 'basic')")
+        page.wait_for_timeout(30)
+        for i in range(10):
+            graph_check("g4u6 기본 %d" % (i + 1))
+            r.overflow("g4u6 기본 %d" % (i + 1))
+            if not r.answer("g4u6 기본 %d" % (i + 1)):
+                break
+            r.next("g4u6 기본")
+
+        page.evaluate("() => window.KingMath.startPractice('g4u6', 'adv')")
+        page.wait_for_timeout(30)
+        for i in range(4):
+            graph_check("g4u6 문장제 %d" % (i + 1))
+            r.overflow("g4u6 문장제 %d" % (i + 1))
+            if not r.answer("g4u6 문장제 %d" % (i + 1)):
+                break
+            r.next("g4u6 문장제")
+
+        page.evaluate("() => window.KingMath.startExam('g4u6')")
+        page.wait_for_timeout(30)
+        for i in range(10):
+            graph_check("g4u6 단원평가 %d" % (i + 1))
+            if not r.answer("g4u6 단원평가 %d" % (i + 1)):
+                break
+            r.next("g4u6 단원평가")
+        r.check(r.screen() == "examResult", "g4u6 단원평가 결과 화면 아님 (%s)" % r.screen())
+
+        # 일부러 틀려 오답노트에 그래프 문제를 쌓고, 오답노트에서도 그림이 보이는지
+        page.evaluate("() => window.KingMath.startExam('g4u6')")
+        page.wait_for_timeout(30)
+        for i in range(10):
+            r.answer("g4u6 오답만들기 %d" % (i + 1), correct=False)
+            r.next("g4u6 오답만들기")
+        page.evaluate("() => window.KingMath.go('progress')")
+        page.wait_for_timeout(30)
+        rows = page.evaluate("() => document.querySelectorAll('.wrong-row svg.line-graph').length")
+        r.check(rows >= 3, "오답노트 목록에 그래프 그림이 %d개" % rows)
+        r.overflow("오답노트 목록(그래프)")
+        page.evaluate("() => window.KingMath.startWrong()")
+        page.wait_for_timeout(30)
+        r.check(r.screen() == "wrongRun", "오답 다시 풀기 화면 아님 (%s)" % r.screen())
+        graph_check("오답 다시풀기(그래프)")
+        r.overflow("오답 다시풀기(그래프)")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "05-line-graph.png"))
 
         # ---------- 3분 연산 · 구구단 ----------
         page.evaluate("() => window.KingMath.go('drill')")

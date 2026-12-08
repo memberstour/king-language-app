@@ -636,6 +636,287 @@
   };
 
   /* =====================================================================
+   * 꺾은선그래프 — 자료를 그대로 SVG로 그립니다.
+   * 문제의 정답은 그래프에 찍힌 값 배열에서 계산하고, 같은 배열로 그림을 그려
+   * '보이는 그래프'와 '정답'이 언제나 같게 합니다.
+   * ===================================================================== */
+  var LG_W = 320, LG_H = 200, LG_PL = 38, LG_PR = 12, LG_PT = 14, LG_PB = 30;
+
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function r1(x) { return Math.round(x * 10) / 10; }
+  function clampInt(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  /** 그래프 눈금 값 목록 (min부터 step씩 max까지) */
+  function lgGrid(c) {
+    var out = [];
+    for (var v = c.min; v <= c.max + 1e-9; v += c.step) out.push(Math.round(v));
+    return out;
+  }
+  function lgPoint(g, i) {
+    var n = g.v.length;
+    var pw = LG_W - LG_PL - LG_PR, ph = LG_H - LG_PT - LG_PB;
+    var cx = LG_PL + (n > 1 ? (pw * i) / (n - 1) : pw / 2);
+    var cy = LG_PT + ph * (1 - (g.v[i] - g.min) / (g.max - g.min));
+    return { x: r1(cx), y: r1(cy) };
+  }
+  function lgTicks(g) {
+    var out = [], k = Math.round((g.max - g.min) / g.step);
+    for (var i = 0; i <= k; i++) out.push(Math.round(g.min + g.step * i));
+    return out;
+  }
+
+  /** 꺾은선그래프 SVG 문자열. 눈금선·축 이름·물결선·점·꺾은선을 모두 그립니다. */
+  function graphSVG(g) {
+    if (!g || !g.v || !g.v.length) return "";
+    var base = LG_H - LG_PB, plotH = LG_H - LG_PT - LG_PB, plotW = LG_W - LG_PL - LG_PR;
+    var p = [];
+    var ty = (LG_PT + base) / 2;
+    var alt = g.alt || (g.x[0] + "부터 " + g.x[g.x.length - 1] + "까지의 값을 나타낸 꺾은선그래프");
+
+    p.push('<svg class="line-graph" viewBox="0 0 ' + LG_W + ' ' + LG_H + '" width="100%" role="img" aria-label="' + esc(alt) + '">');
+
+    // 세로축 눈금선과 눈금 숫자
+    lgTicks(g).forEach(function (t) {
+      var y = r1(LG_PT + plotH * (1 - (t - g.min) / (g.max - g.min)));
+      p.push('<line class="lg-grid" x1="' + LG_PL + '" y1="' + y + '" x2="' + (LG_W - LG_PR) + '" y2="' + y + '"/>');
+      p.push('<text class="lg-tick" x="' + (LG_PL - 6) + '" y="' + r1(y + 3.4) + '" text-anchor="end">' + t + '</text>');
+    });
+
+    // 축
+    p.push('<line class="lg-axis" x1="' + LG_PL + '" y1="' + LG_PT + '" x2="' + LG_PL + '" y2="' + base + '"/>');
+    p.push('<line class="lg-axis" x1="' + LG_PL + '" y1="' + base + '" x2="' + (LG_W - LG_PR) + '" y2="' + base + '"/>');
+
+    // 물결선 (0부터 시작하지 않을 때 변화가 잘 보이도록 축을 끊은 표시)
+    if (g.breakAxis) {
+      p.push('<rect x="' + (LG_PL - 7) + '" y="' + (base - 14) + '" width="14" height="15" fill="#fff"/>');
+      p.push('<path class="lg-break" d="M' + (LG_PL - 5) + ',' + (base - 5) + ' l10,-7 M' + (LG_PL - 5) + ',' + (base - 11) + ' l10,-7"/>');
+    }
+
+    // 가로축 이름
+    g.x.forEach(function (lab, i) {
+      var pt = lgPoint(g, i);
+      p.push('<text class="lg-xlab" x="' + pt.x + '" y="' + (base + 15) + '" text-anchor="middle">' + esc(lab) + '</text>');
+    });
+
+    // 꺾은선과 점
+    var pts = [];
+    for (var i = 0; i < g.v.length; i++) { var q = lgPoint(g, i); pts.push(q.x + "," + q.y); }
+    p.push('<polyline class="lg-line" points="' + pts.join(" ") + '" fill="none"/>');
+    g.v.forEach(function (val, i) {
+      var pt = lgPoint(g, i);
+      p.push('<circle class="lg-dot" cx="' + pt.x + '" cy="' + pt.y + '" r="3.4"/>');
+      if (g.showValues) {
+        p.push('<text class="lg-val" x="' + pt.x + '" y="' + r1(pt.y - 7) + '" text-anchor="middle">' + val + '</text>');
+      }
+    });
+
+    // 세로축 단위 이름
+    if (g.yTitle) {
+      p.push('<text class="lg-unit" x="' + 11 + '" y="' + r1(ty) + '" text-anchor="middle" transform="rotate(-90 11 ' + r1(ty) + ')">' + esc(g.yTitle) + '</text>');
+    }
+
+    p.push('</svg>');
+    return p.join("");
+  }
+
+  var LGC = [
+    {
+      key: "temp", x: ["1시", "2시", "3시", "4시", "5시", "6시"], nextX: "7시",
+      unit: "°C", topic: "기온은", name: "기온", alt: "시각에 따른 기온을 나타낸 꺾은선그래프",
+      up: "올랐나요", down: "내렸나요", trend: "올라간다면", trendDown: "내려간다면",
+      min: 14, max: 28, step: 2
+    },
+    {
+      key: "height", x: ["3월", "4월", "5월", "6월", "7월", "8월"], nextX: "9월",
+      unit: "cm", topic: "키는", name: "키", alt: "월에 따른 지우의 키를 나타낸 꺾은선그래프",
+      up: "자랐나요", down: "줄었나요", trend: "자란다면",
+      min: 110, max: 140, step: 5, rising: true
+    },
+    {
+      key: "sales", x: ["월요일", "화요일", "수요일", "목요일", "금요일"], nextX: "토요일",
+      unit: "개", topic: "판매량은", name: "판매량", alt: "요일에 따른 판매량을 나타낸 꺾은선그래프",
+      up: "늘었나요", down: "줄었나요", trend: "늘어난다면", trendDown: "줄어든다면",
+      min: 20, max: 70, step: 10
+    },
+    {
+      key: "reading", x: ["1일", "2일", "3일", "4일", "5일", "6일"], nextX: "7일",
+      unit: "분", topic: "독서 시간은", name: "독서 시간", alt: "날짜에 따른 독서 시간을 나타낸 꺾은선그래프",
+      up: "늘었나요", down: "줄었나요", trend: "늘어난다면", trendDown: "줄어든다면",
+      min: 20, max: 80, step: 10
+    }
+  ];
+
+  /** 단원 문제에 붙는 그래프 자료 (눈금 위의 값만 씁니다) */
+  function lgGraph(c, v) {
+    return {
+      kind: "line", x: c.x.slice(), v: v.slice(),
+      min: c.min, max: c.max, step: c.step, unit: c.unit,
+      yTitle: "(" + c.unit + ")", breakAxis: c.min > 0,
+      alt: c.alt, showValues: false
+    };
+  }
+  /** 눈금 위를 오르내리는 자료 만들기 */
+  function lgSeries(c, n) {
+    var lv = lgGrid(c), out = [], k = ri(0, lv.length - 1);
+    for (var i = 0; i < n; i++) {
+      if (i) {
+        var d = c.rising ? ri(0, 1) : ri(-2, 2);
+        if (k + d < 0 || k + d > lv.length - 1) d = -d;     // 위아래 끝에서는 방향을 바꿔요.
+        k = clampInt(k + d, 0, lv.length - 1);
+      }
+      out.push(lv[k]);
+    }
+    return out;
+  }
+  /** 정답과 겹치지 않는 오답 값 3~4개 */
+  function lgWrongVals(right, step, extra) {
+    var used = [right], out = [];
+    function add(x) {
+      if (!isFinite(x) || x <= 0 || used.indexOf(x) >= 0 || out.length >= 4) return;
+      used.push(x); out.push(x);
+    }
+    (extra || []).forEach(add);
+    for (var k = 1; out.length < 4 && k < 40; k++) { add(right + step * k); add(right - step * k); }
+    return out.slice(0, 4);
+  }
+  /** 단원 문제에 직접 붙이는 그래프 (검증 정보 check 포함) */
+  function lgG(x, v, min, max, step, unit, alt, check) {
+    return {
+      kind: "line", x: x.slice(), v: v.slice(), min: min, max: max, step: step, unit: unit,
+      yTitle: "(" + unit + ")", breakAxis: min > 0, alt: alt, showValues: false, check: check
+    };
+  }
+  function withGraph(p, g, check) {
+    if (!p) return null;
+    if (check) g.check = check;
+    p.graph = g;
+    return p;
+  }
+
+  GEN.lineGraph = function () {
+    var c = pick(LGC), n = c.x.length;
+    var types = c.rising
+      ? ["read", "high", "low", "up", "steep", "same", "next"]
+      : ["read", "high", "low", "up", "down", "steep", "same", "next"];
+    var type = pick(types), v, i, j, k, g, ans, wrongs, steps, q, t, best;
+
+    if (type === "read") {
+      v = lgSeries(c, n);
+      i = ri(0, n - 1);
+      g = lgGraph(c, v);
+      ans = v[i] + c.unit;
+      wrongs = lgWrongVals(v[i], c.step, [v[(i + 1) % n], v[(i + 2) % n], v[(i + n - 1) % n]])
+        .map(function (x) { return x + c.unit; });
+      steps = [
+        "가로축에서 " + c.x[i] + " 자리를 찾아요.",
+        "그 자리의 점에서 세로축 눈금을 읽어요.",
+        c.x[i] + "의 " + c.topic + " " + ans + "이에요."
+      ];
+      return withGraph(make(c.x[i] + "의 " + c.topic + " 몇 " + c.unit + "인가요?", "꺾은선그래프 · 값 읽기", ans, wrongs, steps), g, { k: "read", i: i });
+    }
+
+    if (type === "high" || type === "low") {
+      v = lgSeries(c, n);
+      best = type === "high" ? Math.max.apply(null, v) : Math.min.apply(null, v);
+      if (v.filter(function (x) { return x === best; }).length !== 1) return null;
+      i = v.indexOf(best);
+      g = lgGraph(c, v);
+      ans = c.x[i];
+      wrongs = c.x.filter(function (x) { return x !== ans; }).slice(0, 3);
+      steps = [
+        "그래프에서 가장 " + (type === "high" ? "높은" : "낮은") + " 점을 찾아요.",
+        c.x[i] + "의 점이 가장 " + (type === "high" ? "위" : "아래") + "에 있어요.",
+        "그래서 가장 " + (type === "high" ? "높은" : "낮은") + " 때는 " + ans + "이에요."
+      ];
+      return withGraph(make("가장 " + (type === "high" ? "높은" : "낮은") + " 때는 언제인가요?", "꺾은선그래프 · 가장 큰 값", ans, wrongs, steps), g, { k: type });
+    }
+
+    if (type === "up" || type === "down") {
+      v = lgSeries(c, n);
+      var pairs = [];
+      for (i = 0; i < n; i++) {
+        for (j = i + 1; j < n; j++) {
+          var ok = true;
+          for (k = i; k < j; k++) {
+            if (type === "up" ? v[k + 1] < v[k] : v[k + 1] > v[k]) { ok = false; break; }
+          }
+          if (ok && (type === "up" ? v[j] > v[i] : v[j] < v[i])) pairs.push([i, j]);
+        }
+      }
+      if (!pairs.length) return null;
+      var pr = pick(pairs);
+      i = pr[0]; j = pr[1];
+      var diff = type === "up" ? v[j] - v[i] : v[i] - v[j];
+      g = lgGraph(c, v);
+      ans = diff + c.unit;
+      wrongs = lgWrongVals(diff, c.step, [diff + c.step, diff + 2 * c.step, v[j]]).map(function (x) { return x + c.unit; });
+      steps = [
+        c.x[i] + "의 값은 " + v[i] + c.unit + ", " + c.x[j] + "의 값은 " + v[j] + c.unit + "예요.",
+        (type === "up" ? v[j] + " - " + v[i] : v[i] + " - " + v[j]) + " = " + diff + "이에요.",
+        "그래서 " + c.x[i] + "부터 " + c.x[j] + "까지 " + diff + c.unit + (type === "up" ? " 올랐어요." : " 내렸어요.")
+      ];
+      return withGraph(make(c.x[i] + "부터 " + c.x[j] + "까지 " + c.topic + " 몇 " + c.unit + " " + (type === "up" ? c.up : c.down) + "?",
+        type === "up" ? "꺾은선그래프 · 늘어난 정도" : "꺾은선그래프 · 줄어든 정도", ans, wrongs, steps), g, { k: "diff", i: i, j: j });
+    }
+
+    if (type === "steep") {
+      v = lgSeries(c, n);
+      var diffs = [], bv = 0;
+      for (i = 0; i < n - 1; i++) { diffs.push(Math.abs(v[i + 1] - v[i])); }
+      bv = Math.max.apply(null, diffs);
+      if (!bv || diffs.filter(function (x) { return x === bv; }).length !== 1) return null;
+      i = diffs.indexOf(bv);
+      g = lgGraph(c, v);
+      ans = c.x[i] + "~" + c.x[i + 1];
+      var otherIv = [];
+      for (t = 0; t < n - 1; t++) if (t !== i) otherIv.push(c.x[t] + "~" + c.x[t + 1]);
+      wrongs = otherIv.slice(0, 3);
+      steps = [
+        "이웃한 두 점 사이가 얼마나 변했는지 살펴봐요.",
+        c.x[i] + " " + v[i] + c.unit + " → " + c.x[i + 1] + " " + v[i + 1] + c.unit + "로 " + bv + c.unit + " 변했어요.",
+        "그래프가 가장 가파른 구간은 " + ans + "예요."
+      ];
+      return withGraph(make("값이 가장 많이 변한 구간은 어디인가요?", "꺾은선그래프 · 기울기", ans, wrongs, steps), g, { k: "steep" });
+    }
+
+    if (type === "same") {
+      v = lgSeries(c, n);
+      var eq = [];
+      for (i = 0; i < n - 1; i++) if (v[i] === v[i + 1]) eq.push(i);
+      if (eq.length !== 1) return null;
+      i = eq[0];
+      g = lgGraph(c, v);
+      ans = c.x[i] + "~" + c.x[i + 1];
+      var diffIv = [];
+      for (t = 0; t < n - 1; t++) if (t !== i) diffIv.push(c.x[t] + "~" + c.x[t + 1]);
+      wrongs = diffIv.slice(0, 3);
+      steps = [
+        "값이 같은 두 점을 찾아요.",
+        c.x[i] + "와 " + c.x[i + 1] + "가 모두 " + v[i] + c.unit + "로 같아요.",
+        "그래서 " + ans + "에는 값이 변하지 않았어요."
+      ];
+      return withGraph(make("값이 변하지 않은 구간은 어디인가요?", "꺾은선그래프 · 변화 없는 구간", ans, wrongs, steps), g, { k: "same" });
+    }
+
+    // next — 마지막 세 점이 같은 폭으로 변할 때 다음 값 예상
+    var lv = lgGrid(c), d = (c.rising ? 1 : pick([1, -1])) * c.step;
+    var last = pick(lv);
+    if (lv.indexOf(last + d) < 0 || lv.indexOf(last - 2 * d) < 0) return null;
+    v = lgSeries(c, n - 3).concat([last - 2 * d, last - d, last]);
+    g = lgGraph(c, v);
+    ans = (last + d) + c.unit;
+    wrongs = lgWrongVals(last + d, c.step, [last, last + 2 * d, last - d]).map(function (x) { return x + c.unit; });
+    steps = [
+      "마지막 두 눈금이 얼마씩 변했는지 봐요.",
+      c.x[n - 2] + " " + v[n - 2] + c.unit + " → " + c.x[n - 1] + " " + v[n - 1] + c.unit + "처럼 " + Math.abs(d) + c.unit + "씩 " + (d > 0 ? "커져요." : "작아져요."),
+      "그래서 " + c.nextX + "은 " + ans + "이에요."
+    ];
+    return withGraph(make("이와 같이 계속 " + (d > 0 ? c.trend : c.trendDown) + " " + c.nextX + "의 " + c.topic + " 몇 " + c.unit + "일까요?", "꺾은선그래프 · 값 예상", ans, wrongs, steps), g, { k: "next" });
+  };
+
+  /* =====================================================================
    * 커리큘럼 — 학년별 단원(개념 카드 + 엄선 문장제)
    * ===================================================================== */
   var GRADES = [
@@ -860,6 +1141,74 @@
             { q: "우유 3/8 L와 2/8 L를 합치면 모두 몇 L일까요?", a: "5/8 L", opts: ["5/16 L", "6/8 L", "1/8 L"], steps: ["분모가 같으니 분자끼리 더해요.", "3 + 2 = 5", "그래서 5/8 L예요."] },
             { q: "1.25 + 2.4 = ?", a: "3.65", opts: ["3.29", "4.65", "3.56"], steps: ["2.4를 2.40으로 맞춰 써요.", "1.25 + 2.40 = 3.65예요."] },
             { q: "5.6 - 2.35 = ?", a: "3.25", opts: ["3.35", "3.15", "2.25"], steps: ["5.6을 5.60으로 맞춰 써요.", "5.60 - 2.35 = 3.25예요."] }
+          ]
+        },
+        {
+          id: "g4u6", no: 6, title: "꺾은선그래프", emoji: "📈", gen: "lineGraph",
+          concept: [
+            {
+              t: "꺾은선그래프란",
+              d: "시간에 따라 변하는 양을 점으로 찍고 선분으로 이어서, 변화를 한눈에 보는 그래프예요.",
+              ex: "1시 18°C → 2시 20°C처럼 점을 차례로 이어요",
+              g: {
+                kind: "line", x: ["1시", "2시", "3시", "4시", "5시", "6시"],
+                v: [18, 20, 24, 24, 28, 22], min: 14, max: 28, step: 2, unit: "°C",
+                yTitle: "(°C)", breakAxis: true, showValues: true,
+                alt: "1시부터 6시까지 기온을 나타낸 꺾은선그래프"
+              }
+            },
+            {
+              t: "가로축과 세로축",
+              d: "가로축에는 시간(시각·날짜·월)을 적고, 세로축에는 변하는 양의 눈금과 단위를 적어요.",
+              ex: "가로축 1시~6시, 세로축은 기온(°C) 눈금"
+            },
+            {
+              t: "물결선의 역할",
+              d: "세로축을 0부터 그리면 변화가 작아 보여요. 물결선으로 아랫부분을 줄이면 변화가 뚜렷해져요.",
+              ex: "기온 14~28°C만 보이도록 축 아래를 물결선으로 끊어요",
+              g: {
+                kind: "line", x: ["1시", "2시", "3시", "4시", "5시", "6시"],
+                v: [18, 20, 24, 24, 28, 22], min: 14, max: 28, step: 2, unit: "°C",
+                yTitle: "(°C)", breakAxis: true, showValues: false,
+                alt: "물결선으로 세로축 아랫부분을 줄인 꺾은선그래프"
+              }
+            },
+            {
+              t: "기울기 = 변한 정도",
+              d: "선분이 가파를수록 그 사이에 값이 많이 변한 것이고, 평평하면 변하지 않은 것이에요.",
+              ex: "3시 20°C → 4시 24°C는 4°C 올라 가장 가팔라요"
+            }
+          ],
+          tip: "가로축에서 시간을, 세로축에서 눈금을 읽고, 선이 얼마나 가파른지 살펴보세요.",
+          problems: [
+            {
+              q: "지우가 3월부터 8월까지 잰 키를 꺾은선그래프로 나타냈어요. 3월보다 8월에 키가 몇 cm 더 자랐나요?",
+              a: "20cm", opts: ["15cm", "25cm", "10cm"],
+              steps: ["3월의 키는 115cm, 8월의 키는 135cm예요.", "135 - 115 = 20", "그래서 20cm 더 자랐어요."],
+              g: lgG(["3월", "4월", "5월", "6월", "7월", "8월"], [115, 120, 120, 125, 130, 135], 110, 140, 5, "cm",
+                "3월부터 8월까지 지우의 키를 나타낸 꺾은선그래프", { k: "diff", i: 0, j: 5 })
+            },
+            {
+              q: "어느 날 1시부터 6시까지의 기온을 꺾은선그래프로 나타냈어요. 기온이 가장 많이 오른 구간은 어디인가요?",
+              a: "3시~4시", opts: ["4시~5시", "5시~6시", "1시~2시"],
+              steps: ["이웃한 두 점 사이의 변화를 살펴봐요.", "3시 20°C → 4시 24°C로 4°C 올랐어요.", "그래프가 가장 가파른 구간은 3시~4시예요."],
+              g: lgG(["1시", "2시", "3시", "4시", "5시", "6시"], [16, 18, 20, 24, 22, 20], 14, 28, 2, "°C",
+                "1시부터 6시까지의 기온을 나타낸 꺾은선그래프", { k: "steep" })
+            },
+            {
+              q: "문구점의 요일별 판매량을 꺾은선그래프로 나타냈어요. 월요일부터 목요일까지 판매량은 모두 몇 개 늘었나요?",
+              a: "30개", opts: ["20개", "40개", "60개"],
+              steps: ["월요일은 30개, 목요일은 60개예요.", "60 - 30 = 30", "그래서 30개 늘었어요."],
+              g: lgG(["월", "화", "수", "목", "금"], [30, 30, 40, 60, 50], 20, 70, 10, "개",
+                "요일별 판매량을 나타낸 꺾은선그래프", { k: "diff", i: 0, j: 3 })
+            },
+            {
+              q: "민서가 1일부터 6일까지 책을 읽은 시간을 꺾은선그래프로 나타냈어요. 이와 같이 계속 늘어난다면 7일에는 몇 분 읽을까요?",
+              a: "80분", opts: ["75분", "90분", "70분"],
+              steps: ["5일 60분 → 6일 70분처럼 10분씩 늘고 있어요.", "70 + 10 = 80", "그래서 7일에는 80분 읽을 거예요."],
+              g: lgG(["1일", "2일", "3일", "4일", "5일", "6일"], [30, 40, 50, 50, 60, 70], 20, 80, 10, "분",
+                "날짜별 독서 시간을 나타낸 꺾은선그래프", { k: "next" })
+            }
           ]
         }
       ]
@@ -1100,14 +1449,15 @@
     }
     return null;
   }
-  function curated(unit) {
-    var p = pick(unit.problems);
+  function curatedAt(unit, i) {
+    var p = unit.problems[i];
     return {
       q: p.q, sub: unit.title + " · 문장제", answer: String(p.a),
       choices: shuffle([String(p.a)].concat(p.opts.filter(function (o) { return String(o) !== String(p.a); }).slice(0, 3))),
-      steps: p.steps, kind: "word", unit: unit.id
+      steps: p.steps, kind: "word", unit: unit.id, graph: p.g || null
     };
   }
+  function curated(unit) { return curatedAt(unit, Math.floor(Math.random() * unit.problems.length)); }
   /** 문제 묶음: 7문제 생성 + 3문제 문장제 */
   function set(unit, n) {
     n = n || 10;
@@ -1125,6 +1475,9 @@
   global.MATH_DATA = {
     grades: GRADES, gradeOf: gradeOf, unitOf: unitOf,
     makeOne: makeOne, curated: curated, set: set, gens: GEN,
+    /** 엄선 문장제를 순서대로 (점검 도구가 전부 검사할 수 있게) */
+    words: function (unit) { return unit.problems.map(function (_, i) { return curatedAt(unit, i); }); },
+    graphSVG: graphSVG,
     /** 3분 연산 챌린지: 학년에 맞는 빠른 문제 하나 */
     drill: function (g) {
       var list = DRILL[Number(g)] || DRILL[2];
