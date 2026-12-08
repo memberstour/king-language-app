@@ -708,7 +708,10 @@
       var pt = lgPoint(g, i);
       p.push('<circle class="lg-dot" cx="' + pt.x + '" cy="' + pt.y + '" r="3.4"/>');
       if (g.showValues) {
-        p.push('<text class="lg-val" x="' + pt.x + '" y="' + r1(pt.y - 7) + '" text-anchor="middle">' + val + '</text>');
+        // 첫 점·끝 점의 숫자는 축 눈금과 겹치지 않도록 안쪽으로 붙여요.
+        var ach = pt.x < LG_PL + 14 ? "start" : (pt.x > LG_W - LG_PR - 14 ? "end" : "middle");
+        var tx = ach === "start" ? pt.x + 5 : (ach === "end" ? pt.x - 5 : pt.x);
+        p.push('<text class="lg-val" x="' + tx + '" y="' + r1(pt.y - 7) + '" text-anchor="' + ach + '">' + val + '</text>');
       }
     });
 
