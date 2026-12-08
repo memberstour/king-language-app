@@ -11,6 +11,7 @@
   · 꺾은선그래프(4학년 6단원): 눈금 위의 자료인가, 그림(SVG)의 점·축·물결선이 자료와
     맞는가, 정답이 그래프에 찍힌 값으로 계산되는가
 """
+import itertools
 import json
 import math
 import os
@@ -119,6 +120,263 @@ def same_value(a, b):
     return va is not None and vb is not None and va == vb
 
 
+PLACE_VAL = {"만": 10000, "천": 1000, "백": 100, "십": 10}
+
+
+def is_prime(n):
+    if n < 2:
+        return False
+    i = 2
+    while i * i <= n:
+        if n % i == 0:
+            return False
+        i += 1
+    return True
+
+
+def prime_factors(n):
+    out, x, p = [], n, 2
+    while p * p <= x:
+        while x % p == 0:
+            out.append(p)
+            x //= p
+        p += 1
+    if x > 1:
+        out.append(x)
+    return out
+
+
+def eval_expr(text):
+    """괄호·×·÷·+·- 가 섞인 식을 계산합니다. (곱셈·나눗셈 먼저)"""
+    s = text.replace("×", "*").replace("÷", "/").replace("−", "-")
+    s = re.sub(r"\s+", "", s)
+    if not s or not re.fullmatch(r"[0-9.+\-*/()]+", s):
+        return None
+    pos = [0]
+
+    def peek():
+        return s[pos[0]] if pos[0] < len(s) else ""
+
+    def expr():
+        v = term()
+        if v is None:
+            return None
+        while peek() in ("+", "-"):
+            op = peek()
+            pos[0] += 1
+            r = term()
+            if r is None:
+                return None
+            v = v + r if op == "+" else v - r
+        return v
+
+    def term():
+        v = factor()
+        if v is None:
+            return None
+        while peek() in ("*", "/"):
+            op = peek()
+            pos[0] += 1
+            r = factor()
+            if r is None:
+                return None
+            if op == "/":
+                if r == 0:
+                    return None
+                v = v / r
+            else:
+                v = v * r
+        return v
+
+    def factor():
+        if peek() == "(":
+            pos[0] += 1
+            v = expr()
+            if peek() != ")":
+                return None
+            pos[0] += 1
+            return v
+        if peek() == "-":
+            pos[0] += 1
+            v = factor()
+            return None if v is None else -v
+        m = re.match(r"\d+(?:\.\d+)?", s[pos[0]:])
+        if not m:
+            return None
+        pos[0] += len(m.group(0))
+        return Fraction(m.group(0))
+
+    try:
+        v = expr()
+    except Exception:
+        return None
+    if v is None or pos[0] != len(s):
+        return None
+    return v
+
+
+def check_natural(q, ans):
+    """자연수 집중 코스(nat1~nat3) 문제를 문제 문장에서 다시 계산합니다.
+
+    계산할 수 없으면 None, 맞으면 True, 틀리면 False.
+    """
+    t = str(q).strip()
+
+    # 1) 자릿값: '35400에서 천의 자리 숫자가 나타내는 값은?'
+    m = re.search(r"(\d+)에서\s*(만|천|백|십)의 자리 숫자가 나타내는 값은", t)
+    if m:
+        n, pname = int(m.group(1)), m.group(2)
+        unit = PLACE_VAL[pname]
+        return eq(ans, ((n // unit) % 10) * unit)
+
+    # 2) 수 카드: '0, 4, 6, 9 네 장의 수 카드를 ... 가장 큰/작은 수는?'
+    if "수 카드" in t:
+        digits = [int(x) for x in re.findall(r"(?<!\d)\d(?!\d)", t)]
+        if len(digits) == 4:
+            vals = set()
+            for p in itertools.permutations(digits):
+                if p[0] == 0:
+                    continue
+                vals.add(int("".join(str(d) for d in p)))
+            if not vals:
+                return None
+            want = max(vals) if "가장 큰" in t else min(vals)
+            return eq(ans, want)
+
+    # 3) 뛰어 세기: '38000부터 1000씩 뛰어 세어 5번째 수는?'
+    m = re.search(r"(\d+)[^\d]{0,4}부터\s*(\d+)[^\d]{0,4}씩\s*뛰어 세어\s*(\d+)번째", t)
+    if m:
+        start, step, nth = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        return eq(ans, start + step * (nth - 1))
+
+    # 4) □가 있는 수 비교: '3□50 > 3550을 만족하는 □ ... 가장 작은 수는?'
+    m = re.search(r"(\d)□(\d{2})\s*([<>])\s*(\d+)", t)
+    if m:
+        a, tail, op, target = int(m.group(1)), int(m.group(2)), m.group(3), int(m.group(4))
+        ok = []
+        for x in range(10):
+            n = a * 1000 + x * 100 + tail
+            if (n > target) if op == ">" else (n < target):
+                ok.append(x)
+        if not ok:
+            return False
+        want = ok[0] if "가장 작은" in t else ok[-1]
+        return eq(ans, want)
+
+    # 5) 소인수 중 가장 큰 수
+    m = re.search(r"(\d+)의 소인수 중 가장 큰 수는", t)
+    if m:
+        pf = prime_factors(int(m.group(1)))
+        return False if not pf else eq(ans, max(pf))
+
+    # 6) 소수 찾기: '12, 17, 21, 25 중 소수는?'
+    m = re.search(r"([\d][\d,\s]*)\s*중\s*소수는", t)
+    if m:
+        nums = [int(x) for x in re.findall(r"\d+", m.group(1))]
+        hits = [n for n in nums if is_prime(n)]
+        return len(hits) == 1 and eq(ans, hits[0])
+
+    # 7) 배수 판정: '45, 52, 64, 71 중 3의 배수는?'
+    m = re.search(r"([\d][\d,\s]*)\s*중\s*(\d+)의 배수는", t)
+    if m:
+        nums = [int(x) for x in re.findall(r"\d+", m.group(1))]
+        k = int(m.group(2))
+        hits = [n for n in nums if k and n % k == 0]
+        return len(hits) == 1 and eq(ans, hits[0])
+
+    # 8) 어림: '4382을 백의 자리에서 올림하면?'
+    m = re.search(r"(\d+)[^\d]{0,2}을\s*(십|백|천)의 자리에서\s*(올림|버림|반올림)하면", t)
+    if m:
+        n, pname, method = int(m.group(1)), m.group(2), m.group(3)
+        u = PLACE_VAL[pname]
+        low, rem = (n // u) * u, n % u
+        high = low + (u if rem else 0)
+        want = low if method == "버림" else high if method == "올림" else (high if rem * 2 >= u else low)
+        return eq(ans, want)
+
+    # 9) 규칙 있는 수열 (차가 일정 / 비가 일정)
+    m = re.search(r"([\d][\d,\s]*?)\s*□와 같이 이웃한 두 수의 (차|비)가 일정한", t)
+    if m:
+        nums = [int(x) for x in re.findall(r"\d+", m.group(1))]
+        if len(nums) < 3:
+            return None
+        if m.group(2) == "차":
+            d = nums[1] - nums[0]
+            if any(nums[i + 1] - nums[i] != d for i in range(len(nums) - 1)):
+                return False
+            return eq(ans, nums[-1] + d)
+        if not nums[0] or nums[1] % nums[0]:
+            return False
+        r = nums[1] // nums[0]
+        if any(nums[i + 1] != nums[i] * r for i in range(len(nums) - 1)):
+            return False
+        return eq(ans, nums[-1] * r)
+
+    # 10) 어떤 수를 나누었더니 몫과 나머지
+    m = re.search(r"어떤 수를 (\d+)[^\d]{0,3}나누었더니 몫이 (\d+), 나머지가 (\d+)", t)
+    if m:
+        d, qq, r = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        return eq(ans, d * qq + r)
+
+    # 11) 똑같이 나누어 몇 개씩, 몇 개 남는지
+    m = re.search(r"(\d+)[^\d]{0,3}를\s*(\d+)명이 똑같이 나누면", t)
+    if m:
+        qq, r = divmod(int(m.group(1)), int(m.group(2)))
+        v = choice_value(ans)
+        return isinstance(v, tuple) and v == (qq, r)
+
+    # 12) 'n쪽인 책 k권은 모두 몇 쪽'
+    m = re.search(r"(\d+)쪽인 책이?\s*(\d+)권", t)
+    if m:
+        return eq(ans, int(m.group(1)) * int(m.group(2)))
+
+    # 13) 최대공약수 활용: '사과 24개와 귤 36개를 남김없이 똑같이'
+    m = re.search(r"(\d+)개와 (\d+)개를[^.]{0,24}?똑같이", t)
+    if m:
+        return eq(ans, math.gcd(int(m.group(1)), int(m.group(2))))
+
+    # 14) 최소공배수 활용: '8분마다, 12분마다'
+    every = [int(x) for x in re.findall(r"(\d+)분마다", t)]
+    if len(every) == 2:
+        a, b = every
+        return eq(ans, a * b // math.gcd(a, b))
+
+    # 15) '1부터 100까지의 수 중에서 3의 배수는 모두 몇 개'
+    m = re.search(r"1부터 (\d+)까지의 수 중에서 (\d+)의 배수는 모두 몇", t)
+    if m:
+        return eq(ans, int(m.group(1)) // int(m.group(2)))
+
+    # 16) 'b × □ + r = a에서 □에 들어갈 수는?'
+    m = re.search(r"(\d+) × □ \+ (\d+) = (\d+)에서", t)
+    if m:
+        b, r, a = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if (a - r) % b:
+            return False
+        return eq(ans, (a - r) // b)
+
+    # 17) 문장 속 식: '37 × 6 + 37 × 4로 계산해요'
+    m = re.search(r"([0-9()×÷+\-.\s]*[0-9)])\s*(?:로|으로)\s*계산", t)
+    if m:
+        v = eval_expr(m.group(1))
+        if v is not None:
+            return eq(ans, v)
+
+    # 18) 전체가 식인 경우: '3 × 10000 + 5 × 1000 + 4 × 100 = ?'
+    m = re.match(r"^([0-9()×÷+\-.\s]+)=\s*\?$", t)
+    if m:
+        v = eval_expr(m.group(1))
+        return None if v is None else eq(ans, v)
+
+    # 19) 네 수 중 가장 큰·작은 수 (인구 같은 문장제 포함)
+    if "가장 큰" in t or "가장 많은" in t or "가장 작은" in t or "가장 적은" in t:
+        nums = list(dict.fromkeys(int(x) for x in re.findall(r"\d{3,}", t)))
+        if len(nums) >= 4:
+            want = max(nums) if ("가장 큰" in t or "가장 많은" in t) else min(nums)
+            return eq(ans, want)
+
+    return None
+
+
 def check_math(q, answer):
     """문제 문장에서 식을 뽑아 정답을 검증합니다. 검증할 수 없으면 None."""
     ans = answer.strip()
@@ -169,6 +427,11 @@ def check_math(q, answer):
     m = re.match(r"^(\d+)\s*×\s*\?\s*=\s*(\d+)", q)
     if m:
         return int(m.group(2)) // int(m.group(1)) == int(ans) and int(m.group(2)) % int(m.group(1)) == 0
+
+    # 자연수 집중 코스(nat1~nat3)의 생성 문제와 문장제
+    nat = check_natural(q, ans)
+    if nat is not None:
+        return nat
 
     # □ : b = c : d  → 정답 a (c/b*d 형태)
     return check_shape(q, ans)
@@ -545,7 +808,7 @@ def main():
     script = """
     (function () {
       var D = MATH_DATA, out = { units: [], drill: {}, gugu: [], quiz: {} };
-      D.grades.forEach(function (g) {
+      D.groups.forEach(function (g) {
         g.units.forEach(function (u) {
           var probs = [];
           for (var i = 0; i < %d; i++) {

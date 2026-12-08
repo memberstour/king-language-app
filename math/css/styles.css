@@ -167,6 +167,30 @@ body.memo-open { padding-bottom: 260px; }
 .quick b { font-size: 13.5px; font-weight: 900; }
 .quick span:last-child { font-size: 11px; color: var(--muted-2); font-weight: 700; word-break: keep-all; }
 
+/* ---------- 특별 코스 카드 ---------- */
+.course-card {
+  display: block; width: 100%; text-align: left; font-family: inherit; color: inherit;
+  cursor: pointer; border: 1px solid #d6efe9; border-radius: var(--radius);
+  background: linear-gradient(160deg, #ecfdf7, #ffffff 62%);
+  padding: 14px; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+}
+.course-card:active { transform: scale(0.995); }
+.course-top { display: flex; align-items: center; gap: 8px; }
+.course-emoji {
+  display: grid; place-items: center; flex: 0 0 auto;
+  width: 30px; height: 30px; border-radius: 10px; background: #fff; font-size: 16px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+.course-kicker { font-size: 10px; font-weight: 800; color: var(--brand-dark); letter-spacing: -0.1px; line-height: 1.35; }
+.course-title { display: block; margin-top: 7px; font-size: 17px; font-weight: 900; letter-spacing: -0.4px; }
+.course-desc { display: block; margin-top: 4px; font-size: 11.5px; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+.course-units { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+.course-unit {
+  padding: 4px 8px; border-radius: 999px; background: #fff;
+  border: 1px solid var(--brand-line); font-size: 10.5px; font-weight: 800; color: var(--brand-dark);
+}
+.grade-pill.is-course b { color: var(--brand-dark); }
+
 /* ---------- 학년별 달성률 ---------- */
 .grade-rows { display: grid; gap: 6px; }
 .grade-row {

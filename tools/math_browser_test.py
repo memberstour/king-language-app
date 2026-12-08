@@ -3,7 +3,7 @@
 
 사용: python3 tools/math_browser_test.py [--shots]
 검사 항목
-  · 2~6학년 모든 단원: 개념 노트 → 쪽지시험(OX·빈칸) → 기본/실력 문제 → 단원평가 10문항
+  · 2~6학년 모든 단원과 특별 코스(자연수 집중) 3단원: 개념 노트 → 쪽지시험(OX·빈칸) → 기본/실력 문제 → 단원평가 10문항
   · 3줄 단계별 풀이(무엇을 구할까요 → 식 → 답)가 매 문제에 그려지는가
   · 3분 연산 챌린지·구구단 집중 훈련(타이머·콤보·결과)
   · 오답노트에 쌓이고, 다시 풀어 맞히면 사라지는가
@@ -17,6 +17,12 @@ import os
 import socketserver
 import sys
 import threading
+
+# 이 환경의 크로미움은 /workspace/.libs 의 공유 라이브러리를 씁니다.
+_LIBS = "/workspace/.libs"
+if os.path.isdir(_LIBS):
+    os.environ["LD_LIBRARY_PATH"] = _LIBS + (
+        ":" + os.environ["LD_LIBRARY_PATH"] if os.environ.get("LD_LIBRARY_PATH") else "")
 
 from playwright.sync_api import sync_playwright
 
@@ -239,6 +245,70 @@ def main():
         total_units = sum(len(g["units"]) for g in grades)
         print("학년 %d · 단원 %d개 · 쪽지시험 단원 %d개" % (len(grades), total_units, len(quiz_units)))
 
+        def run_unit(where, u):
+            """단원 하나를 개념 노트부터 단원평가까지 끝까지 눌러 봅니다."""
+            page.evaluate("(id) => window.KingMath.openUnit(id)", u["id"])
+            page.wait_for_timeout(20)
+            r.screen()
+            r.overflow(where + " 개념")
+            body = page.inner_text("#main")
+            r.check("개념 암기 노트" in body, "%s: 개념 노트 없음" % where)
+            r.check(body.count("예) ") >= u["concepts"], "%s: 개념 예시가 %d개보다 적음" % (where, u["concepts"]))
+
+            # ---- 쪽지시험 ----
+            if u["id"] in quiz_units:
+                page.evaluate("(id) => window.KingMath.startQuiz(id)", u["id"])
+                page.wait_for_timeout(20)
+                r.check(r.screen() == "quiz", "%s: 쪽지시험 화면 아님" % where)
+                n = page.evaluate("() => { const S = window.KingMath.session(); return S ? S.problems.length : 0; }")
+                r.check(n >= 4, "%s: 쪽지시험 문항 %d개" % (where, n))
+                for i in range(n):
+                    r.overflow("%s 쪽지시험 %d" % (where, i + 1))
+                    if not r.answer("%s 쪽지시험 %d/%d" % (where, i + 1, n)):
+                        break
+                    r.next(where)
+                r.check(r.screen() == "quizResult", "%s: 쪽지시험 결과 화면 아님 (%s)" % (where, r.screen()))
+                if r.screen() == "quizResult":
+                    res = page.inner_text("#main")
+                    r.check("/ " in res, "%s: 쪽지시험 점수 표시 없음" % where)
+
+            # ---- 기본 문제 ----
+            page.evaluate("(id) => window.KingMath.startPractice(id, 'basic')", u["id"])
+            page.wait_for_timeout(20)
+            r.check(r.screen() == "solve", "%s: 기본 문제 화면 아님" % where)
+            for i in range(3):
+                r.overflow("%s 기본문제 %d" % (where, i + 1))
+                if not r.answer("%s 기본문제 %d" % (where, i + 1)):
+                    break
+                r.next(where)
+
+            # ---- 실력 문장제 ----
+            page.evaluate("(id) => window.KingMath.startPractice(id, 'adv')", u["id"])
+            page.wait_for_timeout(20)
+            for i in range(2):
+                info = r.answer("%s 실력문장제 %d" % (where, i + 1))
+                if info is None:
+                    break
+                r.check(info["kind"] == "word", "%s: 실력 문제가 문장제가 아님 — %s" % (where, info["q"]))
+                r.overflow("%s 실력문장제 %d" % (where, i + 1))
+                r.next(where)
+
+            # ---- 단원평가 10문항 ----
+            page.evaluate("(id) => window.KingMath.startExam(id)", u["id"])
+            page.wait_for_timeout(30)
+            r.check(r.screen() == "examRun", "%s: 단원평가 화면 아님" % where)
+            n = page.evaluate("() => { const S = window.KingMath.session(); return S ? S.problems.length : 0; }")
+            r.check(n == 10, "%s: 단원평가 문항 %d개" % (where, n))
+            for i in range(n):
+                r.answer("%s 단원평가 %d/%d" % (where, i + 1, n))
+                r.next(where)
+            r.check(r.screen() == "examResult", "%s: 단원평가 결과 화면 아님 (%s)" % (where, r.screen()))
+            if r.screen() == "examResult":
+                txt = page.inner_text("#main")
+                r.check("100점" in txt, "%s: 만점 결과가 아님 — %s" % (where, txt.split("\n")[1:3]))
+                r.check("통과" in txt, "%s: 100점인데 통과 문구 없음" % where)
+            r.overflow(where + " 평가결과")
+
         for g in grades:
             page.evaluate("(g) => window.KingMath.setGrade(g)", g["g"])
             page.wait_for_timeout(20)
@@ -250,68 +320,55 @@ def main():
             r.check("단원 학습" in page.inner_text("#main"), "%s: 단원 학습 화면 아님" % g["label"])
 
             for u in g["units"]:
-                where = "%s %s(%s)" % (g["label"], u["title"], u["id"])
-                page.evaluate("(id) => window.KingMath.openUnit(id)", u["id"])
-                page.wait_for_timeout(20)
-                r.screen()
-                r.overflow(where + " 개념")
-                body = page.inner_text("#main")
-                r.check("개념 암기 노트" in body, "%s: 개념 노트 없음" % where)
-                r.check(body.count("예) ") >= u["concepts"], "%s: 개념 예시가 %d개보다 적음" % (where, u["concepts"]))
+                run_unit("%s %s(%s)" % (g["label"], u["title"], u["id"]), u)
 
-                # ---- 쪽지시험 ----
-                if u["id"] in quiz_units:
-                    page.evaluate("(id) => window.KingMath.startQuiz(id)", u["id"])
-                    page.wait_for_timeout(20)
-                    r.check(r.screen() == "quiz", "%s: 쪽지시험 화면 아님" % where)
-                    n = page.evaluate("() => { const S = window.KingMath.session(); return S ? S.problems.length : 0; }")
-                    r.check(n >= 4, "%s: 쪽지시험 문항 %d개" % (where, n))
-                    for i in range(n):
-                        r.overflow("%s 쪽지시험 %d" % (where, i + 1))
-                        if not r.answer("%s 쪽지시험 %d/%d" % (where, i + 1, n)):
-                            break
-                        r.next(where)
-                    r.check(r.screen() == "quizResult", "%s: 쪽지시험 결과 화면 아님 (%s)" % (where, r.screen()))
-                    if r.screen() == "quizResult":
-                        res = page.inner_text("#main")
-                        r.check("/ " in res, "%s: 쪽지시험 점수 표시 없음" % where)
+        # ---------- 특별 코스: 자연수 집중 ----------
+        courses = page.evaluate(
+            "() => (window.MATH_DATA.courses || []).map(c => ({g: c.g, label: c.label, kicker: c.kicker, "
+            "units: c.units.map(u => ({id: u.id, title: u.title, gen: u.gen, "
+            "concepts: u.concept.length, words: u.problems.length}))}))")
+        r.check(len(courses) == 1, "특별 코스가 %d개" % len(courses))
+        pills = page.evaluate("() => document.querySelectorAll('.gradebar .grade-pill').length")
+        r.check(pills == 6, "학년·코스 선택이 %d개(5학년 + 코스 1)" % pills)
+        print("특별 코스 %s · 단원 %s" % ([c["label"] for c in courses],
+                                      [[u["id"] for u in c["units"]] for c in courses]))
 
-                # ---- 기본 문제 ----
-                page.evaluate("(id) => window.KingMath.startPractice(id, 'basic')", u["id"])
-                page.wait_for_timeout(20)
-                r.check(r.screen() == "solve", "%s: 기본 문제 화면 아님" % where)
-                for i in range(3):
-                    r.overflow("%s 기본문제 %d" % (where, i + 1))
-                    if not r.answer("%s 기본문제 %d" % (where, i + 1)):
-                        break
-                    r.next(where)
+        # 홈의 코스 카드로 들어가기
+        page.evaluate("(g) => window.KingMath.setGrade(g)", 2)
+        page.evaluate("() => window.KingMath.go('home')")
+        page.wait_for_timeout(30)
+        r.check(page.locator(".course-card").count() >= 1, "홈에 특별 코스 카드가 없음")
+        r.overflow("홈(코스 카드)")
+        page.locator(".course-card").first.click()
+        page.wait_for_timeout(40)
+        r.check(r.screen() == "learn", "코스 카드를 누른 화면이 learn이 아님 (%s)" % r.screen())
+        course_text = page.inner_text("#main")
+        r.check("자연수 집중" in course_text, "코스 화면에 '자연수 집중'이 없음")
+        r.check(page.locator(".unit-card").count() == 3, "코스 단원 카드가 %d개" % page.locator(".unit-card").count())
+        r.overflow("자연수 집중 코스")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "06-natural-course.png"))
 
-                # ---- 실력 문장제 ----
-                page.evaluate("(id) => window.KingMath.startPractice(id, 'adv')", u["id"])
-                page.wait_for_timeout(20)
-                for i in range(2):
-                    info = r.answer("%s 실력문장제 %d" % (where, i + 1))
-                    if info is None:
-                        break
-                    r.check(info["kind"] == "word", "%s: 실력 문제가 문장제가 아님 — %s" % (where, info["q"]))
-                    r.overflow("%s 실력문장제 %d" % (where, i + 1))
-                    r.next(where)
+        for c in courses:
+            for u in c["units"]:
+                run_unit("%s %s(%s)" % (c["label"], u["title"], u["id"]), u)
 
-                # ---- 단원평가 10문항 ----
-                page.evaluate("(id) => window.KingMath.startExam(id)", u["id"])
-                page.wait_for_timeout(30)
-                r.check(r.screen() == "examRun", "%s: 단원평가 화면 아님" % where)
-                n = page.evaluate("() => { const S = window.KingMath.session(); return S ? S.problems.length : 0; }")
-                r.check(n == 10, "%s: 단원평가 문항 %d개" % (where, n))
-                for i in range(n):
-                    r.answer("%s 단원평가 %d/%d" % (where, i + 1, n))
-                    r.next(where)
-                r.check(r.screen() == "examResult", "%s: 단원평가 결과 화면 아님 (%s)" % (where, r.screen()))
-                if r.screen() == "examResult":
-                    txt = page.inner_text("#main")
-                    r.check("100점" in txt, "%s: 만점 결과가 아님 — %s" % (where, txt.split("\n")[1:3]))
-                    r.check("통과" in txt, "%s: 100점인데 통과 문구 없음" % where)
-                r.overflow(where + " 평가결과")
+        # 코스 단원평가 목록에도 3단원이 서는지
+        page.evaluate("(g) => window.KingMath.setGrade(g)", courses[0]["g"])
+        page.evaluate("() => window.KingMath.go('exam')")
+        page.wait_for_timeout(30)
+        r.check(page.locator(".exam-row").count() == 3, "코스 단원평가 목록이 %d줄" % page.locator(".exam-row").count())
+        r.overflow("코스 단원평가 목록")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "07-natural-quiz.png"))
+
+        # 코스 학년 선택이 새로고침 뒤에도 남는지
+        page.reload(wait_until="load")
+        page.wait_for_function("window.KingMath")
+        page.wait_for_timeout(120)
+        r.check(page.evaluate("() => window.KingMath.ui.grade") == courses[0]["g"],
+                "새로고침 뒤 코스 선택이 유지되지 않음")
+        r.overflow("코스 새로고침")
 
         # ---------- 일부러 틀려 오답노트 만들고 다시 풀기 ----------
         page.evaluate("(g) => window.KingMath.setGrade(g)", grades[3]["g"])

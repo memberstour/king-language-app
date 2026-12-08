@@ -57,6 +57,12 @@
     return ["과", "과", "와", "과", "와", "와", "과", "과", "과", "와"][d];
   }
 
+  /** 숫자 뒤에 붙는 조사: 받침이 있으면(0·1·3·6·7·8) 앞의 것, 없으면 뒤의 것 */
+  function josa(n, withB, withoutB) {
+    var d = Math.abs(Math.floor(Number(n))) % 10;
+    return [withB, withB, withoutB, withB, withoutB, withoutB, withB, withB, withB, withoutB][d];
+  }
+
   /** 같은 값이 겹치지 않도록 분 단위 숫자에서 보기 후보를 고릅니다. */
   function distinctVals(right, cands, want) {
     var used = [right], out = [];
@@ -1368,6 +1374,548 @@
     }
   ];
 
+  /* =====================================================================
+   * 자연수 집중 코스 — NE능률 《수능까지 이어지는 초등 고학년 수학 · 자연수 편》
+   *   1단원 구조 · 2단원 계산과 법칙 · 3단원 성질과 어림
+   *   문제는 모두 계산으로 만들어 내고, 검증 도구(tools/math_check.py)가 문제 문장에서
+   *   다시 계산할 수 있도록 문장 모양을 일정하게 맞춥니다.
+   * ===================================================================== */
+  var PLACE_K = { "만": 4, "천": 3, "백": 2, "십": 1 };
+  function isPrime(n) {
+    if (n < 2) return false;
+    for (var i = 2; i * i <= n; i++) if (n % i === 0) return false;
+    return true;
+  }
+  function primeFactors(n) {
+    var out = [], x = n;
+    for (var p = 2; p * p <= x; p++) {
+      while (x % p === 0) { out.push(p); x = x / p; }
+    }
+    if (x > 1) out.push(x);
+    return out;
+  }
+  function uniq(list) {
+    var out = [];
+    for (var i = 0; i < list.length; i++) if (out.indexOf(list[i]) < 0) out.push(list[i]);
+    return out;
+  }
+  /** 서로 다른 숫자 카드 네 장으로 만드는 네 자리 수 전부 (맨 앞 0은 빼요) */
+  function fourPerms(cards) {
+    var out = [];
+    for (var a = 0; a < 4; a++) for (var b = 0; b < 4; b++) for (var c = 0; c < 4; c++) for (var d = 0; d < 4; d++) {
+      if (a === b || a === c || a === d || b === c || b === d || c === d) continue;
+      if (cards[a] === 0) continue;
+      out.push(cards[a] * 1000 + cards[b] * 100 + cards[c] * 10 + cards[d]);
+    }
+    return out.sort(function (x, y) { return x - y; });
+  }
+
+  /* ---------- 자연수 1단원: 자연수의 구조 ---------- */
+  GEN.natStructure = function () {
+    var type = ri(1, 6), i;
+
+    if (type === 1) {
+      // 자릿값: '35400에서 천의 자리 숫자가 나타내는 값은?'
+      var pname = pick(["만", "천", "백", "십"]);
+      var k = PLACE_K[pname], pos = 4 - k, d = ri(1, 9), arr = [];
+      var pool = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(function (x) { return x !== d; }));
+      var pi = 0;
+      for (i = 0; i < 5; i++) arr.push(i === pos ? d : pool[pi++]);
+      if (arr[0] === 0) {
+        for (i = 1; i < 5; i++) if (i !== pos && arr[i] !== 0) { arr[0] = arr[i]; arr[i] = 0; break; }
+      }
+      var n = arr[0] * 10000 + arr[1] * 1000 + arr[2] * 100 + arr[3] * 10 + arr[4];
+      var pow = Math.pow(10, k), val = d * pow;
+      return make(n + "에서 " + pname + "의 자리 숫자가 나타내는 값은 얼마일까요?", "자연수의 구조 · 자릿값",
+        val, uniq([d * pow * 10, k > 0 ? d * pow / 10 : d * pow * 100, (d + 1) * pow]),
+        [
+          n + "에서 " + pname + "의 자리 숫자는 " + d + "예요.",
+          pname + "의 자리는 " + pow + "씩 세는 자리예요.",
+          "그래서 " + d + " × " + pow + " = " + val + "이에요."
+        ]);
+    }
+
+    if (type === 2) {
+      // 10의 거듭제곱의 합: 3 × 10000 + 5 × 1000 + 4 × 100 = ?
+      var e = pick([2, 3, 4]), terms = [], sum = 0;
+      for (i = e; i >= 0; i--) {
+        var dg = i === e ? ri(1, 9) : ri(0, 9);
+        if (!dg) continue;
+        var u = Math.pow(10, i);
+        terms.push(i === 0 ? String(dg) : dg + " × " + u);
+        sum += dg * u;
+      }
+      if (terms.length < 3) return null;
+      var big = Math.pow(10, e);
+      return make(terms.join(" + ") + " = ?", "자연수의 구조 · 자릿값의 합",
+        sum, numWrongs(sum, big / 10, [sum + big, sum * 10]),
+        [
+          "자릿값은 1, 10, 100, 1000, 10000처럼 열 배씩 커져요.",
+          "각 자리의 숫자에 자릿값을 곱해 더하면 " + terms.join(" + ") + "예요.",
+          "그래서 답은 " + sum + "이에요."
+        ]);
+    }
+
+    if (type === 3) {
+      // 크기 비교: 네 수 중 가장 큰 수 / 가장 작은 수
+      var base = ri(1, 7) * 10000, nums = [], guard = 0;
+      while (nums.length < 4 && guard++ < 300) {
+        var v = base + ri(0, 9999);
+        if (v >= 10000 && v < 100000 && nums.indexOf(v) < 0) nums.push(v);
+      }
+      if (nums.length < 4) return null;
+      var wantBig = Math.random() < 0.55;
+      var want = wantBig ? Math.max.apply(null, nums) : Math.min.apply(null, nums);
+      var others = nums.filter(function (x) { return x !== want; });
+      if (others.length !== 3) return null;
+      var hi = Math.floor(want / 10000), lo = Math.floor((want % 10000) / 1000);
+      return make(nums.join(", ") + " 중 가장 " + (wantBig ? "큰" : "작은") + " 수는?", "자연수의 구조 · 크기 비교",
+        want, others,
+        [
+          "자릿수가 같으면 가장 높은 자리부터 차례로 비교해요.",
+          "만의 자리를 보면 " + nums.map(function (x) { return Math.floor(x / 10000); }).join(", ") + "예요.",
+          "그래서 가장 " + (wantBig ? "큰" : "작은") + " 수는 " + want + "이에요."
+        ]);
+    }
+
+    if (type === 4) {
+      // □가 있는 수 비교: 3□50 > 3550
+      var a = ri(2, 7), tail = ri(10, 89), t2 = ri(0, 9), tail2 = tail, g2 = 0;
+      while (tail2 === tail && g2++ < 60) tail2 = ri(10, 89);
+      var target = a * 1000 + t2 * 100 + tail2;
+      var cmp = Math.random() < 0.5 ? ">" : "<";
+      var ok = [], x;
+      for (x = 0; x <= 9; x++) {
+        var nx = a * 1000 + x * 100 + tail;
+        if (cmp === ">" ? nx > target : nx < target) ok.push(x);
+      }
+      if (ok.length < 1) return null;
+      var needSmall = cmp === ">";
+      var ans = needSmall ? ok[0] : ok[ok.length - 1];
+      if (ans <= 0 || ans >= 9) return null;
+      var wrongs = uniq([ans + 1, ans - 1, ans + 2, ans - 2]).filter(function (qq) { return qq >= 0 && qq <= 9; });
+      if (wrongs.length < 3) return null;
+      return make(a + "□" + tail + " " + cmp + " " + target + "을 만족하는 □ 안에 들어갈 수 있는 수 중 가장 " +
+        (needSmall ? "작은" : "큰") + " 수는?", "자연수의 구조 · □가 있는 수 비교",
+        ans, wrongs,
+        [
+          "□에 0부터 9까지 차례로 넣어 봐요.",
+          "조건을 만족하는 □는 " + ok.join(", ") + "예요.",
+          "그중 가장 " + (needSmall ? "작은" : "큰") + " 수는 " + ans + "이에요."
+        ]);
+    }
+
+    if (type === 5) {
+      // 수 카드로 가장 큰 수 / 가장 작은 수 만들기
+      var cards = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4);
+      var perms = uniq(fourPerms(cards));
+      if (perms.length < 5) return null;
+      var makeBig = Math.random() < 0.6;
+      var got = makeBig ? perms[perms.length - 1] : perms[0];
+      var bad = makeBig
+        ? [perms[perms.length - 2], perms[perms.length - 3], perms[perms.length - 4]]
+        : [perms[1], perms[2], perms[3]];
+      var order;
+      if (makeBig) {
+        order = cards.slice().sort(function (x, y) { return y - x; });
+      } else {
+        var asc = cards.slice().sort(function (x, y) { return x - y; });
+        order = asc[0] === 0 ? [asc[1], asc[0]].concat(asc.slice(2)) : asc;
+      }
+      return make(cards.join(", ") + " 네 장의 수 카드를 한 번씩 모두 써서 만든 네 자리 수 중 가장 " +
+        (makeBig ? "큰" : "작은") + " 수는?", "자연수의 구조 · 수 카드",
+        got, bad,
+        [
+          makeBig ? "가장 큰 수는 큰 숫자부터 차례로 놓아요." : "가장 작은 수는 작은 숫자부터 놓되 맨 앞에는 0이 올 수 없어요.",
+          order.join("") + " 순서로 놓으면 " + got + "이에요.",
+          "그래서 가장 " + (makeBig ? "큰" : "작은") + " 수는 " + got + "이에요."
+        ]);
+    }
+
+    // 뛰어 세기
+    var step = pick([10, 100, 1000]);
+    var start = ri(12, 98) * step, nth = ri(3, 8);
+    var answer = start + (nth - 1) * step;
+    return make(start + "부터 " + step + "씩 뛰어 세어 " + nth + "번째 수는 얼마일까요?", "자연수의 구조 · 뛰어 세기",
+      answer, numWrongs(answer, step, [start + nth * step, start + (nth - 2) * step]),
+      [
+        "1번째 수가 " + start + "이고, 한 번에 " + step + "씩 커져요.",
+        nth + "번째 수는 " + start + " + " + step + " × " + (nth - 1) + " = " + answer + "이에요.",
+        "그래서 " + answer + "이에요."
+      ]);
+  };
+
+  /* ---------- 자연수 2단원: 자연수의 계산과 법칙 ---------- */
+  GEN.natCalc = function () {
+    var type = ri(1, 4);
+
+    if (type === 1) {
+      var u = pick([10, 100, 1000]), a = ri(2, 99), zeros = String(u).length - 1;
+      if (Math.random() < 0.5) {
+        var p = a * u;
+        return make(a + " × " + u + " = ?", "자연수의 계산 · 10·100·1000의 곱",
+          p, numWrongs(p, u, [p * 10, a + u]),
+          [
+            u + "을 곱하면 " + a + " 뒤에 0을 " + zeros + "개 붙여요.",
+            a + " 뒤에 0을 " + zeros + "개 붙이면 " + p + "이에요.",
+            "그래서 답은 " + p + "이에요."
+          ]);
+      }
+      var bigN = ri(2, 99) * u, quote = bigN / u;
+      return make(bigN + " ÷ " + u + " = ?", "자연수의 계산 · 10·100·1000의 나눗셈",
+        quote, numWrongs(quote, 1, [quote * 10, quote * u]),
+        [
+          u + "으로 나누면 0을 " + zeros + "개 지워요.",
+          bigN + "에서 0을 " + zeros + "개 지우면 " + quote + "이에요.",
+          "그래서 답은 " + quote + "이에요."
+        ]);
+    }
+
+    if (type === 2) {
+      var kind = ri(1, 3), a2 = ri(3, 9), b2 = ri(3, 9), c2 = ri(2, 9), total, body, steps;
+      if (kind === 1) {
+        total = a2 + b2 * c2;
+        body = a2 + " + " + b2 + " × " + c2;
+        steps = [
+          "곱셈을 먼저 계산해요: " + b2 + " × " + c2 + " = " + (b2 * c2) + ".",
+          "이제 더해요: " + a2 + " + " + (b2 * c2) + " = " + total + ".",
+          "그래서 답은 " + total + "이에요."
+        ];
+      } else if (kind === 2) {
+        total = (a2 + b2) * c2;
+        body = "(" + a2 + " + " + b2 + ") × " + c2;
+        steps = [
+          "괄호 안을 먼저 계산해요: " + a2 + " + " + b2 + " = " + (a2 + b2) + ".",
+          "그다음 곱해요: " + (a2 + b2) + " × " + c2 + " = " + total + ".",
+          "그래서 답은 " + total + "이에요."
+        ];
+      } else {
+        var d2 = ri(2, 9), q2 = ri(2, 9), cc = d2 * q2;
+        total = a2 * b2 - q2;
+        if (total <= 0) return null;
+        body = a2 + " × " + b2 + " - " + cc + " ÷ " + d2;
+        steps = [
+          "곱셈과 나눗셈을 먼저 계산해요: " + a2 + " × " + b2 + " = " + (a2 * b2) + ", " + cc + " ÷ " + d2 + " = " + q2 + ".",
+          "이제 빼요: " + (a2 * b2) + " - " + q2 + " = " + total + ".",
+          "그래서 답은 " + total + "이에요."
+        ];
+      }
+      return make(body + " = ?", "자연수의 계산 · 혼합 계산",
+        total, numWrongs(total, 1, [total + 10, total - 10]), steps);
+    }
+
+    if (type === 3) {
+      var law = ri(1, 3);
+      if (law === 1) {
+        var pair = pick([[25, 4], [4, 25], [5, 2], [2, 5], [50, 2], [2, 50], [125, 8], [8, 125], [20, 5], [5, 20]]);
+        var m = ri(11, 19), val = pair[0] * m * pair[1];
+        return make(pair[0] + " × " + m + " × " + pair[1] + " = ?", "자연수의 계산 · 교환·결합법칙",
+          val, numWrongs(val, pair[1], [pair[0] * m, val * 10]),
+          [
+            "곱하는 순서를 바꾸어도 답은 같아요.",
+            pair[0] + " × " + pair[1] + " = " + (pair[0] * pair[1]) + "을 먼저 계산하면 쉬워요. " +
+              (pair[0] * pair[1]) + " × " + m + " = " + val + ".",
+            "그래서 답은 " + val + "이에요."
+          ]);
+      }
+      if (law === 2) {
+        var a3 = ri(11, 39), b3 = ri(3, 9), c3 = ri(2, 9);
+        if (b3 + c3 > 10) return null;
+        var val3 = a3 * (b3 + c3);
+        return make(a3 + " × " + b3 + " + " + a3 + " × " + c3 + " = ?", "자연수의 계산 · 분배법칙",
+          val3, numWrongs(val3, a3, [a3 * b3 + c3, a3 * b3 * c3]),
+          [
+            "같은 수 " + a3 + "을 두 번 곱하고 있으니 " + a3 + "으로 묶어요.",
+            a3 + " × (" + b3 + " + " + c3 + ") = " + a3 + " × " + (b3 + c3) + " = " + val3 + ".",
+            "그래서 답은 " + val3 + "이에요."
+          ]);
+      }
+      var base2 = pick([99, 101, 98, 102]), m3 = ri(11, 29);
+      var val4 = base2 * m3, diff = Math.abs(base2 - 100);
+      return make(base2 + " × " + m3 + " = ?", "자연수의 계산 · 분배법칙",
+        val4, numWrongs(val4, m3, [100 * m3, val4 + m3]),
+        [
+          "100 × " + m3 + " = " + (100 * m3) + "을 먼저 생각해요.",
+          base2 + "은 100보다 " + diff + "만큼 " + (base2 > 100 ? "커요" : "작아요") + ". 그래서 " +
+            (100 * m3) + " " + (base2 > 100 ? "+" : "-") + " " + diff + " × " + m3 + " = " + val4 + ".",
+          "그래서 답은 " + val4 + "이에요."
+        ]);
+    }
+
+    // 나눗셈의 몫·나머지와 검산
+    var b4 = ri(3, 9), q4 = ri(11, 29), r4 = ri(1, b4 - 1), a4 = b4 * q4 + r4;
+    var form = ri(1, 3);
+    if (form === 1) {
+      return make(a4 + " ÷ " + b4 + " = ? (몫과 나머지)", "자연수의 계산 · 몫과 나머지",
+        "몫 " + q4 + ", 나머지 " + r4,
+        ["몫 " + (q4 + 1) + ", 나머지 " + r4, "몫 " + (q4 - 1) + ", 나머지 " + (r4 + b4), "몫 " + q4 + ", 나머지 " + (r4 + b4)],
+        [
+          b4 + " × " + q4 + " = " + (b4 * q4) + "이고 " + a4 + "까지 " + r4 + josa(r4, "이", "가") + " 남아요.",
+          "나머지 " + r4 + josa(r4, "는", "은") + " 나누는 수 " + b4 + "보다 작아요.",
+          "그래서 몫은 " + q4 + ", 나머지는 " + r4 + "예요."
+        ]);
+    }
+    if (form === 2) {
+      return make("어떤 수를 " + b4 + josa(b4, "으로", "로") + " 나누었더니 몫이 " + q4 + ", 나머지가 " + r4 +
+        josa(r4, "이었어요", "였어요") + ". 어떤 수는 얼마일까요?",
+        "자연수의 계산 · 검산식",
+        a4, numWrongs(a4, 1, [b4 * q4, a4 + b4]),
+        [
+          "나누어지는 수 = 나누는 수 × 몫 + 나머지예요.",
+          b4 + " × " + q4 + " + " + r4 + " = " + (b4 * q4) + " + " + r4 + " = " + a4 + ".",
+          "그래서 어떤 수는 " + a4 + "이에요."
+        ]);
+    }
+    return make(b4 + " × □ + " + r4 + " = " + a4 + "에서 □에 들어갈 수는?", "자연수의 계산 · 검산식",
+      q4, uniq([q4 + 1, q4 - 1, b4]),
+      [
+        "검산식에서 □는 몫이에요.",
+        "□ = (" + a4 + " - " + r4 + ") ÷ " + b4 + " = " + (b4 * q4) + " ÷ " + b4 + " = " + q4 + ".",
+        "그래서 □는 " + q4 + "예요."
+      ]);
+  };
+
+  /* ---------- 자연수 3단원: 자연수의 성질과 어림 ---------- */
+  GEN.natProperty = function () {
+    var type = ri(1, 6), i;
+
+    if (type === 1) {
+      var n1 = pick([12, 16, 18, 20, 24, 28, 30, 32, 36, 40, 42, 45, 48, 50, 54, 56, 60, 72]);
+      var cnt = countDivisors(n1), ds = divisors(n1);
+      return make(n1 + "의 약수는 모두 몇 개일까요?", "자연수의 성질 · 약수",
+        cnt + "개", [(cnt + 1) + "개", (cnt - 1) + "개", (cnt + 2) + "개"],
+        [
+          "1부터 차례로 나누어 보며 약수를 짝지어 찾아요.",
+          n1 + "의 약수는 " + ds.join(", ") + "이에요.",
+          "모두 " + cnt + "개예요."
+        ]);
+    }
+
+    if (type === 2) {
+      var pr = pick([[12, 18], [16, 24], [18, 27], [20, 30], [24, 36], [15, 25], [21, 28], [30, 45], [32, 48], [36, 54], [8, 12], [9, 15], [14, 21], [40, 60]]);
+      var aa = pr[0], bb = pr[1];
+      var which = Math.random() < 0.5 ? "최대공약수" : "최소공배수";
+      var want = which === "최대공약수" ? gcd(aa, bb) : lcm(aa, bb);
+      var other = which === "최대공약수" ? lcm(aa, bb) : gcd(aa, bb);
+      return make(aa + waGwa(aa) + " " + bb + "의 " + which + "는?", "자연수의 성질 · " + which,
+        want, uniq([other, want * 2, want + 1, want - 1]).filter(function (x) { return x > 0; }),
+        [
+          which === "최대공약수" ? "두 수를 모두 나누어떨어지게 하는 수 중 가장 큰 수예요." : "두 수의 배수 중 가장 작은 수예요.",
+          aa + " = " + primeFactors(aa).join(" × ") + ", " + bb + " = " + primeFactors(bb).join(" × ") + "로 나누어 봐요.",
+          "그래서 " + which + "는 " + want + "이에요."
+        ]);
+    }
+
+    if (type === 3) {
+      var primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47];
+      var comps = [9, 15, 21, 25, 27, 33, 35, 39, 45, 49, 51, 55, 57, 63];
+      var p1 = pick(primes), list = [p1], g3 = 0;
+      while (list.length < 4 && g3++ < 80) {
+        var cand = pick(comps);
+        if (list.indexOf(cand) < 0) list.push(cand);
+      }
+      if (list.length < 4) return null;
+      list = shuffle(list);
+      return make(list.join(", ") + " 중 소수는?", "자연수의 성질 · 소수",
+        p1, list.filter(function (x) { return x !== p1; }),
+        [
+          "소수는 1과 자기 자신만을 약수로 갖는 수예요.",
+          "1과 자기 자신 말고 다른 약수가 있는 수는 소수가 아니에요.",
+          "그래서 소수는 " + p1 + josa(p1, "이에요", "예요")
+        ]);
+    }
+
+    if (type === 4) {
+      var n4 = pick([12, 18, 20, 24, 28, 30, 36, 40, 42, 45, 48, 50, 54, 56, 60, 63, 70, 72, 75, 80, 84, 90, 96, 98, 100]);
+      var pf = primeFactors(n4), top = Math.max.apply(null, pf);
+      var rest = uniq(pf).filter(function (x) { return x !== top; });
+      return make(n4 + "의 소인수 중 가장 큰 수는?", "자연수의 성질 · 소인수분해",
+        top, rest.concat([n4, top + 1, top - 1]).filter(function (x) { return x > 0; }),
+        [
+          "소인수는 소수인 약수예요.",
+          n4 + " = " + pf.join(" × ") + "로 소인수분해돼요.",
+          "소인수 " + uniq(pf).join(", ") + " 중 가장 큰 수는 " + top + "이에요."
+        ]);
+    }
+
+    if (type === 5) {
+      var k5 = pick([2, 3, 5, 9]);
+      var mult = k5 * ri(4, 9), nums5 = [mult], g5 = 0;
+      while (nums5.length < 4 && g5++ < 200) {
+        var c5 = ri(11, 99);
+        if (c5 % k5 !== 0 && nums5.indexOf(c5) < 0) nums5.push(c5);
+      }
+      if (nums5.length < 4) return null;
+      nums5 = shuffle(nums5);
+      return make(nums5.join(", ") + " 중 " + k5 + "의 배수는?", "자연수의 성질 · 배수 판정",
+        mult, nums5.filter(function (x) { return x !== mult; }),
+        [
+          k5 === 2 ? "일의 자리 숫자가 0, 2, 4, 6, 8이면 2의 배수예요." :
+            k5 === 5 ? "일의 자리 숫자가 0이나 5이면 5의 배수예요." :
+              k5 === 3 ? "각 자리 숫자의 합이 3의 배수이면 3의 배수예요." : "각 자리 숫자의 합이 9의 배수이면 9의 배수예요.",
+          "네 수를 하나씩 판정법으로 확인해요.",
+          "그래서 " + k5 + "의 배수는 " + mult + "이에요."
+        ]);
+    }
+
+    if (type === 6) {
+      var n6 = ri(1234, 9876);
+      var place = pick([["십", 1], ["백", 2], ["천", 3]]);
+      var u6 = Math.pow(10, place[1]);
+      var method = pick(["올림", "버림", "반올림"]);
+      var low = Math.floor(n6 / u6) * u6, high = Math.ceil(n6 / u6) * u6, rem = n6 % u6;
+      if (rem === 0) return null;
+      var got6 = method === "버림" ? low : method === "올림" ? high : (rem * 2 >= u6 ? high : low);
+      var wrongs6 = uniq([low, high, got6 + u6, got6 - u6]).filter(function (x) { return x !== got6 && x > 0; });
+      return make(n6 + "을 " + place[0] + "의 자리에서 " + method + "하면 얼마일까요?", "자연수의 성질 · 어림",
+        got6, wrongs6,
+        [
+          method === "올림" ? "구하려는 자리 아래를 모두 올려요." : method === "버림" ? "구하려는 자리 아래를 모두 버려요." : "구하려는 자리 바로 아래 숫자가 5 이상이면 올리고, 5보다 작으면 버려요.",
+          n6 + "에서 " + place[0] + "의 자리 아래는 " + rem + "예요.",
+          "그래서 " + method + "한 값은 " + got6 + "이에요."
+        ]);
+    }
+
+    // 규칙 있는 수열
+    if (Math.random() < 0.55) {
+      var a7 = ri(1, 20), d7 = ri(2, 9), terms = [];
+      for (i = 0; i < 4; i++) terms.push(a7 + i * d7);
+      var next = a7 + 4 * d7;
+      return make(terms.join(", ") + ", □와 같이 이웃한 두 수의 차가 일정한 수열이에요. □에 알맞은 수는?",
+        "자연수의 성질 · 규칙 있는 수열",
+        next, numWrongs(next, d7, [next + d7, next - d7]),
+        [
+          "이웃한 두 수의 차를 구해요: " + terms[0] + "에서 " + terms[1] + "로 " + d7 + "만큼 커져요.",
+          "네 수 모두 " + d7 + "씩 커지고 있어요.",
+          "그래서 다음 수는 " + terms[3] + " + " + d7 + " = " + next + "이에요."
+        ]);
+    }
+    var a8 = ri(1, 4), r8 = pick([2, 3]), geo = [];
+    for (i = 0; i < 4; i++) geo.push(a8 * Math.pow(r8, i));
+    var nextG = a8 * Math.pow(r8, 4);
+    return make(geo.join(", ") + ", □와 같이 이웃한 두 수의 비가 일정한 수열이에요. □에 알맞은 수는?",
+      "자연수의 성질 · 규칙 있는 수열",
+      nextG, numWrongs(nextG, nextG / r8, [nextG * 2, nextG + r8]),
+      [
+        "이웃한 두 수가 몇 배인지 봐요: " + geo[0] + "에서 " + geo[1] + "로 " + r8 + "배예요.",
+        "네 수 모두 " + r8 + "배씩 커지고 있어요.",
+        "그래서 다음 수는 " + geo[3] + " × " + r8 + " = " + nextG + "이에요."
+      ]);
+  };
+
+  /* ---------- 자연수 집중 코스 단원 ---------- */
+  var NAT_UNITS = [
+    {
+      id: "nat1", no: 1, title: "자연수의 구조", emoji: "🧱", gen: "natStructure",
+      concept: [
+        { t: "자리에 따라 값이 달라져요", d: "같은 숫자라도 어느 자리에 있느냐에 따라 나타내는 값이 달라져요.", ex: "35400에서 5는 5000, 35040에서 5는 50" },
+        { t: "10의 거듭제곱의 합", d: "모든 자연수는 10000, 1000, 100, 10, 1이 몇 개씩 모인 수로 볼 수 있어요.", ex: "35400 = 3×10000 + 5×1000 + 4×100" },
+        { t: "큰 수 크기 비교", d: "자릿수가 많을수록 큰 수이고, 자릿수가 같으면 높은 자리부터 차례로 비교해요.", ex: "35200 > 35022 (만의 자리는 같고 천의 자리 5 > 0)" },
+        { t: "수 카드로 수 만들기", d: "가장 큰 수는 큰 숫자부터, 가장 작은 수는 0을 뺀 작은 숫자부터 차례로 놓아요.", ex: "0, 4, 6, 9 → 9640 / 4069" },
+        { t: "뛰어 세기", d: "같은 수씩 커지는 규칙으로 세는 것이에요.", ex: "38000 → 39000 → 40000 (1000씩)" }
+      ],
+      tip: "수를 네 자리씩 끊어 '만'을 기준으로 읽으면 큰 수도 어렵지 않아요.",
+      problems: [
+        {
+          q: "지우네 학교 도서관에 책이 35400권 있어요. 35400에서 천의 자리 숫자가 나타내는 값은 얼마일까요?",
+          a: "5000", opts: ["500", "50000", "4000"],
+          steps: ["35400의 천의 자리 숫자는 5예요.", "천의 자리는 1000씩 세는 자리예요.", "5 × 1000 = 5000이에요."]
+        },
+        {
+          q: "수 카드 0, 4, 6, 9를 한 장씩 모두 써서 가장 큰 네 자리 수를 만들면 얼마일까요?",
+          a: "9640", opts: ["9460", "9604", "4069"],
+          steps: ["가장 큰 수는 큰 숫자부터 차례로 놓아요.", "9, 6, 4, 0 순서로 놓으면 9640이에요.", "그래서 가장 큰 수는 9640이에요."]
+        },
+        {
+          q: "지호는 12000부터 1000씩 뛰어 세어 6번째 수를 말했어요. 그 수는 얼마일까요?",
+          a: "17000", opts: ["18000", "16000", "22000"],
+          steps: ["1번째 수가 12000이고 1000씩 커져요.", "6번째 수는 12000 + 1000 × 5예요.", "12000 + 5000 = 17000이에요."]
+        },
+        {
+          q: "네 마을의 인구는 35200명, 35120명, 35002명, 35020명이에요. 인구가 가장 많은 마을의 인구는 몇 명일까요?",
+          a: "35200명", opts: ["35120명", "35020명", "35002명"],
+          steps: ["만의 자리는 모두 3, 천의 자리는 모두 5로 같아요.", "백의 자리는 2, 1, 0, 0이에요.", "그래서 인구가 가장 많은 마을은 35200명이에요."]
+        }
+      ]
+    },
+    {
+      id: "nat2", no: 2, title: "자연수의 계산과 법칙", emoji: "⚙️", gen: "natCalc",
+      concept: [
+        { t: "10·100·1000의 곱과 나눗셈", d: "곱할 때는 0을 붙이고, 나눌 때는 0을 지워요.", ex: "47 × 100 = 4700, 4700 ÷ 100 = 47" },
+        { t: "혼합 계산 순서", d: "괄호가 있으면 괄호 안부터, 없으면 곱셈·나눗셈을 덧셈·뺄셈보다 먼저 계산해요.", ex: "12 + 8 × 5 = 12 + 40 = 52" },
+        { t: "교환법칙·결합법칙", d: "곱하는 순서를 바꾸거나 묶어도 답은 같아요. 계산이 쉬운 짝을 먼저 만들어요.", ex: "25 × 17 × 4 = (25 × 4) × 17 = 1700" },
+        { t: "분배법칙", d: "같은 수를 묶어서 곱하거나 나누어 곱해요.", ex: "37 × 6 + 37 × 4 = 37 × 10 = 370, 99 × 13 = 1300 - 13 = 1287" },
+        { t: "나눗셈의 검산", d: "나누어지는 수 = 나누는 수 × 몫 + 나머지예요.", ex: "500 = 23 × 21 + 17" }
+      ],
+      tip: "큰 수를 만나는 순간 '계산이 쉬운 짝'이 있는지 먼저 살펴보세요.",
+      problems: [
+        {
+          q: "한 상자에 귤이 37개씩 들어 있어요. 6상자와 4상자를 합치면 귤은 모두 몇 개일까요? 37 × 6 + 37 × 4로 계산해요.",
+          a: "370개", opts: ["3700개", "74개", "222개"],
+          steps: ["37 × 6 + 37 × 4는 37로 묶을 수 있어요.", "37 × (6 + 4) = 37 × 10이에요.", "37 × 10 = 370개예요."]
+        },
+        {
+          q: "1권에 99쪽인 책이 13권 있어요. 모두 몇 쪽일까요?",
+          a: "1287쪽", opts: ["1187쪽", "1300쪽", "198쪽"],
+          steps: ["100 × 13 = 1300을 먼저 생각해요.", "99는 100보다 1 작으니 1300 - 13을 해요.", "1300 - 13 = 1287쪽이에요."]
+        },
+        {
+          q: "사탕 500개를 23명이 똑같이 나누면 한 명에 몇 개씩이고 몇 개가 남을까요?",
+          a: "몫 21, 나머지 17", opts: ["몫 22, 나머지 6", "몫 21, 나머지 7", "몫 20, 나머지 40"],
+          steps: ["23 × 21 = 483이에요.", "500 - 483 = 17이고 17 < 23이에요.", "그래서 몫 21, 나머지 17이에요."]
+        },
+        {
+          q: "어떤 수를 7로 나누었더니 몫이 12, 나머지가 5였어요. 어떤 수는 얼마일까요?",
+          a: "89", opts: ["84", "79", "91"],
+          steps: ["나누어지는 수 = 나누는 수 × 몫 + 나머지예요.", "7 × 12 + 5 = 84 + 5", "84 + 5 = 89예요."]
+        }
+      ]
+    },
+    {
+      id: "nat3", no: 3, title: "자연수의 성질과 어림", emoji: "🔬", gen: "natProperty",
+      concept: [
+        { t: "약수와 배수", d: "약수는 나누어떨어지게 하는 수, 배수는 그 수를 몇 배 한 수예요.", ex: "12의 약수: 1, 2, 3, 4, 6, 12 / 12의 배수: 12, 24, 36 …" },
+        { t: "소수와 소인수분해", d: "1과 자기 자신만을 약수로 갖는 수가 소수이고, 소인수의 곱으로 나타내는 것이 소인수분해예요.", ex: "60 = 2 × 2 × 3 × 5" },
+        { t: "배수 판정법", d: "나누지 않고도 배수인지 알 수 있어요.", ex: "2의 배수: 끝자리 0·2·4·6·8 / 3의 배수: 각 자리 합이 3의 배수 / 5의 배수: 끝자리 0·5 / 9의 배수: 각 자리 합이 9의 배수" },
+        { t: "최대공약수·최소공배수 활용", d: "똑같이 나누는 문제는 최대공약수, 다시 함께 만나는 문제는 최소공배수로 풀어요.", ex: "24와 36의 최대공약수 12 / 8과 12의 최소공배수 24" },
+        { t: "어림하기", d: "올림·버림·반올림으로 구하려는 자리 아래를 정리해요.", ex: "4382를 백의 자리에서 올림 4400, 버림 4300, 반올림 4400" },
+        { t: "규칙 있는 수열", d: "이웃한 두 수의 차가 일정하거나 비가 일정한 수열이 있어요.", ex: "3, 7, 11, 15, 19 (차 4) / 2, 6, 18, 54, 162 (비 3)" }
+      ],
+      tip: "약수는 짝지어, 배수는 끝자리와 자리 합으로 빠르게 확인해 보세요.",
+      problems: [
+        {
+          q: "사과 24개와 귤 36개를 남김없이 똑같이 나누어 상자에 담으려고 해요. 상자는 가장 많이 몇 개까지 만들 수 있을까요?",
+          a: "12개", opts: ["6개", "72개", "4개"],
+          steps: ["두 수를 모두 나누어떨어지게 하는 수를 찾아요.", "24와 36의 최대공약수는 12예요.", "그래서 상자는 12개까지 만들 수 있어요."]
+        },
+        {
+          q: "버스는 8분마다, 지하철은 12분마다 와요. 두 차가 동시에 출발한 뒤 다시 동시에 오는 것은 몇 분 뒤일까요?",
+          a: "24분", opts: ["4분", "20분", "36분"],
+          steps: ["8의 배수와 12의 배수가 처음 만나는 수를 찾아요.", "8과 12의 최소공배수는 24예요.", "그래서 24분 뒤에 다시 동시에 와요."]
+        },
+        {
+          q: "1부터 100까지의 수 중에서 3의 배수는 모두 몇 개일까요?",
+          a: "33개", opts: ["30개", "34개", "50개"],
+          steps: ["3, 6, 9, …, 99까지예요.", "100 ÷ 3 = 33 … 1", "그래서 3의 배수는 33개예요."]
+        },
+        {
+          q: "4382원을 백의 자리에서 올림하면 얼마일까요?",
+          a: "4400원", opts: ["4300원", "4000원", "4500원"],
+          steps: ["올림은 구하려는 자리 아래를 모두 올려요.", "4382의 백의 자리 아래는 82예요.", "그래서 4400원이에요."]
+        }
+      ]
+    }
+  ];
+
+  var COURSES = [
+    {
+      id: "nat", g: "nat", label: "자연수 집중", short: "자연", color: "#0f766e", course: true,
+      kicker: "수능까지 이어지는 초등 고학년 수학 · 자연수 편",
+      desc: "자릿값부터 약수·배수·어림까지, 중고등 수학의 바탕이 되는 자연수를 3개 단원으로 탄탄하게 잡아요.",
+      units: NAT_UNITS
+    }
+  ];
+
   /* ---------- 3분 연산 챌린지·구구단 집중용 빠른 문제 ---------- */
   GEN.mul3x1 = function () {
     var a = ri(102, 897), b = ri(2, 9);
@@ -1422,18 +1970,23 @@
     3: ["mul2x1", "divBasic", "decBasic"],
     4: ["mul3x1", "addSub3mix", "div3x2"],
     5: ["fracSame", "decAdd", "fracMul", "factorMultiple"],
-    6: ["percentQuick", "fracDiv", "decdiv", "percent"]
+    6: ["percentQuick", "fracDiv", "decdiv", "percent"],
+    nat: ["natCalc", "natStructure", "natProperty"]
   };
 
   /* ---------- 문제 만들기 ---------- */
-  function gradeOf(g) {
-    for (var i = 0; i < GRADES.length; i++) if (GRADES[i].g === Number(g)) return GRADES[i];
+  var GROUPS = GRADES.concat(COURSES);
+  /** 학년(2~6)이나 특별 코스('nat')를 같은 모양으로 돌려줍니다. */
+  function groupOf(g) {
+    var s = String(g);
+    for (var i = 0; i < GROUPS.length; i++) if (String(GROUPS[i].g) === s) return GROUPS[i];
     return GRADES[0];
   }
+  function gradeOf(g) { return groupOf(g); }
   function unitOf(id) {
-    for (var i = 0; i < GRADES.length; i++) {
-      for (var j = 0; j < GRADES[i].units.length; j++) {
-        if (GRADES[i].units[j].id === id) return { grade: GRADES[i], unit: GRADES[i].units[j] };
+    for (var i = 0; i < GROUPS.length; i++) {
+      for (var j = 0; j < GROUPS[i].units.length; j++) {
+        if (GROUPS[i].units[j].id === id) return { grade: GROUPS[i], unit: GROUPS[i].units[j] };
       }
     }
     return null;
@@ -1476,14 +2029,15 @@
   }
 
   global.MATH_DATA = {
-    grades: GRADES, gradeOf: gradeOf, unitOf: unitOf,
+    grades: GRADES, courses: COURSES, groups: GROUPS,
+    gradeOf: gradeOf, groupOf: groupOf, unitOf: unitOf,
     makeOne: makeOne, curated: curated, set: set, gens: GEN,
     /** 엄선 문장제를 순서대로 (점검 도구가 전부 검사할 수 있게) */
     words: function (unit) { return unit.problems.map(function (_, i) { return curatedAt(unit, i); }); },
     graphSVG: graphSVG,
     /** 3분 연산 챌린지: 학년에 맞는 빠른 문제 하나 */
     drill: function (g) {
-      var list = DRILL[Number(g)] || DRILL[2];
+      var list = DRILL[String(g)] || DRILL[Number(g)] || DRILL[2];
       for (var i = 0; i < 30; i++) {
         var fn = GEN[pick(list)];
         var p = fn && fn();

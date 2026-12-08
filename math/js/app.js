@@ -59,10 +59,10 @@
   function normalize(st) {
     var d = defaults();
     if (!isObj(st)) st = d;
-    var gs = D.grades.map(function (g) { return g.g; });
-    var g = Math.floor(Number(st.grade));
-    if (gs.indexOf(g) < 0) g = d.grade;
-    st.grade = g;
+    var gs = D.groups.map(function (g) { return String(g.g); });
+    var g = String(st.grade);
+    if (gs.indexOf(g) < 0) g = String(d.grade);
+    st.grade = /^\d+$/.test(g) ? Number(g) : g;
     st.xp = Math.max(0, Math.floor(Number(st.xp) || 0));
     if (!isObj(st.daily)) st.daily = {};
     Object.keys(st.daily).forEach(function (k) {
@@ -79,7 +79,7 @@
     if (!isObj(st.unit)) st.unit = {};
     Object.keys(st.unit).forEach(function (k) {
       var found = D.unitOf(st.unit[k]);
-      if (!found || Number(k) !== found.grade.g) delete st.unit[k];
+      if (!found || String(k) !== String(found.grade.g)) delete st.unit[k];
     });
     if (!isObj(st.units)) st.units = {};
     Object.keys(st.units).forEach(function (id) {
@@ -212,10 +212,10 @@
     var f = D.unitOf(id);
     return f ? f.unit : null;
   }
-  function curGrade() { return D.gradeOf(UI.grade); }
+  function curGrade() { return D.groupOf(UI.grade); }
   function curUnit() {
     var g = curGrade();
-    var id = get().unit[UI.grade] || (UI.unitId && D.unitOf(UI.unitId) && D.unitOf(UI.unitId).grade.g === UI.grade ? UI.unitId : g.units[0].id);
+    var id = get().unit[UI.grade] || (UI.unitId && D.unitOf(UI.unitId) && String(D.unitOf(UI.unitId).grade.g) === String(UI.grade) ? UI.unitId : g.units[0].id);
     return D.unitOf(id) ? D.unitOf(id).unit : g.units[0];
   }
 
@@ -243,14 +243,14 @@
         el("span", { class: "chip chip-xp", html: ico("bolt") + "<b>" + get().xp + "</b>XP" })
       ])
     ]));
-    var barEl = el("div", { class: "gradebar", role: "tablist", "aria-label": "학년 선택" });
-    D.grades.forEach(function (g) {
-      var on = g.g === UI.grade;
+    var barEl = el("div", { class: "gradebar", role: "tablist", "aria-label": "학년·코스 선택" });
+    D.groups.forEach(function (g) {
+      var on = String(g.g) === String(UI.grade);
       var b = el("button", {
-        class: "grade-pill" + (on ? " is-active" : ""), type: "button", role: "tab",
+        class: "grade-pill" + (on ? " is-active" : "") + (g.course ? " is-course" : ""), type: "button", role: "tab",
         "aria-selected": on ? "true" : "false", data: { grade: g.g },
         on: { click: function () { setGrade(g.g); } }
-      }, [el("b", { text: g.short }), el("span", { text: "학년" })]);
+      }, [el("b", { text: g.short }), el("span", { text: g.course ? "코스" : "학년" })]);
       if (on) b.style.color = g.color, b.style.borderColor = g.color, b.style.background = "#fff";
       barEl.appendChild(b);
     });
@@ -283,7 +283,7 @@
     render();
   }
   function setGrade(g) {
-    if (UI.grade === g) return;
+    if (String(UI.grade) === String(g)) return;
     stopTimer();
     S = null;
     setMemo(false);
@@ -291,6 +291,20 @@
     get().grade = g;
     save();
     UI.screen = SCREEN_OF_TAB[UI.tab] || "home";
+    render();
+  }
+  /** 자연수 집중 코스처럼 학년이 아닌 특별 코스를 엽니다. */
+  function openCourse(g) {
+    stopTimer();
+    S = null;
+    setMemo(false);
+    UI.grade = g;
+    UI.unitId = null;
+    get().grade = g;
+    get().unit[g] = D.groupOf(g).units[0].id;
+    save();
+    UI.tab = "learn";
+    UI.screen = "learn";
     render();
   }
   function openUnit(id) {
@@ -331,7 +345,7 @@
     }, [
       el("span", { class: "unit-emoji", text: u.emoji }),
       el("span", { class: "unit-body" }, [
-        el("span", { class: "unit-kicker", text: gd.short + "학년 " + u.no + "단원" }),
+        el("span", { class: "unit-kicker", text: gd.course ? gd.label + " · " + u.no + "단원" : gd.short + "학년 " + u.no + "단원" }),
         el("span", { class: "unit-title", text: u.title }),
         el("span", { class: "unit-desc", text: u.concept[0].d }),
         el("span", { class: "unit-meter" }, [bar(rate, "mini"), el("em", { text: rate + "%" })])
@@ -438,15 +452,17 @@
     ]));
     wrap.appendChild(quick);
 
+    wrap.appendChild(courseSection());
+
     wrap.appendChild(sectionHead("학년별 달성률", "개념 20 + 문제 40 + 평가 40"));
     var rows = el("div", { class: "grade-rows" });
-    D.grades.forEach(function (gg) {
+    D.groups.forEach(function (gg) {
       var r = gradeRate(gg.g);
       rows.appendChild(el("button", {
-        class: "grade-row" + (gg.g === UI.grade ? " is-now" : ""), type: "button",
+        class: "grade-row" + (String(gg.g) === String(UI.grade) ? " is-now" : ""), type: "button",
         on: { click: function () { setGrade(gg.g); } }
       }, [
-        el("span", { class: "grade-row-label", text: gg.label }),
+        el("span", { class: "grade-row-label", text: gg.course ? "자연수" : gg.label }),
         bar(r, "mini"),
         el("em", { text: r + "%" })
       ]));
@@ -455,18 +471,51 @@
     return wrap;
   }
 
+  /** 자연수 집중 코스처럼 학년 밖의 특별 코스를 보여 주는 카드 */
+  function courseCard(c) {
+    var sum = 0;
+    c.units.forEach(function (u) { sum += unitRate(u.id); });
+    var rate = Math.round(sum / c.units.length);
+    return el("button", {
+      class: "course-card", type: "button", data: { course: c.g },
+      on: { click: function () { openCourse(c.g); } }
+    }, [
+      el("span", { class: "course-top" }, [
+        el("span", { class: "course-emoji", text: "🔢" }),
+        el("span", { class: "course-kicker", text: c.kicker })
+      ]),
+      el("span", { class: "course-title", text: c.label + " 코스" }),
+      el("span", { class: "course-desc", text: c.desc }),
+      el("span", { class: "course-units" }, c.units.map(function (u) {
+        return el("span", { class: "course-unit", text: u.no + "단원 " + u.title });
+      })),
+      el("span", { class: "unit-meter" }, [bar(rate, "mini"), el("em", { text: rate + "%" })])
+    ]);
+  }
+  function courseSection() {
+    var box = el("div", {});
+    D.courses.forEach(function (c) {
+      box.appendChild(sectionHead("특별 코스", c.units.length + "단원 · 초등 고학년 자연수"));
+      box.appendChild(courseCard(c));
+    });
+    return box;
+  }
+
   /* ---------- 단원 학습 ---------- */
   function viewLearn() {
     var g = curGrade();
     var wrap = el("div", { class: "view" });
     wrap.appendChild(el("div", { class: "day-head" }, [
-      el("p", { class: "eyebrow", text: g.label + " 전체 " + gradeRate(UI.grade) + "% 달성" }),
-      el("h1", { class: "day-title", text: "단원 학습" }),
-      el("p", { class: "day-goal", text: "개념을 읽고 쪽지시험으로 확인한 뒤 문제를 풀어요." })
+      el("p", { class: "eyebrow", text: g.course ? g.kicker : g.label + " 전체 " + gradeRate(UI.grade) + "% 달성" }),
+      el("h1", { class: "day-title", text: g.course ? "🔢 " + g.label + " 코스" : "단원 학습" }),
+      el("p", { class: "day-goal", text: g.course
+        ? "개념을 읽고 쪽지시험으로 확인한 뒤 기본·실력 문제와 단원평가까지 이어서 풀어요."
+        : "개념을 읽고 쪽지시험으로 확인한 뒤 문제를 풀어요." })
     ]));
     var list = el("div", { class: "unit-list" });
     g.units.forEach(function (u) { list.appendChild(unitCard(u)); });
     wrap.appendChild(list);
+    if (!g.course) wrap.appendChild(courseSection());
     return wrap;
   }
 
@@ -750,7 +799,7 @@
     var g = curGrade();
     var wrap = el("div", { class: "view" });
     wrap.appendChild(el("div", { class: "day-head" }, [
-      el("p", { class: "eyebrow", text: "10문항 · 80점 이상 통과" }),
+      el("p", { class: "eyebrow", text: g.course ? g.label + " 코스 · 10문항 · 80점 이상 통과" : "10문항 · 80점 이상 통과" }),
       el("h1", { class: "day-title", text: "단원평가" }),
       el("p", { class: "day-goal", text: "틀린 문제는 오답노트에 자동으로 모여요." })
     ]));
@@ -1028,16 +1077,16 @@
 
     wrap.appendChild(sectionHead("학년별 달성률", "개념 20 + 문제 40 + 평가 40"));
     var rows = el("div", { class: "grade-rows" });
-    D.grades.forEach(function (gg) {
+    D.groups.forEach(function (gg) {
       var r = gradeRate(gg.g);
       rows.appendChild(el("button", {
-        class: "grade-row" + (gg.g === UI.grade ? " is-now" : ""), type: "button",
+        class: "grade-row" + (String(gg.g) === String(UI.grade) ? " is-now" : ""), type: "button",
         on: { click: function () { setGrade(gg.g); go("learn"); } }
-      }, [el("span", { class: "grade-row-label", text: gg.label }), bar(r, "mini"), el("em", { text: r + "%" })]));
+      }, [el("span", { class: "grade-row-label", text: gg.course ? "자연수" : gg.label }), bar(r, "mini"), el("em", { text: r + "%" })]));
     });
     wrap.appendChild(rows);
 
-    wrap.appendChild(sectionHead("이번 학년 단원 진도", curGrade().label));
+    wrap.appendChild(sectionHead(curGrade().course ? curGrade().label + " 코스 진도" : "이번 학년 단원 진도", curGrade().label));
     var list = el("div", { class: "mini-units" });
     curGrade().units.forEach(function (u) {
       var r = unitRate(u.id);
@@ -1276,9 +1325,10 @@
       data: D, quiz: QZ,
       state: function () { return get(); },
       ui: UI,
-      go: go, setGrade: setGrade, openUnit: openUnit,
+      go: go, setGrade: setGrade, openUnit: openUnit, openCourse: openCourse,
       startPractice: startPractice, startExam: startExam, startQuiz: startQuiz,
       startDrill: startDrill, startWrong: startWrong,
+      courses: D.courses,
       setMemo: setMemo, render: render,
       pick: function (v) { pickChoice(v); },
       current: function () { return S ? S.cur : null; },
