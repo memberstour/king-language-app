@@ -2,6 +2,7 @@
 """킹수학 모바일 통합 테스트 — 실제 브라우저(iPhone 390x844)에서 모든 화면을 눌러 봅니다.
 
 사용: python3 tools/math_browser_test.py [--shots]
+      MATH_TEST_URL=https://memberstour.github.io/king-language-app/math/ python3 tools/math_browser_test.py
 검사 항목
   · 2~6학년 모든 단원과 특별 코스(자연수 집중) 3단원: 개념 노트 → 쪽지시험(OX·빈칸) → 기본/실력 문제 → 단원평가 10문항
   · 3줄 단계별 풀이(무엇을 구할까요 → 식 → 답)가 매 문제에 그려지는가
@@ -29,6 +30,8 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOT_DIR = os.path.join(os.path.dirname(ROOT), "downloads", os.environ.get("MATH_SHOT_DIR", "math-test"))
 PORT = int(os.environ.get("MATH_TEST_PORT", "8731"))
+# MATH_TEST_URL 을 주면 라이브 주소를 그대로 점검합니다.
+LIVE_URL = os.environ.get("MATH_TEST_URL")
 
 OVERFLOW_JS = """
 () => {
@@ -202,8 +205,8 @@ class Runner:
 
 def main():
     shots = "--shots" in sys.argv
-    httpd = serve()
-    url = "http://127.0.0.1:%d/math/" % PORT
+    httpd = None if LIVE_URL else serve()
+    url = LIVE_URL or "http://127.0.0.1:%d/math/" % PORT
     problems = []
     os.makedirs(SHOT_DIR, exist_ok=True)
 
@@ -604,7 +607,8 @@ def main():
 
         browser.close()
 
-    httpd.shutdown()
+    if httpd:
+        httpd.shutdown()
 
     print("검사 %d개 · 화면 %s" % (r.checks, sorted(x for x in r.screens if x)))
     if r.fails:
