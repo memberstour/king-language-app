@@ -78,7 +78,12 @@ def click_text(page, text, scope="#main"):
 
 
 def main():
-    httpd = serve()
+    """기본은 로컬 폴더, 인자로 주소를 주면 그 주소(라이브)를 점검합니다."""
+    live = sys.argv[1] if len(sys.argv) > 1 else None
+    httpd = None if live else serve()
+    base = (live if live else f"http://127.0.0.1:{PORT}/")
+    if not base.endswith("/"):
+        base += "/"
     errors = []
     try:
         with sync_playwright() as pw:
@@ -96,7 +101,7 @@ def main():
             page.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" else None)
             page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
 
-            page.goto(f"http://127.0.0.1:{PORT}/", wait_until="load")
+            page.goto(base, wait_until="load")
             page.wait_for_function("window.KingApp && document.querySelector('#main .view-today')")
             page.wait_for_timeout(500)
             check("오늘 화면", page.locator(".view-today").count() == 1)
@@ -274,7 +279,8 @@ def main():
             check("콘솔 에러 0건", len(errors) == 0, " | ".join(errors[:4]))
             browser.close()
     finally:
-        httpd.shutdown()
+        if httpd:
+            httpd.shutdown()
 
     print()
     if failures:
