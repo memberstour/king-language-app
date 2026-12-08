@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     page.locator("button.sori-block.is-swap").first.click()
     page.wait_for_timeout(300)
     page.locator("button:has-text('새 문장 듣기')").first.click()
-    page.wait_for_timeout(900)
+    page.wait_for_timeout(2800)  # +5 XP 알림이 사라진 뒤에 찍습니다.
     page.evaluate("window.scrollTo(0, 0)")
     page.wait_for_timeout(200)
     page.screenshot(path=os.path.join(OUT, "02-block-tuning.png"))
