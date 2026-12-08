@@ -30,6 +30,7 @@
       shadow: { total: 0, last: null, days: {} },
       dict: {},
       native: { seen: {} },
+      soritune: { listen: {}, block: {}, ear: { best: 0, tries: 0, at: null } },
       createdAt: C.dateKey()
     };
   }
@@ -72,6 +73,7 @@
     st.shadow = normalizeShadow(st.shadow);
     st.dict = normalizeDict(st.dict);
     st.native = normalizeNative(st.native);
+    st.soritune = normalizeSoritune(st.soritune);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -255,6 +257,42 @@
     Object.keys(raw.seen).forEach(function (k) {
       if (raw.seen[k]) out.seen[k] = true;
     });
+    return out;
+  }
+
+  /* ---------- 소리튠 (블라인드 리스닝 · 소리블록 · 음소 퀴즈) ---------- */
+  function normalizeSoritune(raw) {
+    var out = { listen: {}, block: {}, ear: { best: 0, tries: 0, at: null } };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.listen)) {
+      Object.keys(raw.listen).forEach(function (k) {
+        var r = raw.listen[k];
+        if (!isObj(r)) return;
+        out.listen[k] = {
+          plays: Math.max(0, Math.floor(Number(r.plays) || 0)),
+          revealed: !!r.revealed,
+          again: Math.max(0, Math.floor(Number(r.again) || 0)),
+          done: !!r.done,
+          at: typeof r.at === "string" ? r.at : null
+        };
+      });
+    }
+    if (isObj(raw.block)) {
+      Object.keys(raw.block).forEach(function (k) {
+        var r = raw.block[k];
+        if (!isObj(r)) return;
+        out.block[k] = {
+          plays: Math.max(0, Math.floor(Number(r.plays) || 0)),
+          done: !!r.done,
+          at: typeof r.at === "string" ? r.at : null
+        };
+      });
+    }
+    if (isObj(raw.ear)) {
+      out.ear.best = C.clamp(Math.floor(Number(raw.ear.best) || 0), 0, 100);
+      out.ear.tries = Math.max(0, Math.floor(Number(raw.ear.tries) || 0));
+      out.ear.at = typeof raw.ear.at === "string" ? raw.ear.at : null;
+    }
     return out;
   }
 
@@ -747,6 +785,84 @@
     return Object.keys(get().native.seen).length;
   }
 
+  /* ---------- 소리툴 ---------- */
+  function sorituneListen(id) {
+    var r = get().soritune.listen[id];
+    return isObj(r) ? r : { plays: 0, revealed: false, again: 0, done: false, at: null };
+  }
+
+  /** 블라인드 리스닝 한 문장 기록. plays = 들은 횟수, revealed = 스크립트 열었는지 */
+  function recordSoriListen(id, plays, revealed, again) {
+    var st = get();
+    if (!id) return { plays: 0 };
+    var cur = isObj(st.soritune.listen[id]) ? st.soritune.listen[id] : { plays: 0, revealed: false, again: 0, done: false, at: null };
+    cur.plays = Math.max(cur.plays, Math.floor(Number(plays) || 0));
+    cur.again = Math.max(cur.again, Math.floor(Number(again) || 0));
+    if (revealed) cur.revealed = true;
+    cur.at = new Date().toISOString();
+    st.soritune.listen[id] = cur;
+    save();
+    return cur;
+  }
+
+  function markSoriListenDone(id) {
+    var st = get();
+    var cur = isObj(st.soritune.listen[id]) ? st.soritune.listen[id] : { plays: 0, revealed: false, again: 0, done: false, at: null };
+    var first = !cur.done;
+    cur.done = true;
+    cur.at = new Date().toISOString();
+    st.soritune.listen[id] = cur;
+    save();
+    return first;
+  }
+
+  function soriListenDoneCount(lang) {
+    var code = lang || get().lang;
+    return Object.keys(get().soritune.listen).filter(function (k) {
+      return k.indexOf(code + "-") === 0 && get().soritune.listen[k].done;
+    }).length;
+  }
+
+  function soriBlockRecord(id) {
+    var r = get().soritune.block[id];
+    return isObj(r) ? r : { plays: 0, done: false, at: null };
+  }
+
+  function recordSoriBlock(id, plays) {
+    var st = get();
+    if (!id) return { plays: 0, done: false };
+    var cur = isObj(st.soritune.block[id]) ? st.soritune.block[id] : { plays: 0, done: false, at: null };
+    cur.plays = Math.max(cur.plays, Math.floor(Number(plays) || 0));
+    if (cur.plays > 0) cur.done = true;
+    cur.at = new Date().toISOString();
+    st.soritune.block[id] = cur;
+    save();
+    return cur;
+  }
+
+  function soriBlockDoneCount() {
+    return Object.keys(get().soritune.block).filter(function (k) {
+      return get().soritune.block[k].done;
+    }).length;
+  }
+
+  function soriEarRecord() {
+    var r = get().soritune.ear;
+    return isObj(r) ? r : { best: 0, tries: 0, at: null };
+  }
+
+  function recordSoriEar(score) {
+    var st = get();
+    var cur = st.soritune.ear;
+    var s = C.clamp(Math.round(Number(score) || 0), 0, 100);
+    var improved = s > cur.best;
+    cur.best = Math.max(cur.best, s);
+    cur.tries = (cur.tries || 0) + 1;
+    cur.at = new Date().toISOString();
+    save();
+    return { best: cur.best, improved: improved };
+  }
+
   function resetAll() {
     var track = get().prefs.track;
     state = defaults();
@@ -817,6 +933,15 @@
     nativeSeen: nativeSeen,
     markNativeSeen: markNativeSeen,
     nativeSeenCount: nativeSeenCount,
+    sorituneListen: sorituneListen,
+    recordSoriListen: recordSoriListen,
+    markSoriListenDone: markSoriListenDone,
+    soriListenDoneCount: soriListenDoneCount,
+    soriBlockRecord: soriBlockRecord,
+    recordSoriBlock: recordSoriBlock,
+    soriBlockDoneCount: soriBlockDoneCount,
+    soriEarRecord: soriEarRecord,
+    recordSoriEar: recordSoriEar,
     streakInfo: streakInfo,
     weekendGap: weekendGap,
     last7: last7,

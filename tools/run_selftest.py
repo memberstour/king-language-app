@@ -18,6 +18,7 @@ FILES = [
     "js/store.js",
     "js/bank.js",
     "js/readers.js",
+    "js/soritune.js",
     "js/app.js",
     "tools/selftest.js",
 ]

@@ -861,7 +861,7 @@
     check("발음 목록 복귀", ui.view === "pron");
 
     /* 딕테이션 */
-    clickNode(byClass("pron-entry")[0], "딕테이션 열기");
+    clickNode(byClass("pron-entry").filter(function (n) { return txt(n).indexOf("딕테이션") >= 0; })[0], "딕테이션 열기");
     check("딕테이션 열림", ui.view === "dictation");
     var d = ui.dict;
     var guard2 = 0;
@@ -955,6 +955,206 @@
     g.KingPlan.setToday(null);
   }
 
+  function sorituneChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var SR = g.KING_SORITUNE;
+    g.KingPlan.setToday("2026-12-07");
+
+    /* --- 자료 --- */
+    check("소리블록 10개", SR.blocks.length === 10, SR.blocks.length);
+    check("음소 짝 12쌍 이상", SR.earPairs.length >= 12, SR.earPairs.length);
+    var bad = [];
+    var seen = {};
+    SR.blocks.forEach(function (b) {
+      if (seen[b.id]) bad.push(b.id + ":dup");
+      seen[b.id] = true;
+      if (!b.topic || !b.emoji || !b.ko || !b.blocks || b.blocks.length < 2) bad.push(b.id + ":shape");
+      var comp = SR.compose(b, {});
+      (b.stress || []).forEach(function (w) {
+        if (comp.text.toLowerCase().indexOf(String(w).toLowerCase()) < 0) bad.push(b.id + ":stress-" + w);
+      });
+      (b.breakAfter || []).forEach(function (i) {
+        if (i < 0 || i >= b.blocks.length) bad.push(b.id + ":break");
+      });
+      (b.focus || []).forEach(function (f) {
+        if (!f.text || comp.text.toLowerCase().indexOf(String(f.word).toLowerCase()) < 0) bad.push(b.id + ":focus-" + f.word);
+      });
+      b.blocks.forEach(function (bl) {
+        if (!bl.text || !bl.ko) bad.push(b.id + ":block");
+        (bl.alts || []).forEach(function (a) { if (!a.text || !a.ko) bad.push(b.id + ":alt"); });
+      });
+    });
+    check("소리블록 자료 정합", bad.length === 0, bad.slice(0, 5).join(","));
+
+    var earBad = [];
+    var earIds = {};
+    SR.earPairs.forEach(function (p) {
+      if (earIds[p.id]) earBad.push(p.id + ":dup");
+      earIds[p.id] = true;
+      if (!p.a || !p.b || p.a === p.b) earBad.push(p.id + ":pair");
+      if (!p.labelA || !p.labelB || !p.koA || !p.koB || !p.tip) earBad.push(p.id + ":field");
+    });
+    check("음소 짝 자료 정합", earBad.length === 0, earBad.slice(0, 5).join(","));
+
+    var quiz = SR.buildEarQuiz(6);
+    check("음소 퀴즈 6문제 생성", quiz.length === 6, quiz.length);
+    check("음소 퀴즈 정답 정합", quiz.every(function (q) {
+      var p = SR.earPairById(q.pairId);
+      return !!p && (q.answer === 0 || q.answer === 1) && q.say === (q.answer === 0 ? p.a : p.b) &&
+        q.options[0] === p.labelA && q.options[1] === p.labelB;
+    }));
+
+    var block = SR.blocks[0];
+    var p1 = {};
+    p1[1] = SR.nextPick(block, 1, p1);
+    var firstB = SR.compose(block, p1).text;
+    p1[1] = SR.nextPick(block, 1, p1);
+    var secondB = SR.compose(block, p1).text;
+    check("블록 교체 계산", firstB.indexOf("some tea") >= 0 && secondB.indexOf("some water") >= 0,
+      firstB + " / " + secondB);
+    check("블록 교체 개수", SR.changedCount({ 1: 1, 2: 0 }) === 1, SR.changedCount({ 1: 1, 2: 0 }));
+    check("강세 낱말 표시", SR.tokens("I want to drink some coffee", ["want", "coffee"])
+      .filter(function (t) { return t.stress; }).length === 2);
+
+    /* --- 메뉴 --- */
+    ui.view = "today";
+    ui.sori = null;
+    g.KingApp.render();
+    var tile = byClass("sori-banner")[0];
+    check("오늘 화면 소리튠 카드", !!tile && txt(tile).indexOf("소리튠") >= 0);
+    clickNode(tile, "소리튠 카드");
+    check("소리튠 메뉴 열림", ui.view === "soritune", ui.view);
+    check("소리튠 메뉴 항목 3개", byClass("sori-entry").length === 3, byClass("sori-entry").length);
+    check("소리튠 3단계 안내", byClass("sori-step-list").length === 1 && txt(first("sori-step-list")).indexOf("가려 듣기") >= 0);
+
+    /* --- 1단계: 블라인드 리스닝 --- */
+    var xpStart = store.totalXp();
+    clickNode(byClass("sori-entry")[0], "블라인드 리스닝");
+    check("블라인드 리스닝 열림", ui.view === "sorituneListen", ui.view);
+    check("처음엔 자막 가림", byClass("sori-blind").length === 1 && ui.sori.listen.revealed === false);
+    var locked = collect(ids.main).filter(function (n) {
+      return n.tagName === "BUTTON" && txt(n).indexOf("스크립트 열기") >= 0;
+    })[0];
+    check("2번 전 스크립트 잠금", !!locked && locked.disabled === true);
+    tapText("소리 듣기");
+    tapText("소리 듣기");
+    check("두 번 들은 기록", ui.sori.listen.plays === 2, ui.sori.listen.plays);
+    tapText("스크립트 열기");
+    check("스크립트 열림", ui.sori.listen.revealed === true);
+    var scriptText = first("sori-script");
+    var curSentence = store.unitOf("en", ui.sori.listen.unit).sentences[0];
+    check("스크립트 문장 표시", txt(scriptText).indexOf(curSentence.text) >= 0);
+    var missChips = byClass("sori-miss-chip");
+    check("놓친 소리 3가지", missChips.length === 3, missChips.length);
+    missChips[0].click();
+    missChips[1].click();
+    check("놓친 소리 기록", Object.keys(ui.sori.listen.misses).length === 2, Object.keys(ui.sori.listen.misses).length);
+    check("놓친 소리 안내", txt(first("sori-miss-hint")).indexOf("집중") >= 0);
+    tapText("다시 듣기");
+    check("다시 듣기 기록", ui.sori.listen.again === 1, ui.sori.listen.again);
+
+    var recButton = collect(ids.main).filter(function (n) {
+      return n.tagName === "BUTTON" && txt(n).indexOf("녹음 시작") >= 0;
+    })[0];
+    check("내 목소리 녹음 버튼", !!recButton);
+    if (recButton) recButton.click();
+    check("녹음 미지원 안내", ui.soriRec && ui.soriRec.status === "unsupported", ui.soriRec && ui.soriRec.status);
+    check("녹음 폴백 문구", !!first("sori-rec-note"));
+
+    var guard = 0;
+    while (ui.view === "sorituneListen" && !ui.sori.listen.done && guard < 30) {
+      guard += 1;
+      if (!ui.sori.listen.revealed) {
+        tapText("소리 듣기");
+        tapText("소리 듣기");
+        tapText("스크립트 열기");
+      }
+      var nxt = collect(ids.main).filter(function (n) {
+        return n.tagName === "BUTTON" && (txt(n).indexOf("다음 문장") >= 0 || txt(n).indexOf("마치기") >= 0);
+      })[0];
+      if (!nxt) { check("다음 문장 버튼", false); break; }
+      nxt.click();
+    }
+    check("블라인드 리스닝 완주", ui.sori.listen.done === true);
+    check("블라인드 완료 XP +10", store.totalXp() === xpStart + 10, store.totalXp() - xpStart);
+    check("블라인드 5문장 기록", store.soriListenDoneCount("en") === 5, store.soriListenDoneCount("en"));
+    check("블라인드 결과 화면", txt(ids.main).indexOf("소리튜닝 완료") >= 0);
+
+    /* --- 2단계: 소리블록 --- */
+    tapText("소리튠으로");
+    check("소리튠 메뉴 복귀", ui.view === "soritune", ui.view);
+    clickNode(byClass("sori-entry")[1], "소리블록");
+    check("소리블록 열림", ui.view === "sorituneBlock", ui.view);
+    check("블록 칩 10개", byClass("sori-item-chip").length === 10, byClass("sori-item-chip").length);
+    check("블록 3개 조립", byClass("sori-block").length === 3, byClass("sori-block").length);
+    check("강세 표시", byClass("sori-token").filter(function (n) { return n.className.indexOf("is-stress") >= 0; }).length === 2);
+    check("숨 쉬기 표시", byClass("sori-breath").length === 1);
+    var lineBefore = txt(first("sori-line"));
+    var swap = byClass("sori-block").filter(function (n) { return n.className.indexOf("is-swap") >= 0; })[0];
+    clickNode(swap, "블록 교체");
+    var lineAfter = txt(first("sori-line"));
+    check("블록 교체 반영", lineBefore !== lineAfter && lineAfter.indexOf("some tea") >= 0, lineBefore + " → " + lineAfter);
+    check("바뀐 블록 표시", byClass("sori-block").some(function (n) { return n.className.indexOf("is-changed") >= 0; }));
+    var xpBlock = store.totalXp();
+    tapText("새 문장 듣기");
+    check("소리블록 첫 재생 XP +5", store.totalXp() === xpBlock + 5, store.totalXp() - xpBlock);
+    check("소리블록 완료 기록", store.soriBlockDoneCount() === 1, store.soriBlockDoneCount());
+    tapText("새 문장 듣기");
+    check("소리블록 XP 중복 없음", store.totalXp() === xpBlock + 5, store.totalXp() - xpBlock);
+    var focusChip = byClass("sori-focus-chip")[0];
+    clickNode(focusChip, "강조 위치");
+    check("강조 위치 표시", byClass("sori-token").some(function (n) { return n.className.indexOf("is-focus") >= 0; }));
+    check("강조 뉘앙스 팁", txt(first("sori-focus-text")).length > 10);
+    var resetBtn = byClass("sori-reset")[0];
+    clickNode(resetBtn, "블록 초기화");
+    check("블록 초기화", txt(first("sori-line")) === lineBefore, txt(first("sori-line")));
+
+    /* --- 3단계: 음소 귀 구별 --- */
+    ui.view = "soritune";
+    g.KingApp.render();
+    clickNode(byClass("sori-entry")[2], "음소 퀴즈");
+    check("음소 퀴즈 안내", ui.view === "sorituneEar" && !ui.sori.ear.quiz);
+    check("연습할 소리 짝 목록", byClass("sori-pair").length === SR.earPairs.length, byClass("sori-pair").length);
+    check("짝마다 듣기 버튼", byClass("sori-pair-play").length === SR.earPairs.length * 2, byClass("sori-pair-play").length);
+    tapText("6문제 시작");
+    check("음소 퀴즈 시작", !!ui.sori.ear.quiz && ui.sori.ear.quiz.length === 6, ui.sori.ear.quiz && ui.sori.ear.quiz.length);
+    check("글자 가림 안내", txt(ids.main).indexOf("글자 가림") >= 0);
+    check("보기 2개", byClass("sori-ear-option").length === 2, byClass("sori-ear-option").length);
+    var guard2 = 0;
+    while (!ui.sori.ear.done && guard2 < 20) {
+      guard2 += 1;
+      var q = ui.sori.ear.quiz[ui.sori.ear.idx];
+      var opts = byClass("sori-ear-option");
+      if (!opts[q.answer]) { check("음소 보기 찾기", false); break; }
+      opts[q.answer].click();
+      check("음소 정답 표시", byClass("sori-ear-option").some(function (n) { return n.className.indexOf("is-correct") >= 0; }));
+      check("음소 듣는 법 팁", txt(first("sori-ear-tip")).length > 10);
+      var nextBtn = collect(ids.main).filter(function (n) {
+        return n.tagName === "BUTTON" && (txt(n).indexOf("다음 문제") >= 0 || txt(n).indexOf("결과 보기") >= 0);
+      })[0];
+      if (!nextBtn) { check("음소 다음 버튼", false); break; }
+      nextBtn.click();
+    }
+    check("음소 퀴즈 완주", ui.sori.ear.done === true);
+    check("음소 100점", ui.sori.ear.score === 100, ui.sori.ear.score);
+    check("음소 최고점 저장", store.soriEarRecord().best === 100 && store.soriEarRecord().tries === 1,
+      store.soriEarRecord().best + "/" + store.soriEarRecord().tries);
+    check("음소 결과 화면", txt(ids.main).indexOf("음소 귀 구별 완료") >= 0);
+
+    /* --- 통합 --- */
+    var listeningArea = g.KingPlan.report(store.get(), "en").areas.filter(function (a) { return a.id === "listening"; })[0];
+    check("진단 듣기 추천이 소리튠", listeningArea && listeningArea.action === "soritune", listeningArea && listeningArea.action);
+    ui.view = "pron";
+    g.KingApp.render();
+    check("발음 특강에 소리튠 카드", byClass("pron-entry").some(function (n) { return txt(n).indexOf("소리튠") >= 0; }));
+    ui.view = "today";
+    ui.sori = null;
+    g.KingApp.render();
+    check("기존 탭 그대로", byClass("tab", ids.tabbar).length === 5, byClass("tab", ids.tabbar).length);
+    g.KingPlan.setToday(null);
+  }
+
   function migrationChecks() {
     var store = g.KingStore;
     var snapshot = JSON.stringify(store.get());
@@ -966,7 +1166,7 @@
     }));
     var st = store.load();
     check("옛 저장 유지 (XP)", st.xp === 42, st.xp);
-    check("옛 저장에 새 칸 생성", !!st.words && !!st.chain && !!st.missions && !!st.challenge && !!st.shadow && st.prefs.track === "daily");
+    check("옛 저장에 새 칸 생성", !!st.words && !!st.chain && !!st.missions && !!st.challenge && !!st.shadow && !!st.soritune && st.prefs.track === "daily");
     g.localStorage.setItem(store.KEY, snapshot);
     store.load();
   }
@@ -998,6 +1198,7 @@
       shadowChecks();
       nativeChecks();
       weekdayUiChecks();
+      sorituneChecks();
       migrationChecks();
       edgeChecks();
       storageChecks();

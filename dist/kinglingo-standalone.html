@@ -2052,6 +2052,221 @@ body.in-lesson .main { padding-bottom: 0; }
 }
 .run-sub { font-size: 10.5px; font-weight: 800; color: var(--muted-2); flex: 0 0 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* ============================================================
+   소리튠 훈련 — 가려 듣기 · 소리블록 · 음소 귀 구별
+   ============================================================ */
+.view-sori { padding-bottom: 8px; }
+.sori-hero {
+  display: flex; gap: 11px; align-items: flex-start;
+  padding: 14px; border-radius: 18px;
+  background: linear-gradient(135deg, #eef7ff 0%, #f6f0ff 100%);
+  border: 2px solid #dbeafe;
+}
+.sori-hero-emoji { font-size: 26px; line-height: 1; }
+.sori-hero-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sori-hero-copy b { font-size: 13px; font-weight: 900; color: #17466b; }
+.sori-hero-copy span { font-size: 11px; font-weight: 700; color: #4a6a86; line-height: 1.45; overflow-wrap: anywhere; }
+
+.sori-entry {
+  display: flex; align-items: center; gap: 11px; width: 100%;
+  margin-top: 10px; padding: 14px 13px;
+  border-radius: 18px; border: 2px solid var(--line);
+  background: #fff; text-align: left; cursor: pointer;
+  box-shadow: 0 3px 0 #eef1f4;
+}
+.sori-entry:active { transform: translateY(2px); box-shadow: 0 1px 0 #eef1f4; }
+.sori-entry-emoji { font-size: 22px; flex: 0 0 auto; }
+.sori-entry-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.sori-entry-title { font-size: 13.5px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.sori-entry-sub { font-size: 10.5px; font-weight: 700; color: var(--muted-2); line-height: 1.4; overflow-wrap: anywhere; }
+.sori-entry-badge {
+  flex: 0 0 auto; font-size: 10px; font-weight: 900; color: var(--blue-dark);
+  background: var(--blue-soft); border-radius: 999px; padding: 5px 9px; white-space: nowrap;
+}
+.sori-steps { margin-top: 16px; }
+.sori-step-list { margin: 4px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+.sori-step-list li { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.sori-step-list b { display: block; color: var(--ink); font-size: 12.5px; font-weight: 900; margin-bottom: 1px; }
+
+/* 1단계 — 가려 듣기 */
+.sori-blind {
+  padding: 18px 14px 14px; border-radius: 20px; text-align: center;
+  background: #f4f8fd; border: 2px dashed #cfe0f0;
+}
+.sori-blind-lock { display: block; font-size: 28px; line-height: 1; }
+.sori-blind-title { margin: 8px 0 4px; font-size: 14.5px; font-weight: 900; color: #1c4b73; }
+.sori-blind-sub { margin: 0; font-size: 11px; font-weight: 700; color: #6b8aa5; line-height: 1.45; }
+.sori-blind-dots { display: flex; justify-content: center; gap: 7px; margin: 12px 0 6px; }
+.sori-blind-dot { width: 10px; height: 10px; border-radius: 50%; background: #d7e4f0; }
+.sori-blind-dot.is-on { background: var(--blue); box-shadow: 0 0 0 3px rgba(28, 176, 246, 0.16); }
+.sori-blind-count { margin: 0; font-size: 11px; font-weight: 800; color: #4a6a86; }
+.sori-wide-gap { margin-top: 8px; }
+.btn.is-locked { opacity: 0.45; box-shadow: none; }
+.sori-script { text-align: center; }
+.sori-script-label {
+  margin: 0 0 6px; font-size: 10px; font-weight: 900; letter-spacing: 0.06em;
+  color: var(--muted-2); text-transform: uppercase;
+}
+.sori-script .target { margin: 2px 0 4px; }
+.sori-script-tip {
+  margin: 10px 0 0; padding: 9px 11px; border-radius: 12px;
+  background: #fffaf0; border: 1.5px solid #ffe3b0;
+  font-size: 11px; font-weight: 700; color: #8a6a1f; line-height: 1.45; text-align: left; overflow-wrap: anywhere;
+}
+.sori-miss { margin-top: 10px; }
+.sori-miss-title { margin: 0 0 8px; font-size: 12px; font-weight: 900; color: var(--ink); }
+.sori-miss-row { display: flex; flex-wrap: wrap; gap: 7px; }
+.sori-miss-chip {
+  padding: 8px 11px; border-radius: 999px; border: 2px solid var(--line-2);
+  background: #fff; color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.sori-miss-chip.is-on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue-dark); }
+.sori-miss-hint { margin: 10px 0 0; font-size: 10.5px; font-weight: 700; color: var(--muted-2); line-height: 1.45; overflow-wrap: anywhere; }
+.sori-again-row { justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.sori-again-count { font-size: 10.5px; font-weight: 800; color: var(--muted-2); align-self: center; }
+
+/* 내 목소리 녹음 */
+.sori-rec {
+  margin-top: 12px; padding: 12px; border-radius: 16px;
+  background: #fff8fb; border: 2px solid #ffe0ee;
+}
+.sori-rec-head { display: flex; align-items: center; gap: 7px; }
+.sori-rec-ico { display: inline-flex; color: #e0559a; }
+.sori-rec-ico .ico { width: 18px; height: 18px; }
+.sori-rec-title { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 900; color: #8a2456; }
+.sori-rec-state { flex: 0 0 auto; font-size: 10px; font-weight: 900; color: #c2477f; background: #ffeaf3; border-radius: 999px; padding: 4px 8px; }
+.sori-rec-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+.sori-rec-note { margin: 8px 0 0; font-size: 10.5px; font-weight: 700; color: #a26380; line-height: 1.45; overflow-wrap: anywhere; }
+
+/* 2단계 — 소리블록 */
+.sori-item-chips { display: flex; gap: 7px; overflow-x: auto; padding: 2px 0 8px; -webkit-overflow-scrolling: touch; }
+.sori-item-chip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px;
+  padding: 8px 11px; border-radius: 999px; border: 2px solid var(--line-2);
+  background: #fff; color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+}
+.sori-item-chip.is-active { border-color: var(--purple); background: #fbf2ff; color: #7b2ea8; }
+.sori-item-emoji { font-size: 13px; }
+.sori-tune-card { text-align: center; }
+.sori-tune-label { margin: 0 0 8px; font-size: 10.5px; font-weight: 900; color: var(--muted-2); }
+.sori-line {
+  margin: 0 0 8px; font-size: 19px; font-weight: 800; line-height: 1.55;
+  color: var(--ink); overflow-wrap: anywhere;
+}
+.sori-token { display: inline; }
+.sori-token.is-stress { font-weight: 900; color: #0f5d8c; box-shadow: inset 0 -0.42em 0 #cfeaff; }
+.sori-token.is-focus { color: #b3261e; box-shadow: inset 0 -0.42em 0 #ffd9d5; }
+.sori-breath { color: var(--purple); font-weight: 900; padding: 0 2px; }
+.sori-tune-ko { margin: 4px 0 0; font-size: 11.5px; font-weight: 700; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+.sori-tune-legend { margin: 8px 0 0; font-size: 10px; font-weight: 700; color: var(--muted-2); overflow-wrap: anywhere; }
+.sori-blocks { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.sori-block {
+  position: relative; display: flex; flex-direction: column; gap: 2px;
+  padding: 9px 12px; border-radius: 14px; border: 2px solid #e6dcf5;
+  background: #fbf7ff; text-align: left; max-width: 100%;
+}
+.sori-block.is-fixed { border-color: var(--line); background: var(--bg-soft); }
+button.sori-block { cursor: pointer; box-shadow: 0 3px 0 #e9defa; }
+button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9defa; }
+.sori-block.is-changed { border-color: var(--purple); background: #f6e9ff; }
+.sori-block-en { font-size: 13px; font-weight: 900; color: #59277a; overflow-wrap: anywhere; }
+.sori-block.is-fixed .sori-block-en { color: var(--ink); }
+.sori-block-ko { font-size: 10px; font-weight: 700; color: var(--muted-2); overflow-wrap: anywhere; }
+.sori-block-swap {
+  position: absolute; top: -7px; right: -5px;
+  width: 18px; height: 18px; border-radius: 50%; background: var(--purple); color: #fff;
+  font-size: 10px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center;
+}
+.sori-play-row { display: flex; gap: 7px; margin-top: 12px; }
+.sori-play-row .btn { flex: 1 1 auto; padding-left: 10px; padding-right: 10px; font-size: 13px; }
+.sori-play-row .sori-reset { flex: 0 0 auto; padding-left: 12px; padding-right: 12px; }
+.sori-focus { margin-top: 10px; }
+.sori-focus-title { margin: 0 0 8px; font-size: 12px; font-weight: 900; color: var(--ink); }
+.sori-focus-row { display: flex; flex-wrap: wrap; gap: 7px; }
+.sori-focus-chip {
+  padding: 7px 10px; border-radius: 999px; border: 2px solid #ffd9d5;
+  background: #fff; color: #a8372e; font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.sori-focus-chip.is-on { background: #ffefed; border-color: var(--red); color: #b3261e; }
+.sori-focus-text { margin: 9px 0 0; font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+.sori-tip {
+  margin: 12px 0 0; padding: 10px 12px; border-radius: 13px;
+  background: #fffaf0; border: 1.5px solid #ffe3b0;
+  font-size: 11px; font-weight: 700; color: #8a6a1f; line-height: 1.45; overflow-wrap: anywhere;
+}
+
+/* 3단계 — 음소 귀 구별 */
+.sori-ear-intro {
+  padding: 20px 16px; border-radius: 20px; text-align: center;
+  background: linear-gradient(135deg, #f2fbf4 0%, #eef7ff 100%);
+  border: 2px solid #d9f0e0;
+}
+.sori-ear-emoji { font-size: 30px; line-height: 1; }
+.sori-ear-title { margin: 8px 0 4px; font-size: 15px; font-weight: 900; color: #14503a; }
+.sori-ear-sub { margin: 0; font-size: 11px; font-weight: 700; color: #5a7f6c; line-height: 1.5; overflow-wrap: anywhere; }
+.sori-ear-intro + .btn { margin-top: 12px; }
+.sori-ear-card {
+  padding: 16px 14px; border-radius: 20px; text-align: center;
+  background: #f7fbff; border: 2px solid #dceaf8;
+}
+.sori-ear-label { display: block; font-size: 10.5px; font-weight: 900; color: #4d7ba0; letter-spacing: 0.02em; }
+.sori-ear-play {
+  display: inline-flex; align-items: center; gap: 9px; margin: 14px 0 12px;
+  padding: 16px 26px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--blue); color: #fff; font-size: 16px; font-weight: 900;
+  box-shadow: 0 4px 0 var(--blue-dark);
+}
+.sori-ear-play:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--blue-dark); }
+.sori-ear-play-ico { display: inline-flex; }
+.sori-ear-play-ico .ico { width: 20px; height: 20px; }
+.sori-ear-mini { display: flex; justify-content: center; gap: 7px; flex-wrap: wrap; }
+.sori-ear-options { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 12px; }
+.sori-ear-option {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 14px 8px; border-radius: 16px; border: 2px solid var(--line-2);
+  background: #fff; cursor: pointer; box-shadow: 0 3px 0 #eef1f4; min-width: 0;
+}
+.sori-ear-option:active { transform: translateY(2px); box-shadow: 0 1px 0 #eef1f4; }
+.sori-ear-option-word { font-size: 18px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.sori-ear-option-ko { font-size: 10.5px; font-weight: 700; color: var(--muted-2); overflow-wrap: anywhere; }
+.sori-ear-option.is-correct { background: var(--green-soft); border-color: var(--green); box-shadow: 0 3px 0 var(--green-line); }
+.sori-ear-option.is-wrong { background: #fff1f1; border-color: #ffb4b4; box-shadow: 0 3px 0 #ffdada; }
+.sori-ear-tip {
+  margin: 10px 0 0; padding: 9px 11px; border-radius: 12px;
+  background: #fffaf0; border: 1.5px solid #ffe3b0;
+  font-size: 10.5px; font-weight: 700; color: #8a6a1f; line-height: 1.45; overflow-wrap: anywhere;
+}
+.sori-ear-options + .pron-feedback + .sori-ear-tip + .btn { margin-top: 10px; }
+.sori-pairs { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.sori-pair { padding: 10px 12px; border-radius: 14px; background: #fff; border: 2px solid var(--line); }
+.sori-pair-top { display: flex; align-items: center; gap: 4px; }
+.sori-pair-words { flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
+.sori-pair-words b { font-weight: 900; }
+.sori-pair-slash { color: var(--muted-2); }
+.sori-pair-play {
+  flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%;
+  border: 2px solid var(--blue-soft); background: var(--blue-soft); color: var(--blue-dark);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.sori-pair-play .ico { width: 15px; height: 15px; }
+.sori-pair-ko { margin: 4px 0 0; font-size: 10.5px; font-weight: 800; color: var(--muted); }
+.sori-pair-tip { margin: 3px 0 0; font-size: 10px; font-weight: 700; color: var(--muted-2); line-height: 1.4; overflow-wrap: anywhere; }
+.pron-entry.is-sori { border-color: #dbeafe; background: #f5faff; }
+
+/* 오늘 화면의 소리튠 배너 */
+.sori-banner {
+  display: flex; align-items: center; gap: 10px; width: 100%; margin: 10px 0 4px;
+  padding: 12px 13px; border-radius: 16px; border: 2px solid #cfe7ff; background: #f2f9ff;
+  text-align: left; cursor: pointer; box-shadow: 0 3px 0 #e4f1fb;
+}
+.sori-banner:active { transform: translateY(2px); box-shadow: 0 1px 0 #e4f1fb; }
+.sori-banner-emoji { flex: 0 0 auto; display: inline-flex; color: var(--blue-dark); }
+.sori-banner-emoji .ico { width: 22px; height: 22px; }
+.sori-banner-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sori-banner-copy b { font-size: 12.5px; font-weight: 900; color: #12557f; }
+.sori-banner-copy span { font-size: 10px; font-weight: 700; color: #57809b; overflow-wrap: anywhere; }
+.sori-banner-go { flex: 0 0 auto; font-size: 11px; font-weight: 900; color: var(--blue-dark); }
+
 </style>
 </head>
 <body>
@@ -2074,6 +2289,7 @@ body.in-lesson .main { padding-bottom: 0; }
     <div class="noscript">킹링고는 자바스크립트가 필요해요. 브라우저 설정에서 자바스크립트를 켜 주세요.</div>
   </noscript>
 
+  
   
   
   
@@ -4014,8 +4230,8 @@ body.in-lesson .main { padding-bottom: 0; }
         cta: "사슬훈련 시작", sub: "사슬 " + chain.done + " / " + chain.total + "단계 · 평가 평균 " + exam + "점"
       },
       {
-        id: "listening", name: "듣기", emoji: "🎧", score: listening, action: "pron",
-        cta: "듣기 훈련 시작", sub: "평가 " + exam + "점 · 발음 " + pron.avg + "점 · 딕테이션 " + dict.avg + "점"
+        id: "listening", name: "듣기", emoji: "🎧", score: listening, action: "soritune",
+        cta: "소리튠으로 듣기 훈련", sub: "평가 " + exam + "점 · 발음 " + pron.avg + "점 · 딕테이션 " + dict.avg + "점"
       },
       {
         id: "pronunciation", name: "발음", emoji: "👄", score: pronunciation, action: "pron",
@@ -4099,6 +4315,7 @@ body.in-lesson .main { padding-bottom: 0; }
       shadow: { total: 0, last: null, days: {} },
       dict: {},
       native: { seen: {} },
+      soritune: { listen: {}, block: {}, ear: { best: 0, tries: 0, at: null } },
       createdAt: C.dateKey()
     };
   }
@@ -4141,6 +4358,7 @@ body.in-lesson .main { padding-bottom: 0; }
     st.shadow = normalizeShadow(st.shadow);
     st.dict = normalizeDict(st.dict);
     st.native = normalizeNative(st.native);
+    st.soritune = normalizeSoritune(st.soritune);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -4324,6 +4542,42 @@ body.in-lesson .main { padding-bottom: 0; }
     Object.keys(raw.seen).forEach(function (k) {
       if (raw.seen[k]) out.seen[k] = true;
     });
+    return out;
+  }
+
+  /* ---------- 소리튠 (블라인드 리스닝 · 소리블록 · 음소 퀴즈) ---------- */
+  function normalizeSoritune(raw) {
+    var out = { listen: {}, block: {}, ear: { best: 0, tries: 0, at: null } };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.listen)) {
+      Object.keys(raw.listen).forEach(function (k) {
+        var r = raw.listen[k];
+        if (!isObj(r)) return;
+        out.listen[k] = {
+          plays: Math.max(0, Math.floor(Number(r.plays) || 0)),
+          revealed: !!r.revealed,
+          again: Math.max(0, Math.floor(Number(r.again) || 0)),
+          done: !!r.done,
+          at: typeof r.at === "string" ? r.at : null
+        };
+      });
+    }
+    if (isObj(raw.block)) {
+      Object.keys(raw.block).forEach(function (k) {
+        var r = raw.block[k];
+        if (!isObj(r)) return;
+        out.block[k] = {
+          plays: Math.max(0, Math.floor(Number(r.plays) || 0)),
+          done: !!r.done,
+          at: typeof r.at === "string" ? r.at : null
+        };
+      });
+    }
+    if (isObj(raw.ear)) {
+      out.ear.best = C.clamp(Math.floor(Number(raw.ear.best) || 0), 0, 100);
+      out.ear.tries = Math.max(0, Math.floor(Number(raw.ear.tries) || 0));
+      out.ear.at = typeof raw.ear.at === "string" ? raw.ear.at : null;
+    }
     return out;
   }
 
@@ -4816,6 +5070,84 @@ body.in-lesson .main { padding-bottom: 0; }
     return Object.keys(get().native.seen).length;
   }
 
+  /* ---------- 소리툴 ---------- */
+  function sorituneListen(id) {
+    var r = get().soritune.listen[id];
+    return isObj(r) ? r : { plays: 0, revealed: false, again: 0, done: false, at: null };
+  }
+
+  /** 블라인드 리스닝 한 문장 기록. plays = 들은 횟수, revealed = 스크립트 열었는지 */
+  function recordSoriListen(id, plays, revealed, again) {
+    var st = get();
+    if (!id) return { plays: 0 };
+    var cur = isObj(st.soritune.listen[id]) ? st.soritune.listen[id] : { plays: 0, revealed: false, again: 0, done: false, at: null };
+    cur.plays = Math.max(cur.plays, Math.floor(Number(plays) || 0));
+    cur.again = Math.max(cur.again, Math.floor(Number(again) || 0));
+    if (revealed) cur.revealed = true;
+    cur.at = new Date().toISOString();
+    st.soritune.listen[id] = cur;
+    save();
+    return cur;
+  }
+
+  function markSoriListenDone(id) {
+    var st = get();
+    var cur = isObj(st.soritune.listen[id]) ? st.soritune.listen[id] : { plays: 0, revealed: false, again: 0, done: false, at: null };
+    var first = !cur.done;
+    cur.done = true;
+    cur.at = new Date().toISOString();
+    st.soritune.listen[id] = cur;
+    save();
+    return first;
+  }
+
+  function soriListenDoneCount(lang) {
+    var code = lang || get().lang;
+    return Object.keys(get().soritune.listen).filter(function (k) {
+      return k.indexOf(code + "-") === 0 && get().soritune.listen[k].done;
+    }).length;
+  }
+
+  function soriBlockRecord(id) {
+    var r = get().soritune.block[id];
+    return isObj(r) ? r : { plays: 0, done: false, at: null };
+  }
+
+  function recordSoriBlock(id, plays) {
+    var st = get();
+    if (!id) return { plays: 0, done: false };
+    var cur = isObj(st.soritune.block[id]) ? st.soritune.block[id] : { plays: 0, done: false, at: null };
+    cur.plays = Math.max(cur.plays, Math.floor(Number(plays) || 0));
+    if (cur.plays > 0) cur.done = true;
+    cur.at = new Date().toISOString();
+    st.soritune.block[id] = cur;
+    save();
+    return cur;
+  }
+
+  function soriBlockDoneCount() {
+    return Object.keys(get().soritune.block).filter(function (k) {
+      return get().soritune.block[k].done;
+    }).length;
+  }
+
+  function soriEarRecord() {
+    var r = get().soritune.ear;
+    return isObj(r) ? r : { best: 0, tries: 0, at: null };
+  }
+
+  function recordSoriEar(score) {
+    var st = get();
+    var cur = st.soritune.ear;
+    var s = C.clamp(Math.round(Number(score) || 0), 0, 100);
+    var improved = s > cur.best;
+    cur.best = Math.max(cur.best, s);
+    cur.tries = (cur.tries || 0) + 1;
+    cur.at = new Date().toISOString();
+    save();
+    return { best: cur.best, improved: improved };
+  }
+
   function resetAll() {
     var track = get().prefs.track;
     state = defaults();
@@ -4886,6 +5218,15 @@ body.in-lesson .main { padding-bottom: 0; }
     nativeSeen: nativeSeen,
     markNativeSeen: markNativeSeen,
     nativeSeenCount: nativeSeenCount,
+    sorituneListen: sorituneListen,
+    recordSoriListen: recordSoriListen,
+    markSoriListenDone: markSoriListenDone,
+    soriListenDoneCount: soriListenDoneCount,
+    soriBlockRecord: soriBlockRecord,
+    recordSoriBlock: recordSoriBlock,
+    soriBlockDoneCount: soriBlockDoneCount,
+    soriEarRecord: soriEarRecord,
+    recordSoriEar: recordSoriEar,
     streakInfo: streakInfo,
     weekendGap: weekendGap,
     last7: last7,
@@ -5476,6 +5817,427 @@ body.in-lesson .main { padding-bottom: 0; }
 })(typeof window !== "undefined" ? window : this);
 
 ;
+/* 킹링고 — 소리튠 훈련 (소리튜닝 블라인드 리스닝 · 소리블록 · 음소 귀 구별)
+ * 소리튠영어(soritunenglish.com)의 학습법을 킹링고 흐름에 맞게 옮긴 자료입니다.
+ *  - 블라인드 리스닝: 교재 문장을 자막 없이 2~3번 듣고 스크립트로 확인한 뒤 다시 듣기
+ *  - 소리블록: 문장을 의미·소리 덩어리로 나누고 블록을 다른 표현으로 바꿔 새 문장 리듬 익히기
+ *  - 음소 귀 구별: 글자를 가리고 소리만 듣고 두 단어 구별하기
+ * 화면은 js/app.js가 그립니다. 여기에는 자료와 계산만 둡니다.
+ */
+(function (global) {
+  "use strict";
+
+  /* ---------- 소리블록 ---------- */
+  /* blocks[].alts 를 누르면 그 블록이 다음 표현으로 바뀝니다.
+   * stress: 세게 읽는 단어 (문장 안에서 굵게 표시)
+   * breakAfter: 숨을 끊는 블록 번호 (0부터). 슬래시(/)로 보여 줍니다.
+   * focus: 강조 위치별 뉘앙스 팁
+   */
+  var BLOCKS = [
+    {
+      id: "sb-01", topic: "카페에서", emoji: "☕",
+      ko: "나는 집에서 커피를 좀 마시고 싶어요.",
+      blocks: [
+        { text: "I want to", ko: "나는 ~하고 싶어" },
+        {
+          text: "drink some coffee", ko: "커피를 좀 마셔",
+          alts: [
+            { text: "drink some tea", ko: "차를 좀 마셔" },
+            { text: "have some water", ko: "물을 좀 마셔" }
+          ]
+        },
+        {
+          text: "at home", ko: "집에서",
+          alts: [
+            { text: "at the office", ko: "사무실에서" },
+            { text: "in the park", ko: "공원에서" }
+          ]
+        }
+      ],
+      stress: ["want", "coffee"],
+      breakAfter: [0],
+      focus: [
+        { word: "coffee", text: "‘coffee’를 세게 말하면 마시고 싶은 것이 커피라는 점이 강조돼요. 차로 바꾸면 ‘drink some tea’가 돼요." },
+        { word: "home", text: "‘home’을 세게 말하면 장소가 포인트예요. ‘at the office’로 바꾸면 ‘사무실에서 마시고 싶다’가 돼요." }
+      ],
+      tip: "want to는 ‘워너’처럼 붙여요. some은 ‘썸’보다 힘을 뺀 ‘섬’에 가깝게."
+    },
+    {
+      id: "sb-02", topic: "카페 주문", emoji: "🥤",
+      ko: "아이스 아메리카노 한 잔 포장해 주시겠어요?",
+      blocks: [
+        { text: "Can I get", ko: "~ 주시겠어요?" },
+        {
+          text: "an iced Americano", ko: "아이스 아메리카노",
+          alts: [
+            { text: "a hot latte", ko: "따뜻한 라떼" },
+            { text: "a bottle of water", ko: "물 한 병" }
+          ]
+        },
+        {
+          text: "to go", ko: "포장으로",
+          alts: [
+            { text: "for here", ko: "여기서 마실게요" },
+            { text: "with less ice", ko: "얼음 적게" }
+          ]
+        }
+      ],
+      stress: ["iced"],
+      breakAfter: [1],
+      focus: [
+        { word: "iced", text: "‘iced’를 세게 말하면 차가운 음료가 포인트예요. ‘a hot latte’로 바꾸면 온도가 바뀌어요." },
+        { word: "go", text: "‘to go’를 또렷하게 말하면 포장이라는 뜻이 분명해져요. 매장에서 마시려면 ‘for here’." }
+      ],
+      tip: "Can I는 ‘캐나이’로 붙이고, get은 ‘겟’보다 ‘걷’처럼 가볍게."
+    },
+    {
+      id: "sb-03", topic: "식당에서", emoji: "🍜",
+      ko: "지금 두 명 자리 있나요?",
+      blocks: [
+        { text: "Do you have", ko: "~ 있나요?" },
+        {
+          text: "a table for two", ko: "두 명 자리",
+          alts: [
+            { text: "a table for four", ko: "네 명 자리" },
+            { text: "a seat by the window", ko: "창가 자리" }
+          ]
+        },
+        {
+          text: "right now", ko: "지금",
+          alts: [
+            { text: "at seven", ko: "7시에" },
+            { text: "in ten minutes", ko: "10분 뒤에" }
+          ]
+        }
+      ],
+      stress: ["two"],
+      breakAfter: [1],
+      focus: [
+        { word: "two", text: "‘two’를 세게 말하면 인원수가 핵심이에요. ‘for four’로 바꾸면 네 명으로 바뀌어요." },
+        { word: "now", text: "‘right now’를 세게 말하면 ‘바로 지금’이라는 뜻이 살아요. ‘at seven’이면 예약 시간이 돼요." }
+      ],
+      tip: "Do you는 ‘두유’로 붙여요. table for two는 ‘테이블퍼투’처럼 for를 약하게."
+    },
+    {
+      id: "sb-04", topic: "길 묻기", emoji: "🗺️",
+      ko: "역이 어디인지 알려 주시겠어요?",
+      blocks: [
+        { text: "Could you tell me", ko: "~ 알려 주시겠어요?" },
+        {
+          text: "where the station is", ko: "역이 어디인지",
+          alts: [
+            { text: "where the bathroom is", ko: "화장실이 어디인지" },
+            { text: "how to get to the airport", ko: "공항까지 가는 방법" }
+          ]
+        }
+      ],
+      stress: ["station"],
+      breakAfter: [0],
+      focus: [
+        { word: "station", text: "‘station’을 세게 말하면 역이 궁금한 곳이에요. ‘bathroom’으로 바꾸면 화장실을 묻는 문장이 돼요." }
+      ],
+      tip: "Could you는 ‘쿠쥬’로 부드럽게. tell me where는 ‘텔미웨어’로 이어요."
+    },
+    {
+      id: "sb-05", topic: "쇼핑", emoji: "🛍️",
+      ko: "더 큰 사이즈로 이걸 입어 보고 싶어요.",
+      blocks: [
+        { text: "I'd like to", ko: "저는 ~하고 싶어요" },
+        {
+          text: "try this on", ko: "이걸 입어 보다",
+          alts: [
+            { text: "try that on", ko: "저걸 입어 보다" },
+            { text: "buy this one", ko: "이걸 사다" }
+          ]
+        },
+        {
+          text: "in a bigger size", ko: "더 큰 사이즈로",
+          alts: [
+            { text: "in a smaller size", ko: "더 작은 사이즈로" },
+            { text: "in black", ko: "검은색으로" }
+          ]
+        }
+      ],
+      stress: ["bigger"],
+      breakAfter: [1],
+      focus: [
+        { word: "bigger", text: "‘bigger’를 세게 말하면 사이즈가 문제라는 뜻이에요. ‘in black’으로 바꾸면 색을 묻는 말이 돼요." }
+      ],
+      tip: "I'd like to는 ‘아이드라이크투’로 붙여요. try this on은 ‘트라이디슨’처럼 이어져요."
+    },
+    {
+      id: "sb-06", topic: "자기소개", emoji: "🏢",
+      ko: "저는 역 근처 회사에서 일해요.",
+      blocks: [
+        {
+          text: "I work", ko: "저는 일해요",
+          alts: [
+            { text: "I study", ko: "저는 공부해요" }
+          ]
+        },
+        {
+          text: "at a company", ko: "회사에서",
+          alts: [
+            { text: "at a bank", ko: "은행에서" },
+            { text: "at a school", ko: "학교에서" }
+          ]
+        },
+        {
+          text: "near the station", ko: "역 근처에서",
+          alts: [
+            { text: "in Seoul", ko: "서울에서" },
+            { text: "near my home", ko: "우리 집 근처에서" }
+          ]
+        }
+      ],
+      stress: ["work", "near"],
+      breakAfter: [1],
+      focus: [
+        { word: "work", text: "‘work’를 세게 말하면 하는 일이 포인트예요. ‘study’로 바꾸면 학생이 되는 문장이에요." },
+        { word: "near", text: "‘near’를 세게 말하면 위치가 핵심이에요. ‘in Seoul’이면 도시가 바뀌어요." }
+      ],
+      tip: "work at a는 ‘워커러’처럼 붙어요. near the는 ‘니어더’로 이어요."
+    },
+    {
+      id: "sb-07", topic: "전화 통화", emoji: "📞",
+      ko: "죄송해요, 잘 안 들려요.",
+      blocks: [
+        { text: "I'm sorry", ko: "죄송해요" },
+        {
+          text: "I can't hear you", ko: "당신 말이 안 들려요",
+          alts: [
+            { text: "I can't see you", ko: "당신이 안 보여요" },
+            { text: "I can't follow you", ko: "당신 말을 못 따라가겠어요" }
+          ]
+        },
+        {
+          text: "very well", ko: "잘",
+          alts: [
+            { text: "right now", ko: "지금은" },
+            { text: "on this phone", ko: "이 전화로는" }
+          ]
+        }
+      ],
+      stress: ["can't"],
+      breakAfter: [0],
+      focus: [
+        { word: "can't", text: "‘can’t’를 세게 끊어 말하면 부정이 분명해져요. can은 힘을 빼서 ‘큰’처럼 지나가요." }
+      ],
+      tip: "can't는 끝의 t를 살짝 터뜨려 can과 구별해요. hear you는 ‘히어유’로 붙여요."
+    },
+    {
+      id: "sb-08", topic: "감사 인사", emoji: "🙏",
+      ko: "숙제를 도와줘서 고마워요.",
+      blocks: [
+        { text: "Thank you", ko: "고마워요" },
+        {
+          text: "for helping me", ko: "도와줘서",
+          alts: [
+            { text: "for waiting for me", ko: "기다려 줘서" },
+            { text: "for calling me", ko: "전화해 줘서" }
+          ]
+        },
+        {
+          text: "with my homework", ko: "숙제를",
+          alts: [
+            { text: "this morning", ko: "오늘 아침에" },
+            { text: "today", ko: "오늘" }
+          ]
+        }
+      ],
+      stress: ["thank"],
+      breakAfter: [0],
+      focus: [
+        { word: "thank", text: "‘Thank’을 세게 시작하면 고마움이 진하게 들려요. 뒤의 for는 힘을 빼요." }
+      ],
+      tip: "Thank you의 th는 혀끝을 살짝 물고. for는 약하게 ‘퍼’."
+    },
+    {
+      id: "sb-09", topic: "날씨", emoji: "🌦️",
+      ko: "오늘 오후에 비가 올 것 같아요.",
+      blocks: [
+        { text: "It looks like", ko: "~인 것 같아요" },
+        {
+          text: "it's going to rain", ko: "비가 올 것 같아요",
+          alts: [
+            { text: "it's going to snow", ko: "눈이 올 것 같아요" },
+            { text: "it's going to be sunny", ko: "맑을 것 같아요" }
+          ]
+        },
+        {
+          text: "this afternoon", ko: "오늘 오후에",
+          alts: [
+            { text: "tomorrow morning", ko: "내일 아침에" },
+            { text: "tonight", ko: "오늘 밤에" }
+          ]
+        }
+      ],
+      stress: ["rain"],
+      breakAfter: [0],
+      focus: [
+        { word: "rain", text: "‘rain’을 세게 말하면 날씨가 핵심이에요. ‘snow’로 바꾸면 눈이 오는 문장이 돼요." },
+        { word: "afternoon", text: "‘afternoon’을 세게 말하면 언제인지가 포인트예요. ‘tonight’이면 밤으로 바뀌어요." }
+      ],
+      tip: "It looks like는 ‘잇룩스라이크’로 붙여요. going to는 ‘고나’처럼 빠르게."
+    },
+    {
+      id: "sb-10", topic: "주말 계획", emoji: "🎬",
+      ko: "나는 집에 있으면서 영화를 볼 거예요.",
+      blocks: [
+        { text: "I'm going to", ko: "나는 ~할 거예요" },
+        {
+          text: "stay home", ko: "집에 있으면서",
+          alts: [
+            { text: "go out", ko: "밖에 나가서" },
+            { text: "meet a friend", ko: "친구를 만나서" }
+          ]
+        },
+        {
+          text: "and watch a movie", ko: "영화를 볼 거예요",
+          alts: [
+            { text: "and read a book", ko: "책을 읽을 거예요" },
+            { text: "and cook something", ko: "뭔가 요리할 거예요" }
+          ]
+        }
+      ],
+      stress: ["stay"],
+      breakAfter: [1],
+      focus: [
+        { word: "home", text: "‘home’을 세게 말하면 집에서 쉬는 게 포인트예요. ‘go out’으로 바꾸면 외출 계획이 돼요." },
+        { word: "movie", text: "‘movie’를 세게 말하면 무엇을 할지가 핵심이에요. ‘read a book’으로 바꾸면 독서 계획이 돼요." }
+      ],
+      tip: "I'm going to는 ‘암고나’처럼 붙여요. and는 ‘앤’보다 ‘언’에 가깝게 약하게."
+    }
+  ];
+
+  /* ---------- 음소 귀 구별 짝 ---------- */
+  /* a·b는 실제로 들려줄 말, labelA·labelB는 화면에 보여 줄 글자입니다. */
+  var EAR_PAIRS = [
+    { id: "ep-01", a: "light", b: "right", labelA: "light", labelB: "right", koA: "빛", koB: "오른쪽", tip: "l은 혀끝을 윗니 뒤에 붙이고, r은 입술을 살짝 둥글게 해요." },
+    { id: "ep-02", a: "thirteen", b: "thirty", labelA: "13", labelB: "30", koA: "13", koB: "30", tip: "teen은 끝을 세게, thirty는 앞 ‘thir’를 세게." },
+    { id: "ep-03", a: "live", b: "leave", labelA: "live", labelB: "leave", koA: "살다", koB: "떠나다", tip: "live는 짧은 ‘이’, leave는 길게 늘인 ‘이-’." },
+    { id: "ep-04", a: "ship", b: "sheep", labelA: "ship", labelB: "sheep", koA: "배", koB: "양", tip: "ship은 짧게 ‘십’, sheep은 길게 ‘쉬-입’." },
+    { id: "ep-05", a: "can", b: "can't", labelA: "can", labelB: "can't", koA: "할 수 있어", koB: "할 수 없어", tip: "can't는 끝의 t를 살짝 터뜨려 끊어 줘요." },
+    { id: "ep-06", a: "work", b: "walk", labelA: "work", labelB: "walk", koA: "일하다", koB: "걷다", tip: "work는 ‘워-크’, walk는 입을 크게 벌려 ‘워-억’." },
+    { id: "ep-07", a: "bed", b: "bad", labelA: "bed", labelB: "bad", koA: "침대", koB: "나쁜", tip: "bed는 입을 조금 벌리고, bad는 ‘애’처럼 크게 벌려요." },
+    { id: "ep-08", a: "pen", b: "pan", labelA: "pen", labelB: "pan", koA: "펜", koB: "냄비", tip: "pen은 ‘에’, pan은 ‘애’. 입 모양이 달라요." },
+    { id: "ep-09", a: "full", b: "fool", labelA: "full", labelB: "fool", koA: "가득 찬", koB: "바보", tip: "full은 짧게 ‘풀’, fool은 길게 ‘푸-울’." },
+    { id: "ep-10", a: "cut", b: "cat", labelA: "cut", labelB: "cat", koA: "자르다", koB: "고양이", tip: "cut은 ‘커’, cat은 ‘캐’. 입을 벌리는 정도가 달라요." },
+    { id: "ep-11", a: "think", b: "sink", labelA: "think", labelB: "sink", koA: "생각하다", koB: "싱크대", tip: "think의 th는 혀끝을 이 사이에 살짝 내밀어요." },
+    { id: "ep-12", a: "very", b: "berry", labelA: "very", labelB: "berry", koA: "아주", koB: "베리", tip: "very의 v는 윗니를 아랫입술에 붙여 진동시켜요." },
+    { id: "ep-13", a: "mouth", b: "mouse", labelA: "mouth", labelB: "mouse", koA: "입", koB: "쥐", tip: "mouth는 끝이 th, mouse는 ‘스’ 소리예요." },
+    { id: "ep-14", a: "cheap", b: "jeep", labelA: "cheap", labelB: "jeep", koA: "싼", koB: "지프", tip: "cheap은 ‘츄’, jeep은 ‘쥬’. 성대가 울리는지 들어 보세요." },
+    { id: "ep-15", a: "west", b: "vest", labelA: "west", labelB: "vest", koA: "서쪽", koB: "조끼", tip: "west의 w는 입술을 둥글게, vest의 v는 이로 아랫입술을 물어요." },
+    { id: "ep-16", a: "rice", b: "lice", labelA: "rice", labelB: "lice", koA: "쌀", koB: "이(벌레)", tip: "rice의 r은 혀가 어디에도 닿지 않게, lice의 l은 혀끝을 붙여요." }
+  ];
+
+  /* ---------- 도우미 ---------- */
+  function shuffle(list, rand) {
+    var arr = list.slice();
+    var r = rand || Math.random;
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(r() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  function blocks() { return BLOCKS; }
+
+  function blockById(id) {
+    for (var i = 0; i < BLOCKS.length; i++) if (BLOCKS[i].id === id) return BLOCKS[i];
+    return null;
+  }
+
+  function blockIndex(id) {
+    for (var i = 0; i < BLOCKS.length; i++) if (BLOCKS[i].id === id) return i;
+    return -1;
+  }
+
+  function earPairs() { return EAR_PAIRS; }
+
+  function earPairById(id) {
+    for (var i = 0; i < EAR_PAIRS.length; i++) if (EAR_PAIRS[i].id === id) return EAR_PAIRS[i];
+    return null;
+  }
+
+  /** 블록 하나가 가질 수 있는 표현들 (원래 표현이 0번) */
+  function optionsFor(block) {
+    return [{ text: block.text, ko: block.ko }].concat(block.alts || []);
+  }
+
+  /** picks[i] = 그 블록에서 고른 표현 번호(0이면 원래 표현) */
+  function compose(item, picks) {
+    if (!item) return { text: "", parts: [] };
+    var parts = [];
+    item.blocks.forEach(function (b, i) {
+      var opts = optionsFor(b);
+      var k = picks && typeof picks[i] === "number" ? picks[i] : 0;
+      if (!(k >= 0 && k < opts.length)) k = 0;
+      parts.push({ text: opts[k].text, ko: opts[k].ko, blockIndex: i, pick: k });
+    });
+    return { text: parts.map(function (p) { return p.text; }).join(" "), parts: parts };
+  }
+
+  /** 블록을 누를 때 다음 표현으로 (마지막이면 원래 표현으로) */
+  function nextPick(item, i, picks) {
+    var b = item.blocks[i];
+    if (!b || !(b.alts && b.alts.length)) return 0;
+    var cur = picks && typeof picks[i] === "number" ? picks[i] : 0;
+    return (cur + 1) % (b.alts.length + 1);
+  }
+
+  function changedCount(picks) {
+    var n = 0;
+    if (!picks) return 0;
+    Object.keys(picks).forEach(function (k) { if (picks[k] > 0) n += 1; });
+    return n;
+  }
+
+  /** 강세 단어를 굵게 표시할 수 있도록 낱말로 나눕니다. */
+  function tokens(text, stress) {
+    var list = String(text || "").split(/\s+/).filter(Boolean);
+    var set = {};
+    (stress || []).forEach(function (w) { set[String(w).toLowerCase()] = true; });
+    return list.map(function (w) {
+      var clean = w.toLowerCase().replace(/[^a-z0-9']/g, "");
+      return { text: w, stress: !!set[clean] };
+    });
+  }
+
+  /** 6문제: 짝 하나를 골라 a 또는 b 중 하나를 들려주는 문제 */
+  function buildEarQuiz(count, rand) {
+    var r = rand || Math.random;
+    var pairs = shuffle(EAR_PAIRS, r).slice(0, Math.min(count || 6, EAR_PAIRS.length));
+    return pairs.map(function (p) {
+      var answer = r() < 0.5 ? 0 : 1;
+      return {
+        pairId: p.id,
+        say: answer === 0 ? p.a : p.b,
+        answer: answer,
+        options: [p.labelA, p.labelB],
+        kos: [p.koA, p.koB],
+        tip: p.tip
+      };
+    });
+  }
+
+  global.KING_SORITUNE = {
+    blocks: BLOCKS,
+    earPairs: EAR_PAIRS,
+    blockById: blockById,
+    blockIndex: blockIndex,
+    earPairById: earPairById,
+    optionsFor: optionsFor,
+    compose: compose,
+    nextPick: nextPick,
+    changedCount: changedCount,
+    tokens: tokens,
+    buildEarQuiz: buildEarQuiz
+  };
+})(typeof window !== "undefined" ? window : this);
+
+;
 /* 킹링고 — 화면과 학습 흐름
  * 순수 DOM + Web Speech API. 빌드 과정 없음.
  */
@@ -5514,6 +6276,7 @@ body.in-lesson .main { padding-bottom: 0; }
     link: SVG_OPEN + '<path d="M9.5 14.5 14.5 9.5"/><path d="M7.5 16.5a3.5 3.5 0 0 1 0-5l2-2"/><path d="M16.5 7.5a3.5 3.5 0 0 1 0 5l-2 2"/>',
     words: SVG_OPEN + '<path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5Z"/><path d="M9 15l2.5-6 2.5 6"/><path d="M10 13h3"/>',
     target: SVG_OPEN + '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/>',
+    headphones: SVG_OPEN + '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4.4" height="6.4" rx="1.8"/><rect x="16.6" y="14" width="4.4" height="6.4" rx="1.8"/>',
     pencil: SVG_OPEN + '<path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/><path d="M13.5 7.5l3 3"/>',
     swap: SVG_OPEN + '<path d="M4 8h13"/><path d="M14 5l3 3-3 3"/><path d="M20 16H7"/><path d="M10 13l-3 3 3 3"/>'
   };
@@ -5608,6 +6371,8 @@ body.in-lesson .main { padding-bottom: 0; }
     words: { tag: "", state: "all", hideKo: false, limit: 15, reveal: {} },
     mission: {},
     shadow: null,
+    sori: null,
+    soriRec: { status: "idle" },
     micOn: false,
     recog: null
   };
@@ -5895,7 +6660,8 @@ body.in-lesson .main { padding-bottom: 0; }
       renderReaderTop(top);
       return;
     }
-    if (UI.view === "chainDrill" || UI.view === "pronDrill" || UI.view === "shadow") {
+    if (UI.view === "chainDrill" || UI.view === "pronDrill" || UI.view === "shadow" ||
+      UI.view === "sorituneListen" || UI.view === "sorituneBlock" || UI.view === "sorituneEar") {
       renderDrillTop(top);
       return;
     }
@@ -6090,6 +6856,7 @@ body.in-lesson .main { padding-bottom: 0; }
       startDictation();
     }));
     wrap.appendChild(featureGrid);
+    wrap.appendChild(soriBanner());
     wrap.appendChild(nativeBanner());
 
     wrap.appendChild(el("div", { class: "quick-row" }, [
@@ -8251,6 +9018,7 @@ body.in-lesson .main { padding-bottom: 0; }
     Speech.stop();
     if (action === "chain") UI.view = "chain";
     else if (action === "pron") UI.view = "pron";
+    else if (action === "soritune") UI.view = "soritune";
     else if (action === "words") UI.view = "words";
     else if (action === "dictation") { startDictation(); return; }
     else if (action === "native") UI.view = "native";
@@ -8568,6 +9336,18 @@ body.in-lesson .main { padding-bottom: 0; }
     wrap.appendChild(viewHead("발음·연음 특강", "헷갈리는 소리를 듣고 골라요 · 듣기 훈련"));
 
     var dictItems = global.KING_DICTATION.byLang(L());
+    wrap.appendChild(el("button", {
+      class: "pron-entry is-sori", type: "button",
+      on: { click: function () { UI.view = "soritune"; render(); } }
+    }, [
+      el("span", { class: "pron-entry-emoji", text: "🎧" }),
+      el("span", { class: "pron-entry-copy" }, [
+        el("span", { class: "pron-entry-title", text: "소리튠 훈련 · 가려 듣기" }),
+        el("span", { class: "pron-entry-sub", text: "블라인드 듣기 · 소리블록 · 음소 퀴즈 · 완료 " + S.soriListenDoneCount(L()) + "문장" })
+      ]),
+      el("span", { class: "pron-entry-go", text: "시작" })
+    ]));
+
     wrap.appendChild(el("button", {
       class: "pron-entry is-dict", type: "button",
       on: { click: startDictation }
@@ -8958,6 +9738,20 @@ body.in-lesson .main { padding-bottom: 0; }
     render();
   }
 
+  function soriBanner() {
+    return el("button", {
+      class: "sori-banner", type: "button",
+      on: { click: function () { UI.view = "soritune"; render(); } }
+    }, [
+      el("span", { class: "sori-banner-emoji" }, [icon("headphones")]),
+      el("span", { class: "sori-banner-copy" }, [
+        el("b", { text: "🎧 소리튠 훈련" }),
+        el("span", { text: "자막 없이 듣기 → 소리블록 교체 → 음소 귀 구별" })
+      ]),
+      el("span", { class: "sori-banner-go", text: S.soriBlockDoneCount() > 0 ? "이어서" : "시작" })
+    ]);
+  }
+
   function nativeBanner() {
     return el("button", {
       class: "native-banner", type: "button",
@@ -9226,6 +10020,703 @@ body.in-lesson .main { padding-bottom: 0; }
     return wrap;
   }
 
+  /* ============================================================
+   * 소리튠 훈련 — 소리튜닝 블라인드 리스닝 · 소리블록 · 음소 귀 구별
+   * ============================================================ */
+
+  function ST() { return global.KING_SORITUNE; }
+
+  function soriState() {
+    if (!UI.sori) {
+      UI.sori = {
+        listen: { unit: UI.day, idx: 0, plays: 0, revealed: false, again: 0, misses: {}, done: false },
+        block: { id: (ST().blocks[0] || {}).id, picks: {}, focus: null, plays: 0 },
+        ear: { quiz: null, idx: 0, picked: null, correct: 0, done: false, score: 0 }
+      };
+    }
+    return UI.sori;
+  }
+
+  /* ---------- 내 목소리 녹음 (MediaRecorder) ---------- */
+  var VoiceRec = (function () {
+    var rec = null;
+    var stream = null;
+    var chunks = [];
+    var timer = null;
+    var url = null;
+
+    function supported() {
+      return !!(global.navigator && global.navigator.mediaDevices &&
+        typeof global.navigator.mediaDevices.getUserMedia === "function" &&
+        typeof global.MediaRecorder !== "undefined");
+    }
+
+    function release() {
+      if (stream) {
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* noop */ }
+      }
+      stream = null;
+      rec = null;
+      if (timer && typeof clearTimeout === "function") { clearTimeout(timer); }
+      timer = null;
+    }
+
+    function stop() {
+      if (rec && rec.state !== "inactive") {
+        try { rec.stop(); return; } catch (e) { /* 아래에서 정리 */ }
+      }
+      release();
+    }
+
+    function start(onState) {
+      if (!supported()) { onState({ status: "unsupported" }); return false; }
+      if (rec) stop();
+      try {
+        global.navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
+          stream = s;
+          chunks = [];
+          try {
+            rec = new global.MediaRecorder(s);
+          } catch (e) {
+            release();
+            onState({ status: "unsupported" });
+            return;
+          }
+          rec.ondataavailable = function (ev) {
+            if (ev && ev.data && ev.data.size) chunks.push(ev.data);
+          };
+          rec.onstop = function () {
+            var made = null;
+            try {
+              if (chunks.length && global.Blob && global.URL) {
+                made = global.URL.createObjectURL(new global.Blob(chunks, { type: chunks[0].type || "audio/webm" }));
+              }
+            } catch (e) { made = null; }
+            if (url && url !== made && global.URL && global.URL.revokeObjectURL) {
+              try { global.URL.revokeObjectURL(url); } catch (e) { /* noop */ }
+            }
+            url = made;
+            release();
+            onState(url ? { status: "ready", url: url } : { status: "unsupported" });
+          };
+          rec.start();
+          onState({ status: "recording" });
+          if (typeof setTimeout === "function") {
+            timer = setTimeout(function () { stop(); }, 5000);
+          }
+        }).catch(function (err) {
+          release();
+          onState({ status: "denied", code: (err && err.name) ? String(err.name) : "" });
+        });
+        return true;
+      } catch (e) {
+        onState({ status: "unsupported" });
+        return false;
+      }
+    }
+
+    function play(onFail) {
+      if (!url) { if (onFail) onFail(); return false; }
+      try {
+        var a = new global.Audio(url);
+        var p = a.play();
+        if (p && p.catch) p.catch(function () { if (onFail) onFail(); });
+        return true;
+      } catch (e) {
+        if (onFail) onFail();
+        return false;
+      }
+    }
+
+    return { supported: supported, start: start, stop: stop, play: play, url: function () { return url; } };
+  })();
+
+  function soriResetRec() {
+    VoiceRec.stop();
+    UI.soriRec = { status: "idle" };
+  }
+
+  function soriStartRec() {
+    UI.soriRec = { status: "starting" };
+    render();
+    VoiceRec.start(function (res) {
+      UI.soriRec = res;
+      if (res.status === "recording") toast("녹음 중… 5초 뒤에 저동으로 멈춰요");
+      else if (res.status === "ready") toast("녹음 완료! 내 목소리를 들어 보세요");
+      else if (res.status === "unsupported") toast("이 브라우저에서는 녹음이 안 돼요");
+      else if (res.status === "denied") toast("마이크 권한이 필요해요");
+      render();
+    });
+  }
+
+  function soriRecordCard(text, loc, rate) {
+    var rec = UI.soriRec || { status: "idle" };
+    var box = el("section", { class: "sori-rec" });
+    var stateText = rec.status === "recording" ? "녹음 중…"
+      : rec.status === "ready" ? "녹음 완료"
+        : rec.status === "starting" ? "마이크 여는 중…"
+          : rec.status === "denied" ? "권한 필요"
+            : rec.status === "unsupported" ? "지원 안 됨" : "5초 녹음";
+    box.appendChild(el("div", { class: "sori-rec-head" }, [
+      el("span", { class: "sori-rec-ico" }, [icon("mic")]),
+      el("span", { class: "sori-rec-title", text: "내 목소리로 비교 듣기" }),
+      el("span", { class: "sori-rec-state", text: stateText })
+    ]));
+
+    if (rec.status === "unsupported") {
+      box.appendChild(el("p", { class: "sori-rec-note", text: "이 브라우저는 녹음을 지원하지 않아요. 아이폰 사파리 14.1 이상이거나 https 주소에서 열면 녹음할 수 있어요. 원어민 발음을 다시 들으며 따라 해 보세요." }));
+      return box;
+    }
+    if (rec.status === "denied") {
+      box.appendChild(el("p", { class: "sori-rec-note", text: "마이크를 쓸 수 없어요. 아이폰 설정 > 사파리 > 마이크를 허용한 뒤 다시 시도해 주세요. 원어민 발음을 다시 들으며 따라 해도 좋아요." }));
+    }
+
+    var row = el("div", { class: "sori-rec-row" });
+    if (rec.status === "recording") {
+      row.appendChild(el("button", { class: "btn btn-small btn-orange-ghost", type: "button", on: { click: function () { VoiceRec.stop(); } } }, ["그만 녹음"]));
+    } else {
+      row.appendChild(el("button", { class: "btn btn-small btn-blue", type: "button", on: { click: soriStartRec } }, [icon("mic", "btn-ico"), rec.status === "ready" ? "다시 녹음" : "녹음 시작"]));
+    }
+    if (rec.status === "ready") {
+      row.appendChild(el("button", {
+        class: "btn btn-small btn-primary", type: "button",
+        on: { click: function () { VoiceRec.play(function () { toast("녹음 파일을 재생할 수 없어요"); }); } }
+      }, [icon("speaker", "btn-ico"), "내 목소리 듣기"]));
+    }
+    row.appendChild(el("button", {
+      class: "btn btn-small btn-ghost", type: "button",
+      on: { click: function () { playText(text, loc, rate); } }
+    }, [icon("speaker", "btn-ico"), "원어민 듣기"]));
+    box.appendChild(row);
+    if (rec.status === "idle" || rec.status === "ready" || rec.status === "starting") {
+      box.appendChild(el("p", { class: "sori-rec-note", text: "원어민 발음 듣기 → 내 목소리 녹음 → 나란히 들어 보세요." }));
+    }
+    return box;
+  }
+
+  /* ---------- 메뉴 ---------- */
+  function soriEntry(emoji, title, sub, badge, handler) {
+    return el("button", { class: "sori-entry", type: "button", on: { click: handler } }, [
+      el("span", { class: "sori-entry-emoji", text: emoji }),
+      el("span", { class: "sori-entry-copy" }, [
+        el("span", { class: "sori-entry-title", text: title }),
+        el("span", { class: "sori-entry-sub", text: sub })
+      ]),
+      el("span", { class: "sori-entry-badge", text: badge })
+    ]);
+  }
+
+  function viewSoritune() {
+    var enNote = L() === "en" ? "" : " · 영어 소리";
+    var ear = S.soriEarRecord();
+    var wrap = el("div", { class: "view view-sori" });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("소리튠 훈련", "가려 듣고 · 블록으로 바꾸고 · 소리만으로 구별해요"));
+
+    wrap.appendChild(el("section", { class: "sori-hero" }, [
+      el("span", { class: "sori-hero-emoji", text: "🎧" }),
+      el("div", { class: "sori-hero-copy" }, [
+        el("b", { text: "자막 없이 먼저 듣는 것이 소리튠의 시작" }),
+        el("span", { text: "소리튜닝 3단계 · 소리블록 교체 · 음소 귀 구별을 킹링고 문장과 함께 연습해요." })
+      ])
+    ]));
+
+    wrap.appendChild(soriEntry("🎧", "소리튜닝 블라인드 리스닝",
+      "자막 가리고 2번 듣기 → 스크립트 확인 → 다시 듣기",
+      S.soriListenDoneCount(L()) + "문장", function () { startSoriListen(); }));
+    wrap.appendChild(soriEntry("🧱", "소리블록 조립·교체" + enNote,
+      "문장을 소리 덩어리로 나누고 표현을 눌러 바꿔요",
+      S.soriBlockDoneCount() + " / " + ST().blocks.length, function () {
+        soriResetRec();
+        UI.view = "sorituneBlock";
+        Speech.stop();
+        render();
+      }));
+    wrap.appendChild(soriEntry("👂", "음소 귀 구별 퀴즈" + enNote,
+      "글자를 가리고 소리만 듣고 두 단어를 골라요 (" + ST().earPairs.length + "쌍)",
+      ear.best ? "최고 " + ear.best + "점" : "시작 전", function () {
+        soriResetRec();
+        soriState().ear = { quiz: null, idx: 0, picked: null, correct: 0, done: false, score: 0 };
+        UI.view = "sorituneEar";
+        Speech.stop();
+        render();
+      }));
+
+    wrap.appendChild(el("section", { class: "card sori-steps" }, [
+      el("div", { class: "section-head section-head-tight" }, [el("h2", { text: "소리튠은 이렇게 해요" })]),
+      el("ol", { class: "sori-step-list" }, [
+        el("li", {}, [el("b", { text: "가려 듣기" }), el("span", { text: "영문·해석을 가린 채 소리만 2번 듣고, 어느 소리를 놓쳤는지 스크립트로 확인해요." })]),
+        el("li", {}, [el("b", { text: "블록 교체" }), el("span", { text: "‘drink some coffee’를 ‘drink some tea’로 눌러 바꾸며 새 문장의 리듬을 들어요." })]),
+        el("li", {}, [el("b", { text: "귀 구별" }), el("span", { text: "light / right처럼 헷갈리는 짝을 소리만으로 구별하고, 내 목소리와 비교해 들어요." })])
+      ])
+    ]));
+    wrap.appendChild(el("p", { class: "footnote", text: "소리튠영어의 학습법을 참고해 킹링고 문장과 함께 만들었어요. 듣기는 기기의 영어 음성을 씁니다." }));
+    return wrap;
+  }
+
+  /* ---------- 1단계: 블라인드 리스닝 ---------- */
+  var SORI_MISSES = [
+    { id: "sound", label: "약하게 지나간 소리" },
+    { id: "stress", label: "강세" },
+    { id: "link", label: "이어지는 소리" }
+  ];
+
+  function startSoriListen() {
+    soriResetRec();
+    soriState().listen = { unit: UI.day, idx: 0, plays: 0, revealed: false, again: 0, misses: {}, done: false };
+    UI.view = "sorituneListen";
+    Speech.stop();
+    render();
+  }
+
+  function soriListenPlay(s, slow) {
+    var st = soriState().listen;
+    st.plays += 1;
+    S.recordSoriListen(s.id, st.plays, st.revealed, st.again);
+    playSentence(s, slow);
+    render();
+  }
+
+  function soriListenAgain(s, slow) {
+    var st = soriState().listen;
+    st.again += 1;
+    S.recordSoriListen(s.id, st.plays, st.revealed, st.again);
+    playSentence(s, slow);
+    render();
+  }
+
+  function soriReveal() {
+    var st = soriState().listen;
+    var unit = S.unitOf(L(), st.unit);
+    var s = unit.sentences[st.idx];
+    st.revealed = true;
+    S.recordSoriListen(s.id, st.plays, true, st.again);
+    render();
+  }
+
+  function soriToggleMiss(id) {
+    var st = soriState().listen;
+    if (st.misses[id]) delete st.misses[id];
+    else st.misses[id] = true;
+    render();
+  }
+
+  function soriNextListen() {
+    var st = soriState().listen;
+    var unit = S.unitOf(L(), st.unit);
+    var s = unit.sentences[st.idx];
+    S.recordSoriListen(s.id, st.plays, true, st.again);
+    S.markSoriListenDone(s.id);
+    st.idx += 1;
+    st.plays = 0;
+    st.revealed = false;
+    st.again = 0;
+    st.misses = {};
+    soriResetRec();
+    if (st.idx >= unit.sentences.length) { finishSoriListen(); return; }
+    render();
+  }
+
+  function finishSoriListen() {
+    var st = soriState().listen;
+    var unit = S.unitOf(L(), st.unit);
+    st.done = true;
+    S.addXp(10);
+    if (PL().isWeekday(PL().today())) S.setMission(PL().today(), "speak", true);
+    beep("win");
+    confetti();
+    render();
+    toast(unit.sentences.length + "문장 블라인드 리스닝 완료! +10 XP");
+  }
+
+  function viewSorituneListen() {
+    var st = soriState().listen;
+    var unit = S.unitOf(L(), st.unit);
+    var wrap = el("div", { class: "view view-sori-listen" });
+
+    if (st.done) {
+      var box = el("section", { class: "drill-result" });
+      box.appendChild(el("span", { class: "drill-result-emoji", text: "🎧" }));
+      box.appendChild(el("h2", { class: "drill-result-title", text: "소리튜닝 완료" }));
+      box.appendChild(el("p", { class: "drill-result-score", text: unit.sentences.length + "문장" }));
+      box.appendChild(el("p", { class: "drill-result-best", text: "자막 없이 듣고 → 스크립트로 확인 → 다시 듣기까지 했어요. 놓친 소리는 기록에 남았어요." }));
+      box.appendChild(el("div", { class: "chain-actions" }, [
+        el("button", { class: "btn btn-primary btn-wide", type: "button", on: { click: startSoriListen } }, ["한 번 더"]),
+        el("button", { class: "btn btn-ghost btn-wide", type: "button", on: { click: function () { UI.view = "soritune"; render(); } } }, ["소리튠으로"])
+      ]));
+      wrap.appendChild(box);
+      return wrap;
+    }
+
+    var s = unit.sentences[Math.min(st.idx, unit.sentences.length - 1)];
+    wrap.appendChild(el("div", { class: "quiz-count" }, [
+      el("span", { text: (st.idx + 1) + " / " + unit.sentences.length }),
+      el("span", { text: "들은 횟수 " + st.plays + "번" })
+    ]));
+    wrap.appendChild(unitChips(st.unit, function (no) {
+      st.unit = no;
+      st.idx = 0;
+      st.plays = 0;
+      st.revealed = false;
+      st.again = 0;
+      st.misses = {};
+      soriResetRec();
+      render();
+    }));
+
+    if (!st.revealed) {
+      wrap.appendChild(el("section", { class: "sori-blind" }, [
+        el("span", { class: "sori-blind-lock", text: "🔒" }),
+        el("p", { class: "sori-blind-title", text: "자막을 가리고 먼저 들어 보세요" }),
+        el("p", { class: "sori-blind-sub", text: "무슨 말인지 몰라도 괜찮아요. 소리의 결만 잡으면 돼요." }),
+        el("div", { class: "sori-blind-dots" }, [0, 1, 2].map(function (i) {
+          return el("span", { class: "sori-blind-dot" + (st.plays > i ? " is-on" : "") });
+        })),
+        el("p", { class: "sori-blind-count", text: st.plays === 0 ? "아직 듣지 않았어요" : st.plays + "번 들었어요 · " + (st.plays >= 2 ? "이제 스크립트를 열어도 좋아요" : "한 번 더 들어 보세요") })
+      ]));
+
+      wrap.appendChild(el("button", {
+        class: "btn btn-blue btn-wide", type: "button",
+        on: { click: function () { soriListenPlay(s, false); } }
+      }, [icon("speaker", "btn-ico"), "소리 듣기"]));
+      wrap.appendChild(el("button", {
+        class: "btn btn-ghost btn-wide sori-wide-gap", type: "button",
+        on: { click: function () { soriListenPlay(s, true); } }
+      }, [icon("slow", "btn-ico"), "천천히 듣기"]));
+      wrap.appendChild(el("button", {
+        class: "btn btn-primary btn-wide sori-wide-gap" + (st.plays < 2 ? " is-locked" : ""),
+        type: "button",
+        disabled: st.plays < 2,
+        "aria-label": "스크립트 열기",
+        on: { click: soriReveal }
+      }, [st.plays < 2 ? "2번 듣고 스크립트 열기" : "스크립트 열기"]));
+      wrap.appendChild(el("p", { class: "foot-hint", text: "2번은 들어야 스크립트가 열려요. 3번째 듣기는 확인한 뒤에 해요." }));
+      return wrap;
+    }
+
+    wrap.appendChild(el("section", { class: "card sori-script" }, [
+      el("p", { class: "sori-script-label", text: "스크립트" }),
+      el("p", { class: "target target-sm", lang: L(), text: s.text }),
+      reading(s) ? el("p", { class: "pinyin", text: reading(s) }) : null,
+      el("p", { class: "ko-line", text: s.ko }),
+      el("p", { class: "sori-script-tip", text: s.tip })
+    ]));
+
+    wrap.appendChild(el("section", { class: "card sori-miss" }, [
+      el("p", { class: "sori-miss-title", text: "어느 소리를 놓쳤나요?" }),
+      el("div", { class: "sori-miss-row" }, SORI_MISSES.map(function (m) {
+        var on = !!st.misses[m.id];
+        return el("button", {
+          class: "sori-miss-chip" + (on ? " is-on" : ""),
+          type: "button", "aria-pressed": on ? "true" : "false",
+          on: { click: function () { soriToggleMiss(m.id); } }
+        }, [on ? "✓ " : "", m.label]);
+      })),
+      el("p", { class: "sori-miss-hint", text: soriMissHint(st.misses) })
+    ]));
+
+    wrap.appendChild(el("div", { class: "audio-row audio-row-center sori-again-row" }, [
+      el("button", { class: "btn btn-blue btn-small", type: "button", on: { click: function () { soriListenAgain(s, false); } } }, [icon("speaker", "btn-ico"), "다시 듣기"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { soriListenAgain(s, true); } } }, [icon("slow", "btn-ico"), "천천히"]),
+      el("span", { class: "sori-again-count", text: "다시 " + st.again + "번" })
+    ]));
+
+    wrap.appendChild(soriRecordCard(s.text, locale(), rateFor(false)));
+
+    wrap.appendChild(el("button", {
+      class: "btn btn-primary btn-wide sori-wide-gap", type: "button",
+      on: { click: soriNextListen }
+    }, [st.idx + 1 >= unit.sentences.length ? "마치기 ✓" : "다음 문장"]));
+    return wrap;
+  }
+
+  function soriMissHint(misses) {
+    var picked = SORI_MISSES.filter(function (m) { return misses[m.id]; }).map(function (m) { return m.label; });
+    if (!picked.length) return "놓친 소리를 골라 두면 다시 들을 때 어디에 집중할지 알려 드려요.";
+    return "다시 들을 때는 ‘" + picked.join(" · ") + "’에 집중해 보세요. 들릴 때까지 천천히 들어도 좋아요.";
+  }
+
+  /* ---------- 2단계: 소리블록 조립·교체 ---------- */
+  function soriBlockItem() {
+    var st = soriState().block;
+    return ST().blockById(st.id) || ST().blocks[0];
+  }
+
+  function soriComposedLine(item, comp, focus) {
+    var line = el("p", { class: "sori-line", lang: "en" });
+    comp.parts.forEach(function (part) {
+      ST().tokens(part.text, item.stress).forEach(function (tk) {
+        var clean = tk.text.toLowerCase().replace(/[^a-z0-9']/g, "");
+        var cls = "sori-token" + (tk.stress ? " is-stress" : "");
+        if (focus && clean === String(focus).toLowerCase()) cls += " is-focus";
+        line.appendChild(el("span", { class: cls, text: tk.text + " " }));
+      });
+      if ((item.breakAfter || []).indexOf(part.blockIndex) >= 0) {
+        line.appendChild(el("span", { class: "sori-breath", text: "/ " }));
+      }
+    });
+    return line;
+  }
+
+  function soriBlockChips(item, picks, onPick) {
+    var row = el("div", { class: "sori-blocks" });
+    item.blocks.forEach(function (b, i) {
+      var opts = ST().optionsFor(b);
+      var k = picks && picks[i] ? picks[i] : 0;
+      var cur = opts[Math.min(k, opts.length - 1)];
+      var swap = opts.length > 1;
+      var inner = [
+        el("span", { class: "sori-block-en", text: cur.text }),
+        el("span", { class: "sori-block-ko", text: cur.ko })
+      ];
+      if (!swap) {
+        row.appendChild(el("span", { class: "sori-block is-fixed" }, inner));
+        return;
+      }
+      row.appendChild(el("button", {
+        class: "sori-block is-swap" + (k > 0 ? " is-changed" : ""),
+        type: "button",
+        "aria-label": cur.text + " — 눌러서 다른 표현으로 바꾸기",
+        on: { click: function () { onPick(i); } }
+      }, inner.concat([el("span", { class: "sori-block-swap", text: "↔" })])));
+    });
+    return row;
+  }
+
+  function soriPlayBlock(slow) {
+    var st = soriState().block;
+    var item = soriBlockItem();
+    var comp = ST().compose(item, st.picks);
+    st.plays += 1;
+    var rec = S.soriBlockRecord(item.id);
+    var first = !rec.done;
+    S.recordSoriBlock(item.id, st.plays);
+    if (first) {
+      S.addXp(5);
+      if (PL().isWeekday(PL().today())) S.setMission(PL().today(), "speak", true);
+      toast("새 소리블록 문장 완성! +5 XP");
+    }
+    playText(comp.text, "en-US", slow ? 0.65 : 0.92);
+    render();
+  }
+
+  function viewSorituneBlock() {
+    var state = soriState();
+    var st = state.block;
+    var item = soriBlockItem();
+    var comp = ST().compose(item, st.picks);
+    var changed = ST().changedCount(st.picks);
+    var compLower = comp.text.toLowerCase();
+    // 바뀐 블록 때문에 사라진 단어의 강조 칩은 숨깁니다.
+    var focuses = (item.focus || []).filter(function (f) {
+      return compLower.indexOf(String(f.word).toLowerCase()) >= 0;
+    });
+    var activeFocus = null;
+    focuses.forEach(function (f) { if (f.word === st.focus) activeFocus = f.word; });
+    var wrap = el("div", { class: "view view-sori-block" });
+
+    var chips = el("div", { class: "sori-item-chips" });
+    ST().blocks.forEach(function (b) {
+      var on = b.id === item.id;
+      chips.appendChild(el("button", {
+        class: "sori-item-chip" + (on ? " is-active" : ""),
+        type: "button", "aria-pressed": on ? "true" : "false",
+        "aria-label": b.topic,
+        on: {
+          click: function () {
+            st.id = b.id;
+            st.picks = {};
+            st.focus = null;
+            st.plays = 0;
+            soriResetRec();
+            Speech.stop();
+            render();
+          }
+        }
+      }, [el("span", { class: "sori-item-emoji", text: b.emoji }), el("span", { text: b.topic })]));
+    });
+    wrap.appendChild(chips);
+
+    wrap.appendChild(el("section", { class: "card sori-tune-card" }, [
+      el("p", { class: "sori-tune-label", text: item.emoji + " " + item.topic + " · 조립된 문장" }),
+      soriComposedLine(item, comp, activeFocus),
+      el("p", { class: "sori-tune-ko", text: changed ? "바뀐 블록: " + comp.parts.filter(function (p) { return p.pick > 0; }).map(function (p) { return p.ko; }).join(" · ") : item.ko }),
+      el("p", { class: "sori-tune-legend", text: "굵게 = 강세 · / = 숨 쉬기 · ↔ 블록은 눌러서 표현을 바꿔요" })
+    ]));
+
+    wrap.appendChild(soriBlockChips(item, st.picks, function (i) {
+      st.picks[i] = ST().nextPick(item, i, st.picks);
+      if (!st.picks[i]) delete st.picks[i];
+      render();
+    }));
+
+    wrap.appendChild(el("div", { class: "sori-play-row" }, [
+      el("button", { class: "btn btn-blue", type: "button", on: { click: function () { soriPlayBlock(false); } } }, [icon("speaker", "btn-ico"), "새 문장 듣기"]),
+      el("button", { class: "btn btn-ghost", type: "button", on: { click: function () { soriPlayBlock(true); } } }, [icon("slow", "btn-ico"), "천천히"]),
+      el("button", {
+        class: "btn btn-ghost sori-reset", type: "button",
+        on: { click: function () { st.picks = {}; st.focus = null; render(); } }
+      }, [icon("refresh")])
+    ]));
+
+    if (focuses.length) {
+      var focusBox = el("section", { class: "card sori-focus" });
+      focusBox.appendChild(el("p", { class: "sori-focus-title", text: "강조 위치에 따라 뉘앙스가 달라져요" }));
+      focusBox.appendChild(el("div", { class: "sori-focus-row" }, focuses.map(function (f) {
+        var on = activeFocus === f.word;
+        return el("button", {
+          class: "sori-focus-chip" + (on ? " is-on" : ""),
+          type: "button", "aria-pressed": on ? "true" : "false",
+          on: { click: function () { st.focus = on ? null : f.word; render(); } }
+        }, [f.word + " 강조"]);
+      })));
+      var hit = null;
+      focuses.forEach(function (f) { if (f.word === activeFocus) hit = f; });
+      focusBox.appendChild(el("p", { class: "sori-focus-text", text: hit ? hit.text : "단어를 눌러 보면 그 단어를 세게 말할 때의 뜻이 보여요." }));
+      wrap.appendChild(focusBox);
+    }
+
+    wrap.appendChild(soriRecordCard(comp.text, "en-US", 0.92));
+    wrap.appendChild(el("p", { class: "sori-tip", text: "소리 팁 · " + item.tip }));
+    wrap.appendChild(el("p", { class: "footnote", text: "블록을 바꾸면 새 문장이 돼요. 새 문장도 같은 리듬으로 소리 내어 따라 말해 보세요." }));
+    return wrap;
+  }
+
+  /* ---------- 3단계: 음소 귀 구별 퀴즈 ---------- */
+  function startSoriEar() {
+    soriResetRec();
+    var state = soriState();
+    state.ear = {
+      quiz: ST().buildEarQuiz(6),
+      idx: 0, picked: null, correct: 0, done: false, score: 0
+    };
+    Speech.stop();
+    render();
+  }
+
+  function soriAnswerEar(i) {
+    var st = soriState().ear;
+    if (!st.quiz || st.picked !== null) return;
+    var q = st.quiz[st.idx];
+    st.picked = i;
+    if (i === q.answer) { st.correct += 1; beep("correct"); } else { beep("wrong"); }
+    render();
+  }
+
+  function soriNextEar() {
+    var st = soriState().ear;
+    st.idx += 1;
+    st.picked = null;
+    if (st.idx >= st.quiz.length) { soriFinishEar(); return; }
+    render();
+  }
+
+  function soriFinishEar() {
+    var st = soriState().ear;
+    var score = Math.round((st.correct / Math.max(1, st.quiz.length)) * 100);
+    S.recordSoriEar(score);
+    if (score >= 60) S.addXp(10);
+    if (PL().isWeekday(PL().today())) S.setMission(PL().today(), "speak", true);
+    st.score = score;
+    st.done = true;
+    beep(score >= 60 ? "win" : "correct");
+    render();
+  }
+
+  function soriPairList() {
+    var box = el("div", { class: "sori-pairs" });
+    ST().earPairs.forEach(function (p) {
+      box.appendChild(el("div", { class: "sori-pair" }, [
+        el("div", { class: "sori-pair-top" }, [
+          el("span", { class: "sori-pair-words" }, [
+            el("b", { text: p.labelA }),
+            el("span", { class: "sori-pair-slash", text: " / " }),
+            el("b", { text: p.labelB })
+          ]),
+          el("button", { class: "sori-pair-play", type: "button", "aria-label": p.labelA + " 듣기", on: { click: function () { playText(p.a, "en-US", 0.85); } } }, [icon("speaker")]),
+          el("button", { class: "sori-pair-play", type: "button", "aria-label": p.labelB + " 듣기", on: { click: function () { playText(p.b, "en-US", 0.85); } } }, [icon("speaker")])
+        ]),
+        el("p", { class: "sori-pair-ko", text: p.koA + " / " + p.koB }),
+        el("p", { class: "sori-pair-tip", text: p.tip })
+      ]));
+    });
+    return box;
+  }
+
+  function viewSorituneEar() {
+    var st = soriState().ear;
+    var wrap = el("div", { class: "view view-sori-ear" });
+
+    if (!st.quiz) {
+      wrap.appendChild(el("section", { class: "sori-ear-intro" }, [
+        el("span", { class: "sori-ear-emoji", text: "👂" }),
+        el("p", { class: "sori-ear-title", text: "글자를 가리고 소리만 듣고 골라요" }),
+        el("p", { class: "sori-ear-sub", text: "한 단어만 들려줘요. 6문제를 풀면 점수가 남고, 틀린 짝은 아래에서 다시 들어 볼 수 있어요." })
+      ]));
+      wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", on: { click: startSoriEar } }, ["6문제 시작"]));
+      wrap.appendChild(el("div", { class: "section-head" }, [
+        el("h2", { text: "연습할 소리 짝 " + ST().earPairs.length + "개" }),
+        el("span", { class: "section-right", text: "최고 " + S.soriEarRecord().best + "점" })
+      ]));
+      wrap.appendChild(soriPairList());
+      return wrap;
+    }
+
+    if (st.done) {
+      wrap.appendChild(drillResult("음소 귀 구별 완료", st.score, S.soriEarRecord().best, startSoriEar, function () { UI.view = "soritune"; render(); }));
+      wrap.appendChild(el("div", { class: "section-head" }, [el("h2", { text: "다시 들어 볼 소리 짝" })]));
+      wrap.appendChild(soriPairList());
+      return wrap;
+    }
+
+    var q = st.quiz[st.idx];
+    var pair = ST().earPairById(q.pairId) || { tip: "" };
+    wrap.appendChild(el("div", { class: "quiz-count" }, [
+      el("span", { text: (st.idx + 1) + " / " + st.quiz.length }),
+      el("span", { text: "정답 " + st.correct })
+    ]));
+
+    wrap.appendChild(el("section", { class: "sori-ear-card" }, [
+      el("span", { class: "sori-ear-label", text: "🔒 글자 가림 · 소리만 듣기" }),
+      el("button", { class: "sori-ear-play", type: "button", on: { click: function () { playText(q.say, "en-US", 0.9); } } }, [
+        el("span", { class: "sori-ear-play-ico" }, [icon("speaker")]),
+        el("span", { text: "소리 듣기" })
+      ]),
+      el("div", { class: "sori-ear-mini" }, [
+        el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { playText(q.say, "en-US", 0.6); } } }, [icon("slow", "btn-ico"), "천천히"]),
+        el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { playText(q.say, "en-US", 0.9); } } }, ["한 번 더"])
+      ])
+    ]));
+
+    var optRow = el("div", { class: "sori-ear-options" });
+    q.options.forEach(function (opt, i) {
+      var cls = "sori-ear-option";
+      if (st.picked !== null) {
+        if (i === q.answer) cls += " is-correct";
+        else if (i === st.picked) cls += " is-wrong";
+      }
+      optRow.appendChild(el("button", {
+        class: cls, type: "button",
+        on: { click: function () { soriAnswerEar(i); } }
+      }, [
+        el("span", { class: "sori-ear-option-word", text: opt }),
+        el("span", { class: "sori-ear-option-ko", text: q.kos[i] })
+      ]));
+    });
+    wrap.appendChild(optRow);
+
+    if (st.picked !== null) {
+      var got = st.picked === q.answer;
+      wrap.appendChild(el("p", { class: "pron-feedback " + (got ? "is-ok" : "is-no"), text: got ? "맞았어요! " + q.options[q.answer] + " 예요" : "정답은 " + q.options[q.answer] + " 예요" }));
+      wrap.appendChild(el("p", { class: "sori-ear-tip", text: "듣는 법 · " + q.tip }));
+      wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", on: { click: soriNextEar } }, [st.idx + 1 >= st.quiz.length ? "결과 보기" : "다음 문제"]));
+    } else {
+      wrap.appendChild(el("p", { class: "foot-hint", text: "들리는 쪽을 고르세요. 글자보다 소리에 집중해요." }));
+    }
+    wrap.appendChild(soriRecordCard(q.say, "en-US", 0.85));
+    return wrap;
+  }
+
   /* ---------- 진도: 5영역 리포트 ---------- */
   function reportCard() {
     var r = PL().report(S.get(), L());
@@ -9280,6 +10771,19 @@ body.in-lesson .main { padding-bottom: 0; }
     } else if (UI.view === "shadow" && UI.shadow) {
       title = "쉐도잉";
       sub = "0.8× · 1.0× 듣고 따라 말하기";
+    } else if (UI.view === "sorituneListen") {
+      var sl = soriState().listen;
+      var sUnit = S.unitOf(L(), sl.unit);
+      title = "블라인드 리스닝";
+      sub = "Day " + sUnit.no + " · " + (sl.done ? "완료" : (sl.idx + 1) + "/" + sUnit.sentences.length + " · 가려 듣기");
+    } else if (UI.view === "sorituneBlock") {
+      var bi = soriBlockItem();
+      title = "소리블록 튜닝";
+      sub = bi ? bi.emoji + " " + bi.topic + " · 블록을 눌러 바꿔요" : "소리블록";
+    } else if (UI.view === "sorituneEar") {
+      var se = soriState().ear;
+      title = "음소 귀 구별";
+      sub = !se.quiz ? "소리만 듣고 두 단어 고르기" : se.done ? "결과 · 최고 " + S.soriEarRecord().best + "점" : "6문제 · " + (se.idx + 1) + "/" + se.quiz.length;
     }
     top.className = "topbar drill-top";
     top.appendChild(el("div", { class: "drill-top-row" }, [
@@ -9310,11 +10814,13 @@ body.in-lesson .main { padding-bottom: 0; }
     if (v === "progress") return "progress";
     if (v === "run") return UI.run && UI.run.kind === "exam" ? "exam" : "bank";
     if (v === "report") return UI.report && UI.report.back === "exam" ? "exam" : "bank";
+    if (v === "soritune" || v === "sorituneListen" || v === "sorituneBlock" || v === "sorituneEar") return "today";
     return "today";
   }
 
   function immersiveView() {
-    return ["lesson", "run", "report", "reader", "readerQuiz", "chainDrill", "pronDrill", "dictation", "shadow"].indexOf(UI.view) >= 0;
+    return ["lesson", "run", "report", "reader", "readerQuiz", "chainDrill", "pronDrill", "dictation", "shadow",
+      "sorituneListen", "sorituneBlock", "sorituneEar"].indexOf(UI.view) >= 0;
   }
 
   function goTab(id) {
@@ -9324,6 +10830,8 @@ body.in-lesson .main { padding-bottom: 0; }
     UI.pron = null;
     UI.dict = null;
     UI.shadow = null;
+    UI.sori = null;
+    VoiceRec.stop();
     stopReader();
     stopRecognize();
     Speech.stop();
@@ -9337,8 +10845,10 @@ body.in-lesson .main { padding-bottom: 0; }
 
   function exitDrill() {
     Speech.stop();
+    VoiceRec.stop();
     if (UI.view === "chainDrill") UI.view = "chain";
     else if (UI.view === "pronDrill" || UI.view === "dictation") UI.view = "pron";
+    else if (UI.view === "sorituneListen" || UI.view === "sorituneBlock" || UI.view === "sorituneEar") UI.view = "soritune";
     else UI.view = "today";
     render();
   }
@@ -9407,6 +10917,10 @@ body.in-lesson .main { padding-bottom: 0; }
     else if (UI.view === "native") node = viewNative();
     else if (UI.view === "mission") node = viewMission();
     else if (UI.view === "shadow") node = viewShadow();
+    else if (UI.view === "soritune") node = viewSoritune();
+    else if (UI.view === "sorituneListen") node = viewSorituneListen();
+    else if (UI.view === "sorituneBlock") node = viewSorituneBlock();
+    else if (UI.view === "sorituneEar") node = viewSorituneEar();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -9427,7 +10941,7 @@ body.in-lesson .main { padding-bottom: 0; }
       var hash = global.location && global.location.hash ? String(global.location.hash).replace("#", "") : "";
       if (hash === "today" || hash === "cards" || hash === "speak" || hash === "progress" ||
         hash === "exam" || hash === "bank" || hash === "library" ||
-        hash === "chain" || hash === "pron" || hash === "words" || hash === "mission") UI.view = hash;
+        hash === "chain" || hash === "pron" || hash === "words" || hash === "mission" || hash === "soritune") UI.view = hash;
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {

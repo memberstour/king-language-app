@@ -243,8 +243,8 @@
         cta: "사슬훈련 시작", sub: "사슬 " + chain.done + " / " + chain.total + "단계 · 평가 평균 " + exam + "점"
       },
       {
-        id: "listening", name: "듣기", emoji: "🎧", score: listening, action: "pron",
-        cta: "듣기 훈련 시작", sub: "평가 " + exam + "점 · 발음 " + pron.avg + "점 · 딕테이션 " + dict.avg + "점"
+        id: "listening", name: "듣기", emoji: "🎧", score: listening, action: "soritune",
+        cta: "소리튠으로 듣기 훈련", sub: "평가 " + exam + "점 · 발음 " + pron.avg + "점 · 딕테이션 " + dict.avg + "점"
       },
       {
         id: "pronunciation", name: "발음", emoji: "👄", score: pronunciation, action: "pron",

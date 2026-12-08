@@ -2031,3 +2031,218 @@ body.in-lesson .main { padding-bottom: 0; }
   .reader-line { font-size: 16.5px; }
 }
 .run-sub { font-size: 10.5px; font-weight: 800; color: var(--muted-2); flex: 0 0 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ============================================================
+   소리튠 훈련 — 가려 듣기 · 소리블록 · 음소 귀 구별
+   ============================================================ */
+.view-sori { padding-bottom: 8px; }
+.sori-hero {
+  display: flex; gap: 11px; align-items: flex-start;
+  padding: 14px; border-radius: 18px;
+  background: linear-gradient(135deg, #eef7ff 0%, #f6f0ff 100%);
+  border: 2px solid #dbeafe;
+}
+.sori-hero-emoji { font-size: 26px; line-height: 1; }
+.sori-hero-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sori-hero-copy b { font-size: 13px; font-weight: 900; color: #17466b; }
+.sori-hero-copy span { font-size: 11px; font-weight: 700; color: #4a6a86; line-height: 1.45; overflow-wrap: anywhere; }
+
+.sori-entry {
+  display: flex; align-items: center; gap: 11px; width: 100%;
+  margin-top: 10px; padding: 14px 13px;
+  border-radius: 18px; border: 2px solid var(--line);
+  background: #fff; text-align: left; cursor: pointer;
+  box-shadow: 0 3px 0 #eef1f4;
+}
+.sori-entry:active { transform: translateY(2px); box-shadow: 0 1px 0 #eef1f4; }
+.sori-entry-emoji { font-size: 22px; flex: 0 0 auto; }
+.sori-entry-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.sori-entry-title { font-size: 13.5px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.sori-entry-sub { font-size: 10.5px; font-weight: 700; color: var(--muted-2); line-height: 1.4; overflow-wrap: anywhere; }
+.sori-entry-badge {
+  flex: 0 0 auto; font-size: 10px; font-weight: 900; color: var(--blue-dark);
+  background: var(--blue-soft); border-radius: 999px; padding: 5px 9px; white-space: nowrap;
+}
+.sori-steps { margin-top: 16px; }
+.sori-step-list { margin: 4px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+.sori-step-list li { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.sori-step-list b { display: block; color: var(--ink); font-size: 12.5px; font-weight: 900; margin-bottom: 1px; }
+
+/* 1단계 — 가려 듣기 */
+.sori-blind {
+  padding: 18px 14px 14px; border-radius: 20px; text-align: center;
+  background: #f4f8fd; border: 2px dashed #cfe0f0;
+}
+.sori-blind-lock { display: block; font-size: 28px; line-height: 1; }
+.sori-blind-title { margin: 8px 0 4px; font-size: 14.5px; font-weight: 900; color: #1c4b73; }
+.sori-blind-sub { margin: 0; font-size: 11px; font-weight: 700; color: #6b8aa5; line-height: 1.45; }
+.sori-blind-dots { display: flex; justify-content: center; gap: 7px; margin: 12px 0 6px; }
+.sori-blind-dot { width: 10px; height: 10px; border-radius: 50%; background: #d7e4f0; }
+.sori-blind-dot.is-on { background: var(--blue); box-shadow: 0 0 0 3px rgba(28, 176, 246, 0.16); }
+.sori-blind-count { margin: 0; font-size: 11px; font-weight: 800; color: #4a6a86; }
+.sori-wide-gap { margin-top: 8px; }
+.btn.is-locked { opacity: 0.45; box-shadow: none; }
+.sori-script { text-align: center; }
+.sori-script-label {
+  margin: 0 0 6px; font-size: 10px; font-weight: 900; letter-spacing: 0.06em;
+  color: var(--muted-2); text-transform: uppercase;
+}
+.sori-script .target { margin: 2px 0 4px; }
+.sori-script-tip {
+  margin: 10px 0 0; padding: 9px 11px; border-radius: 12px;
+  background: #fffaf0; border: 1.5px solid #ffe3b0;
+  font-size: 11px; font-weight: 700; color: #8a6a1f; line-height: 1.45; text-align: left; overflow-wrap: anywhere;
+}
+.sori-miss { margin-top: 10px; }
+.sori-miss-title { margin: 0 0 8px; font-size: 12px; font-weight: 900; color: var(--ink); }
+.sori-miss-row { display: flex; flex-wrap: wrap; gap: 7px; }
+.sori-miss-chip {
+  padding: 8px 11px; border-radius: 999px; border: 2px solid var(--line-2);
+  background: #fff; color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.sori-miss-chip.is-on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue-dark); }
+.sori-miss-hint { margin: 10px 0 0; font-size: 10.5px; font-weight: 700; color: var(--muted-2); line-height: 1.45; overflow-wrap: anywhere; }
+.sori-again-row { justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.sori-again-count { font-size: 10.5px; font-weight: 800; color: var(--muted-2); align-self: center; }
+
+/* 내 목소리 녹음 */
+.sori-rec {
+  margin-top: 12px; padding: 12px; border-radius: 16px;
+  background: #fff8fb; border: 2px solid #ffe0ee;
+}
+.sori-rec-head { display: flex; align-items: center; gap: 7px; }
+.sori-rec-ico { display: inline-flex; color: #e0559a; }
+.sori-rec-ico .ico { width: 18px; height: 18px; }
+.sori-rec-title { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 900; color: #8a2456; }
+.sori-rec-state { flex: 0 0 auto; font-size: 10px; font-weight: 900; color: #c2477f; background: #ffeaf3; border-radius: 999px; padding: 4px 8px; }
+.sori-rec-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+.sori-rec-note { margin: 8px 0 0; font-size: 10.5px; font-weight: 700; color: #a26380; line-height: 1.45; overflow-wrap: anywhere; }
+
+/* 2단계 — 소리블록 */
+.sori-item-chips { display: flex; gap: 7px; overflow-x: auto; padding: 2px 0 8px; -webkit-overflow-scrolling: touch; }
+.sori-item-chip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px;
+  padding: 8px 11px; border-radius: 999px; border: 2px solid var(--line-2);
+  background: #fff; color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+}
+.sori-item-chip.is-active { border-color: var(--purple); background: #fbf2ff; color: #7b2ea8; }
+.sori-item-emoji { font-size: 13px; }
+.sori-tune-card { text-align: center; }
+.sori-tune-label { margin: 0 0 8px; font-size: 10.5px; font-weight: 900; color: var(--muted-2); }
+.sori-line {
+  margin: 0 0 8px; font-size: 19px; font-weight: 800; line-height: 1.55;
+  color: var(--ink); overflow-wrap: anywhere;
+}
+.sori-token { display: inline; }
+.sori-token.is-stress { font-weight: 900; color: #0f5d8c; box-shadow: inset 0 -0.42em 0 #cfeaff; }
+.sori-token.is-focus { color: #b3261e; box-shadow: inset 0 -0.42em 0 #ffd9d5; }
+.sori-breath { color: var(--purple); font-weight: 900; padding: 0 2px; }
+.sori-tune-ko { margin: 4px 0 0; font-size: 11.5px; font-weight: 700; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+.sori-tune-legend { margin: 8px 0 0; font-size: 10px; font-weight: 700; color: var(--muted-2); overflow-wrap: anywhere; }
+.sori-blocks { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.sori-block {
+  position: relative; display: flex; flex-direction: column; gap: 2px;
+  padding: 9px 12px; border-radius: 14px; border: 2px solid #e6dcf5;
+  background: #fbf7ff; text-align: left; max-width: 100%;
+}
+.sori-block.is-fixed { border-color: var(--line); background: var(--bg-soft); }
+button.sori-block { cursor: pointer; box-shadow: 0 3px 0 #e9defa; }
+button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9defa; }
+.sori-block.is-changed { border-color: var(--purple); background: #f6e9ff; }
+.sori-block-en { font-size: 13px; font-weight: 900; color: #59277a; overflow-wrap: anywhere; }
+.sori-block.is-fixed .sori-block-en { color: var(--ink); }
+.sori-block-ko { font-size: 10px; font-weight: 700; color: var(--muted-2); overflow-wrap: anywhere; }
+.sori-block-swap {
+  position: absolute; top: -7px; right: -5px;
+  width: 18px; height: 18px; border-radius: 50%; background: var(--purple); color: #fff;
+  font-size: 10px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center;
+}
+.sori-play-row { display: flex; gap: 7px; margin-top: 12px; }
+.sori-play-row .btn { flex: 1 1 auto; padding-left: 10px; padding-right: 10px; font-size: 13px; }
+.sori-play-row .sori-reset { flex: 0 0 auto; padding-left: 12px; padding-right: 12px; }
+.sori-focus { margin-top: 10px; }
+.sori-focus-title { margin: 0 0 8px; font-size: 12px; font-weight: 900; color: var(--ink); }
+.sori-focus-row { display: flex; flex-wrap: wrap; gap: 7px; }
+.sori-focus-chip {
+  padding: 7px 10px; border-radius: 999px; border: 2px solid #ffd9d5;
+  background: #fff; color: #a8372e; font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.sori-focus-chip.is-on { background: #ffefed; border-color: var(--red); color: #b3261e; }
+.sori-focus-text { margin: 9px 0 0; font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+.sori-tip {
+  margin: 12px 0 0; padding: 10px 12px; border-radius: 13px;
+  background: #fffaf0; border: 1.5px solid #ffe3b0;
+  font-size: 11px; font-weight: 700; color: #8a6a1f; line-height: 1.45; overflow-wrap: anywhere;
+}
+
+/* 3단계 — 음소 귀 구별 */
+.sori-ear-intro {
+  padding: 20px 16px; border-radius: 20px; text-align: center;
+  background: linear-gradient(135deg, #f2fbf4 0%, #eef7ff 100%);
+  border: 2px solid #d9f0e0;
+}
+.sori-ear-emoji { font-size: 30px; line-height: 1; }
+.sori-ear-title { margin: 8px 0 4px; font-size: 15px; font-weight: 900; color: #14503a; }
+.sori-ear-sub { margin: 0; font-size: 11px; font-weight: 700; color: #5a7f6c; line-height: 1.5; overflow-wrap: anywhere; }
+.sori-ear-intro + .btn { margin-top: 12px; }
+.sori-ear-card {
+  padding: 16px 14px; border-radius: 20px; text-align: center;
+  background: #f7fbff; border: 2px solid #dceaf8;
+}
+.sori-ear-label { display: block; font-size: 10.5px; font-weight: 900; color: #4d7ba0; letter-spacing: 0.02em; }
+.sori-ear-play {
+  display: inline-flex; align-items: center; gap: 9px; margin: 14px 0 12px;
+  padding: 16px 26px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--blue); color: #fff; font-size: 16px; font-weight: 900;
+  box-shadow: 0 4px 0 var(--blue-dark);
+}
+.sori-ear-play:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--blue-dark); }
+.sori-ear-play-ico { display: inline-flex; }
+.sori-ear-play-ico .ico { width: 20px; height: 20px; }
+.sori-ear-mini { display: flex; justify-content: center; gap: 7px; flex-wrap: wrap; }
+.sori-ear-options { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 12px; }
+.sori-ear-option {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 14px 8px; border-radius: 16px; border: 2px solid var(--line-2);
+  background: #fff; cursor: pointer; box-shadow: 0 3px 0 #eef1f4; min-width: 0;
+}
+.sori-ear-option:active { transform: translateY(2px); box-shadow: 0 1px 0 #eef1f4; }
+.sori-ear-option-word { font-size: 18px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.sori-ear-option-ko { font-size: 10.5px; font-weight: 700; color: var(--muted-2); overflow-wrap: anywhere; }
+.sori-ear-option.is-correct { background: var(--green-soft); border-color: var(--green); box-shadow: 0 3px 0 var(--green-line); }
+.sori-ear-option.is-wrong { background: #fff1f1; border-color: #ffb4b4; box-shadow: 0 3px 0 #ffdada; }
+.sori-ear-tip {
+  margin: 10px 0 0; padding: 9px 11px; border-radius: 12px;
+  background: #fffaf0; border: 1.5px solid #ffe3b0;
+  font-size: 10.5px; font-weight: 700; color: #8a6a1f; line-height: 1.45; overflow-wrap: anywhere;
+}
+.sori-ear-options + .pron-feedback + .sori-ear-tip + .btn { margin-top: 10px; }
+.sori-pairs { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.sori-pair { padding: 10px 12px; border-radius: 14px; background: #fff; border: 2px solid var(--line); }
+.sori-pair-top { display: flex; align-items: center; gap: 4px; }
+.sori-pair-words { flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
+.sori-pair-words b { font-weight: 900; }
+.sori-pair-slash { color: var(--muted-2); }
+.sori-pair-play {
+  flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%;
+  border: 2px solid var(--blue-soft); background: var(--blue-soft); color: var(--blue-dark);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.sori-pair-play .ico { width: 15px; height: 15px; }
+.sori-pair-ko { margin: 4px 0 0; font-size: 10.5px; font-weight: 800; color: var(--muted); }
+.sori-pair-tip { margin: 3px 0 0; font-size: 10px; font-weight: 700; color: var(--muted-2); line-height: 1.4; overflow-wrap: anywhere; }
+.pron-entry.is-sori { border-color: #dbeafe; background: #f5faff; }
+
+/* 오늘 화면의 소리튠 배너 */
+.sori-banner {
+  display: flex; align-items: center; gap: 10px; width: 100%; margin: 10px 0 4px;
+  padding: 12px 13px; border-radius: 16px; border: 2px solid #cfe7ff; background: #f2f9ff;
+  text-align: left; cursor: pointer; box-shadow: 0 3px 0 #e4f1fb;
+}
+.sori-banner:active { transform: translateY(2px); box-shadow: 0 1px 0 #e4f1fb; }
+.sori-banner-emoji { flex: 0 0 auto; display: inline-flex; color: var(--blue-dark); }
+.sori-banner-emoji .ico { width: 22px; height: 22px; }
+.sori-banner-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sori-banner-copy b { font-size: 12.5px; font-weight: 900; color: #12557f; }
+.sori-banner-copy span { font-size: 10px; font-weight: 700; color: #57809b; overflow-wrap: anywhere; }
+.sori-banner-go { flex: 0 0 auto; font-size: 11px; font-weight: 900; color: var(--blue-dark); }
