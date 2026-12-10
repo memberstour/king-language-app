@@ -2,6 +2,13 @@
 """라이브(깃허브 페이지) 킹수학 화면을 아이폰 크기로 찍습니다."""
 import os
 import sys
+
+# 이 환경의 크로미움은 /workspace/.libs 의 공유 라이브러리를 씁니다.
+_LIBS = "/workspace/.libs"
+if os.path.isdir(_LIBS):
+    os.environ["LD_LIBRARY_PATH"] = _LIBS + (
+        ":" + os.environ["LD_LIBRARY_PATH"] if os.environ.get("LD_LIBRARY_PATH") else "")
+
 from playwright.sync_api import sync_playwright
 
 URL = "https://memberstour.github.io/king-language-app/math/"
@@ -89,13 +96,18 @@ with sync_playwright() as pw:
     page.evaluate("() => { const b = [...document.querySelectorAll('.seg-btn')].find(x => x.textContent.trim() === '20문항'); if (b) b.click(); }")
     page.wait_for_timeout(500)
     os.makedirs(OUT, exist_ok=True)
-    page.evaluate("""() => { const y = document.getElementById('sheetPaper').getBoundingClientRect().top + scrollY - 8; window.scrollTo(0, Math.max(0, y)); }""")
+    page.evaluate("""() => {
+      const bar = document.getElementById('topbar');
+      const h = bar ? bar.getBoundingClientRect().height : 0;
+      const y = document.getElementById('sheetPaper').getBoundingClientRect().top + scrollY - h - 10;
+      window.scrollTo(0, Math.max(0, y));
+    }""")
     page.wait_for_timeout(300)
     page.screenshot(path=os.path.join(OUT, "08-printable-sheet.png"))
     print("08 sheet:", page.evaluate("() => { const s = window.KingMath.sheet(); return s.items.length + '문항 · 그래프 ' + s.items.filter(p => p.graph).length + '개'; }"))
 
     # 09: 하루 뒤 홈의 간격 반복 복습 카드
-    page.evaluate("() => { window.KingMath.debug.shiftClock(86400000); window.KingMath.go('home'); }")
+    page.evaluate("() => { window.KingMath.debug.shiftClock(86400000); window.KingMath.go('home'); window.scrollTo(0, 0); }")
     page.wait_for_timeout(400)
     page.screenshot(path=os.path.join(OUT, "09-spaced-review.png"))
     print("09 review card:", page.inner_text("#repeatCard") if page.locator("#repeatCard").count() else "없음")
