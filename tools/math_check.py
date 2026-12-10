@@ -916,6 +916,50 @@ def main():
             if not it["why"]:
                 fails.append("%s: 해설 없음 — %s" % (uid, it["q"]))
 
+    # ---------- A4 학습지 뽑기: 모든 학년·코스 · 모든 단원 · 세 난이도 ----------
+    sheet_script = """
+    (function () {
+      var plan = [];
+      MATH_DATA.groups.forEach(function (g) {
+        var gs = String(g.g);
+        plan.push([gs, "mix", "basic", 10]);
+        plan.push([gs, "mix", "adv", 20]);
+        plan.push([gs, "mix", "mixed", 15]);
+        g.units.forEach(function (u) {
+          plan.push([gs, u.id, "basic", 10]);
+          plan.push([gs, u.id, "mixed", 20]);
+          plan.push([gs, u.id, "adv", 10]);
+        });
+      });
+      return JSON.stringify(plan.map(function (pl) {
+        var s = MATH_DATA.sheet(pl[0], pl[1], pl[2], pl[3]);
+        return { group: pl[0], unitId: pl[1], level: pl[2], want: pl[3], got: s.items.length,
+          items: s.items.map(function (p) {
+            return { q: p.q, answer: p.answer, choices: p.choices, steps: p.steps, unit: p.unit,
+              graph: p.graph || null, svg: p.graph ? MATH_DATA.graphSVG(p.graph) : "" };
+          }) };
+      }));
+    })()
+    """
+    sheets = json.loads(ctx.eval(sheet_script))
+    sheet_items = 0
+    for sh in sheets:
+        label = "학습지 %s/%s/%s" % (sh["group"], sh["unitId"], sh["level"])
+        if sh["got"] != sh["want"]:
+            fails.append("%s: %d문항을 요청했는데 %d문항" % (label, sh["want"], sh["got"]))
+        texts = [it["q"] for it in sh["items"]]
+        if len(set(texts)) != len(texts):
+            dup = [t for t in set(texts) if texts.count(t) > 1][0]
+            fails.append("%s: 같은 문제가 두 번 들어감 — %s" % (label, dup[:50]))
+        if sh["unitId"] != "mix":
+            other = [it["unit"] for it in sh["items"] if it["unit"] != sh["unitId"]]
+            if other:
+                fails.append("%s: 고른 단원이 아닌 문제 %d개 — %s" % (label, len(other), other[0]))
+        for it in sh["items"]:
+            sheet_items += 1
+            check_problem(it, label)
+    print("학습지 %d장 · 문항 %d개 점검" % (len(sheets), sheet_items))
+
     print("문제 %d개 점검(그래프 %d개) · 계산 검증 불가 %d개 · 실패 %d개"
           % (problems, graph_checked[0], unchecked, len(fails)))
     if fails:

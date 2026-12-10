@@ -83,6 +83,31 @@ with sync_playwright() as pw:
     page.wait_for_timeout(500)
     page.screenshot(path=os.path.join(OUT, "05-concept.png"))
 
+    # 08: A4 학습지 뽑기 (4학년 꺾은선그래프 20문항)
+    page.evaluate("() => window.KingMath.openSheet({unitId: 'g4u6'})")
+    page.wait_for_timeout(400)
+    page.evaluate("() => { const b = [...document.querySelectorAll('.seg-btn')].find(x => x.textContent.trim() === '20문항'); if (b) b.click(); }")
+    page.wait_for_timeout(500)
+    os.makedirs(OUT, exist_ok=True)
+    page.evaluate("""() => { const y = document.getElementById('sheetPaper').getBoundingClientRect().top + scrollY - 8; window.scrollTo(0, Math.max(0, y)); }""")
+    page.wait_for_timeout(300)
+    page.screenshot(path=os.path.join(OUT, "08-printable-sheet.png"))
+    print("08 sheet:", page.evaluate("() => { const s = window.KingMath.sheet(); return s.items.length + '문항 · 그래프 ' + s.items.filter(p => p.graph).length + '개'; }"))
+
+    # 09: 하루 뒤 홈의 간격 반복 복습 카드
+    page.evaluate("() => { window.KingMath.debug.shiftClock(86400000); window.KingMath.go('home'); }")
+    page.wait_for_timeout(400)
+    page.screenshot(path=os.path.join(OUT, "09-spaced-review.png"))
+    print("09 review card:", page.inner_text("#repeatCard") if page.locator("#repeatCard").count() else "없음")
+
+    # 보너스: 간격 반복 복습 화면
+    if page.locator("#repeatCard").count():
+        page.click("#repeatCard")
+        page.wait_for_timeout(500)
+        page.screenshot(path=os.path.join(OUT, "10-spaced-review-run.png"))
+        print("10 review run:", page.inner_text(".sip-head").replace("\n", " / "))
+    page.evaluate("() => window.KingMath.debug.shiftClock(0)")
+
     print("콘솔 에러:", errors[:5] if errors else "없음")
     print("가로 넘침:", page.evaluate("({d: document.documentElement.scrollWidth, w: innerWidth})"))
     b.close()

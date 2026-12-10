@@ -50,6 +50,7 @@
       streak: { count: 0, best: 0, last: null },
       units: {},
       wrong: [],
+      sipGraduated: 0,
       drillBest: {},
       guguBest: {},
       level: "basic"
@@ -95,6 +96,17 @@
     st.wrong = st.wrong.filter(function (w) {
       return isObj(w) && w.q && w.answer && Array.isArray(w.choices) && D.unitOf(w.unit);
     }).slice(0, 80);
+    // 간격 반복 복습: 예전 저장본에는 없던 단계·다음 복습일을 채워 넣습니다.
+    st.wrong.forEach(function (w) {
+      var s = Math.floor(Number(w.stage));
+      if (!isFinite(s) || s < 0 || s > 4) s = 0;
+      w.stage = s;
+      var nx = Number(w.nextReviewAt);
+      if (!isFinite(nx) || nx <= 0) w.nextReviewAt = nowMs();  // 예전 오답은 바로 복습
+      w.reviews = Math.max(0, Math.floor(Number(w.reviews) || 0));
+      w.lapses = Math.max(0, Math.floor(Number(w.lapses) || 0));
+    });
+    st.sipGraduated = Math.max(0, Math.floor(Number(st.sipGraduated) || 0));
     if (!isObj(st.drillBest)) st.drillBest = {};
     if (!isObj(st.guguBest)) st.guguBest = {};
     if (st.level !== "adv") st.level = "basic";
@@ -150,6 +162,71 @@
     toast._t = setTimeout(function () { t.classList.remove("is-show"); }, 1500);
   }
 
+  /* ---------- 간격 반복 복습 (1일 → 3일 → 7일 → 14일 → 30일) ---------- */
+  var SIP_DAYS = [1, 3, 7, 14, 30];
+  var SIP_STAGE = ["1일", "3일", "7일", "14일", "30일"];
+  var DAY_MS = 86400000;
+  var clockShift = 0;   // 점검 도구가 날짜를 앞당겨 볼 때만 씁니다.
+  function nowMs() { return Date.now() + clockShift; }
+  function dayDiff(ms) {
+    var a = new Date(ms), b = new Date(nowMs());
+    var x = new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime();
+    var y = new Date(b.getFullYear(), b.getMonth(), b.getDate()).getTime();
+    return Math.round((x - y) / DAY_MS);
+  }
+  /** '오늘' / '내일 12월 11일' / '12월 17일' */
+  function fmtReview(ms) {
+    var n = Number(ms);
+    if (!isFinite(n) || n <= 0) return "";
+    var d = new Date(n), lab = (d.getMonth() + 1) + "월 " + d.getDate() + "일";
+    var k = dayDiff(n);
+    if (k <= 0) return "오늘";
+    if (k === 1) return "내일 " + lab;
+    if (k === 2) return "모레 " + lab;
+    return lab + " (" + k + "일 뒤)";
+  }
+  function stageLabel(stage) { return SIP_STAGE[clamp(Number(stage) || 0, 0, 4)] + " 단계"; }
+  /** 오늘(또는 지난 날) 복습할 차례인 오답 */
+  function reviewDue() {
+    var t = nowMs();
+    return get().wrong.filter(function (w) { return Number(w.nextReviewAt) <= t; });
+  }
+  /** 아직 때가 되지 않은 오답 (빠른 날짜 순) */
+  function reviewNext() {
+    var t = nowMs();
+    return get().wrong.filter(function (w) { return Number(w.nextReviewAt) > t; })
+      .sort(function (a, b) { return Number(a.nextReviewAt) - Number(b.nextReviewAt); });
+  }
+  /** 오늘 한 번에 푸는 양 (한 판에 20문제까지) */
+  var SIP_MAX = 20;
+  function sipQueue() { return reviewDue().slice(0, SIP_MAX); }
+  function wrongId(p) { return (p.unit || "") + "::" + p.q; }
+  /** 복습 결과 반영: 맞으면 다음 단계, 30일 단계를 통과하면 졸업, 틀리면 1일로 초기화 */
+  function reviewApply(p, ok) {
+    var id = wrongId(p), st = get(), item = null;
+    st.wrong.forEach(function (w) { if (w.id === id) item = w; });
+    if (!item) return null;
+    var stage = clamp(Number(item.stage) || 0, 0, 4);
+    if (ok) {
+      if (stage >= 4) {
+        st.wrong = st.wrong.filter(function (w) { return w.id !== id; });
+        st.sipGraduated = (Number(st.sipGraduated) || 0) + 1;
+        save();
+        return { graduated: true, stage: stage };
+      }
+      item.stage = stage + 1;
+      item.nextReviewAt = nowMs() + SIP_DAYS[item.stage] * DAY_MS;
+    } else {
+      item.stage = 0;
+      item.nextReviewAt = nowMs() + SIP_DAYS[0] * DAY_MS;
+      item.lapses = (Number(item.lapses) || 0) + 1;
+    }
+    item.reviews = (Number(item.reviews) || 0) + 1;
+    item.lastReviewAt = nowMs();
+    save();
+    return item;
+  }
+
   /* ---------- 화면 상태 ---------- */
   var UI = { tab: "home", screen: "home", grade: 2, unitId: null, level: "basic", memo: false };
   var S = null; // 진행 중인 문제 묶음
@@ -172,7 +249,10 @@
     star: "M12 3.4l2.6 5.3 5.9.9-4.3 4.2 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.6l5.9-.9z",
     play: "M8 5.5 18 12 8 18.5z",
     target: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 11.5a.5.5 0 1 0 0 1 .5.5 0 0 0 0-1z",
-    note: "M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 20zM14.5 3.8V8h4.2M9 12.5h6M9 16h4"
+    note: "M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 20zM14.5 3.8V8h4.2M9 12.5h6M9 16h4",
+    printer: "M7 8V4.5h10V8M7 17H5.4A1.4 1.4 0 0 1 4 15.6v-5.2A1.4 1.4 0 0 1 5.4 9h13.2A1.4 1.4 0 0 1 20 10.4v5.2A1.4 1.4 0 0 1 18.6 17H17M7 13.5h10V21H7zM16.6 11.5h.01",
+    repeat: "M4.5 10A5.5 5.5 0 0 1 10 4.5h7.5M15 2.5 18.5 4.5 15 6.5M19.5 14A5.5 5.5 0 0 1 14 19.5H6.5M9 17.5 5.5 19.5 9 21.5",
+    sheet: "M6 3.5h8.5L19 8v12.5H6zM14 3.8V8h4.5M9 12h7M9 15.5h7M9 8.5h2.5"
   };
   function ico(name, cls) {
     var p = ICONS[name] || "";
@@ -412,6 +492,46 @@
   }
 
   /* ---------- 홈 ---------- */
+  /** 홈 상단의 간격 반복 복습 카드 (오늘 볼 문제가 있을 때) / 다음 복습 안내 */
+  function reviewHomeCard() {
+    var due = sipQueue(), next = reviewNext();
+    if (due.length) {
+      return el("button", {
+        class: "card repeat-card", type: "button", id: "repeatCard", data: { review: due.length },
+        on: { click: function () { startSip(); } }
+      }, [
+        el("span", { class: "repeat-top" }, [
+          el("span", { class: "repeat-ico", html: ico("repeat") }),
+          el("span", { class: "repeat-title", html: "오늘의 간격 반복 복습 <b>(" + due.length + "문제)</b>" })
+        ]),
+        el("span", { class: "repeat-desc", text: "1일 → 3일 → 7일 → 14일 → 30일, 잊을 때쯤 다시 풀어요." }),
+        el("span", { class: "repeat-go", html: "바로 풀기 " + ico("arrow") })
+      ]);
+    }
+    if (next.length) {
+      return el("div", { class: "card repeat-next", id: "repeatNext" }, [
+        el("span", { class: "repeat-ico", html: ico("repeat") }),
+        el("span", { class: "repeat-next-body" }, [
+          el("b", { text: "다음 복습 " + fmtReview(next[0].nextReviewAt) }),
+          el("span", { text: " · " + next.length + "문제 대기" })
+        ])
+      ]);
+    }
+    return null;
+  }
+  function printBanner() {
+    return el("button", {
+      class: "card print-banner", type: "button", id: "printBanner",
+      on: { click: function () { openSheet(); } }
+    }, [
+      el("span", { class: "pb-ico", html: ico("printer") }),
+      el("span", { class: "pb-body" }, [
+        el("b", { text: "학습지 뽑기" }),
+        el("span", { text: "A4 문제지 · 정답지로 인쇄하거나 PDF로 저장" })
+      ]),
+      el("span", { class: "pb-go", html: ico("arrow") })
+    ]);
+  }
   function viewHome() {
     var g = curGrade(), u = curUnit(), today = todayXp(), goalPct = pct(today, GOAL);
     var wrap = el("div", { class: "view" });
@@ -432,6 +552,10 @@
       bar(goalPct, "goal-bar"),
       el("p", { class: "card-note", text: goalPct >= 100 ? "오늘 목표 달성! 참 잘했어요 🎉" : "문제 하나에 10 XP · " + Math.max(0, GOAL - today) + " XP 남았어요" })
     ]));
+
+    var rep = reviewHomeCard();
+    if (rep) wrap.appendChild(rep);
+    wrap.appendChild(printBanner());
 
     wrap.appendChild(sectionHead("이어서 공부하기", g.label + " " + u.no + "단원"));
     wrap.appendChild(unitCard(u));
@@ -559,7 +683,8 @@
       el("div", { class: "btn-row" }, [
         btn("기본 문제", function () { startPractice(u.id, "basic"); }, "btn-primary", { ico: "play" }),
         btn("실력 문장제", function () { startPractice(u.id, "adv"); }, "btn-ghost", { ico: "star" })
-      ])
+      ]),
+      btn("이 단원 학습지 뽑기", function () { openSheet({ unitId: u.id }); }, "btn-ghost", { ico: "printer" })
     ]));
 
     wrap.appendChild(el("div", { class: "card stat-card" }, [
@@ -628,36 +753,24 @@
       S.streak = (S.streak || 0) + 1;
       if (S.mode === "practice") { unitRec(S.unitId).solved++; addXp(10); }
       else if (S.mode === "quiz") addXp(5);
-      else if (S.mode === "wrong") { addXp(10); clearWrong(p); }
+      else if (S.mode === "wrong" || S.mode === "sip") { addXp(10); reviewApply(p, true); }
     } else {
       S.streak = 0;
-      noteWrong(p);
+      if (S.mode === "wrong" || S.mode === "sip") reviewApply(p, false);
+      else noteWrong(p);
     }
     save();
     render();
   }
-  /** 오답을 다시 풀어 맞히면 오답노트에서 지웁니다. */
-  function clearWrong(p) {
-    var unit = p.unit || S.unitId || "";
-    var id = unit + "::" + p.q;
-    var list = get().wrong.filter(function (w) { return w.id !== id; });
-    if (list.length === get().wrong.length) {
-      // 예전 저장본처럼 id가 다른 경우에는 단원·문제 문장으로 찾아 지웁니다.
-      var idx = -1;
-      get().wrong.forEach(function (w, i) {
-        if (idx < 0 && w.q === p.q && (w.unit || "") === unit) idx = i;
-      });
-      if (idx >= 0) { list = get().wrong.slice(); list.splice(idx, 1); }
-    }
-    get().wrong = list;
-  }
+  /* 오답을 맞히면 reviewApply가 다음 복습일로 넘깁니다 (오답노트에서 바로 지우지 않음). */
   function noteWrong(p) {
     var id = (p.unit || "") + "::" + p.q;
     var list = get().wrong.filter(function (w) { return w.id !== id; });
     list.unshift({
-      id: id, unit: p.unit || S.unitId, q: p.q, sub: p.sub || "", answer: p.answer,
+      id: id, unit: p.unit || (S && S.unitId) || "", q: p.q, sub: p.sub || "", answer: p.answer,
       choices: (p.choices || []).slice(), steps: (p.steps || []).slice(),
-      formula: p.formula || "", kind: p.kind || "gen", graph: p.graph || null, at: dateKey()
+      formula: p.formula || "", kind: p.kind || "gen", graph: p.graph || null, at: dateKey(),
+      stage: 0, nextReviewAt: nowMs() + SIP_DAYS[0] * DAY_MS, reviews: 0, lapses: 0
     });
     get().wrong = list.slice(0, 60);
     save();
@@ -872,6 +985,8 @@
       UI.screen = "quizResult";
     } else if (S.mode === "wrong") {
       UI.screen = "wrongResult";
+    } else if (S.mode === "sip") {
+      UI.screen = "sipResult";
     }
     setMemo(false);
     render();
@@ -1100,42 +1215,69 @@
     });
     wrap.appendChild(list);
 
-    wrap.appendChild(sectionHead("오답노트", st.wrong.length ? st.wrong.length + "문제가 기다리고 있어요" : "틀린 문제가 자동으로 모여요"));
+    var dueWrong = sipQueue(), nextWrong = reviewNext();
+    wrap.appendChild(sectionHead("오답노트", st.wrong.length
+      ? st.wrong.length + "문제 · 오늘 복습 " + dueWrong.length + "문제" + (nextWrong.length ? " · 다음 " + fmtReview(nextWrong[0].nextReviewAt) : "")
+      : "틀린 문제가 자동으로 모여요"));
     if (!st.wrong.length) {
       wrap.appendChild(el("div", { class: "card empty-card" }, [
         el("p", { class: "done-title", text: "아직 오답이 없어요" }),
         el("p", { class: "card-note", text: "문제를 풀다 틀리면 이곳에 차곡차곡 쌓여요." })
       ]));
     } else {
-      wrap.appendChild(btn("오답 " + st.wrong.length + "문제 다시 풀기", function () { startWrong(); }, "btn-primary btn-wide", { ico: "play" }));
+      wrap.appendChild(el("p", { class: "wrong-note", text: "맞힌 문제는 다음 복습일로 넘어가고, 30일 단계까지 통과하면 오답노트에서 졸업해요." }));
+      wrap.appendChild(el("div", { class: "btn-col" }, [
+        dueWrong.length ? btn("오늘 복습 " + dueWrong.length + "문제", function () { startSip(); }, "btn-primary btn-wide", { ico: "repeat" }) : null,
+        btn("오답 " + st.wrong.length + "문제 다시 풀기", function () { startWrong(); }, dueWrong.length ? "btn-ghost btn-wide" : "btn-primary btn-wide", { ico: "play" })
+      ]));
       var box = el("div", { class: "wrong-list" });
       st.wrong.slice(0, 12).forEach(function (w) {
         var u = D.unitOf(w.unit);
+        var isDue = Number(w.nextReviewAt) <= nowMs();
         box.appendChild(el("div", { class: "wrong-row" }, [
           el("p", { class: "wrong-unit", text: u ? u.grade.label + " · " + u.unit.title : "문제" }),
           el("p", { class: "wrong-q", text: w.q }),
           graphBlock(w.graph, "is-small"),
-          el("p", { class: "wrong-answer", text: "정답 " + w.answer })
+          el("p", { class: "wrong-answer", text: "정답 " + w.answer }),
+          el("p", { class: "wrong-when" + (isDue ? " is-due" : "") }, [
+            el("span", { text: stageLabel(w.stage) }),
+            el("span", { text: isDue ? "· 오늘 복습" : "· 다음 복습 " + fmtReview(w.nextReviewAt) })
+          ])
         ]));
       });
       wrap.appendChild(box);
     }
     return wrap;
   }
+  /** 오답노트 항목을 다시 풀 수 있는 문제 모양으로 바꿉니다. */
+  function toReviewProblem(w) {
+    return {
+      kind: w.kind === "ox" ? "ox" : (w.kind === "word" ? "word" : "gen"),
+      q: w.q, sub: w.sub || "오답 다시 풀기", answer: w.answer,
+      choices: shuffle((w.choices || []).slice()), steps: (w.steps || []).slice(),
+      formula: w.formula || "", unit: w.unit, graph: w.graph || null
+    };
+  }
   function startWrong() {
-    var items = get().wrong.slice(0, 20).map(function (w) {
-      return {
-        kind: w.kind === "ox" ? "ox" : (w.kind === "word" ? "word" : "gen"),
-        q: w.q, sub: w.sub || "오답 다시 풀기", answer: w.answer, choices: shuffle(w.choices.slice()),
-        steps: w.steps.slice(), formula: w.formula || "", unit: w.unit, graph: w.graph || null
-      };
-    });
+    var items = get().wrong.slice(0, 20).map(toReviewProblem);
     if (!items.length) { toast("오답노트가 비어 있어요."); return; }
     stopTimer();
     S = { mode: "wrong", unitId: items[0].unit, problems: items, idx: 0, correct: 0, answered: false, picked: null, cur: items[0] };
     UI.tab = "progress";
     UI.screen = "wrongRun";
     render();
+  }
+  /** 오늘 복습할 차례인 오답만 모아 간격 반복 복습을 시작합니다. */
+  function startSip() {
+    var due = sipQueue();
+    if (!due.length) { toast("오늘 복습할 문제가 없어요."); return; }
+    var items = due.map(toReviewProblem);
+    stopTimer();
+    S = { mode: "sip", unitId: items[0].unit, problems: items, idx: 0, correct: 0, answered: false, picked: null, cur: items[0] };
+    UI.tab = "home";
+    UI.screen = "sipRun";
+    render();
+    scrollTop();
   }
   function viewWrongRun() {
     var wrap = el("div", { class: "view" });
@@ -1154,6 +1296,331 @@
     }));
     return wrap;
   }
+  function viewSipRun() {
+    var p = S.cur;
+    var item = null;
+    get().wrong.forEach(function (w) { if (w.id === wrongId(p)) item = w; });
+    var stage = item ? clamp(Number(item.stage) || 0, 0, 4) : 0;
+    var hint = stage >= 4
+      ? "이번에 맞히면 오답노트에서 졸업해요!"
+      : "맞히면 다음 복습은 " + fmtReview(nowMs() + SIP_DAYS[stage + 1] * DAY_MS) + "예요";
+    var wrap = el("div", { class: "view" });
+    wrap.appendChild(el("div", { class: "subbar" }, [
+      el("button", { class: "back-btn", type: "button", on: { click: function () { go("home"); } } },
+        [el("span", { html: ico("close") }), el("span", { text: "오늘" })]),
+      el("span", { class: "pager", text: (S.idx + 1) + " / " + S.problems.length })
+    ]));
+    wrap.appendChild(el("div", { class: "sip-head card" }, [
+      el("div", { class: "sip-head-top" }, [
+        el("span", { class: "sip-ico", html: ico("repeat") }),
+        el("div", {}, [
+          el("p", { class: "sip-label", text: "간격 반복 복습" }),
+          el("p", { class: "sip-title", text: stageLabel(stage) })
+        ])
+      ]),
+      el("p", { class: "sip-hint", text: hint }),
+      el("div", { class: "sip-dots" }, S.problems.map(function (_, i) {
+        return el("span", { class: "sip-dot" + (i < S.idx ? " is-done" : i === S.idx ? " is-now" : "") });
+      }))
+    ]));
+    wrap.appendChild(questionView(p, {
+      counter: S.correct + "문제 통과",
+      nextLabel: S.idx + 1 < S.problems.length ? "다음 문제" : "결과 보기", xp: 10
+    }));
+    return wrap;
+  }
+  function viewSipResult() {
+    var total = S.problems.length, good = S.correct;
+    var left = get().wrong.length, next = reviewNext(), due = sipQueue();
+    var wrap = el("div", { class: "view" });
+    wrap.appendChild(el("div", { class: "result-card is-pass" }, [
+      el("p", { class: "result-label", text: "오늘의 간격 반복 복습" }),
+      el("p", { class: "result-score", text: good + " / " + total }),
+      el("p", { class: "result-copy", text: good === total ? "모두 기억하고 있었어요! 다음 복습일로 넘어갑니다." : "맞힌 문제는 다음 단계로, 틀린 문제는 내일 다시 만나요." }),
+      el("div", { class: "result-actions" }, [
+        btn("오늘로", function () { go("home"); }, "btn-primary"),
+        btn("오답노트 보기", function () { go("progress"); }, "btn-ghost")
+      ])
+    ]));
+    wrap.appendChild(sectionHead("복습 후", "1일 → 3일 → 7일 → 14일 → 30일"));
+    var box = el("div", { class: "card sip-after" });
+    box.appendChild(el("div", { class: "sip-after-row" }, [
+      el("span", { text: "오답노트" }), el("b", { text: left + "문제" })
+    ]));
+    box.appendChild(el("div", { class: "sip-after-row" }, [
+      el("span", { text: due.length ? "아직 오늘 볼 문제" : "다음 복습" }),
+      el("b", { text: due.length ? due.length + "문제" : (next.length ? fmtReview(next[0].nextReviewAt) + " · " + next.length + "문제" : "없음 (모두 졸업)") })
+    ]));
+    box.appendChild(el("div", { class: "sip-after-row" }, [
+      el("span", { text: "졸업한 문제" }), el("b", { text: get().sipGraduated + "문제" })
+    ]));
+    wrap.appendChild(box);
+    return wrap;
+  }
+  /* ---------- A4 학습지 뽑기 · 빠른 채점 ---------- */
+  var CIRCLE = ["①", "②", "③", "④"];
+  var sheetOpt = null, SHEET = null, sheetMarks = null, sheetRefs = null;
+
+  function sheetGroupTitle() { var gd = SHEET.group; return gd.course ? gd.label + " 코스" : gd.label; }
+  function sheetUnitTitle() {
+    if (SHEET.unitId === "mix") return "전체 단원 혼합";
+    var f = D.unitOf(SHEET.unitId);
+    return f ? f.unit.no + "단원 " + f.unit.title : "전체 단원 혼합";
+  }
+  function sheetLevelTitle(lv) { return lv === "adv" ? "실력" : lv === "basic" ? "기본" : "기본+실력 혼합"; }
+  function sheetTitle() { return sheetGroupTitle() + " · " + sheetUnitTitle() + " 학습지"; }
+  function sheetSummary() {
+    return SHEET.items.length + "문항 · " + sheetLevelTitle(SHEET.level);
+  }
+  function buildSheetNow() {
+    SHEET = D.sheet(sheetOpt.group, sheetOpt.unitId, sheetOpt.level, sheetOpt.count);
+    sheetMarks = {};
+    SHEET.items.forEach(function (_, i) { sheetMarks[i] = false; });  // false = 맞음
+    SHEET.saved = false;
+    SHEET.at = dateKey();
+  }
+  function openSheet(preset) {
+    stopTimer();
+    S = null;
+    setMemo(false);
+    var g = (preset && preset.group) || UI.grade;
+    var unitId = (preset && preset.unitId) || "mix";
+    if (unitId !== "mix") {
+      var f = D.unitOf(unitId);
+      if (f) g = f.grade.g; else unitId = "mix";
+    }
+    sheetOpt = { group: g, unitId: unitId, level: "mixed", count: 10 };
+    buildSheetNow();
+    UI.grade = g;
+    get().grade = g;
+    UI.tab = "home";
+    UI.screen = "sheetView";
+    render();
+    scrollTop();
+  }
+  function setSheetOpt(patch) {
+    Object.keys(patch).forEach(function (k) { sheetOpt[k] = patch[k]; });
+    if (sheetOpt.unitId !== "mix") {
+      var f = D.unitOf(sheetOpt.unitId);
+      if (!f || String(f.grade.g) !== String(sheetOpt.group)) sheetOpt.unitId = "mix";
+    }
+    buildSheetNow();
+    UI.grade = sheetOpt.group;
+    get().grade = sheetOpt.group;
+    save();
+    render();
+  }
+  function paintSheet() {
+    if (!sheetRefs || !SHEET) return;
+    clear(sheetRefs.paper);
+    sheetRefs.paper.appendChild(sheetPaper());
+    sheetRefs.paper.appendChild(sheetKey());
+    clear(sheetRefs.panel);
+    sheetRefs.panel.appendChild(gradePanel());
+    var sub = document.getElementById("sheetToolsSub");
+    if (sub) sub.textContent = sheetSummary();
+  }
+
+  function optionsCard() {
+    var box = el("div", { class: "card sheet-options" });
+    var chips = el("div", { class: "opt-chips" });
+    D.groups.forEach(function (g) {
+      chips.appendChild(el("button", {
+        class: "opt-chip" + (String(g.g) === String(sheetOpt.group) ? " is-on" : ""),
+        type: "button", data: { optGroup: g.g },
+        on: { click: function () { setSheetOpt({ group: g.g, unitId: "mix" }); } }
+      }, [el("b", { text: g.short }), el("span", { text: g.course ? "코스" : "학년" })]));
+    });
+    box.appendChild(el("span", { class: "opt-label", text: "학년·코스" }));
+    box.appendChild(chips);
+
+    var sel = el("select", { class: "opt-select", id: "sheetUnit", "aria-label": "단원",
+      on: { change: function () { setSheetOpt({ unitId: sel.value }); } } });
+    sel.appendChild(el("option", { value: "mix", text: "전체 단원 혼합" }));
+    D.groupOf(sheetOpt.group).units.forEach(function (u) {
+      sel.appendChild(el("option", { value: u.id, text: u.no + "단원 · " + u.title }));
+    });
+    sel.value = sheetOpt.unitId;
+    box.appendChild(el("label", { class: "opt-field" }, [
+      el("span", { class: "opt-label", text: "단원" }), sel
+    ]));
+
+    var lvRow = el("div", { class: "seg" });
+    [["basic", "기본"], ["adv", "실력"], ["mixed", "혼합"]].forEach(function (o) {
+      lvRow.appendChild(el("button", {
+        class: "seg-btn" + (sheetOpt.level === o[0] ? " is-on" : ""), type: "button", data: { optLevel: o[0] },
+        on: { click: function () { setSheetOpt({ level: o[0] }); } }
+      }, [el("span", { text: o[1] })]));
+    });
+    var nRow = el("div", { class: "seg" });
+    [10, 15, 20].forEach(function (n) {
+      nRow.appendChild(el("button", {
+        class: "seg-btn" + (Number(sheetOpt.count) === n ? " is-on" : ""), type: "button", data: { optCount: n },
+        on: { click: function () { setSheetOpt({ count: n }); } }
+      }, [el("span", { text: n + "문항" })]));
+    });
+    box.appendChild(el("div", { class: "opt-row2" }, [
+      el("div", {}, [el("span", { class: "opt-label", text: "난이도" }), lvRow]),
+      el("div", {}, [el("span", { class: "opt-label", text: "문항 수" }), nRow])
+    ]));
+    return box;
+  }
+
+  function sheetTools() {
+    return el("div", { class: "sheet-tools" }, [
+      el("button", { class: "btn btn-primary btn-wide", type: "button", id: "sheetPrint", on: { click: function () { doPrint(); } } },
+        [el("span", { html: ico("printer") }), el("span", { text: "인쇄 / PDF 저장" })]),
+      el("div", { class: "sheet-tools-row" }, [
+        el("button", { class: "btn btn-ghost btn-small", type: "button", id: "sheetRedraw",
+          on: { click: function () { buildSheetNow(); paintSheet(); toast("새 문제로 다시 뽑았어요"); } } },
+          [el("span", { text: "🎲 새 문제로 다시 뽑기" })]),
+        el("span", { class: "sheet-sum", id: "sheetToolsSub", text: sheetSummary() })
+      ])
+    ]);
+  }
+
+  function choicesLine(p) {
+    var box = el("div", { class: "sq-choices" });
+    (p.choices || []).forEach(function (c, i) {
+      box.appendChild(el("span", { class: "sq-choice" }, [
+        el("i", { text: CIRCLE[i] || (i + 1) + "." }), el("b", { text: c })
+      ]));
+    });
+    return box;
+  }
+  function sheetPaper() {
+    var paper = el("section", { class: "sheet-paper", id: "sheetPaper" });
+    paper.appendChild(el("div", { class: "sheet-head" }, [
+      el("p", { class: "sheet-brand", text: "킹수학 · " + sheetGroupTitle() }),
+      el("h2", { class: "sheet-title", text: sheetTitle() }),
+      el("p", { class: "sheet-sub", text: sheetLevelTitle(SHEET.level) + " · " + SHEET.items.length + "문항 · 4지선다" }),
+      el("div", { class: "sheet-meta" }, [
+        el("span", {}, [el("i", { text: "이름" }), el("b", { class: "sheet-blank" })]),
+        el("span", {}, [el("i", { text: "날짜" }), el("b", { class: "sheet-blank is-short" })]),
+        el("span", {}, [el("i", { text: "점수" }), el("b", { class: "sheet-blank is-short" }),
+          el("i", { text: "/ " + SHEET.items.length })])
+      ])
+    ]));
+    var list = el("div", { class: "sheet-list" });
+    SHEET.items.forEach(function (p, i) {
+      var q = el("div", { class: "sheet-q", id: "sq" + (i + 1), data: { no: i + 1 } });
+      q.appendChild(el("div", { class: "sq-head" }, [
+        el("span", { class: "sq-no", text: String(i + 1) }),
+        el("span", { class: "sq-sub", text: p.sub || "문제" })
+      ]));
+      q.appendChild(el("p", { class: "sq-text", text: p.q }));
+      var gb = graphBlock(p.graph, "is-sheet");
+      if (gb) q.appendChild(gb);
+      q.appendChild(choicesLine(p));
+      q.appendChild(el("div", { class: "sq-space", "aria-hidden": "true" }));
+      list.appendChild(q);
+    });
+    paper.appendChild(list);
+    return paper;
+  }
+  function sheetKey() {
+    var key = el("section", { class: "sheet-paper sheet-key", id: "sheetKey" });
+    key.appendChild(el("div", { class: "sheet-head" }, [
+      el("p", { class: "sheet-brand", text: "킹수학 · 정답과 풀이" }),
+      el("h2", { class: "sheet-title", text: sheetTitle() + " 정답과 풀이" }),
+      el("p", { class: "sheet-sub", text: SHEET.items.length + "문항 · 틀린 문제는 빠른 채점으로 담아 두세요" })
+    ]));
+    var list = el("div", { class: "sheet-key-list" });
+    SHEET.items.forEach(function (p, i) {
+      var idx = (p.choices || []).indexOf(String(p.answer));
+      var mark = idx >= 0 ? CIRCLE[idx] : "";
+      var steps = (p.steps || []).slice();
+      if (p.formula && steps[0] !== p.formula) steps.unshift(p.formula);
+      list.appendChild(el("div", { class: "key-row" }, [
+        el("span", { class: "key-no", text: String(i + 1) }),
+        el("div", { class: "key-body" }, [
+          el("p", { class: "key-a", text: mark + " " + p.answer }),
+          steps.length ? el("p", { class: "key-steps", text: steps.join(" → ") }) : null
+        ])
+      ]));
+    });
+    key.appendChild(list);
+    return key;
+  }
+  function wrongMarkCount() {
+    var n = 0;
+    Object.keys(sheetMarks || {}).forEach(function (k) { if (sheetMarks[k]) n++; });
+    return n;
+  }
+  function gradePanel() {
+    var box = el("div", { class: "card grade-panel", id: "gradePanel" });
+    var bad = wrongMarkCount(), total = SHEET.items.length;
+    box.appendChild(el("div", { class: "gp-head" }, [
+      el("b", { text: "✅ 빠른 채점" }),
+      el("span", { text: "틀린 번호만 톡 누르면 오답노트로" })
+    ]));
+    var grid = el("div", { class: "gp-grid" });
+    SHEET.items.forEach(function (_, i ) {
+      grid.appendChild(el("button", {
+        class: "gp-btn" + (sheetMarks[i] ? " is-wrong" : ""), type: "button",
+        data: { no: i + 1 }, "aria-pressed": sheetMarks[i] ? "true" : "false",
+        "aria-label": (i + 1) + "번 " + (sheetMarks[i] ? "틀림" : "맞음"),
+        on: { click: function () { sheetMarks[i] = !sheetMarks[i]; paintSheet(); } }
+      }, [el("span", { text: String(i + 1) })]));
+    });
+    box.appendChild(grid);
+    box.appendChild(el("p", { class: "gp-sum", id: "gpSum", text:
+      "맞음 " + (total - bad) + " · 틀림 " + bad + (SHEET.saved ? " · 오답노트에 담았어요" : "") }));
+    box.appendChild(el("div", { class: "gp-actions" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "gpAllRight",
+        on: { click: function () { SHEET.items.forEach(function (_, i) { sheetMarks[i] = false; }); paintSheet(); } } },
+        [el("span", { text: "모두 맞음" })]),
+      el("button", { class: "btn btn-primary btn-small", type: "button", id: "gpSave",
+        on: { click: function () { saveGrade(); } } },
+        [el("span", { text: SHEET.saved ? "다시 저장" : "채점 저장" })])
+    ]));
+    return box;
+  }
+  /** 종이 학습지 채점 결과를 오답노트·간격 반복 큐에 넣습니다. */
+  function saveGrade() {
+    var bad = 0, good = 0;
+    SHEET.items.forEach(function (p, i) {
+      if (sheetMarks[i]) { noteWrong(p); bad++; }
+      else { good++; unitRec(p.unit).solved++; }
+    });
+    if (good) addXp(Math.min(60, good * 2));
+    SHEET.saved = true;
+    save();
+    toast(bad ? "오답 " + bad + "문제를 담았어요 · 내일부터 복습" : "모두 맞았어요! 🎉");
+    paintSheet();
+  }
+  function doPrint() {
+    setMemo(false);
+    try {
+      if (global.print) global.print();
+    } catch (e) { toast("이 브라우저에서는 인쇄를 열 수 없어요."); }
+  }
+
+  function viewSheet() {
+    if (!SHEET) { sheetOpt = sheetOpt || { group: UI.grade, unitId: "mix", level: "mixed", count: 10 }; buildSheetNow(); }
+    var wrap = el("div", { class: "view sheet-view" });
+    wrap.appendChild(el("div", { class: "subbar sheet-nav" }, [
+      el("button", { class: "back-btn", type: "button", on: { click: function () { go("home"); } } },
+        [el("span", { html: ico("back") }), el("span", { text: "오늘" })]),
+      el("span", { class: "pager", text: "A4 학습지" })
+    ]));
+    wrap.appendChild(el("div", { class: "day-head sheet-intro" }, [
+      el("p", { class: "eyebrow", text: "종이로 뽑아 연필로 풀어요" }),
+      el("h1", { class: "day-title", text: "🖨️ 학습지 뽑기" }),
+      el("p", { class: "day-goal", text: "학년·단원·난이도·문항 수를 고르면 매번 새 문제로 A4 문제지와 정답지가 만들어져요. 인쇄하거나 PDF로 저장해 연필로 풀고, 아래 빠른 채점으로 틀린 문제만 담아 두세요." })
+    ]));
+    wrap.appendChild(optionsCard());
+    wrap.appendChild(sheetTools());
+    var paperBox = el("div", { class: "sheet-wrap" });
+    var panelBox = el("div", { class: "gp-wrap" });
+    sheetRefs = { paper: paperBox, panel: panelBox };
+    paintSheet();
+    wrap.appendChild(paperBox);
+    wrap.appendChild(panelBox);
+    wrap.appendChild(el("p", { class: "sheet-note", text: "💡 인쇄하면 A4 두 단으로 나오고, 정답과 풀이는 다음 장에 따로 인쇄돼요. 아이폰 사파리에서는 공유 → 프린트 → PDF로 저장하면 파일로 남길 수 있어요." }));
+    return wrap;
+  }
+
   /* ---------- 렌더 ---------- */
   function renderMain() {
     var main = roots.main;
@@ -1175,6 +1642,9 @@
       case "progress": view = viewProgress(); break;
       case "wrongRun": view = S ? viewWrongRun() : viewProgress(); break;
       case "wrongResult": view = viewWrongResult(); break;
+      case "sipRun": view = S ? viewSipRun() : viewHome(); break;
+      case "sipResult": view = viewSipResult(); break;
+      case "sheetView": view = viewSheet(); break;
       default: view = viewHome();
     }
     main.appendChild(view);
@@ -1320,14 +1790,31 @@
     render();
     memoInit();
     registerSW();
+    // 홈 화면 바로가기(manifest shortcuts)에서 바로 열 수 있게
+    var hash = String((global.location && global.location.hash) || "").replace("#", "");
+    if (hash === "sheet") openSheet();
+    else if (hash === "drill") go("drill");
+    else if (hash === "exam") go("exam");
     global.KingMath = {
-      version: "kingmath-v1",
+      version: "kingmath-v2",
       data: D, quiz: QZ,
       state: function () { return get(); },
       ui: UI,
       go: go, setGrade: setGrade, openUnit: openUnit, openCourse: openCourse,
       startPractice: startPractice, startExam: startExam, startQuiz: startQuiz,
-      startDrill: startDrill, startWrong: startWrong,
+      startDrill: startDrill, startWrong: startWrong, startSip: startSip,
+      openSheet: openSheet, saveGrade: saveGrade,
+      sheet: function () { return SHEET; },
+      sheetOpt: function () { return sheetOpt; },
+      markSheet: function (i, wrong) { if (sheetMarks) { sheetMarks[i] = !!wrong; paintSheet(); } },
+      review: {
+        due: reviewDue, queue: sipQueue, next: reviewNext, apply: reviewApply,
+        intervals: SIP_DAYS.slice(), label: stageLabel, fmt: fmtReview
+      },
+      debug: {
+        shiftClock: function (ms) { clockShift = Number(ms) || 0; return clockShift; },
+        now: nowMs
+      },
       courses: D.courses,
       setMemo: setMemo, render: render,
       pick: function (v) { pickChoice(v); },

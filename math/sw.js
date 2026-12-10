@@ -1,5 +1,5 @@
 /* 킹수학 — 앱 껍데기와 문제 생성기를 캐시해 오프라인에서도 풀 수 있게 합니다. */
-var CACHE_NAME = "kinglingo-math-v4";
+var CACHE_NAME = "kinglingo-math-v5";
 var ASSETS = [
   "./",
   "./index.html",

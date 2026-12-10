@@ -2028,10 +2028,62 @@
     return shuffle(out).slice(0, n);
   }
 
+  /**
+   * A4 학습지에 담을 문제 묶음.
+   *  · unitId 가 'mix' 면 그 학년·코스의 모든 단원에서 골고루,
+   *  · level 은 'basic'(생성 연산 문제) / 'adv'(엄선 문장제 먼저) / 'mixed'(번갈아),
+   *  · 같은 문제 문장이 한 장에 두 번 나오지 않게 합니다.
+   */
+  function makeSheet(groupG, unitId, level, count) {
+    var gd = groupOf(groupG);
+    var units = [];
+    if (unitId && unitId !== "mix") {
+      var f = unitOf(unitId);
+      if (f && String(f.grade.g) === String(gd.g)) units = [f.unit];
+    }
+    if (!units.length) units = gd.units.slice();
+    count = clampInt(Number(count) || 10, 1, 30);
+    level = (level === "basic" || level === "adv") ? level : "mixed";
+
+    // 실력·혼합은 엄선 문장제를 먼저 섞어 둡니다. (다 쓰면 생성 문제로 채움)
+    var words = [];
+    if (level !== "basic") {
+      units.forEach(function (u) {
+        for (var i = 0; i < u.problems.length; i++) words.push({ u: u, i: i });
+      });
+      words = shuffle(words);
+    }
+
+    var items = [], seen = {}, w = 0, turn = 0, guard = 0, bag = [];
+    function nextUnit() {
+      if (!bag.length) bag = shuffle(units.slice());
+      return bag.pop();
+    }
+    while (items.length < count && guard++ < count * 240) {
+      var useWord = level === "adv" ? w < words.length
+        : (level === "mixed" && turn % 2 === 0 && w < words.length);
+      var p = null, un = null;
+      if (useWord) {
+        var wp = words[w++];
+        un = wp.u;
+        p = curatedAt(wp.u, wp.i);
+      } else {
+        un = nextUnit();
+        p = makeOne(un) || curated(un);
+      }
+      if (!p || seen[p.q]) continue;
+      seen[p.q] = 1;
+      p.unit = un.id;
+      items.push(p);
+      turn++;
+    }
+    return { group: gd, unitId: unitId || "mix", level: level, want: count, items: items };
+  }
+
   global.MATH_DATA = {
     grades: GRADES, courses: COURSES, groups: GROUPS,
     gradeOf: gradeOf, groupOf: groupOf, unitOf: unitOf,
-    makeOne: makeOne, curated: curated, set: set, gens: GEN,
+    makeOne: makeOne, curated: curated, set: set, sheet: makeSheet, gens: GEN,
     /** 엄선 문장제를 순서대로 (점검 도구가 전부 검사할 수 있게) */
     words: function (unit) { return unit.problems.map(function (_, i) { return curatedAt(unit, i); }); },
     graphSVG: graphSVG,

@@ -402,7 +402,11 @@ def main():
             r.next("오답 다시풀기")
         r.check(r.screen() == "wrongResult", "오답 결과 화면 아님 (%s)" % r.screen())
         after = page.evaluate("() => window.KingMath.state().wrong.length")
-        r.check(after < before, "오답을 모두 맞혔는데 오답노트가 %d → %d 로 줄지 않음" % (before, after))
+        r.check(after == before, "오답을 맞혔는데 오답노트가 %d → %d 로 사라짐(간격 반복은 유지)" % (before, after))
+        due_after = page.evaluate("() => window.KingMath.review.due().length")
+        r.check(due_after == 0, "오답을 모두 맞혔는데 오늘 복습할 문제가 %d개 남음" % due_after)
+        staged = page.evaluate("() => window.KingMath.state().wrong.every(w => w.stage >= 1 && w.nextReviewAt > Date.now())")
+        r.check(staged, "맞힌 오답의 단계·다음 복습일이 올라가지 않음")
 
         # ---------- 4학년 6단원 꺾은선그래프: 실제 그림 검사 ----------
         page.evaluate("(g) => window.KingMath.setGrade(g)", 4)
@@ -488,6 +492,231 @@ def main():
         r.overflow("오답 다시풀기(그래프)")
         if shots:
             page.screenshot(path=os.path.join(SHOT_DIR, "05-line-graph.png"))
+
+        # ---------- A4 학습지 뽑기 (인쇄 · 빠른 채점) ----------
+        page.evaluate("() => window.KingMath.go('home')")
+        page.wait_for_timeout(40)
+        r.screen()
+        r.check(page.locator("#printBanner").count() == 1, "홈에 학습지 뽑기 버튼이 없음")
+        r.check("학습지 뽑기" in page.inner_text("#main"), "홈에 '학습지 뽑기' 글자가 없음")
+        r.overflow("홈(학습지 버튼)")
+        page.click("#printBanner")
+        page.wait_for_timeout(120)
+        r.check(r.screen() == "sheetView", "학습지 화면이 아님 (%s)" % r.screen())
+        r.overflow("학습지 화면")
+        sheet = page.evaluate("""() => {
+          const s = window.KingMath.sheet();
+          return { n: s.items.length, level: s.level, want: s.want, group: String(s.group.g),
+                   units: s.items.map(i => i.unit), qs: s.items.map(i => i.q),
+                   graphs: s.items.filter(i => i.graph).length };
+        }""")
+        r.check(sheet["n"] == 10 and sheet["want"] == 10, "기본 학습지가 %d문항(요청 10)" % sheet["n"])
+        r.check(len(set(sheet["qs"])) == len(sheet["qs"]), "학습지에 같은 문제가 두 번 나옴")
+        r.check(page.locator(".sheet-q").count() == sheet["n"],
+                "문제지 문항 %d개 ≠ %d개" % (page.locator(".sheet-q").count(), sheet["n"]))
+        r.check(page.locator(".key-row").count() == sheet["n"],
+                "정답지가 %d줄 ≠ %d줄" % (page.locator(".key-row").count(), sheet["n"]))
+        r.check(page.locator(".sheet-q .sq-choices").count() == sheet["n"], "보기 줄이 빠진 문항이 있음")
+        four = page.evaluate("() => [...document.querySelectorAll('.sheet-q')].every(q => q.querySelectorAll('.sq-choice').length === 4)")
+        r.check(four, "4지선다가 아닌 문항이 있음")
+        r.check(page.locator(".gp-btn").count() == sheet["n"], "빠른 채점 번호가 %d개" % page.locator(".gp-btn").count())
+        r.check(page.locator("#sheetPrint").count() == 1, "인쇄 버튼이 없음")
+
+        # 단원·난이도·문항 수 고르기 → 4학년 6단원 꺾은선그래프 20문항
+        page.evaluate("() => { const b = [...document.querySelectorAll('.opt-chip')].find(x => x.querySelector('b').textContent.trim() === '4'); b.click(); }")
+        page.wait_for_timeout(80)
+        page.select_option("#sheetUnit", "g4u6")
+        page.wait_for_timeout(80)
+        page.evaluate("() => { const b = [...document.querySelectorAll('.seg-btn')].find(x => x.textContent.trim() === '20문항'); b.click(); }")
+        page.wait_for_timeout(120)
+        gs = page.evaluate("""() => {
+          const s = window.KingMath.sheet();
+          return { n: s.items.length, unit: s.unitId, group: String(s.group.g),
+                   units: [...new Set(s.items.map(i => i.unit))],
+                   graphs: s.items.filter(i => i.graph).length,
+                   qs: s.items.map(i => i.q) };
+        }""")
+        r.check(gs["n"] == 20, "20문항을 골랐는데 %d문항" % gs["n"])
+        r.check(gs["unit"] == "g4u6" and gs["units"] == ["g4u6"], "고른 단원(g4u6)의 문제만 나오지 않음 %s" % gs["units"])
+        r.check(gs["group"] == "4", "4학년 학습지가 아님 (%s)" % gs["group"])
+        r.check(len(set(gs["qs"])) == 20, "20문항에 같은 문제가 있음")
+        r.check(gs["graphs"] >= 3, "꺾은선그래프 문제가 %d개뿐" % gs["graphs"])
+        drawn = page.evaluate("""() => {
+          const s = window.KingMath.sheet(), qs = [...document.querySelectorAll('.sheet-q')];
+          const bad = [];
+          s.items.forEach((p, i) => {
+            const svg = qs[i].querySelector('svg.line-graph');
+            if (p.graph && (!svg || !svg.querySelectorAll('circle.lg-dot').length))
+              bad.push({ i: i + 1, q: p.q });
+            if (svg && /NaN|undefined/.test(svg.outerHTML)) bad.push({ i: i + 1, q: p.q, nan: true });
+          });
+          return bad;
+        }""")
+        r.check(not drawn, "학습지 그래프가 그려지지 않은 문항: %s" % drawn[:3])
+        r.overflow("학습지(그래프 20문항)")
+
+        # 정답지 표기(①~④)가 실제 보기 순서와 맞는가
+        keyok = page.evaluate("""() => {
+          const s = window.KingMath.sheet(), qs = [...document.querySelectorAll('.sheet-q')],
+                keys = [...document.querySelectorAll('.key-row')], C = ['①', '②', '③', '④'];
+          const bad = [];
+          s.items.forEach((p, i) => {
+            const idx = p.choices.indexOf(String(p.answer));
+            const spans = [...qs[i].querySelectorAll('.sq-choice b')].map(b => b.textContent);
+            const key = keys[i].querySelector('.key-a').textContent.trim();
+            const steps = keys[i].querySelector('.key-steps');
+            if (spans[idx] !== String(p.answer)) bad.push({ i: i + 1, why: '보기' });
+            if (key !== C[idx] + ' ' + p.answer) bad.push({ i: i + 1, why: '정답지 ' + key });
+            if (!steps || !steps.textContent.trim()) bad.push({ i: i + 1, why: '풀이 없음' });
+          });
+          return bad;
+        }""")
+        r.check(not keyok, "정답지·풀이가 어긋난 문항: %s" % keyok[:3])
+
+        # 인쇄 뷰: 앱 헤더·탭바·버튼·채점판은 숨고 문제지·정답지만 남는가
+        page.emulate_media(media="print")
+        page.wait_for_timeout(150)
+        pr = page.evaluate("""() => {
+          const cs = (sel) => { const n = document.querySelector(sel); return n ? getComputedStyle(n).display : 'missing'; };
+          const key = document.getElementById('sheetKey');
+          return { top: cs('#topbar'), tab: cs('.tabbar'), opt: cs('.sheet-options'), tools: cs('.sheet-tools'),
+                   gp: cs('.gp-wrap'), nav: cs('.subbar'), intro: cs('.sheet-intro'),
+                   papers: document.querySelectorAll('.sheet-paper').length,
+                   breakBefore: getComputedStyle(key).pageBreakBefore,
+                   cols: getComputedStyle(document.querySelector('.sheet-list')).columnCount,
+                   keyCols: getComputedStyle(document.querySelector('.sheet-key-list')).columnCount,
+                   paperVisible: getComputedStyle(document.getElementById('sheetPaper')).display };
+        }""")
+        r.check(pr["top"] == "none", "인쇄에 상단 헤더가 남음 (%s)" % pr["top"])
+        r.check(pr["tab"] == "none", "인쇄에 하단 탭바가 남음 (%s)" % pr["tab"])
+        for k, nm in (("opt", "학습지 선택 상자"), ("tools", "인쇄 버튼"), ("gp", "빠른 채점판"), ("nav", "뒤로가기")):
+            r.check(pr[k] == "none", "인쇄에 %s가 남음 (%s)" % (nm, pr[k]))
+        r.check(pr["papers"] == 2, "인쇄에 실리는 종이가 %d장(문제지+정답지 2장)" % pr["papers"])
+        r.check(pr["paperVisible"] != "none", "인쇄에 문제지가 숨겨짐")
+        r.check(pr["breakBefore"] == "always", "정답지가 새 장에서 시작하지 않음 (%s)" % pr["breakBefore"])
+        r.check(pr["cols"] == "2" and pr["keyCols"] == "2", "A4 두 단 배치가 아님 (%s/%s)" % (pr["cols"], pr["keyCols"]))
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "08-print.png"), full_page=True)
+        page.emulate_media(media="screen")
+        page.wait_for_timeout(120)
+        r.overflow("학습지(화면 복귀)")
+
+        # 인쇄 버튼이 window.print를 부르는가
+        page.evaluate("() => { window.__printed = 0; window.print = () => { window.__printed++; }; }")
+        page.click("#sheetPrint")
+        page.wait_for_timeout(80)
+        r.check(page.evaluate("() => window.__printed") == 1, "인쇄 버튼이 window.print를 부르지 않음")
+
+        # ---------- 빠른 채점 → 오답노트·간격 반복 큐 ----------
+        wrong_before = page.evaluate("() => window.KingMath.state().wrong.length")
+        n_sheet = page.evaluate("() => window.KingMath.sheet().items.length")
+        target = [2, 5]
+        for no in target:
+            page.click(".gp-btn[data-no='%d']" % no)
+            page.wait_for_timeout(30)
+        r.check(page.locator(".gp-btn.is-wrong").count() == len(target),
+                "틀림 표시가 %d개" % page.locator(".gp-btn.is-wrong").count())
+        page.click("#gpSave")
+        page.wait_for_timeout(120)
+        wrong_after = page.evaluate("() => window.KingMath.state().wrong.length")
+        r.check(wrong_after >= wrong_before, "채점 저장 뒤 오답노트가 %d → %d 로 줄음" % (wrong_before, wrong_after))
+        marked = page.evaluate("""() => {
+          const s = window.KingMath.sheet();
+          return [s.items[1], s.items[4]].map(p => p.unit + '::' + p.q);
+        }""")
+        fresh = page.evaluate("""(ids) => ids.map(id => {
+          const w = window.KingMath.state().wrong.find(x => x.id === id);
+          if (!w) return null;
+          return { stage: w.stage, d: (w.nextReviewAt - window.KingMath.debug.now()) / 86400000, id: w.id };
+        })""", marked)
+        r.check(all(x is not None for x in fresh), "빠른 채점으로 담은 오답이 오답노트에 없음 %s" % fresh)
+        r.check(all(x and x["stage"] == 0 for x in fresh), "새 오답의 단계가 0이 아님 %s" % fresh)
+        r.check(all(x and 0.9 < x["d"] < 1.1 for x in fresh), "새 오답의 다음 복습일이 내일이 아님 %s" % fresh)
+        r.check(page.locator("#gpSave").inner_text().strip() == "다시 저장", "저장 뒤 버튼이 바뀌지 않음")
+
+        # 홈: 아직 오늘 복습할 문제는 없고 '다음 복습' 안내가 뜨는가
+        page.evaluate("() => window.KingMath.go('home')")
+        page.wait_for_timeout(80)
+        r.check(page.locator("#repeatCard").count() == 0, "오늘 복습할 문제가 없는데 복습 카드가 뜸")
+        r.check(page.locator("#repeatNext").count() == 1, "홈에 다음 복습 안내가 없음")
+        r.check("다음 복습" in page.inner_text("#repeatNext"), "'다음 복습' 문구가 없음")
+        r.overflow("홈(다음 복습)")
+
+        # ---------- 간격 반복 복습: 1일 → 3일 → 7일 → 14일 → 30일 ----------
+        page.evaluate("() => window.KingMath.debug.shiftClock(86400000)")
+        page.evaluate("() => window.KingMath.go('home')")
+        page.wait_for_timeout(80)
+        due = page.evaluate("() => window.KingMath.review.queue().length")
+        r.check(page.locator("#repeatCard").count() == 1, "하루 뒤인데 홈에 복습 카드가 없음")
+        card_text = page.inner_text("#repeatCard")
+        r.check("오늘의 간격 반복 복습" in card_text, "복습 카드 문구가 없음 — %s" % card_text)
+        r.check(due >= 1 and "(%d문제)" % due in card_text, "복습 카드에 문제 수(%d)가 없음 — %s" % (due, card_text))
+        r.overflow("홈(복습 카드)")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "09-review-card.png"))
+        page.click("#repeatCard")
+        page.wait_for_timeout(100)
+        r.check(r.screen() == "sipRun", "간격 반복 복습 화면이 아님 (%s)" % r.screen())
+        hint = page.inner_text(".sip-hint")
+        r.check("복습" in hint and "다음 복습은" in hint, "복습 힌트에 다음 복습일이 없음 — %s" % hint)
+        r.check("1일 단계" in page.inner_text(".sip-title"), "1일 단계 표시가 없음")
+        r.overflow("간격 반복 복습")
+
+        # 첫 문제 정답 → 3일 뒤
+        first_id = page.evaluate("() => { const p = window.KingMath.current(); return p.unit + '::' + p.q; }")
+        r.answer("간격 반복 1")
+        st = page.evaluate("""(id) => { const w = window.KingMath.state().wrong.find(x => x.id === id);
+          return w ? { stage: w.stage, d: (w.nextReviewAt - window.KingMath.debug.now()) / 86400000, found: true } : { found: false }; }""", first_id)
+        r.check(st["found"] and st["stage"] == 1, "정답을 맞혔는데 단계가 1이 아님 %s" % st)
+        r.check(st["found"] and 2.9 < st["d"] < 3.1, "다음 복습이 3일 뒤가 아님 %s" % st)
+        r.next("간격 반복 1")
+
+        # 두 번째 문제 오답 → 1일로 초기화
+        second_id = page.evaluate("() => { const p = window.KingMath.current(); return p.unit + '::' + p.q; }")
+        r.answer("간격 반복 2", correct=False)
+        st2 = page.evaluate("""(id) => { const w = window.KingMath.state().wrong.find(x => x.id === id);
+          return w ? { stage: w.stage, d: (w.nextReviewAt - window.KingMath.debug.now()) / 86400000 } : {}; }""", second_id)
+        r.check(st2.get("stage") == 0, "틀렸는데 단계가 0으로 돌아가지 않음 %s" % st2)
+        r.check(st2.get("d") is not None and 0.9 < st2["d"] < 1.1, "틀린 문제의 다음 복습이 내일이 아님 %s" % st2)
+
+        # 남은 문제도 정답으로 마무리 → 결과 화면
+        guard = 0
+        while r.screen() != "sipResult" and guard < 40:
+            guard += 1
+            r.next("간격 반복 마무리")
+            if r.screen() == "sipResult":
+                break
+            r.answer("간격 반복 마무리 %d" % guard)
+        r.check(r.screen() == "sipResult", "복습 결과 화면이 아님 (%s)" % r.screen())
+        if r.screen() == "sipResult":
+            res = page.inner_text("#main")
+            r.check("복습 후" in res and "졸업" in res, "복습 결과 화면에 복습 후·졸업 안내가 없음")
+            r.overflow("복습 결과")
+            if shots:
+                page.screenshot(path=os.path.join(SHOT_DIR, "09-spaced-review.png"))
+
+        # 30일 단계를 통과하면 졸업(오답노트에서 사라짐)
+        graded = page.evaluate("""() => {
+          const st = window.KingMath.state(); if (!st.wrong.length) return null;
+          st.wrong.forEach(w => { w.stage = 1; w.nextReviewAt = Date.now() + 86400000; });
+          const w = st.wrong[0]; w.stage = 4; w.nextReviewAt = Date.now() - 1000;
+          return { id: w.id, q: w.q };
+        }""")
+        r.check(graded is not None, "졸업 시험에 쓸 오답이 없음")
+        if graded:
+            page.evaluate("() => window.KingMath.go('home')")
+            page.wait_for_timeout(60)
+            page.evaluate("() => window.KingMath.startSip()")
+            page.wait_for_timeout(80)
+            r.check(r.screen() == "sipRun", "30일 단계 복습 화면이 아님 (%s)" % r.screen())
+            cur_id = page.evaluate("() => { const p = window.KingMath.current(); return p.unit + '::' + p.q; }")
+            r.check(cur_id == graded["id"], "30일 단계 문제가 복습에 나오지 않음")
+            r.check("30일 단계" in page.inner_text(".sip-title"), "30일 단계 표시가 없음")
+            r.answer("졸업 시험")
+            gone = page.evaluate("""(id) => !window.KingMath.state().wrong.some(w => w.id === id)""", graded["id"])
+            r.check(gone, "30일 단계를 통과했는데 오답노트에 남음")
+            r.check(page.evaluate("() => window.KingMath.state().sipGraduated") >= 1, "졸업 수가 올라가지 않음")
+        page.evaluate("() => window.KingMath.debug.shiftClock(0)")
 
         # ---------- 3분 연산 · 구구단 ----------
         page.evaluate("() => window.KingMath.go('drill')")
