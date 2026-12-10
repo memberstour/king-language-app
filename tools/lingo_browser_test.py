@@ -87,7 +87,7 @@ class Runner(object):
 
     def overflow(self, page):
         info = self.page.evaluate(OVERFLOW_JS)
-        self.check(not info["bad"], "%s: 가로 넘침 %s" % (page, info["bad"]))
+        self.check("%s: 가로 넘침 %s" % (page, info["bad"]), not info["bad"])
         return info
 
 

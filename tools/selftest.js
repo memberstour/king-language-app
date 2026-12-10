@@ -1467,6 +1467,22 @@
     var saved = JSON.parse(g.localStorage.getItem(store.KEY) || "{}");
     check("롤플레이 상태 저장", !!(saved.roleplay && saved.roleplay.runs["rp-daily-cafe"] && saved.roleplay.runs["rp-daily-cafe"].done &&
       saved.roleplay.corrected.length >= 1));
+    store.load();
+    check("롤플레이 기록 다시 불러오기", store.roleplay.run("rp-daily-cafe").done === true && store.roleplay.corrections().length >= 1);
+    var snap = g.localStorage.getItem(store.KEY);
+    var obj = JSON.parse(snap);
+    obj.roleplay = {
+      runs: { bad: { done: "yes", turns: "x", correct: -3, total: "z" } },
+      corrected: [{ fix: "" }, { fix: "Could I get a large Americano, please?", mine: "Give me.", tip: "t", scenario: "카페 주문", turn: 2 }],
+      last: 7
+    };
+    g.localStorage.setItem(store.KEY, JSON.stringify(obj));
+    store.load();
+    check("롤플레이 저장 정리", store.roleplay.run("bad").done === true && store.roleplay.run("bad").turns === 0 &&
+      store.roleplay.corrections().length === 1 && store.get().roleplay.last === null,
+      store.roleplay.corrections().length + "/" + store.roleplay.run("bad").turns);
+    g.localStorage.setItem(store.KEY, snap);
+    store.load();
   }
 
   /* ---------- 12. 플래너 오늘의 처방 ---------- */
