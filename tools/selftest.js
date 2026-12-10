@@ -1155,6 +1155,174 @@
     g.KingPlan.setToday(null);
   }
 
+  function sheetSipChecks() {
+    var store = g.KingStore;
+    var ui = g.KingApp.__ui;
+    var SH = g.KING_SHEET;
+
+    /* --- 생성기 --- */
+    var mix = SH.build("en", "mixed", 20);
+    check("학습지 혼합 20문항", mix.items.length === 20, mix.items.length);
+    var kinds = {};
+    mix.items.forEach(function (it) { kinds[it.kind] = (kinds[it.kind] || 0) + 1; });
+    check("혼합에 단어·빈칸·원어민", !!kinds.word && !!kinds.blank && !!kinds.native, JSON.stringify(kinds));
+    var bad = mix.items.filter(function (it) {
+      return !it.answer || !it.choices || it.choices.length !== 4 || it.choices.indexOf(it.answer) < 0;
+    });
+    check("모든 문항 정답·보기 4개", bad.length === 0, bad.length);
+    var zhMix = SH.build("zh", "native", 10);
+    check("중국어 원어민 유형은 혼합으로", zhMix.type === "mixed" && zhMix.items.length === 10, zhMix.type);
+    var jaBlank = SH.build("ja", "blank", 15);
+    check("일본어 빈칸 15문항", jaBlank.items.length === 15 &&
+      jaBlank.items.every(function (it) { return it.prompt.indexOf("______") >= 0; }), jaBlank.items.length);
+    var enWord = SH.build("en", "word", 15);
+    check("영어 단어 15문항", enWord.items.length === 15 &&
+      enWord.items.every(function (it) { return it.kind === "word" && it.writing; }), enWord.items.length);
+    var nat = SH.build("en", "native", 12);
+    check("원어민 비교 12문항", nat.items.length === 12, nat.items.length);
+
+    /* --- 학습지 화면 --- */
+    g.KingApp.openSheet({ lang: "en", type: "word", count: 10 });
+    check("학습지 화면 열림", ui.view === "sheet");
+    check("문제지 10문항", byClass("ls-q").length === 10, byClass("ls-q").length);
+    check("정답지 10줄", byClass("lsk-row").length === 10, byClass("lsk-row").length);
+    check("빠른 채점 10칸", byClass("lsg-btn").length === 10, byClass("lsg-btn").length);
+    check("이름·날짜·점수 칸", byClass("ls-meta").length === 1);
+    check("인쇄 버튼", txt(ids.main).indexOf("인쇄 / PDF 저장") >= 0);
+    check("정답지는 따로 한 장", byClass("ls-key").length === 1);
+
+    var before = store.sip.all().length;
+    g.KingApp.markSheet(0, true);
+    g.KingApp.markSheet(3, true);
+    check("틀린 번호 표시", byClass("lsg-btn").filter(function (n) {
+      return String(n.className).indexOf("is-wrong") >= 0;
+    }).length === 2);
+    g.KingApp.saveSheetGrade();
+    check("학습지 오답 2개 복습 등록", store.sip.all().length === before + 2, store.sip.all().length - before);
+    var added = store.sip.all().filter(function (w) { return w.source === "sheet"; });
+    check("복습 1일 단계로 시작", added.every(function (w) { return w.stage === 0; }));
+    check("다음 복습은 내일", added.every(function (w) {
+      return Math.round((w.nextReviewAt - store.sip.now()) / 86400000) === 1;
+    }), added.map(function (w) { return Math.round((w.nextReviewAt - store.sip.now()) / 86400000); }).join(","));
+    check("앱 퀴즈·학습지 복습 항목 모양", added.every(function (w) {
+      return !!w.id && !!w.answer && w.choices.length === 4 && w.choices.indexOf(w.answer) >= 0;
+    }));
+
+    /* --- 하루 뒤 홈 카드 --- */
+    store.sip.shiftClock(86400000);
+    ui.view = "today";
+    g.KingApp.render();
+    check("홈에 간격 반복 카드", byClass("sip-card").length === 1);
+    check("카드 제목에 문제 수", txt(first("sip-card")).indexOf("오늘의 간격 반복 복습") >= 0 &&
+      txt(first("sip-card")).indexOf("문제") >= 0, txt(first("sip-card")));
+    check("홈에 학습지 뽑기 배너", byClass("print-banner").length === 1);
+
+    /* --- 복습 화면: 맞히면 3일 단계 --- */
+    var due = store.sip.allDue(20);
+    check("오늘 복습할 문제", due.length >= 2, due.length);
+    var target = due[0];
+    g.KingApp.startSip();
+    check("복습 화면 열림", ui.view === "sip");
+    check("복습 보기 4개", byClass("sip-option").length === 4, byClass("sip-option").length);
+    var run = g.KingApp.sipRun();
+    var ansIdx = run.items[0].choices.indexOf(run.items[0].answer);
+    var opts = byClass("sip-option");
+    if (opts[ansIdx]) opts[ansIdx].click();
+    check("맞히면 정답 표시", byClass("sip-verdict").length === 1 &&
+      String(first("sip-verdict").className).indexOf("is-good") >= 0);
+    var after = store.sip.all().filter(function (w) { return w.id === target.id; })[0];
+    check("정답이면 3일 단계", !!after && after.stage === 1, after && after.stage);
+    check("다음 복습 3일 뒤", !!after &&
+      Math.round((after.nextReviewAt - store.sip.now()) / 86400000) === 3,
+      after && Math.round((after.nextReviewAt - store.sip.now()) / 86400000));
+
+    var guard = 0;
+    while (ui.view === "sip" && guard < 30) {
+      guard += 1;
+      var rr = g.KingApp.sipRun();
+      if (!rr) break;
+      var item = rr.items[rr.idx];
+      var os = byClass("sip-option");
+      var ai = item.choices.indexOf(item.answer);
+      if (os[ai]) os[ai].click();
+      var nb = collect(ids.main).filter(function (n) {
+        return n.tagName === "BUTTON" &&
+          (txt(n).indexOf("다음 문제") >= 0 || txt(n).indexOf("결과 보기") >= 0);
+      })[0];
+      if (!nb) { check("복습 다음 버튼", false); break; }
+      nb.click();
+    }
+    check("복습 완주", ui.view === "sipResult", ui.view);
+
+    /* --- 틀리면 1일로 --- */
+    store.sip.shiftClock(4 * 86400000);
+    ui.view = "today";
+    g.KingApp.render();
+    var due2 = store.sip.allDue(20);
+    if (!due2.length) {
+      check("복습 다시 열림", false, "대기 없음");
+    } else {
+      var victim = due2[0];
+      g.KingApp.startSip();
+      var r2 = g.KingApp.sipRun();
+      var it2 = r2.items[0];
+      var o2 = byClass("sip-option");
+      var wi = -1;
+      it2.choices.forEach(function (c, i) { if (wi < 0 && String(c) !== String(it2.answer)) wi = i; });
+      if (o2[wi]) o2[wi].click();
+      var after2 = store.sip.all().filter(function (w) { return w.id === victim.id; })[0];
+      check("틀리면 1일로 초기화", !!after2 && after2.stage === 0 && after2.lapses >= 1,
+        after2 && (after2.stage + "/" + after2.lapses));
+      check("틀린 문제는 내일 다시", !!after2 &&
+        Math.round((after2.nextReviewAt - store.sip.now()) / 86400000) === 1,
+        after2 && Math.round((after2.nextReviewAt - store.sip.now()) / 86400000));
+      ui.view = "today";
+      ui.sipRun = null;
+      g.KingApp.render();
+    }
+
+    /* --- 30일 단계 통과 = 졸업 --- */
+    var any = store.sip.all()[0];
+    if (any) {
+      any.stage = 4;
+      any.nextReviewAt = store.sip.now() - 1000;
+      store.save();
+      var gradBefore = store.sip.graduated();
+      var res = store.sip.apply(any.id, true);
+      check("30일 단계 맞히면 졸업", !!res && res.graduated === true && !store.get().sip.items[any.id]);
+      check("졸업 수 기록", store.sip.graduated() === gradBefore + 1, store.sip.graduated());
+    }
+
+    /* --- 앱 퀴즈 오답도 복습에 --- */
+    store.sip.shiftClock(0);
+    goTabId("문제은행");
+    tapText("문제은행");
+    var goBtn = collect(ids.main).filter(function (n) {
+      return n.tagName === "BUTTON" && txt(n).indexOf("문항 풀기") >= 0;
+    })[0];
+    check("문제은행 풀기 버튼", !!goBtn);
+    var quizBefore = store.sip.all().filter(function (w) { return w.source === "quiz"; }).length;
+    if (goBtn) {
+      goBtn.click();
+      var qrun = ui.run;
+      var q0 = qrun && qrun.questions[0];
+      if (q0 && q0.options) {
+        var oi = -1;
+        q0.options.forEach(function (o, i) { if (!o.correct && oi < 0) oi = i; });
+        var ob = byClass("option-btn");
+        if (ob[oi]) ob[oi].click();
+        var fb = runFootBtn();
+        if (fb) fb.click();
+      }
+      check("앱 퀴즈 오답도 복습 등록",
+        store.sip.all().filter(function (w) { return w.source === "quiz"; }).length > quizBefore,
+        store.sip.all().filter(function (w) { return w.source === "quiz"; }).length - quizBefore);
+      answerRun(true);
+      tapText("문제은행으로");
+    }
+    store.sip.shiftClock(0);
+  }
+
   function migrationChecks() {
     var store = g.KingStore;
     var snapshot = JSON.stringify(store.get());
@@ -1199,6 +1367,7 @@
       nativeChecks();
       weekdayUiChecks();
       sorituneChecks();
+      sheetSipChecks();
       migrationChecks();
       edgeChecks();
       storageChecks();

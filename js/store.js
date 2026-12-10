@@ -20,6 +20,7 @@
       daily: {},
       exams: {},
       wrong: {},
+      sip: { items: {}, graduated: 0 },
       library: {},
       prefs: { sound: true, slow: false, installDismissed: false, readerRate: 0.9, readerKo: false, track: "daily" },
       words: { mastered: {}, starred: {} },
@@ -64,6 +65,7 @@
     if (!trackOk) st.prefs.track = "daily";
     st.exams = normalizeExams(st.exams);
     st.wrong = normalizeWrong(st.wrong);
+    st.sip = normalizeSip(st.sip);
     st.library = normalizeLibrary(st.library);
     st.words = normalizeWords(st.words);
     st.chain = normalizeChain(st.chain);
@@ -124,6 +126,161 @@
       };
     });
     return out;
+  }
+
+  /* ---------- 간격 반복 복습 (1일 → 3일 → 7일 → 14일 → 30일) ---------- */
+  var SIP_DAYS = [1, 3, 7, 14, 30];
+  var DAY_MS = 86400000;
+  var clockShift = 0;
+  function nowMs() { return Date.now() + clockShift; }
+  function shiftClock(ms) { clockShift = Number(ms) || 0; return clockShift; }
+  function str(v) { return typeof v === "string" ? v : ""; }
+
+  function normalizeSip(raw) {
+    var out = { items: {}, graduated: 0 };
+    if (!isObj(raw)) return out;
+    out.graduated = Math.max(0, Math.floor(Number(raw.graduated) || 0));
+    if (!isObj(raw.items)) return out;
+    Object.keys(raw.items).forEach(function (k) {
+      var w = raw.items[k];
+      if (!isObj(w) || typeof w.id !== "string" || !w.id || typeof w.answer !== "string") return;
+      var choices = Array.isArray(w.choices) ? w.choices.filter(function (c) { return typeof c === "string" && c; }).slice(0, 6) : [];
+      if (choices.length < 2) return;
+      var stage = Math.floor(Number(w.stage));
+      if (!isFinite(stage) || stage < 0 || stage > 4) stage = 0;
+      var nx = Number(w.nextReviewAt);
+      if (!isFinite(nx) || nx <= 0) nx = nowMs();
+      out.items[w.id] = {
+        id: w.id,
+        lang: str(w.lang) || "en",
+        source: str(w.source) || "sheet",
+        kind: str(w.kind) || "word",
+        ask: str(w.ask),
+        prompt: str(w.prompt),
+        sub: str(w.sub),
+        answer: w.answer,
+        choices: choices,
+        reading: str(w.reading),
+        note: str(w.note),
+        speak: str(w.speak),
+        unitNo: Math.max(0, Math.floor(Number(w.unitNo) || 0)),
+        at: str(w.at) || null,
+        stage: stage,
+        nextReviewAt: nx,
+        reviews: Math.max(0, Math.floor(Number(w.reviews) || 0)),
+        lapses: Math.max(0, Math.floor(Number(w.lapses) || 0))
+      };
+    });
+    return out;
+  }
+
+  function sipItems(lang) {
+    var code = lang || get().lang;
+    return Object.keys(get().sip.items).map(function (k) { return get().sip.items[k]; })
+      .filter(function (w) { return w.lang === code; })
+      .sort(function (a, b) { return Number(a.nextReviewAt) - Number(b.nextReviewAt); });
+  }
+
+  function sipDue(lang, max) {
+    var t = nowMs();
+    var list = sipItems(lang).filter(function (w) { return Number(w.nextReviewAt) <= t; });
+    return max ? list.slice(0, max) : list;
+  }
+
+  function sipUpcoming(lang) {
+    var t = nowMs();
+    return sipItems(lang).filter(function (w) { return Number(w.nextReviewAt) > t; });
+  }
+
+  /** 학습지·퀴즈에서 틀린 항목을 복습 대기열에 넣습니다. 이미 있으면 1일 차로 되돌립니다. */
+  function sipAdd(item) {
+    if (!item || !item.id || typeof item.answer !== "string") return null;
+    var st = get();
+    if (!isObj(st.sip)) st.sip = { items: {}, graduated: 0 };
+    var choices = Array.isArray(item.choices) ? item.choices.filter(function (c) { return typeof c === "string" && c; }).slice(0, 6) : [];
+    if (choices.length < 2) return null;
+    var cur = st.sip.items[item.id];
+    var next = {
+      id: item.id,
+      lang: str(item.lang) || st.lang,
+      source: str(item.source) || "sheet",
+      kind: str(item.kind) || "word",
+      ask: str(item.ask),
+      prompt: str(item.prompt),
+      sub: str(item.sub),
+      answer: item.answer,
+      choices: choices,
+      reading: str(item.reading),
+      note: str(item.note),
+      speak: str(item.speak),
+      unitNo: Math.max(0, Math.floor(Number(item.unitNo) || 0)),
+      at: str(item.at) || C.dateKey(),
+      stage: 0,
+      nextReviewAt: nowMs() + SIP_DAYS[0] * DAY_MS,
+      reviews: cur ? Math.max(0, Math.floor(Number(cur.reviews) || 0)) : 0,
+      lapses: cur ? Math.max(0, Math.floor(Number(cur.lapses) || 0)) : 0
+    };
+    st.sip.items[item.id] = next;
+    save();
+    return next;
+  }
+
+  function sipRemove(id) {
+    var st = get();
+    if (st.sip && st.sip.items && st.sip.items[id]) {
+      delete st.sip.items[id];
+      save();
+      return true;
+    }
+    return false;
+  }
+
+  /** 맞으면 다음 단계(1→3→7→14→30일), 30일 단계를 맞히면 졸업. 틀리면 1일로 초기화. */
+  function sipApply(id, ok) {
+    var st = get();
+    var item = st.sip && st.sip.items ? st.sip.items[id] : null;
+    if (!item) return null;
+    var stage = Math.max(0, Math.min(4, Math.floor(Number(item.stage) || 0)));
+    if (ok) {
+      if (stage >= 4) {
+        delete st.sip.items[id];
+        st.sip.graduated = Math.max(0, Math.floor(Number(st.sip.graduated) || 0)) + 1;
+        save();
+        return { graduated: true, stage: stage };
+      }
+      item.stage = stage + 1;
+      item.nextReviewAt = nowMs() + SIP_DAYS[item.stage] * DAY_MS;
+    } else {
+      item.stage = 0;
+      item.nextReviewAt = nowMs() + SIP_DAYS[0] * DAY_MS;
+      item.lapses = Math.max(0, Math.floor(Number(item.lapses) || 0)) + 1;
+    }
+    item.reviews = Math.max(0, Math.floor(Number(item.reviews) || 0)) + 1;
+    save();
+    return item;
+  }
+
+  function sipGraduated() {
+    return Math.max(0, Math.floor(Number(get().sip && get().sip.graduated) || 0));
+  }
+
+  function sipCount(lang) { return sipItems(lang).length; }
+
+  /** 언어를 가리지 않고 모든 복습 항목 (다른 언어 학습지도 함께 봅니다). */
+  function sipAll() {
+    return Object.keys(get().sip.items).map(function (k) { return get().sip.items[k]; })
+      .sort(function (a, b) { return Number(a.nextReviewAt) - Number(b.nextReviewAt); });
+  }
+
+  function sipAllDue(max) {
+    var t = nowMs();
+    var list = sipAll().filter(function (w) { return Number(w.nextReviewAt) <= t; });
+    return max ? list.slice(0, max) : list;
+  }
+
+  function sipAllUpcoming() {
+    var t = nowMs();
+    return sipAll().filter(function (w) { return Number(w.nextReviewAt) > t; });
   }
 
   function normalizeLibrary(raw) {
@@ -904,6 +1061,22 @@
     recordExam: recordExam,
     addWrong: addWrong,
     removeWrong: removeWrong,
+    sip: {
+      days: SIP_DAYS.slice(),
+      now: nowMs,
+      shiftClock: shiftClock,
+      items: sipItems,
+      due: sipDue,
+      upcoming: sipUpcoming,
+      add: sipAdd,
+      remove: sipRemove,
+      apply: sipApply,
+      graduated: sipGraduated,
+      count: sipCount,
+      all: sipAll,
+      allDue: sipAllDue,
+      allUpcoming: sipAllUpcoming
+    },
     wrongEntries: wrongEntries,
     wrongCount: wrongCount,
     libraryOf: libraryOf,

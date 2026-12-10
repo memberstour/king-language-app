@@ -353,6 +353,45 @@ TESTS = r"""
   check("필순 팁", txt(ids.main).indexOf("필순") >= 0);
   check("획 수 표시", txt(first("order-count")) === pad.order() + "획", txt(first("order-count")));
 
+  /* --- 5-4. A4 쓰기 연습장 --- */
+  check("쓰기 연습장 입구", !!findBtn("쓰기 연습장 뽑기"));
+  tap(findBtn("쓰기 연습장 뽑기"), "쓰기 연습장");
+  check("쓰기 연습장 화면", app.__ui.view === "sheet", app.__ui.view);
+  check("화면 표식", g.document.body.getAttribute("data-screen") === "sheet", g.document.body.getAttribute("data-screen"));
+  var wsBlocks = byClass("ws-item");
+  var wsExpect = D.mode === "hanja" ? 5 : D.writing[store.lang].groups[0].letters.length;
+  check("연습 칸 블록", wsBlocks.length === wsExpect, wsBlocks.length + "/" + wsExpect);
+  check("블록마다 본보기+5칸", byClass("ws-cell").length === wsBlocks.length * 6, byClass("ws-cell").length);
+  check("본보기 칸", byClass("ws-cell").filter(function (c) {
+    return c.className.indexOf("is-model") >= 0;
+  }).length === wsBlocks.length);
+  check("쓰기 연습장 인쇄 버튼", !!findBtn("인쇄 / PDF 저장"));
+  check("연습장 제목", txt(first("ws-title-main")).length > 0, txt(first("ws-title-main")));
+  check("이름·날짜 칸", byClass("ws-blank").length >= 2, byClass("ws-blank").length);
+  var wsSel = first("ws-select");
+  check("연습 범위 고르기", !!wsSel);
+  if (wsSel) {
+    if (D.mode === "hanja") {
+      wsSel.value = "all";
+      wsSel.dispatch("change");
+      check("전체 한자 연습장", byClass("ws-item").length === 70, byClass("ws-item").length);
+      check("전체 제목", txt(first("ws-title-main")).indexOf("전체") >= 0, txt(first("ws-title-main")));
+    } else {
+      wsSel.value = "u1";
+      wsSel.dispatch("change");
+      check("단원 낱말 연습장", byClass("ws-item").length === 5, byClass("ws-item").length);
+      check("낱말 본보기", txt(first("ws-glyph")).length > 0, txt(first("ws-glyph")));
+      wsSel.value = "g0";
+      wsSel.dispatch("change");
+      check("글자 세트 복귀", byClass("ws-item").length === wsExpect, byClass("ws-item").length);
+    }
+  }
+  tap(findBtn("따라 쓰기"), "연습장 닫기");
+  check("따라 쓰기로 복귀", app.__ui.view === "" && app.__ui.tab === "write",
+    app.__ui.view + "/" + app.__ui.tab);
+  check("화면 표식 복귀", g.document.body.getAttribute("data-screen") === "tab",
+    g.document.body.getAttribute("data-screen"));
+
   /* --- 6. 카드 --- */
   var tabs2 = byClass("tab", ids.tabbar);
   tap(tabs2[2], "카드 탭");

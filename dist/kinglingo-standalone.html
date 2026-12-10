@@ -2267,6 +2267,225 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 .sori-banner-copy span { font-size: 10px; font-weight: 700; color: #57809b; overflow-wrap: anywhere; }
 .sori-banner-go { flex: 0 0 auto; font-size: 11px; font-weight: 900; color: var(--blue-dark); }
 
+/* ---------- 간격 반복 복습 · 학습지 뽑기 ---------- */
+.sip-card {
+  display: block; width: 100%; text-align: left; margin-top: 16px;
+  font-family: inherit; color: inherit; cursor: pointer;
+  border: 2px solid var(--green-line); border-radius: 20px;
+  background: linear-gradient(150deg, #eefbe2, #ffffff 72%);
+  padding: 14px; box-shadow: 0 2px 0 #eaf7dd;
+}
+.sip-card:active { transform: translateY(2px); box-shadow: 0 1px 0 #eaf7dd; }
+.sip-card-top { display: flex; align-items: center; gap: 9px; }
+.sip-card-ico {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 32px; height: 32px; border-radius: 11px; background: #fff; color: var(--green-dark);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+.sip-card-ico .ico { width: 18px; height: 18px; }
+.sip-card-title { font-size: 14px; font-weight: 900; letter-spacing: -0.3px; word-break: keep-all; }
+.sip-card-title b { color: var(--green-dark); }
+.sip-card-desc { display: block; margin-top: 6px; font-size: 11.5px; color: var(--muted); line-height: 1.45; word-break: keep-all; }
+.sip-card-go { display: block; margin-top: 7px; font-size: 11.5px; font-weight: 900; color: var(--green-dark); }
+.sip-next { display: flex; align-items: center; gap: 9px; margin-top: 16px; padding: 12px 14px; }
+.sip-next-body { font-size: 12px; font-weight: 800; color: var(--muted); }
+.sip-next-body b { color: var(--green-dark); font-weight: 900; }
+
+.print-banner {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: auto; margin-top: 12px;
+  text-align: left; font-family: inherit; color: inherit; cursor: pointer;
+  padding: 13px 14px; border: 2px solid var(--line); border-radius: 20px; background: #fff;
+  box-shadow: 0 2px 0 #f4f6f9;
+}
+.print-banner:active { transform: translateY(2px); box-shadow: 0 1px 0 #f4f6f9; }
+.pb-ico {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 38px; height: 38px; border-radius: 13px; background: #eef2ff; color: #4338ca;
+}
+.pb-ico .ico { width: 20px; height: 20px; }
+.pb-body { flex: 1 1 auto; min-width: 0; }
+.pb-body b { display: block; font-size: 14px; font-weight: 900; letter-spacing: -0.3px; }
+.pb-body span { display: block; margin-top: 1px; font-size: 11px; font-weight: 700; color: var(--muted-2); word-break: keep-all; }
+.pb-go { flex: 0 0 auto; color: var(--muted-2); }
+.pb-go .ico { width: 16px; height: 16px; }
+
+.sheet-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.sheet-nav-sum { font-size: 11.5px; font-weight: 800; color: var(--muted-2); }
+.ls-options { margin-top: 12px; }
+.ls-opt-label { display: block; margin: 12px 0 6px; font-size: 10.5px; font-weight: 900; color: var(--muted-2); }
+.ls-options .ls-opt-label:first-child { margin-top: 0; }
+.lsg-types { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.ls-type {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  border: 2px solid var(--line); background: #fff; border-radius: 13px;
+  padding: 8px 10px; font-family: inherit; color: var(--muted); cursor: pointer; text-align: left; min-height: 48px;
+}
+.ls-type b { font-size: 12.5px; font-weight: 900; color: var(--ink); }
+.ls-type span { font-size: 9.5px; font-weight: 800; color: var(--muted-2); }
+.ls-type.is-on { border-color: var(--green); background: var(--green-soft); }
+.ls-type.is-on b { color: var(--green-dark); }
+.ls-type.is-off { opacity: 0.55; }
+.ls-tools { margin-top: 12px; }
+.ls-tools-row { display: flex; align-items: center; gap: 9px; margin-top: 8px; }
+.ls-tools-row .btn { flex: 0 0 auto; }
+.ls-tools-note { font-size: 10.5px; font-weight: 800; color: var(--muted-2); }
+.ls-note { margin: 12px 2px 0; font-size: 11px; color: var(--muted-2); line-height: 1.5; }
+
+.ls-wrap { margin-top: 14px; }
+.ls-paper {
+  background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 16px 15px;
+  box-shadow: 0 2px 0 #f4f6f9;
+}
+.ls-paper + .ls-paper { margin-top: 12px; }
+.ls-head { border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 4px; }
+.ls-brand { margin: 0; font-size: 10.5px; font-weight: 900; color: var(--green-dark); letter-spacing: 0.2px; }
+.ls-title { margin: 2px 0 0; font-size: 18px; font-weight: 900; letter-spacing: -0.5px; word-break: keep-all; }
+.ls-sub { margin: 3px 0 0; font-size: 11px; font-weight: 800; color: var(--muted-2); }
+.ls-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 11.5px; font-weight: 800; color: var(--muted); }
+.ls-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.ls-meta i { font-style: normal; }
+.ls-blank { display: inline-block; width: 72px; height: 12px; border-bottom: 1px solid #9ca3af; }
+.ls-blank.is-short { width: 44px; }
+.ls-q { padding: 10px 0; border-top: 1px dashed #e5e7eb; }
+.ls-q:first-child { border-top: 0; padding-top: 6px; }
+.lsq-head { display: flex; align-items: center; gap: 6px; }
+.lsq-no {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 19px; height: 19px; border-radius: 999px; background: var(--ink); color: #fff;
+  font-size: 10.5px; font-weight: 900;
+}
+.lsq-ask { font-size: 10px; font-weight: 900; color: var(--muted-2); word-break: keep-all; }
+.lsq-tag { margin-left: auto; font-size: 9px; font-weight: 900; color: #4338ca; background: #eef2ff; border-radius: 999px; padding: 2px 7px; }
+.lsq-prompt { margin: 5px 0 0; font-size: 14px; font-weight: 900; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+.lsq-prompt.is-target { font-size: 14px; letter-spacing: -0.2px; }
+.lsq-sub { margin: 2px 0 0; font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.45; word-break: keep-all; }
+.lsq-line { height: 26px; margin-top: 4px; border-bottom: 1px dashed #cbd5e1; }
+.ls-key .ls-head { border-bottom-width: 2px; }
+.ls-key-list { margin-top: 2px; }
+.lsk-row { display: flex; gap: 7px; padding: 7px 0; border-top: 1px dashed #e5e7eb; }
+.lsk-row:first-child { border-top: 0; }
+.lsk-no {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 17px; height: 17px; border-radius: 999px; background: var(--green-soft); color: var(--green-dark);
+  font-size: 9.5px; font-weight: 900; margin-top: 1px;
+}
+.lsk-body { min-width: 0; flex: 1 1 auto; }
+.lsk-a { margin: 0; font-size: 12.5px; font-weight: 900; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+.lsk-read { font-size: 10.5px; font-weight: 700; color: var(--green-dark); }
+.lsk-note { margin: 2px 0 0; font-size: 10.5px; color: var(--muted); line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+
+.lsg-wrap { margin-top: 14px; }
+.ls-grade { padding: 13px; }
+.lsg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.lsg-head b { font-size: 13.5px; font-weight: 900; }
+.lsg-head span { font-size: 9.5px; font-weight: 700; color: var(--muted-2); text-align: right; }
+.lsg-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 9px; }
+.lsg-btn {
+  border: 2px solid var(--line); background: #fff; border-radius: 10px;
+  padding: 7px 0; font-family: inherit; font-size: 13px; font-weight: 900;
+  color: var(--muted); cursor: pointer; min-height: 40px;
+}
+.lsg-btn.is-wrong { border-color: var(--red); background: #fef2f2; color: #b91c1c; }
+.lsg-sum { margin: 9px 0 0; font-size: 11.5px; font-weight: 800; color: var(--muted); }
+.lsg-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+
+/* 간격 반복 복습 화면 */
+.sip-head { margin-top: 4px; }
+.sip-head-top { display: flex; align-items: center; gap: 9px; }
+.sip-label { margin: 0; font-size: 10.5px; font-weight: 900; color: var(--muted-2); }
+.sip-title { margin: 1px 0 0; font-size: 15px; font-weight: 900; letter-spacing: -0.3px; }
+.sip-hint { margin: 8px 0 0; font-size: 11.5px; font-weight: 700; color: var(--green-dark); line-height: 1.45; word-break: keep-all; }
+.sip-dots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 9px; }
+.sip-dot { width: 16px; height: 5px; border-radius: 999px; background: #eef0f4; }
+.sip-dot.is-done { background: var(--green); }
+.sip-dot.is-now { background: var(--orange); }
+.sip-body { margin-top: 12px; }
+.sip-ask { margin: 0; font-size: 11px; font-weight: 900; color: var(--muted-2); }
+.sip-prompt { margin: 7px 0 0; font-size: 20px; font-weight: 900; line-height: 1.4; letter-spacing: -0.4px; word-break: keep-all; overflow-wrap: anywhere; }
+.sip-prompt.is-en { font-size: 22px; }
+.sip-sub { margin: 4px 0 0; font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.45; }
+.sip-body .btn-blue { margin-top: 9px; }
+.sip-options { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+.sip-option {
+  display: flex; align-items: center; gap: 9px; width: 100%; min-height: 48px;
+  border: 2px solid var(--line-2); background: #fff; border-radius: 14px;
+  padding: 9px 12px; font-family: inherit; color: var(--ink); text-align: left; cursor: pointer;
+  box-shadow: 0 2px 0 #eef1f4;
+}
+.sip-option:active { transform: translateY(2px); box-shadow: none; }
+.sip-option-key { flex: 0 0 auto; font-size: 11px; font-weight: 900; color: var(--muted-2); }
+.sip-option-text { flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
+.sip-option.is-correct { border-color: var(--green); background: var(--green-soft); box-shadow: 0 2px 0 var(--green-line); }
+.sip-option.is-wrong { border-color: var(--red); background: #fff1f1; box-shadow: 0 2px 0 #ffdada; }
+.sip-verdict { margin-top: 12px; padding: 10px 12px; border-radius: 13px; background: var(--bg-soft); border: 2px solid var(--line); }
+.sip-verdict b { display: block; font-size: 12.5px; font-weight: 900; }
+.sip-verdict span { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); line-height: 1.45; }
+.sip-verdict.is-good { background: var(--green-soft); border-color: var(--green-line); }
+.sip-verdict.is-good b { color: var(--green-dark); }
+.sip-verdict.is-bad { background: #fff7f7; border-color: #ffdada; }
+.sip-verdict.is-bad b { color: #b91c1c; }
+.view-sip > .btn-wide { margin-top: 12px; }
+.sip-result { margin-top: 12px; text-align: center; }
+.sip-result-label { margin: 0; font-size: 11px; font-weight: 900; color: var(--muted-2); }
+.sip-result-score { margin: 6px 0 0; font-size: 34px; font-weight: 900; letter-spacing: -1px; }
+.sip-result-copy { margin: 6px 0 0; font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+.sip-result-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 13px; }
+.sip-after { margin-top: 0; }
+.sip-after-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 0; border-top: 1px solid #f3f4f6; font-size: 12px; font-weight: 800; color: var(--muted); }
+.sip-after-row:first-child { border-top: 0; }
+.sip-after-row b { font-size: 12.5px; font-weight: 900; color: var(--ink); }
+
+/* ---------- A4 인쇄 ---------- */
+@media print {
+  @page { size: A4 portrait; margin: 12mm 11mm 13mm; }
+  html, body { background: #fff !important; }
+  body { font-size: 10pt; padding-bottom: 0 !important; }
+  html, body { height: auto !important; overflow: visible !important; }
+  .app {
+    max-width: none; margin: 0; padding: 0 !important; background: #fff;
+    height: auto !important; min-height: 0 !important; overflow: visible !important;
+    display: block !important; box-shadow: none !important;
+  }
+  .main {
+    padding: 0 !important; height: auto !important; overflow: visible !important;
+    flex: none !important; -webkit-overflow-scrolling: auto;
+  }
+  .view { animation: none !important; }
+  .topbar, .tabbar, .toast-host, .modal-host, .confetti-host, .sheet-nav, .view-head,
+  .ls-options, .ls-tools, .lsg-wrap, .ls-note, .sip-card, .sip-next, .print-banner { display: none !important; }
+  body:not([data-screen="sheet"]) .main > .view { display: none !important; }
+  body:not([data-screen="sheet"]) .main::after {
+    content: "킹링고 — 학습지 뽑기 화면에서 인쇄하거나 PDF로 저장할 수 있어요.";
+    display: block; padding: 40mm 0; font-size: 12pt; font-weight: 700; text-align: center;
+  }
+  .ls-wrap { margin: 0; }
+  .ls-paper { box-shadow: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; background: #fff; }
+  .ls-paper + .ls-paper { margin-top: 0; }
+  .ls-key { break-before: page; page-break-before: always; }
+  .ls-list, .ls-key-list { column-count: 2; column-gap: 7mm; }
+  .ls-q, .lsk-row { break-inside: avoid; page-break-inside: avoid; }
+  .ls-head { border-bottom: 1.4pt solid #111827; padding-bottom: 2mm; }
+  .ls-brand { font-size: 7.5pt; }
+  .ls-title { font-size: 13pt; letter-spacing: -0.3pt; }
+  .ls-sub { font-size: 8pt; }
+  .ls-meta { margin-top: 2mm; font-size: 8.5pt; }
+  .ls-blank { width: 26mm; height: 8pt; }
+  .ls-blank.is-short { width: 16mm; }
+  .ls-q { padding: 1.5mm 0; border-top: 0.5pt dashed #d1d5db; }
+  .lsq-no { width: 12pt; height: 12pt; font-size: 7.5pt; }
+  .lsq-ask { font-size: 6.8pt; }
+  .lsq-tag { font-size: 6pt; }
+  .lsq-prompt { font-size: 9.2pt; margin-top: 0.8mm; }
+  .lsq-prompt.is-target { font-size: 9.2pt; }
+  .lsq-sub { font-size: 7pt; }
+  .lsq-line { height: 5.4mm; margin-top: 0.6mm; }
+  .lsk-row { padding: 1.8mm 0; border-top: 0.5pt dashed #d1d5db; }
+  .lsk-no { width: 11pt; height: 11pt; font-size: 7pt; }
+  .lsk-a { font-size: 8.8pt; }
+  .lsk-read { font-size: 7.4pt; }
+  .lsk-note { font-size: 7.2pt; color: #4b5563; }
+}
+
 </style>
 </head>
 <body>
@@ -2289,6 +2508,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     <div class="noscript">킹링고는 자바스크립트가 필요해요. 브라우저 설정에서 자바스크립트를 켜 주세요.</div>
   </noscript>
 
+  
   
   
   
@@ -4305,6 +4525,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       daily: {},
       exams: {},
       wrong: {},
+      sip: { items: {}, graduated: 0 },
       library: {},
       prefs: { sound: true, slow: false, installDismissed: false, readerRate: 0.9, readerKo: false, track: "daily" },
       words: { mastered: {}, starred: {} },
@@ -4349,6 +4570,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     if (!trackOk) st.prefs.track = "daily";
     st.exams = normalizeExams(st.exams);
     st.wrong = normalizeWrong(st.wrong);
+    st.sip = normalizeSip(st.sip);
     st.library = normalizeLibrary(st.library);
     st.words = normalizeWords(st.words);
     st.chain = normalizeChain(st.chain);
@@ -4409,6 +4631,161 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       };
     });
     return out;
+  }
+
+  /* ---------- 간격 반복 복습 (1일 → 3일 → 7일 → 14일 → 30일) ---------- */
+  var SIP_DAYS = [1, 3, 7, 14, 30];
+  var DAY_MS = 86400000;
+  var clockShift = 0;
+  function nowMs() { return Date.now() + clockShift; }
+  function shiftClock(ms) { clockShift = Number(ms) || 0; return clockShift; }
+  function str(v) { return typeof v === "string" ? v : ""; }
+
+  function normalizeSip(raw) {
+    var out = { items: {}, graduated: 0 };
+    if (!isObj(raw)) return out;
+    out.graduated = Math.max(0, Math.floor(Number(raw.graduated) || 0));
+    if (!isObj(raw.items)) return out;
+    Object.keys(raw.items).forEach(function (k) {
+      var w = raw.items[k];
+      if (!isObj(w) || typeof w.id !== "string" || !w.id || typeof w.answer !== "string") return;
+      var choices = Array.isArray(w.choices) ? w.choices.filter(function (c) { return typeof c === "string" && c; }).slice(0, 6) : [];
+      if (choices.length < 2) return;
+      var stage = Math.floor(Number(w.stage));
+      if (!isFinite(stage) || stage < 0 || stage > 4) stage = 0;
+      var nx = Number(w.nextReviewAt);
+      if (!isFinite(nx) || nx <= 0) nx = nowMs();
+      out.items[w.id] = {
+        id: w.id,
+        lang: str(w.lang) || "en",
+        source: str(w.source) || "sheet",
+        kind: str(w.kind) || "word",
+        ask: str(w.ask),
+        prompt: str(w.prompt),
+        sub: str(w.sub),
+        answer: w.answer,
+        choices: choices,
+        reading: str(w.reading),
+        note: str(w.note),
+        speak: str(w.speak),
+        unitNo: Math.max(0, Math.floor(Number(w.unitNo) || 0)),
+        at: str(w.at) || null,
+        stage: stage,
+        nextReviewAt: nx,
+        reviews: Math.max(0, Math.floor(Number(w.reviews) || 0)),
+        lapses: Math.max(0, Math.floor(Number(w.lapses) || 0))
+      };
+    });
+    return out;
+  }
+
+  function sipItems(lang) {
+    var code = lang || get().lang;
+    return Object.keys(get().sip.items).map(function (k) { return get().sip.items[k]; })
+      .filter(function (w) { return w.lang === code; })
+      .sort(function (a, b) { return Number(a.nextReviewAt) - Number(b.nextReviewAt); });
+  }
+
+  function sipDue(lang, max) {
+    var t = nowMs();
+    var list = sipItems(lang).filter(function (w) { return Number(w.nextReviewAt) <= t; });
+    return max ? list.slice(0, max) : list;
+  }
+
+  function sipUpcoming(lang) {
+    var t = nowMs();
+    return sipItems(lang).filter(function (w) { return Number(w.nextReviewAt) > t; });
+  }
+
+  /** 학습지·퀴즈에서 틀린 항목을 복습 대기열에 넣습니다. 이미 있으면 1일 차로 되돌립니다. */
+  function sipAdd(item) {
+    if (!item || !item.id || typeof item.answer !== "string") return null;
+    var st = get();
+    if (!isObj(st.sip)) st.sip = { items: {}, graduated: 0 };
+    var choices = Array.isArray(item.choices) ? item.choices.filter(function (c) { return typeof c === "string" && c; }).slice(0, 6) : [];
+    if (choices.length < 2) return null;
+    var cur = st.sip.items[item.id];
+    var next = {
+      id: item.id,
+      lang: str(item.lang) || st.lang,
+      source: str(item.source) || "sheet",
+      kind: str(item.kind) || "word",
+      ask: str(item.ask),
+      prompt: str(item.prompt),
+      sub: str(item.sub),
+      answer: item.answer,
+      choices: choices,
+      reading: str(item.reading),
+      note: str(item.note),
+      speak: str(item.speak),
+      unitNo: Math.max(0, Math.floor(Number(item.unitNo) || 0)),
+      at: str(item.at) || C.dateKey(),
+      stage: 0,
+      nextReviewAt: nowMs() + SIP_DAYS[0] * DAY_MS,
+      reviews: cur ? Math.max(0, Math.floor(Number(cur.reviews) || 0)) : 0,
+      lapses: cur ? Math.max(0, Math.floor(Number(cur.lapses) || 0)) : 0
+    };
+    st.sip.items[item.id] = next;
+    save();
+    return next;
+  }
+
+  function sipRemove(id) {
+    var st = get();
+    if (st.sip && st.sip.items && st.sip.items[id]) {
+      delete st.sip.items[id];
+      save();
+      return true;
+    }
+    return false;
+  }
+
+  /** 맞으면 다음 단계(1→3→7→14→30일), 30일 단계를 맞히면 졸업. 틀리면 1일로 초기화. */
+  function sipApply(id, ok) {
+    var st = get();
+    var item = st.sip && st.sip.items ? st.sip.items[id] : null;
+    if (!item) return null;
+    var stage = Math.max(0, Math.min(4, Math.floor(Number(item.stage) || 0)));
+    if (ok) {
+      if (stage >= 4) {
+        delete st.sip.items[id];
+        st.sip.graduated = Math.max(0, Math.floor(Number(st.sip.graduated) || 0)) + 1;
+        save();
+        return { graduated: true, stage: stage };
+      }
+      item.stage = stage + 1;
+      item.nextReviewAt = nowMs() + SIP_DAYS[item.stage] * DAY_MS;
+    } else {
+      item.stage = 0;
+      item.nextReviewAt = nowMs() + SIP_DAYS[0] * DAY_MS;
+      item.lapses = Math.max(0, Math.floor(Number(item.lapses) || 0)) + 1;
+    }
+    item.reviews = Math.max(0, Math.floor(Number(item.reviews) || 0)) + 1;
+    save();
+    return item;
+  }
+
+  function sipGraduated() {
+    return Math.max(0, Math.floor(Number(get().sip && get().sip.graduated) || 0));
+  }
+
+  function sipCount(lang) { return sipItems(lang).length; }
+
+  /** 언어를 가리지 않고 모든 복습 항목 (다른 언어 학습지도 함께 봅니다). */
+  function sipAll() {
+    return Object.keys(get().sip.items).map(function (k) { return get().sip.items[k]; })
+      .sort(function (a, b) { return Number(a.nextReviewAt) - Number(b.nextReviewAt); });
+  }
+
+  function sipAllDue(max) {
+    var t = nowMs();
+    var list = sipAll().filter(function (w) { return Number(w.nextReviewAt) <= t; });
+    return max ? list.slice(0, max) : list;
+  }
+
+  function sipAllUpcoming() {
+    var t = nowMs();
+    return sipAll().filter(function (w) { return Number(w.nextReviewAt) > t; });
   }
 
   function normalizeLibrary(raw) {
@@ -5189,6 +5566,22 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     recordExam: recordExam,
     addWrong: addWrong,
     removeWrong: removeWrong,
+    sip: {
+      days: SIP_DAYS.slice(),
+      now: nowMs,
+      shiftClock: shiftClock,
+      items: sipItems,
+      due: sipDue,
+      upcoming: sipUpcoming,
+      add: sipAdd,
+      remove: sipRemove,
+      apply: sipApply,
+      graduated: sipGraduated,
+      count: sipCount,
+      all: sipAll,
+      allDue: sipAllDue,
+      allUpcoming: sipAllUpcoming
+    },
     wrongEntries: wrongEntries,
     wrongCount: wrongCount,
     libraryOf: libraryOf,
@@ -5232,6 +5625,305 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     last7: last7,
     setPref: setPref,
     resetAll: resetAll
+  };
+})(typeof window !== "undefined" ? window : this);
+
+;
+/* 킹링고 — A4 학습지 만들기 (순수 로직)
+ * 화면 없이 문제만 만듭니다. 앱(app.js)이 이 결과를 종이 모양으로 그립니다.
+ *   build(lang, type, count) →
+ *   { lang, langName, type, typeName, title, count, items: [item], at }
+ * item 하나는 다음 모양입니다.
+ *   { no, kind, ask, prompt, sub, writing, reading, note, speak,
+ *     choices: [4개], sipId, unitNo }
+ * kind: word(단어) · blank(문장 빈칸) · native(한국식 vs 원어민)
+ */
+(function (global) {
+  "use strict";
+
+  var D = global.KING_DATA;
+  var WD = global.KING_WORDS;
+  var NT = global.KING_NATIVE;
+
+  var TYPES = [
+    { id: "word", name: "단어 시험지", tag: "단어", ask: "뜻에 맞는 단어를 쓰세요" },
+    { id: "blank", name: "핵심 문장 빈칸", tag: "빈칸", ask: "빈칸에 알맞은 말을 쓰세요" },
+    { id: "native", name: "한국식 vs 원어민", tag: "원어민", ask: "원어민은 이렇게 말해요" },
+    { id: "mixed", name: "혼합 학습지", tag: "혼합", ask: "" }
+  ];
+
+  /** 한글·영문·키릴·한자·가나·숫자만 남길 때 쓰는 글자 범위 */
+  var WORD_CH = "[0-9A-Za-z\\u00c0-\\u024f\\u0400-\\u04ff\\u4e00-\\u9fff\\u3040-\\u30ff\\uac00-\\ud7af]";
+  var CORE_RE = new RegExp(WORD_CH + "+", "g");
+
+  function shuffle(list) {
+    var arr = (list || []).slice();
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  function typeOf(id) {
+    for (var i = 0; i < TYPES.length; i++) if (TYPES[i].id === id) return TYPES[i];
+    return TYPES[0];
+  }
+
+  function langName(lang) {
+    var c = D.courses[lang];
+    return c ? c.name : lang;
+  }
+
+  /** 이 언어에서 고를 수 있는 유형 (원어민 비교는 영어만) */
+  function typesFor(lang) {
+    return TYPES.filter(function (t) {
+      return t.id !== "native" || lang === "en";
+    });
+  }
+
+  function newId(prefix) {
+    return prefix + "-" + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+  }
+
+  function allSentences(lang) {
+    var out = [];
+    var course = D.courses[lang];
+    if (!course) return out;
+    course.units.forEach(function (u) {
+      u.sentences.forEach(function (s) { out.push({ s: s, unit: u }); });
+    });
+    return out;
+  }
+
+  function tokensOf(s) {
+    if (s.w && s.w.length) return s.w.slice();
+    return String(s.text || "").split(/\s+/).filter(function (x) { return x.length > 0; });
+  }
+
+  /** 빈칸으로 낼 토큰 하나를 고릅니다. 글자가 가장 많은 토큰을 씁니다.
+   *  space는 영어처럼 낱말 사이에 띄어쓰기가 있는 언어인지입니다. */
+  function blankOf(s, space) {
+    var toks = tokensOf(s);
+    if (toks.length < 2) return null;
+    var best = -1, bestLen = -1;
+    toks.forEach(function (t, i) {
+      var m = String(t).match(CORE_RE);
+      var len = m ? m.join("").length : 0;
+      if (len > bestLen) { bestLen = len; best = i; }
+    });
+    if (best < 0 || bestLen < 1) return null;
+    var tok = String(toks[best]);
+    var core = (tok.match(CORE_RE) || [tok])[0];
+    var maskedTok = tok.replace(core, "______");
+    return { index: best, text: core, masked: maskedTok, tokens: toks, joins: space ? " " : "" };
+  }
+
+  /** 빈칸이 뚫린 문장 전체를 만듭니다. */
+  function maskedSentence(b) {
+    var out = [];
+    b.tokens.forEach(function (t, i) { out.push(i === b.index ? b.masked : t); });
+    return out.join(b.joins);
+  }
+
+  /** 보기 4개: 정답 + 같은 종류의 다른 것 3개 */
+  function choicesFor(correct, pool) {
+    var seen = {};
+    seen[String(correct)] = true;
+    var wrong = [];
+    var bag = shuffle(pool);
+    for (var i = 0; i < bag.length && wrong.length < 3; i++) {
+      var v = bag[i];
+      if (v === null || typeof v === "undefined" || v === "") continue;
+      v = String(v);
+      if (seen[v]) continue;
+      seen[v] = true;
+      wrong.push(v);
+    }
+    return shuffle(wrong.concat([String(correct)]));
+  }
+
+  function wordPool(lang) {
+    return WD ? WD.byLang(lang) : [];
+  }
+
+  function blankPool(lang) {
+    var out = [];
+    var space = !!(D.courses[lang] && D.courses[lang].space);
+    allSentences(lang).forEach(function (row) {
+      var b = blankOf(row.s, space);
+      if (b && b.text) out.push({ s: row.s, unit: row.unit, blank: b });
+    });
+    return out;
+  }
+
+  function nativePool(lang) {
+    if (lang !== "en" || !NT) return [];
+    return NT.sets.slice();
+  }
+
+  function takenChoices(pool) {
+    return pool.map(function (x) { return String(x); });
+  }
+
+  function makeWordItem(lang, w, no, poolTexts) {
+    return {
+      no: no, kind: "word", unitNo: w.unit || 0,
+      ask: "뜻에 맞는 단어를 쓰세요",
+      prompt: w.ko,
+      sub: w.tag || "",
+      writing: w.text,
+      answer: w.text,
+      reading: w.read || "",
+      note: (w.ex ? w.ex + (w.exKo ? " — " + w.exKo : "") : ""),
+      speak: w.text,
+      choices: choicesFor(w.text, poolTexts),
+      sipId: "sheet-" + lang + "-word-" + w.id
+    };
+  }
+
+  function makeBlankItem(lang, row, no, poolTexts) {
+    var s = row.s, b = row.blank;
+    var read = s.read || s.pinyin || "";
+    return {
+      no: no, kind: "blank", unitNo: row.unit ? row.unit.no : 0,
+      ask: "빈칸에 알맞은 말을 쓰세요",
+      prompt: maskedSentence(b),
+      sub: s.ko,
+      writing: b.text,
+      answer: b.text,
+      reading: read,
+      note: s.text + (read && read !== s.text ? "  [" + read + "]" : ""),
+      speak: s.text,
+      choices: choicesFor(b.text, poolTexts),
+      sipId: "sheet-" + lang + "-blank-" + s.id
+    };
+  }
+
+  function makeNativeItem(lang, n, no, poolTexts) {
+    return {
+      no: no, kind: "native", unitNo: 0,
+      ask: "원어민은 이렇게 말해요",
+      prompt: n.ko,
+      sub: "교과서: " + n.textbook,
+      writing: n.native,
+      answer: n.native,
+      reading: "",
+      note: n.note,
+      speak: n.native.split(" / ")[0],
+      choices: choicesFor(n.native, poolTexts),
+      sipId: "sheet-" + lang + "-native-" + n.id
+    };
+  }
+
+  /** 한 유형의 문제 목록을 count개 만듭니다 (보기까지 함께). */
+  function buildKind(lang, kind, count) {
+    var out = [];
+    if (kind === "word") {
+      var words = shuffle(wordPool(lang));
+      var texts = takenChoices(wordPool(lang).map(function (w) { return w.text; }));
+      words.slice(0, count).forEach(function (w) { out.push(makeWordItem(lang, w, 0, texts)); });
+    } else if (kind === "blank") {
+      var rows = shuffle(blankPool(lang));
+      var words = [];
+      blankPool(lang).forEach(function (r) { words.push(r.blank.text); });
+      var texts = takenChoices(words);
+      rows.slice(0, count).forEach(function (r) { out.push(makeBlankItem(lang, r, 0, texts)); });
+    } else if (kind === "native") {
+      var sets = shuffle(nativePool(lang));
+      var texts = takenChoices(nativePool(lang).map(function (n) { return n.native; }));
+      sets.slice(0, count).forEach(function (n) { out.push(makeNativeItem(lang, n, 0, texts)); });
+    }
+    return out;
+  }
+
+  function available(lang) {
+    return {
+      word: wordPool(lang).length,
+      blank: blankPool(lang).length,
+      native: nativePool(lang).length,
+      mixed: wordPool(lang).length + blankPool(lang).length + nativePool(lang).length
+    };
+  }
+
+  /** 학습지를 만듭니다. type이 그 언어에서 안 되면 혼합으로 바꿉니다. */
+  function build(lang, type, count) {
+    if (!D.courses[lang]) lang = "en";
+    var n = Math.max(1, Math.min(30, Math.floor(Number(count) || 10)));
+    var kinds = typesFor(lang).filter(function (t) { return t.id !== "mixed"; });
+    var want = typeOf(type).id;
+    if (want === "native" && lang !== "en") want = "mixed";
+    if (want === "mixed") {
+      var picks = [];
+      var usable = kinds.map(function (k) { return k.id; });
+      var prepared = {};
+      usable.forEach(function (k) { prepared[k] = buildKind(lang, k, n); });
+      var cursor = {};
+      usable.forEach(function (k) { cursor[k] = 0; });
+      var guard = 0;
+      while (picks.length < n && guard < n * 6) {
+        guard += 1;
+        var got = false;
+        for (var i = 0; i < usable.length && picks.length < n; i++) {
+          var k = usable[i];
+          var list = prepared[k];
+          if (cursor[k] < list.length) {
+            picks.push(list[cursor[k]]);
+            cursor[k] += 1;
+            got = true;
+          }
+        }
+        if (!got) break;
+      }
+      // 섞어서 유형이 번갈아 나오게 합니다.
+      picks = shuffle(picks).slice(0, n);
+      picks.forEach(function (p, i) { p.no = i + 1; });
+      return {
+        lang: lang, langName: langName(lang), type: "mixed",
+        typeName: typeOf("mixed").name,
+        title: langName(lang) + " · " + typeOf("mixed").name,
+        count: picks.length, items: picks, at: new Date().toISOString()
+      };
+    }
+    var items = buildKind(lang, want, n).slice(0, n);
+    items.forEach(function (p, i) { p.no = i + 1; });
+    return {
+      lang: lang, langName: langName(lang), type: want,
+      typeName: typeOf(want).name,
+      title: langName(lang) + " · " + typeOf(want).name,
+      count: items.length, items: items, at: new Date().toISOString()
+    };
+  }
+
+  /** 학습지 문제 하나를 간격 반복 복습 항목으로 바꿉니다. */
+  function toSip(item, lang) {
+    return {
+      id: item.sipId || newId("sheet"),
+      lang: lang || "en",
+      source: "sheet",
+      kind: item.kind,
+      ask: item.ask,
+      prompt: item.prompt,
+      sub: item.sub || "",
+      answer: item.answer || item.writing,
+      choices: (item.choices || []).slice(),
+      reading: item.reading || "",
+      note: item.note || "",
+      speak: item.speak || "",
+      unitNo: item.unitNo || 0
+    };
+  }
+
+  global.KING_SHEET = {
+    version: 1,
+    TYPES: TYPES,
+    typesFor: typesFor,
+    available: available,
+    build: build,
+    toSip: toSip,
+    blankOf: blankOf,
+    maskedSentence: maskedSentence,
+    shuffle: shuffle
   };
 })(typeof window !== "undefined" ? window : this);
 
@@ -6278,7 +6970,9 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     target: SVG_OPEN + '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/>',
     headphones: SVG_OPEN + '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4.4" height="6.4" rx="1.8"/><rect x="16.6" y="14" width="4.4" height="6.4" rx="1.8"/>',
     pencil: SVG_OPEN + '<path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/><path d="M13.5 7.5l3 3"/>',
-    swap: SVG_OPEN + '<path d="M4 8h13"/><path d="M14 5l3 3-3 3"/><path d="M20 16H7"/><path d="M10 13l-3 3 3 3"/>'
+    swap: SVG_OPEN + '<path d="M4 8h13"/><path d="M14 5l3 3-3 3"/><path d="M20 16H7"/><path d="M10 13l-3 3 3 3"/>',
+    printer: SVG_OPEN + '<path d="M7 8V4.5h10V8"/><path d="M7 17H5.4A1.4 1.4 0 0 1 4 15.6v-5.2A1.4 1.4 0 0 1 5.4 9h13.2A1.4 1.4 0 0 1 20 10.4v5.2A1.4 1.4 0 0 1 18.6 17H17"/><path d="M7 13.5h10V21H7z"/><path d="M16.6 11.5h.01"/>',
+    repeat: SVG_OPEN + '<path d="M4.5 10A5.5 5.5 0 0 1 10 4.5h7.5"/><path d="M15 2.5 18.5 4.5 15 6.5"/><path d="M19.5 14A5.5 5.5 0 0 1 14 19.5H6.5"/><path d="M9 17.5 5.5 19.5 9 21.5"/>'
   };
 
   /* ---------- 작은 도우미 ---------- */
@@ -6374,7 +7068,9 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     sori: null,
     soriRec: { status: "idle" },
     micOn: false,
-    recog: null
+    recog: null,
+    sheetOpt: null,
+    sipRun: null
   };
   var roots = { top: null, main: null, tab: null };
 
@@ -6723,6 +7419,10 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
         el("span", {}, [icon("flame", "meta-ico"), el("span", { text: st.count > 0 ? st.count + "일 연속" : "오늘부터 시작" })])
       ])
     ]));
+
+    var sipCard = reviewHomeCard();
+    if (sipCard) wrap.appendChild(sipCard);
+    wrap.appendChild(printBanner());
 
     wrap.appendChild(dailyTaskCard());
 
@@ -8393,6 +9093,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       } else {
         beep("wrong");
         S.addWrong(q);
+        noteSipQuestion(q);
       }
       render();
       return;
@@ -10796,6 +11497,497 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     ]));
   }
 
+  /* ---------- 간격 반복 복습 (1일 → 3일 → 7일 → 14일 → 30일) ---------- */
+  var SIP_LABELS = ["1일", "3일", "7일", "14일", "30일"];
+  var DAY_MS = 86400000;
+
+  function sipStageLabel(stage) {
+    return SIP_LABELS[C.clamp(Math.floor(Number(stage) || 0), 0, 4)] + " 단계";
+  }
+  function sipDayDiff(ms) {
+    var a = new Date(Number(ms)), b = new Date(S.sip.now());
+    var x = new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime();
+    var y = new Date(b.getFullYear(), b.getMonth(), b.getDate()).getTime();
+    return Math.round((x - y) / DAY_MS);
+  }
+  /** '오늘' / '내일 12월 11일' / '12월 21일 (11일 뒤)' */
+  function sipFmt(ms) {
+    var n = Number(ms);
+    if (!isFinite(n) || n <= 0) return "";
+    var d = new Date(n), lab = (d.getMonth() + 1) + "월 " + d.getDate() + "일";
+    var k = sipDayDiff(n);
+    if (k <= 0) return "오늘";
+    if (k === 1) return "내일 " + lab;
+    if (k === 2) return "모레 " + lab;
+    return lab + " (" + k + "일 뒤)";
+  }
+  function sipDueAll() { return S.sip.allDue(20); }
+  function sipNextAll() { return S.sip.allUpcoming(); }
+  /** 복습 화면에서는 '쓰세요' 대신 보기에서 '고르세요'로 물어요. */
+  function sipAskLabel(item) {
+    if (item.source === "sheet") {
+      if (item.kind === "word") return "뜻에 맞는 단어를 고르세요";
+      if (item.kind === "blank") return "빈칸에 들어갈 말을 고르세요";
+      if (item.kind === "native") return "원어민은 이렇게 말해요 — 알맞은 표현을 고르세요";
+    }
+    return item.ask || "정답을 고르세요";
+  }
+  function sipLoc(item) {
+    var c = D.courses[item && item.lang];
+    return c ? c.locale : locale();
+  }
+
+  function reviewHomeCard() {
+    var due = sipDueAll(), next = sipNextAll();
+    if (due.length) {
+      return el("button", {
+        class: "card sip-card", type: "button", id: "sipCard", dataset: { due: due.length },
+        on: { click: function () { startSip(); } }
+      }, [
+        el("span", { class: "sip-card-top" }, [
+          el("span", { class: "sip-card-ico" }, [icon("repeat")]),
+          el("span", { class: "sip-card-title" }, ["오늘의 간격 반복 복습 ", el("b", { text: "(" + due.length + "문제)" })])
+        ]),
+        el("span", { class: "sip-card-desc", text: "1일 → 3일 → 7일 → 14일 → 30일, 잊을 때쯤 다시 풀어요." }),
+        el("span", { class: "sip-card-go", text: "바로 풀기 →" })
+      ]);
+    }
+    if (next.length) {
+      return el("div", { class: "card sip-next", id: "sipNext" }, [
+        el("span", { class: "sip-card-ico" }, [icon("repeat")]),
+        el("span", { class: "sip-next-body" }, [
+          el("b", { text: "다음 복습 " + sipFmt(next[0].nextReviewAt) }),
+          el("span", { text: " · " + next.length + "문제 대기" })
+        ])
+      ]);
+    }
+    return null;
+  }
+
+  function printBanner() {
+    return el("button", {
+      class: "card print-banner", type: "button", id: "sheetBanner",
+      on: { click: function () { openSheetView(); } }
+    }, [
+      el("span", { class: "pb-ico" }, [icon("printer")]),
+      el("span", { class: "pb-body" }, [
+        el("b", { text: "🖨️ 학습지 뽑기" }),
+        el("span", { text: "A4 문제지 · 정답지로 인쇄하거나 PDF로 저장" })
+      ]),
+      el("span", { class: "pb-go" }, [icon("chevron")])
+    ]);
+  }
+
+  /* ---------- A4 학습지 뽑기 ---------- */
+  var SHEET = null, sheetMarks = null, sheetRefs = null;
+
+  function sheetModule() { return global.KING_SHEET; }
+  function sheetSummary() { return SHEET ? SHEET.items.length + "문항 · " + SHEET.typeName : ""; }
+  function sheetLangName() { return SHEET ? SHEET.langName : ""; }
+
+  function buildSheetNow() {
+    var o = UI.sheetOpt || { lang: L(), type: "mixed", count: 10 };
+    SHEET = sheetModule().build(o.lang, o.type, o.count);
+    sheetMarks = {};
+    SHEET.items.forEach(function (_, i) { sheetMarks[i] = false; });
+    SHEET.saved = false;
+  }
+
+  function openSheetView(preset) {
+    var lang = (preset && preset.lang) || L();
+    if (!D.courses[lang]) lang = "en";
+    var types = sheetModule().typesFor(lang).map(function (t) { return t.id; });
+    var type = (preset && preset.type) || "mixed";
+    if (types.indexOf(type) < 0) type = "mixed";
+    var count = Number((preset && preset.count) || 10);
+    if ([10, 15, 20].indexOf(count) < 0) count = 10;
+    UI.sheetOpt = { lang: lang, type: type, count: count };
+    buildSheetNow();
+    stopRecognize();
+    Speech.stop();
+    UI.view = "sheet";
+    render();
+  }
+
+  function setSheetOpt(patch) {
+    if (!UI.sheetOpt) UI.sheetOpt = { lang: L(), type: "mixed", count: 10 };
+    Object.keys(patch || {}).forEach(function (k) { UI.sheetOpt[k] = patch[k]; });
+    var types = sheetModule().typesFor(UI.sheetOpt.lang).map(function (t) { return t.id; });
+    if (types.indexOf(UI.sheetOpt.type) < 0) UI.sheetOpt.type = "mixed";
+    buildSheetNow();
+    render();
+  }
+
+  function wrongMarkCount() {
+    var n = 0;
+    Object.keys(sheetMarks || {}).forEach(function (k) { if (sheetMarks[k]) n++; });
+    return n;
+  }
+
+  function sheetHead(isKey) {
+    var head = el("div", { class: "ls-head" }, [
+      el("p", { class: "ls-brand", text: "킹링고 · " + sheetLangName() + (isKey ? " · 정답과 풀이" : " · A4 학습지") }),
+      el("h2", { class: "ls-title", text: SHEET.title + (isKey ? " 정답" : "") }),
+      el("p", { class: "ls-sub", text: SHEET.items.length + "문항" + (isKey ? " · 틀린 문제는 빠른 채점으로 담아 두세요" : " · 연필로 또박또박 써 보세요") })
+    ]);
+    if (!isKey) {
+      head.appendChild(el("div", { class: "ls-meta" }, [
+        el("span", {}, [el("i", { text: "이름" }), el("b", { class: "ls-blank" })]),
+        el("span", {}, [el("i", { text: "날짜" }), el("b", { class: "ls-blank is-short" })]),
+        el("span", {}, [el("i", { text: "점수" }), el("b", { class: "ls-blank is-short" }), el("i", { text: "/ " + SHEET.items.length })])
+      ]));
+    }
+    return head;
+  }
+
+  function sheetPaper() {
+    var paper = el("section", { class: "ls-paper", id: "sheetPaper" });
+    paper.appendChild(sheetHead(false));
+    var list = el("div", { class: "ls-list" });
+    SHEET.items.forEach(function (p, i) {
+      list.appendChild(el("div", { class: "ls-q", id: "lsq" + (i + 1) }, [
+        el("div", { class: "lsq-head" }, [
+          el("span", { class: "lsq-no", text: String(i + 1) }),
+          el("span", { class: "lsq-ask", text: p.ask }),
+          p.kind === "native" ? el("span", { class: "lsq-tag", text: "원어민" }) : null
+        ]),
+        el("p", { class: "lsq-prompt" + (p.kind === "blank" ? " is-target" : ""), lang: p.kind === "blank" ? SHEET.lang : null, text: p.prompt }),
+        p.sub ? el("p", { class: "lsq-sub", text: p.sub }) : null,
+        el("div", { class: "lsq-line", "aria-hidden": "true" })
+      ]));
+    });
+    paper.appendChild(list);
+    return paper;
+  }
+
+  function sheetKey() {
+    var key = el("section", { class: "ls-paper ls-key", id: "sheetKey" });
+    key.appendChild(sheetHead(true));
+    var list = el("div", { class: "ls-key-list" });
+    SHEET.items.forEach(function (p, i) {
+      list.appendChild(el("div", { class: "lsk-row" }, [
+        el("span", { class: "lsk-no", text: String(i + 1) }),
+        el("div", { class: "lsk-body" }, [
+          el("p", { class: "lsk-a" }, [
+            el("b", { text: p.writing }),
+            p.reading ? el("span", { class: "lsk-read", text: "  [" + p.reading + "]" }) : null
+          ]),
+          p.note ? el("p", { class: "lsk-note", text: p.note }) : null
+        ])
+      ]));
+    });
+    key.appendChild(list);
+    return key;
+  }
+
+  function gradePanel() {
+    var bad = wrongMarkCount(), total = SHEET.items.length;
+    var box = el("div", { class: "card ls-grade", id: "lsGrade" }, [
+      el("div", { class: "lsg-head" }, [
+        el("b", { text: "✅ 빠른 채점" }),
+        el("span", { text: "틀린 번호만 톡 누르면 복습에 담겨요" })
+      ])
+    ]);
+    var grid = el("div", { class: "lsg-grid" });
+    SHEET.items.forEach(function (_, i) {
+      grid.appendChild(el("button", {
+        class: "lsg-btn" + (sheetMarks[i] ? " is-wrong" : ""), type: "button",
+        "aria-pressed": sheetMarks[i] ? "true" : "false",
+        "aria-label": (i + 1) + "번 " + (sheetMarks[i] ? "틀림" : "맞음"),
+        on: { click: function () { sheetMarks[i] = !sheetMarks[i]; paintSheet(); } }
+      }, [el("span", { text: String(i + 1) })]));
+    });
+    box.appendChild(grid);
+    box.appendChild(el("p", { class: "lsg-sum", text: "맞음 " + (total - bad) + " · 틀림 " + bad + (SHEET.saved ? " · 복습에 담았어요" : "") }));
+    box.appendChild(el("div", { class: "lsg-actions" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "lsgAllRight",
+        on: { click: function () { SHEET.items.forEach(function (_, i) { sheetMarks[i] = false; }); paintSheet(); } } }, ["모두 맞음"]),
+      el("button", { class: "btn btn-primary btn-small", type: "button", id: "lsgSave",
+        on: { click: function () { saveSheetGrade(); } } }, [SHEET.saved ? "다시 저장" : "채점 저장"])
+    ]));
+    return box;
+  }
+
+  function paintSheet() {
+    if (!sheetRefs || !SHEET) return;
+    clear(sheetRefs.paper);
+    sheetRefs.paper.appendChild(sheetPaper());
+    sheetRefs.paper.appendChild(sheetKey());
+    clear(sheetRefs.panel);
+    sheetRefs.panel.appendChild(gradePanel());
+    var sum = document.getElementById("sheetSum");
+    if (sum) sum.textContent = sheetSummary();
+  }
+
+  /** 종이 학습지 채점 결과를 간격 반복 복습 대기열에 넣습니다. */
+  function saveSheetGrade() {
+    if (!SHEET) return;
+    var bad = 0, good = 0;
+    SHEET.items.forEach(function (p, i) {
+      if (sheetMarks[i]) { S.sip.add(sheetModule().toSip(p, SHEET.lang)); bad++; }
+      else good++;
+    });
+    if (good) S.addXp(Math.min(40, good * 2));
+    SHEET.saved = true;
+    toast(bad ? "오답 " + bad + "문제를 복습에 담았어요 · 내일부터 복습" : "모두 맞았어요! 🎉");
+    paintSheet();
+  }
+
+  function printSheet() {
+    try {
+      if (global.print) global.print();
+    } catch (e) { toast("이 브라우저에서는 인쇄를 열 수 없어요."); }
+  }
+
+  function sheetOptionsCard() {
+    var box = el("div", { class: "card ls-options" });
+    var langSeg = el("div", { class: "seg", role: "tablist", "aria-label": "학습지 언어" }, Object.keys(D.courses).map(function (code) {
+      var on = UI.sheetOpt.lang === code;
+      return el("button", {
+        class: "seg-btn" + (on ? " is-active" : ""), type: "button", role: "tab",
+        "aria-selected": on ? "true" : "false",
+        on: { click: function () { setSheetOpt({ lang: code }); } }
+      }, [el("span", { class: "seg-flag", text: D.courses[code].flag }), el("span", { text: D.courses[code].name })]);
+    }));
+    box.appendChild(el("p", { class: "ls-opt-label", text: "언어" }));
+    box.appendChild(langSeg);
+
+    var typeRow = el("div", { class: "lsg-types" });
+    sheetModule().TYPES.forEach(function (t) {
+      var enabled = t.id !== "native" || UI.sheetOpt.lang === "en";
+      typeRow.appendChild(el("button", {
+        class: "ls-type" + (UI.sheetOpt.type === t.id ? " is-on" : "") + (enabled ? "" : " is-off"),
+        type: "button", disabled: enabled ? null : "disabled",
+        on: {
+          click: function () {
+            if (!enabled) { toast("한국식 vs 원어민 비교는 영어 학습지에서만 만들어요."); return; }
+            setSheetOpt({ type: t.id });
+          }
+        }
+      }, [
+        el("b", { text: t.name }),
+        el("span", { text: enabled ? (t.id === "mixed" ? "단어+빈칸" + (UI.sheetOpt.lang === "en" ? "+원어민" : "") : t.tag) : "영어만" })
+      ]));
+    });
+    box.appendChild(el("p", { class: "ls-opt-label", text: "유형" }));
+    box.appendChild(typeRow);
+
+    var countSeg = el("div", { class: "seg" });
+    [10, 15, 20].forEach(function (n) {
+      countSeg.appendChild(el("button", {
+        class: "seg-btn" + (Number(UI.sheetOpt.count) === n ? " is-active" : ""), type: "button",
+        on: { click: function () { setSheetOpt({ count: n }); } }
+      }, [el("span", { text: n + "문항" })]));
+    });
+    box.appendChild(el("p", { class: "ls-opt-label", text: "문항 수" }));
+    box.appendChild(countSeg);
+    return box;
+  }
+
+  function viewSheet() {
+    if (!SHEET) { UI.sheetOpt = UI.sheetOpt || { lang: L(), type: "mixed", count: 10 }; buildSheetNow(); }
+    var wrap = el("div", { class: "view view-sheet" });
+    wrap.appendChild(el("div", { class: "sheet-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "sheetBack",
+        on: { click: function () { UI.view = "today"; render(); } } }, [el("span", { text: "← 오늘로" })]),
+      el("span", { class: "sheet-nav-sum", id: "sheetSum", text: sheetSummary() })
+    ]));
+    wrap.appendChild(el("div", { class: "view-head" }, [
+      el("h1", { class: "view-title", text: "🖨️ 학습지 뽑기" }),
+      el("p", { class: "view-sub", text: "언어·유형·문항 수를 고르면 매번 새 문제로 A4 문제지와 정답지가 만들어져요. 인쇄하거나 PDF로 저장해 연필로 풀고, 아래 빠른 채점으로 틀린 문제만 복습에 담아 두세요." })
+    ]));
+    wrap.appendChild(sheetOptionsCard());
+    wrap.appendChild(el("div", { class: "ls-tools" }, [
+      el("button", { class: "btn btn-primary btn-wide", type: "button", id: "sheetPrint",
+        on: { click: function () { printSheet(); } } }, [icon("printer", "btn-ico"), "인쇄 / PDF 저장"]),
+      el("div", { class: "ls-tools-row" }, [
+        el("button", { class: "btn btn-ghost btn-small", type: "button", id: "sheetRedraw",
+          on: { click: function () { buildSheetNow(); paintSheet(); toast("새 문제로 다시 뽑았어요"); } } }, [el("span", { text: "🎲 새 문제로 다시 뽑기" })]),
+        el("span", { class: "ls-tools-note", text: "문제지 2단 · 정답지는 다음 장" })
+      ])
+    ]));
+    var paperBox = el("div", { class: "ls-wrap" });
+    var panelBox = el("div", { class: "lsg-wrap" });
+    sheetRefs = { paper: paperBox, panel: panelBox };
+    paintSheet();
+    wrap.appendChild(paperBox);
+    wrap.appendChild(panelBox);
+    wrap.appendChild(el("p", { class: "ls-note", text: "💡 인쇄하면 A4 두 단으로 나오고, 정답과 풀이는 다음 장에 따로 인쇄돼요. 아이폰 사파리에서는 공유 → 프린트 → PDF로 저장하면 파일로 남길 수 있어요." }));
+    return wrap;
+  }
+
+  /* ---------- 간격 반복 복습 화면 ---------- */
+  function startSip() {
+    var due = sipDueAll();
+    if (!due.length) { toast("오늘 복습할 문제가 없어요."); return; }
+    UI.sipRun = { items: due, idx: 0, picked: null, locked: false, correct: 0, checked: 0, results: [] };
+    Speech.stop();
+    stopRecognize();
+    UI.view = "sip";
+    render();
+  }
+
+  function sipPick(i) {
+    var run = UI.sipRun;
+    if (!run || run.locked) return;
+    var item = run.items[run.idx];
+    if (!item || !item.choices || i < 0 || i >= item.choices.length) return;
+    run.picked = i;
+    run.locked = true;
+    var answerIdx = item.choices.indexOf(item.answer);
+    var ok = answerIdx >= 0 ? i === answerIdx : String(item.choices[i]) === String(item.answer);
+    if (ok) { run.correct += 1; beep("win"); } else { beep("wrong"); }
+    run.checked += 1;
+    var res = S.sip.apply(item.id, ok);
+    run.results.push({ ok: ok, graduated: !!(res && res.graduated) });
+    render();
+  }
+
+  function nextSip() {
+    var run = UI.sipRun;
+    if (!run) return;
+    if (run.idx >= run.items.length - 1) { UI.view = "sipResult"; render(); return; }
+    run.idx += 1;
+    run.picked = null;
+    run.locked = false;
+    render();
+  }
+
+  function viewSip() {
+    var run = UI.sipRun;
+    if (!run || !run.items.length) return viewToday();
+    var item = run.items[run.idx];
+    var wrap = el("div", { class: "view view-sip" });
+    wrap.appendChild(el("div", { class: "sheet-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "sipQuit",
+        on: { click: function () { UI.view = "today"; render(); } } }, [el("span", { text: "← 그만두기" })]),
+      el("span", { class: "sheet-nav-sum", text: (run.idx + 1) + " / " + run.items.length })
+    ]));
+    wrap.appendChild(el("div", { class: "card sip-head" }, [
+      el("div", { class: "sip-head-top" }, [
+        el("span", { class: "sip-card-ico" }, [icon("repeat")]),
+        el("div", {}, [
+          el("p", { class: "sip-label", text: "간격 반복 복습 · " + (D.courses[item.lang] ? D.courses[item.lang].name : "") }),
+          el("p", { class: "sip-title", text: sipStageLabel(item.stage) })
+        ])
+      ]),
+      el("p", { class: "sip-hint", text: (Number(item.stage) >= 4 ? "이번에 맞히면 오답노트에서 졸업해요!" : "맞히면 다음 복습은 " + sipFmt(S.sip.now() + S.sip.days[Math.min(4, (Number(item.stage) || 0) + 1)] * DAY_MS) + "예요") }),
+      el("div", { class: "sip-dots" }, run.items.map(function (_, i) {
+        return el("span", { class: "sip-dot" + (i < run.idx ? " is-done" : i === run.idx ? " is-now" : "") });
+      }))
+    ]));
+    var body = el("div", { class: "card sip-body" });
+    body.appendChild(el("p", { class: "sip-ask", text: sipAskLabel(item) }));
+    body.appendChild(el("p", { class: "sip-prompt" + (item.lang === "en" ? " is-en" : ""), lang: item.lang, text: item.prompt }));
+    if (item.sub) body.appendChild(el("p", { class: "sip-sub", text: item.sub }));
+    if (item.speak) {
+      body.appendChild(el("button", { class: "btn btn-blue btn-small", type: "button",
+        on: { click: function () { playText(item.speak, sipLoc(item), 0.95); } } },
+        [icon("speaker", "btn-ico"), "듣기"]));
+    }
+    var opts = el("div", { class: "sip-options" });
+    var answerIdx = item.choices.indexOf(item.answer);
+    item.choices.forEach(function (text, i) {
+      var cls = "sip-option";
+      if (run.locked) {
+        if (i === answerIdx) cls += " is-correct";
+        else if (i === run.picked) cls += " is-wrong";
+      } else if (i === run.picked) cls += " is-picked";
+      opts.appendChild(el("button", {
+        class: cls, type: "button", "data-choice": i,
+        on: { click: function () { sipPick(i); } }
+      }, [
+        el("span", { class: "sip-option-key", text: String(i + 1) }),
+        el("span", { class: "sip-option-text", lang: item.lang, text: text })
+      ]));
+    });
+    body.appendChild(opts);
+    if (run.locked) {
+      var ok = String(item.choices[run.picked]) === String(item.answer);
+      body.appendChild(el("div", { class: "sip-verdict " + (ok ? "is-good" : "is-bad") }, [
+        el("b", { text: ok ? "기억하고 있었어요!" : "정답: " + item.answer }),
+        item.note ? el("span", { text: item.note }) : null
+      ]));
+    }
+    wrap.appendChild(body);
+    wrap.appendChild(el("button", {
+      class: "btn btn-primary btn-wide", type: "button", id: "sipNext",
+      disabled: run.locked ? null : "disabled",
+      on: { click: function () { if (run.locked) nextSip(); } }
+    }, [run.idx + 1 >= run.items.length ? "결과 보기" : "다음 문제"]));
+    return wrap;
+  }
+
+  function viewSipResult() {
+    var run = UI.sipRun;
+    var total = run ? run.items.length : 0;
+    var good = run ? run.correct : 0;
+    var due = sipDueAll(), next = sipNextAll();
+    var wrap = el("div", { class: "view view-sip" });
+    wrap.appendChild(el("div", { class: "card sip-result" }, [
+      el("p", { class: "sip-result-label", text: "오늘의 간격 반복 복습" }),
+      el("p", { class: "sip-result-score", text: good + " / " + total }),
+      el("p", { class: "sip-result-copy", text: good === total ? "모두 기억하고 있었어요! 다음 복습일로 넘어갑니다." : "맞힌 문제는 다음 단계로, 틀린 문제는 내일 다시 만나요." }),
+      el("div", { class: "sip-result-actions" }, [
+        el("button", { class: "btn btn-primary btn-small", type: "button", on: { click: function () { UI.sipRun = null; UI.view = "today"; render(); } } }, ["오늘로"]),
+        el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { UI.sipRun = null; UI.bank.tab = "wrong"; UI.view = "bank"; render(); } } }, ["오답노트 보기"])
+      ])
+    ]));
+    wrap.appendChild(el("div", { class: "section-head" }, [el("h2", { text: "복습 후" }), el("span", { class: "section-right", text: "1일 → 3일 → 7일 → 14일 → 30일" })]));
+    var box = el("div", { class: "card sip-after" });
+    box.appendChild(el("div", { class: "sip-after-row" }, [el("span", { text: "복습 대기" }), el("b", { text: S.sip.all().length + "문제" })]));
+    box.appendChild(el("div", { class: "sip-after-row" }, [
+      el("span", { text: due.length ? "아직 오늘 볼 문제" : "다음 복습" }),
+      el("b", { text: due.length ? due.length + "문제" : (next.length ? sipFmt(next[0].nextReviewAt) + " · " + next.length + "문제" : "없음 (모두 졸업)") })
+    ]));
+    box.appendChild(el("div", { class: "sip-after-row" }, [el("span", { text: "졸업한 문제" }), el("b", { text: S.sip.graduated() + "문제" })]));
+    wrap.appendChild(box);
+    return wrap;
+  }
+
+  /* ---------- 앱 퀴즈 오답 → 복습 ---------- */
+  function sipAskOf(q) {
+    if (q.type === "listen") return "소리를 듣고 뜻을 고르세요";
+    if (q.type === "meaning") return "이 문장의 뜻은 무엇일까요?";
+    if (q.type === "read") return "이 문장은 어떻게 읽을까요?";
+    if (q.type === "blank") return "빈칸에 들어갈 말을 고르세요";
+    return "이 뜻에 맞는 문장을 고르세요";
+  }
+  function sipFromQuestion(q) {
+    var correct = BK().correctText(q);
+    var choices = [];
+    if (q.options && q.options.length >= 2) {
+      choices = q.options.map(function (o) { return o.text; });
+    } else {
+      var others = allSentences(q.lang || L()).map(function (s) { return s.text; })
+        .filter(function (t) { return t !== q.text; });
+      choices = C.shuffle(others).slice(0, 3);
+      choices.push(q.text);
+      choices = C.shuffle(choices);
+    }
+    var prompt = q.text || "";
+    var sub = "";
+    if (q.type === "listen") prompt = "🔊 소리를 듣고 뜻을 고르세요";
+    else if (q.type === "pick" || q.type === "order") prompt = q.ko;
+    else if (q.type === "blank") {
+      var joiner = (D.courses[q.lang] && D.courses[q.lang].space) ? " " : "";
+      prompt = (q.parts || []).map(function (p) { return p.blank ? "______" : p.t; }).join(joiner);
+      sub = q.ko || "";
+    }
+    return {
+      id: "quiz-" + q.key, lang: q.lang, source: "quiz", kind: q.type,
+      ask: sipAskOf(q), prompt: prompt, sub: sub, answer: correct, choices: choices,
+      reading: q.read || "", note: q.tip || "", speak: q.speak || "", unitNo: q.unitNo || 0
+    };
+  }
+  function noteSipQuestion(q) {
+    var item = sipFromQuestion(q);
+    if (!item.choices || item.choices.length < 2) return;
+    var hasAnswer = item.choices.some(function (c) { return String(c) === String(item.answer); });
+    if (!hasAnswer) return;
+    S.sip.add(item);
+  }
+
   /* ---------- 탭바 ---------- */
   var TABS = [
     { id: "today", label: "오늘", icon: "home" },
@@ -10820,7 +12012,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 
   function immersiveView() {
     return ["lesson", "run", "report", "reader", "readerQuiz", "chainDrill", "pronDrill", "dictation", "shadow",
-      "sorituneListen", "sorituneBlock", "sorituneEar"].indexOf(UI.view) >= 0;
+      "sorituneListen", "sorituneBlock", "sorituneEar", "sheet", "sip", "sipResult"].indexOf(UI.view) >= 0;
   }
 
   function goTab(id) {
@@ -10881,6 +12073,12 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     UI.day = S.currentDayNo(code);
     UI.card = { unit: UI.day, idx: 0, flipped: false };
     UI.speak = { unit: UI.day, idx: 0, result: null };
+    if (UI.view === "sheet" && UI.sheetOpt) {
+      UI.sheetOpt.lang = code;
+      var types = sheetModule().typesFor(code).map(function (t) { return t.id; });
+      if (types.indexOf(UI.sheetOpt.type) < 0) UI.sheetOpt.type = "mixed";
+      buildSheetNow();
+    }
     Speech.stop();
     stopRecognize();
     render();
@@ -10893,6 +12091,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     stopRecognize();
     var inLesson = UI.view === "lesson";
     if (document.body && document.body.classList) document.body.classList.toggle("in-lesson", inLesson);
+    if (document.body && document.body.setAttribute) document.body.setAttribute("data-screen", UI.view);
     renderTop();
     clear(roots.main);
     var node = null;
@@ -10921,6 +12120,9 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     else if (UI.view === "sorituneListen") node = viewSorituneListen();
     else if (UI.view === "sorituneBlock") node = viewSorituneBlock();
     else if (UI.view === "sorituneEar") node = viewSorituneEar();
+    else if (UI.view === "sheet") node = viewSheet();
+    else if (UI.view === "sip") node = viewSip();
+    else if (UI.view === "sipResult") node = viewSipResult();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -10942,6 +12144,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       if (hash === "today" || hash === "cards" || hash === "speak" || hash === "progress" ||
         hash === "exam" || hash === "bank" || hash === "library" ||
         hash === "chain" || hash === "pron" || hash === "words" || hash === "mission" || hash === "soritune") UI.view = hash;
+      if (hash === "sheet") UI.view = "sheet";
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {
@@ -10979,6 +12182,17 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     boot: boot,
     render: render,
     startLesson: startLesson,
+    openSheet: openSheetView,
+    sheet: function () { return SHEET; },
+    sheetOpt: function () { return UI.sheetOpt; },
+    markSheet: function (i, wrong) { if (sheetMarks) { sheetMarks[i] = !!wrong; paintSheet(); } },
+    saveSheetGrade: saveSheetGrade,
+    printSheet: printSheet,
+    startSip: startSip,
+    sipRun: function () { return UI.sipRun; },
+    sipPick: sipPick,
+    nextSip: nextSip,
+    sip: S.sip,
     __ui: UI
   };
 

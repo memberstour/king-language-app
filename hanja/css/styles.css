@@ -395,3 +395,100 @@ body[data-app="hanja"] .rdot.is-current { box-shadow: 0 0 0 3px rgba(192, 57, 43
 .pad-actions { gap: 6px; }
 
 .pad-canvas.is-eraser { cursor: cell; }
+
+/* ---------- A4 쓰기 연습장 ---------- */
+.sheet-entry { display: flex; flex-direction: column; gap: 9px; }
+.sheet-entry-copy b { display: block; font-size: 14px; font-weight: 900; }
+.sheet-entry-copy span { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.sheet-entry .btn-wide { margin-top: 0; }
+
+.sheet-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+.sheet-nav-sum { font-size: 11.5px; font-weight: 800; color: var(--muted-2); }
+.ws-options { display: flex; flex-direction: column; gap: 8px; }
+.ws-opt-label { margin: 0; font-size: 10.5px; font-weight: 900; color: var(--muted-2); }
+.ws-opt-note { margin: 0; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.ws-select {
+  width: 100%; min-height: 44px; border: 2px solid var(--line); border-radius: 12px;
+  background: #fff; padding: 9px 10px; font-family: inherit; font-size: 13px; font-weight: 800;
+  color: var(--ink); appearance: none; -webkit-appearance: none;
+}
+.ws-print { margin-top: 3px; }
+
+.ws-paper {
+  margin-top: 13px; background: #fff; border: 2px solid var(--line); border-radius: 16px;
+  padding: 15px 13px; box-shadow: 0 2px 0 #eef1f4;
+}
+.ws-head { border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+.ws-brand { margin: 0; font-size: 10.5px; font-weight: 900; color: var(--brand-dark); }
+.ws-title-main { margin: 2px 0 0; font-size: 17px; font-weight: 900; letter-spacing: -0.4px; word-break: keep-all; }
+.ws-sub { margin: 3px 0 0; font-size: 10.5px; font-weight: 800; color: var(--muted-2); }
+.ws-meta-row { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 11.5px; font-weight: 800; color: var(--muted); }
+.ws-meta-row span { display: inline-flex; align-items: center; gap: 4px; }
+.ws-meta-row i { font-style: normal; }
+.ws-blank { display: inline-block; width: 72px; height: 12px; border-bottom: 1px solid #9ca3af; }
+.ws-blank.is-short { width: 44px; }
+.ws-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+.ws-item { padding: 8px 0 9px; border-top: 1px dashed #e5e7eb; }
+.ws-item:first-child { border-top: 0; padding-top: 2px; }
+.ws-item-head { display: flex; align-items: baseline; gap: 6px; min-height: 17px; }
+.ws-no {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 17px; height: 17px; border-radius: 999px; background: var(--ink); color: #fff;
+  font-size: 9.5px; font-weight: 900; align-self: center;
+}
+.ws-title { font-size: 11.5px; font-weight: 900; color: var(--ink); word-break: keep-all; }
+.ws-meta { margin-left: auto; font-size: 9.5px; font-weight: 700; color: var(--muted-2); white-space: nowrap; }
+.ws-cells { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 6px; }
+.ws-cell {
+  position: relative; aspect-ratio: 1 / 1; border: 1px dashed #cbd5e1; border-radius: 7px;
+  background: #fff;
+}
+.ws-cell.is-model { border-style: solid; border-color: var(--line); background: #fbfcfd; }
+.ws-glyph {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: clamp(18px, 7.4vw, 30px); line-height: 1; font-weight: 700;
+  color: #c3cad2; overflow: hidden;
+}
+body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC", serif; font-weight: 500; }
+.ws-cell.is-pair .ws-glyph { font-size: clamp(12px, 4.6vw, 20px); letter-spacing: -0.5px; }
+.ws-cell.is-long .ws-glyph { font-size: clamp(9px, 3.4vw, 15px); }
+.ws-foot { margin: 5px 0 0; font-size: 10px; font-weight: 700; color: var(--muted-2); line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+.ws-note { margin: 12px 2px 0; font-size: 11px; color: var(--muted-2); line-height: 1.5; }
+
+/* ---------- A4 인쇄 ---------- */
+@media print {
+  @page { size: A4 portrait; margin: 12mm 11mm 13mm; }
+  html, body { background: #fff !important; }
+  body { font-size: 10pt; }
+  body[data-screen="sheet"] .app { max-width: none; margin: 0; padding: 0 !important; background: #fff; min-height: 0; }
+  body[data-screen="sheet"] .main { padding: 0 !important; }
+  body[data-screen="sheet"] .topbar, body[data-screen="sheet"] .tabbar,
+  body[data-screen="sheet"] .sheet-nav, body[data-screen="sheet"] .day-head,
+  body[data-screen="sheet"] .ws-options, body[data-screen="sheet"] .ws-note { display: none !important; }
+  body:not([data-screen="sheet"]) #main > .view { display: none !important; }
+  body:not([data-screen="sheet"]) #main::after {
+    content: "쓰기 연습장 뽑기 화면에서 인쇄하거나 PDF로 저장할 수 있어요.";
+    display: block; padding: 40mm 0; font-size: 12pt; font-weight: 700; text-align: center;
+  }
+  .ws-paper { margin: 0; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  .ws-head { border-bottom: 1.4pt solid #111827; padding-bottom: 2mm; }
+  .ws-brand { font-size: 7.5pt; }
+  .ws-title-main { font-size: 13pt; }
+  .ws-sub { font-size: 8pt; }
+  .ws-meta-row { margin-top: 2mm; font-size: 8.5pt; }
+  .ws-blank { width: 26mm; height: 8pt; }
+  .ws-blank.is-short { width: 16mm; }
+  .ws-grid { grid-template-columns: 1fr 1fr; gap: 3mm 6mm; margin-top: 3mm; }
+  .ws-item { padding: 2.2mm 0; border-top: 0.5pt dashed #d1d5db; break-inside: avoid; page-break-inside: avoid; }
+  .ws-item:first-child { padding-top: 2.2mm; }
+  .ws-item-head { min-height: 0; }
+  .ws-no { width: 10pt; height: 10pt; font-size: 6.8pt; }
+  .ws-title { font-size: 8pt; }
+  .ws-meta { font-size: 6.6pt; }
+  .ws-cells { gap: 1.1mm; margin-top: 1.4mm; }
+  .ws-cell { border-radius: 1.5mm; }
+  .ws-glyph { font-size: 9mm; }
+  .ws-cell.is-pair .ws-glyph { font-size: 6mm; }
+  .ws-cell.is-long .ws-glyph { font-size: 4.2mm; }
+  .ws-foot { margin-top: 1.2mm; font-size: 6.8pt; }
+}

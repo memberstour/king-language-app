@@ -16,6 +16,7 @@ FILES = [
     "js/real.js",
     "js/plan.js",
     "js/store.js",
+    "js/sheet.js",
     "js/bank.js",
     "js/readers.js",
     "js/soritune.js",

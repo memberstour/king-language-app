@@ -262,7 +262,8 @@
       trash: '<path d="M5 7h14"/><path d="M9 7V5h6v2"/><path d="M7 7l1 12h8l1-12"/>',
       back: '<path d="M15 5l-7 7 7 7"/>',
       chevron: '<path d="M9 5l7 7-7 7"/>',
-      grid: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16"/><path d="M4 12h16"/>'
+      grid: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16"/><path d="M4 12h16"/>',
+      printer: '<path d="M7 8V4.5h10V8"/><path d="M7 17H5.4A1.4 1.4 0 0 1 4 15.6v-5.2A1.4 1.4 0 0 1 5.4 9h13.2A1.4 1.4 0 0 1 20 10.4v5.2A1.4 1.4 0 0 1 18.6 17H17"/><path d="M7 13.5h10V21H7z"/><path d="M16.6 11.5h.01"/>'
     };
     return el("span", { class: "ico", html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || "") + "</svg>" });
   }
@@ -1119,7 +1120,7 @@
   }
 
   /* ---------- 화면 ---------- */
-  var UI = { tab: "today", flipped: false, cardIdx: 0, quiz: null, letter: 0 };
+  var UI = { tab: "today", flipped: false, cardIdx: 0, quiz: null, letter: 0, view: "", sheet: null };
   var roots = { top: null, main: null, tab: null };
 
   function header() {
@@ -1173,7 +1174,7 @@
       tab.appendChild(el("button", {
         class: "tab" + (active ? " is-active" : ""), type: "button",
         "aria-label": t.label, "aria-current": active ? "page" : "false",
-        on: { click: function () { UI.tab = t.id; UI.flipped = false; render(); } }
+        on: { click: function () { UI.tab = t.id; UI.view = ""; UI.flipped = false; render(); } }
       }, [el("span", { class: "tab-ico" }, [ico(t.icon)]), el("span", { class: "tab-label", text: t.label })]));
     });
   }
@@ -1339,6 +1340,14 @@
       }
     });
 
+    wrap.appendChild(el("section", { class: "card sheet-entry" }, [
+        el("div", { class: "sheet-entry-copy" }, [
+          el("b", { text: "🖨️ 쓰기 연습장 뽑기" }),
+          el("span", { text: "A4에 인쇄해 연필로 다섯 번씩 따라 써요" })
+        ]),
+        el("button", { class: "btn btn-primary btn-wide", type: "button", id: "openWs", on: { click: openWriteSheet } }, ["쓰기 연습장 뽑기"])
+      ]));
+
     if (tones.length) {
       var toneWrap = el("section", { class: "card tones" }, [
         el("h2", { class: "group-title", text: "성조 6가지 · 눌러서 따라 써 보세요" }),
@@ -1424,6 +1433,200 @@
         render();
       }
     });
+
+    wrap.appendChild(el("section", { class: "card sheet-entry" }, [
+        el("div", { class: "sheet-entry-copy" }, [
+          el("b", { text: "🖨️ 쓰기 연습장 뽑기" }),
+          el("span", { text: "A4에 인쇄해 연필로 다섯 번씩 따라 써요" })
+        ]),
+        el("button", { class: "btn btn-primary btn-wide", type: "button", id: "openWs", on: { click: openWriteSheet } }, ["쓰기 연습장 뽑기"])
+      ]));
+    return wrap;
+  }
+
+
+  /* ---------- A4 쓰기 연습장 ---------- */
+  function sheetKeyWord(text) {
+    var toks = String(text || "").split(/\s+/).filter(function (x) { return x.length > 0; });
+    var best = "", bestLen = 0;
+    var re = /^[^0-9A-Za-z\u00c0-\u024f\u0400-\u04ff\uac00-\ud7af]+|[^0-9A-Za-z\u00c0-\u024f\u0400-\u04ff\uac00-\ud7af]+$/g;
+    toks.forEach(function (t) {
+      var core = t.replace(re, "");
+      if (core.length > bestLen) { bestLen = core.length; best = core; }
+    });
+    return best || String(text || "");
+  }
+  function defaultSheetState() {
+    return { lang: get().lang, scope: D.mode === "hanja" ? "unit" : "letters", group: 0, unit: get().unit };
+  }
+  function openWriteSheet() {
+    UI.sheet = defaultSheetState();
+    UI.view = "sheet";
+    render();
+  }
+  function sheetBlocks() {
+    var c = course();
+    var s = UI.sheet || defaultSheetState();
+    if (D.mode === "hanja") {
+      var list = s.scope === "all" ? allItems(c) : unitOf(Number(s.unit) || 1).items;
+      return list.map(function (it) {
+        return {
+          main: it.text, pair: false,
+          title: it.read + " · " + it.ko,
+          meta: "부수 " + it.radical + " · " + it.strokes + "획",
+          foot: (it.ex || []).join(" · ")
+        };
+      });
+    }
+    if (s.scope === "unit") {
+      var u = unitOf(Number(s.unit) || 1);
+      return u.items.map(function (it) {
+        return {
+          main: sheetKeyWord(it.text), pair: false,
+          title: it.ko, meta: "",
+          foot: it.text + (it.read ? " · " + it.read : "")
+        };
+      });
+    }
+    var groups = (D.writing && D.writing[c.code] ? D.writing[c.code].groups : []) || [];
+    var g = groups[clamp(Math.floor(Number(s.group) || 0), 0, Math.max(0, groups.length - 1))];
+    return (g ? g.letters : []).map(function (l) {
+      return {
+        main: l.ch, pair: String(l.ch).indexOf(" ") >= 0,
+        title: l.name + " · " + l.sound, meta: l.ex || "", foot: ""
+      };
+    });
+  }
+  function sheetTitle() {
+    var c = course(), s = UI.sheet || defaultSheetState();
+    if (D.mode === "hanja") {
+      if (s.scope === "all") return "한자 " + allItems(c).length + "자 전체 쓰기 연습장";
+      var u = unitOf(Number(s.unit) || 1);
+      return "DAY " + u.no + " " + u.title + " 쓰기 연습장";
+    }
+    if (s.scope === "unit") {
+      var un = unitOf(Number(s.unit) || 1);
+      return c.name + " DAY " + un.no + " " + un.title + " 낱말 쓰기 연습장";
+    }
+    var groups = (D.writing && D.writing[c.code] ? D.writing[c.code].groups : []) || [];
+    var g = groups[clamp(Math.floor(Number(s.group) || 0), 0, Math.max(0, groups.length - 1))];
+    return c.name + " " + (g ? g.title : "글자") + " 쓰기 연습장";
+  }
+  function sheetSelect() {
+    var c = course(), s = UI.sheet || defaultSheetState();
+    var sel = el("select", { class: "ws-select", id: "wsScope", "aria-label": "연습 범위" });
+    if (D.mode === "hanja") {
+      var og = el("optgroup", { label: "단원" });
+      c.units.forEach(function (u) {
+        og.appendChild(el("option", { value: "u" + u.no, text: "DAY " + u.no + " · " + u.title + " (" + u.items.length + "자)" }));
+      });
+      sel.appendChild(og);
+      sel.appendChild(el("option", { value: "all", text: "전체 " + allItems(c).length + "자" }));
+      sel.value = s.scope === "all" ? "all" : "u" + (Number(s.unit) || 1);
+    } else {
+      var g = el("optgroup", { label: "글자 세트" });
+      ((D.writing && D.writing[c.code] ? D.writing[c.code].groups : []) || []).forEach(function (grp, i) {
+        g.appendChild(el("option", { value: "g" + i, text: grp.title + " · " + grp.letters.length + "자" }));
+      });
+      sel.appendChild(g);
+      var og2 = el("optgroup", { label: "단원 낱말" });
+      c.units.forEach(function (u) {
+        og2.appendChild(el("option", { value: "u" + u.no, text: "DAY " + u.no + " · " + u.title }));
+      });
+      sel.appendChild(og2);
+      sel.value = s.scope === "unit" ? "u" + (Number(s.unit) || 1) : "g" + (Number(s.group) || 0);
+    }
+    sel.addEventListener("change", function () {
+      var v = String(sel.value);
+      if (v === "all") { UI.sheet.scope = "all"; }
+      else if (v.charAt(0) === "g") { UI.sheet.scope = "letters"; UI.sheet.group = Number(v.slice(1)) || 0; }
+      else { UI.sheet.scope = "unit"; UI.sheet.unit = Number(v.slice(1)) || 1; }
+      render();
+    });
+    return sel;
+  }
+  function sheetLangSeg() {
+    if (D.courses.length < 2) return null;
+    return el("div", { class: "seg", role: "tablist", "aria-label": "연습 언어" }, D.courses.map(function (c) {
+      var on = c.code === get().lang;
+      return el("button", {
+        class: "seg-btn" + (on ? " is-active" : ""), type: "button", role: "tab",
+        "aria-selected": on ? "true" : "false",
+        on: {
+          click: function () {
+            if (c.code === get().lang) return;
+            get().lang = c.code;
+            get().unit = 1;
+            save();
+            UI.sheet = defaultSheetState();
+            render();
+          }
+        }
+      }, [el("span", { class: "seg-flag", text: c.flag }), el("span", { text: c.name })]);
+    }));
+  }
+  function writeBlock(b, i) {
+    var cells = el("div", { class: "ws-cells" });
+    cells.appendChild(el("span", { class: "ws-cell is-model" + (b.pair ? " is-pair" : "") + (String(b.main).length > 4 ? " is-long" : "") }, [
+      el("span", { class: "ws-glyph", text: b.main })
+    ]));
+    for (var k = 0; k < 5; k++) cells.appendChild(el("span", { class: "ws-cell" }));
+    return el("div", { class: "ws-item" }, [
+      el("div", { class: "ws-item-head" }, [
+        el("span", { class: "ws-no", text: String(i + 1) }),
+        el("span", { class: "ws-title", text: b.title || "" }),
+        b.meta ? el("span", { class: "ws-meta", text: b.meta }) : null
+      ]),
+      cells,
+      b.foot ? el("p", { class: "ws-foot", text: b.foot }) : null
+    ]);
+  }
+  function viewSheet() {
+    if (!UI.sheet) UI.sheet = defaultSheetState();
+    var c = course();
+    var blocks = sheetBlocks();
+    var wrap = el("div", { class: "view view-sheet" });
+    wrap.appendChild(el("div", { class: "sheet-nav" }, [
+      el("button", {
+        class: "btn btn-ghost btn-small", type: "button", id: "sheetBack",
+        on: { click: function () { UI.view = ""; UI.tab = "write"; render(); } }
+      }, [ico("back"), "따라 쓰기"]),
+      el("span", { class: "sheet-nav-sum", text: blocks.length + "칸" })
+    ]));
+    wrap.appendChild(el("div", { class: "day-head" }, [
+      el("p", { class: "eyebrow", text: D.name + " · A4 쓰기 연습장" }),
+      el("h1", { class: "day-title", text: "🖨️ 쓰기 연습장 뽑기" }),
+      el("p", { class: "day-goal", text: "범위를 고르면 A4에 바로 인쇄하거나 PDF로 저장할 수 있어요. 흐린 본보기 한 칸을 보고 빈 칸 다섯 개에 차례대로 따라 쓰세요." })
+    ]));
+    var opt = el("section", { class: "card ws-options" }, [
+      el("p", { class: "ws-opt-label", text: "연습 범위" }),
+      sheetSelect(),
+      el("p", { class: "ws-opt-label", text: "연습 언어" })
+    ]);
+    var seg = sheetLangSeg();
+    if (seg) opt.appendChild(seg);
+    else opt.appendChild(el("p", { class: "ws-opt-note", text: D.mode === "hanja" ? "한자 14단원 " + allItems(c).length + "자" : c.name }));
+    opt.appendChild(el("button", {
+      class: "btn btn-primary btn-wide ws-print", type: "button", id: "wsPrint",
+      on: { click: function () { try { if (global.print) global.print(); } catch (e) { /* 인쇄를 못 여는 브라우저 */ } } }
+    }, [ico("printer"), "인쇄 / PDF 저장"]));
+    wrap.appendChild(opt);
+
+    var paper = el("section", { class: "ws-paper", id: "wsPaper" });
+    paper.appendChild(el("div", { class: "ws-head" }, [
+      el("p", { class: "ws-brand", text: D.name + " · " + c.name }),
+      el("h2", { class: "ws-title-main", text: sheetTitle() }),
+      el("p", { class: "ws-sub", text: blocks.length + "칸 · 본보기 1 + 연습 5 · 한 칸에 한 번씩" }),
+      el("div", { class: "ws-meta-row" }, [
+        el("span", {}, [el("i", { text: "이름" }), el("b", { class: "ws-blank" })]),
+        el("span", {}, [el("i", { text: "날짜" }), el("b", { class: "ws-blank is-short" })])
+      ])
+    ]));
+    var grid = el("div", { class: "ws-grid" });
+    blocks.forEach(function (b, i) { grid.appendChild(writeBlock(b, i)); });
+    paper.appendChild(grid);
+    wrap.appendChild(paper);
+    wrap.appendChild(el("p", { class: "ws-note", text: "💡 인쇄하면 A4 두 단으로 나와요. 아이폰 사파리에서는 공유 → 프린트 → PDF로 저장하면 파일로 남길 수 있어요." }));
     return wrap;
   }
 
@@ -1614,8 +1817,10 @@
     renderTop();
     renderTab();
     clear(roots.main);
+    if (document.body && document.body.setAttribute) document.body.setAttribute("data-screen", UI.view === "sheet" ? "sheet" : "tab");
     var node;
-    if (UI.tab === "write") node = D.mode === "hanja" ? viewWriteHanja() : viewWriteBeginner();
+    if (UI.view === "sheet") node = viewSheet();
+    else if (UI.tab === "write") node = D.mode === "hanja" ? viewWriteHanja() : viewWriteBeginner();
     else if (UI.tab === "cards") node = viewCards();
     else if (UI.tab === "quiz") node = viewQuiz();
     else node = viewToday();
@@ -1646,6 +1851,7 @@
     boot: boot, render: render, get: get, save: save,
     course: course, unit: unit, addXp: addXp, speak: speak,
     markLearned: markLearned, markMastered: markMastered, isMastered: isMastered,
+    openWriteSheet: openWriteSheet, sheetBlocks: sheetBlocks, sheetTitle: sheetTitle,
     __ui: UI, __data: D
   };
 
