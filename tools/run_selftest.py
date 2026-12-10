@@ -20,6 +20,7 @@ FILES = [
     "js/bank.js",
     "js/readers.js",
     "js/soritune.js",
+    "js/roleplay.js",
     "js/app.js",
     "tools/selftest.js",
 ]

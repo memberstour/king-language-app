@@ -6,6 +6,8 @@
   · 홈의 '오늘의 간격 반복 복습' 카드와 '🖨️ 학습지 뽑기' 배너
   · A4 학습지: 언어·유형·문항 수 선택, 문제지·정답지, 빠른 채점 → 복습 등록
   · 하루 뒤 홈 복습 카드 → 복습 문제 풀이 → 단계 상승
+  · 홈 「오늘의 플래너 처방」 카드 → 약한 영역 훈련으로 이동
+  · 1:1 롤플레이: 시나리오 대화 → 어색한 표현 고르면 즉각 교정 + 복습 큐 → 플래너 카드에 교정 문장
   · 인쇄 뷰(@media print): 앱 UI 숨김, 문제지 2단, 정답지 다음 장
   · 입문·한자: 쓰기 연습장(A4) 문제지와 인쇄 뷰
   · 가로 넘침 0건, 콘솔 에러 0건
@@ -216,6 +218,74 @@ def main():
         if shots:
             page.screenshot(path=os.path.join(SHOT_DIR, "04-review.png"))
         page.evaluate("() => { window.KingStore.sip.shiftClock(0); window.KingApp.__ui.view='today'; window.KingApp.__ui.sipRun=null; window.KingApp.render(); }")
+        page.wait_for_timeout(150)
+
+        # ---------------- 1:1 롤플레이 · 플래너 처방 ----------------
+        page.evaluate("() => { window.KingStore.sip.shiftClock(0); window.KingApp.__ui.view='today'; "
+                      "window.KingApp.__ui.sipRun=null; window.KingApp.render(); }")
+        page.wait_for_timeout(250)
+        r.check("홈 플래너 처방 카드", page.locator("#plannerRx").count() == 1)
+        r.check("처방 카드에 약한 영역", page.locator("#plannerRx .plan-weak-name").count() == 1)
+        r.check("처방 버튼", page.locator("#rxGo").count() == 1)
+        r.check("홈 롤플레이 배너", page.locator("#rpBanner").count() == 1)
+        r.check("롤플레이 타일", page.locator(".feature-tile", has_text="1:1 롤플레이").count() == 1)
+        r.overflow("플래너 카드 홈")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "09-planner-rx.png"))
+
+        page.click("#rpBanner")
+        page.wait_for_timeout(300)
+        r.check("롤플레이 대화 열림", page.evaluate("() => window.KingApp.__ui.view") == "roleplayTalk")
+        r.check("응답 보기 3개", page.locator(".rp-option").count() == 3, page.locator(".rp-option").count())
+        r.check("원어민 대사 듣기", page.locator(".rp-play").count() == 1)
+        sip_before = page.evaluate("() => window.KingStore.sip.all().length")
+        nat_idx = page.evaluate("() => { const r = window.KingApp.roleplayRun(); "
+                                 "const s = window.KING_ROLEPLAY.byId(r.id); "
+                                 "return window.KING_ROLEPLAY.naturalIndex(s.turns[r.turn]); }")
+        wrong_idx = 1 if nat_idx != 1 else 2
+        page.locator(".rp-option").nth(wrong_idx).click()
+        page.wait_for_timeout(250)
+        r.check("즉각 교정 카드", page.locator("#rpFeedback").count() == 1)
+        fb_text = page.inner_text("#rpFeedback")
+        fix_text = page.evaluate("() => { const r = window.KingApp.roleplayRun(); "
+                                 "const s = window.KING_ROLEPLAY.byId(r.id); "
+                                 "return window.KING_ROLEPLAY.naturalOf(s.turns[r.turn]).text; }")
+        mine_text = page.evaluate("() => { const r = window.KingApp.roleplayRun(); "
+                                 "const s = window.KING_ROLEPLAY.byId(r.id); "
+                                 "return s.turns[r.turn].options[r.picked].text; }")
+        r.check("교정 카드에 두 표현", fix_text in fb_text and mine_text in fb_text, fb_text[:60].replace("\n", " / "))
+        r.check("교정 이유 표시", "왜 어색할까요" in fb_text)
+        r.check("따라 말하기 카드", page.locator("#rpFeedback .sori-rec").count() == 1)
+        r.check("복습에 담기 버튼", page.locator("#rpSip").count() == 1)
+        sip_after = page.evaluate("() => window.KingStore.sip.all().length")
+        r.check("어색한 표현은 복습 큐로", sip_after == sip_before + 1, sip_after - sip_before)
+        r.check("교정 기록 저장", page.evaluate("() => window.KingStore.roleplay.corrections().length") == 1)
+        r.overflow("롤플레이 교정 카드")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "10-roleplay-feedback.png"))
+
+        page.click("#rpNext")
+        page.wait_for_timeout(250)
+        r.check("다음 대사", page.evaluate("() => window.KingApp.roleplayRun().turn") == 1)
+
+        # 홈으로 돌아가면 플래너 처방에 방금 교정한 문장이 보입니다.
+        page.evaluate("() => { window.KingApp.__ui.view='today'; window.KingApp.render(); }")
+        page.wait_for_timeout(250)
+        r.check("플래너에 방금 교정 문장", page.locator("#plannerFix").count() == 1)
+        r.check("처방 카드에 교정 표현", fix_text in page.inner_text("#plannerFix"), page.inner_text("#plannerFix")[:60])
+        r.check("처방 카드에 내 표현", "내가 고른 표현" in page.inner_text("#plannerFix"))
+        r.overflow("플래너 교정 카드")
+
+        rx_action = page.evaluate("() => window.KingApp.prescription().action")
+        rx_due = page.evaluate("() => window.KingApp.prescription().sipDue")
+        page.click("#rxGo")
+        page.wait_for_timeout(300)
+        view_now = page.evaluate("() => window.KingApp.__ui.view")
+        dest = {"shadow": "shadow", "ear": "sorituneEar", "roleplay": "roleplayTalk", "sip": "sip", "words": "words"}
+        expect = "words" if (rx_action == "sip" and rx_due == 0) else rx_action
+        r.check("처방 버튼이 약한 영역 훈련으로 이동", view_now == dest.get(expect, expect), "%s -> %s" % (rx_action, view_now))
+        r.overflow("처방 이동 화면")
+        page.evaluate("() => { window.KingApp.__ui.view='today'; window.KingApp.render(); }")
         page.wait_for_timeout(150)
 
         # ---------------- 입문 ----------------

@@ -2486,6 +2486,182 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
   .lsk-note { font-size: 7.2pt; color: #4b5563; }
 }
 
+/* =========================================================
+ *  학습 플래너 처방 · 1:1 롤플레이
+ * ========================================================= */
+
+/* ---------- 홈: 오늘의 플래너 처방 ---------- */
+.planner-card { border-color: #e2e8f6; background: linear-gradient(160deg, #f6f9ff, #ffffff 70%); }
+.plan-weak {
+  display: flex; align-items: flex-start; gap: 10px; margin-top: 4px; padding: 12px;
+  border-radius: 16px; background: #fff; border: 1.5px solid #e6ebf5;
+}
+.plan-weak-emb {
+  flex: 0 0 auto; width: 34px; height: 34px; display: grid; place-items: center;
+  font-size: 19px; background: #f2f6ff; border-radius: 12px;
+}
+.plan-weak-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.plan-weak-label { font-size: 10.5px; font-weight: 800; color: var(--muted-2); }
+.plan-weak-name { font-size: 15px; font-weight: 900; letter-spacing: -0.3px; color: #1d4ed8; overflow-wrap: anywhere; }
+.plan-weak-sub { font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
+.plan-note {
+  margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: #f7f9fb;
+  border: 1.5px solid var(--line); display: flex; flex-direction: column; gap: 3px;
+}
+.plan-note.is-fix { background: #f3fbf0; border-color: #d6efcb; }
+.plan-note-tag { font-size: 10px; font-weight: 900; color: var(--muted-2); letter-spacing: 0.2px; }
+.plan-note-text { font-size: 12.5px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.plan-note-sub { font-size: 10.5px; font-weight: 700; color: var(--muted); overflow-wrap: anywhere; }
+.plan-note-tip { font-size: 10.5px; font-weight: 700; color: #2f7a2f; line-height: 1.4; overflow-wrap: anywhere; }
+.plan-empty { margin: 8px 2px 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.rx-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+
+/* ---------- 홈: 롤플레이 배너 ---------- */
+.rp-banner {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  font-family: inherit; color: inherit; cursor: pointer;
+  border: 2px solid #ffd9e4; border-radius: 20px;
+  background: linear-gradient(150deg, #fff2f6, #ffffff 72%);
+  padding: 13px 14px; box-shadow: 0 2px 0 #ffe8ef;
+}
+.rp-banner:active { transform: translateY(2px); box-shadow: 0 1px 0 #ffe8ef; }
+.rp-banner-emoji {
+  flex: 0 0 auto; width: 38px; height: 38px; border-radius: 13px; background: #fff;
+  display: grid; place-items: center; font-size: 20px; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+.rp-banner-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rp-banner-copy b { font-size: 13px; font-weight: 900; color: #c2185b; letter-spacing: -0.3px; overflow-wrap: anywhere; }
+.rp-banner-copy span { font-size: 10.5px; font-weight: 700; color: #8a6b76; overflow-wrap: anywhere; }
+.rp-banner-copy .rp-banner-go { font-size: 11px; font-weight: 900; color: #d81b60; }
+
+/* ---------- 롤플레이 목록 ---------- */
+.rp-list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.rp-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  font-family: inherit; color: inherit; cursor: pointer; padding: 12px;
+  border: 2px solid var(--line); border-radius: 18px; background: #fff;
+  box-shadow: 0 2px 0 #f4f6f9;
+}
+.rp-row:active { transform: translateY(2px); box-shadow: 0 1px 0 #f4f6f9; }
+.rp-row.is-track { border-color: #ffd9e4; background: #fffafc; }
+.rp-row-emoji {
+  flex: 0 0 auto; width: 36px; height: 36px; border-radius: 12px; background: #fff2f6;
+  display: grid; place-items: center; font-size: 19px;
+}
+.rp-row-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rp-row-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rp-row-title { font-size: 13.5px; font-weight: 900; color: var(--ink); letter-spacing: -0.2px; overflow-wrap: anywhere; }
+.rp-row-badge {
+  font-size: 9.5px; font-weight: 900; color: #a3416d; background: #ffeef4;
+  border-radius: 8px; padding: 2px 6px; white-space: nowrap;
+}
+.rp-row-sub { font-size: 10.5px; font-weight: 800; color: var(--muted-2); overflow-wrap: anywhere; }
+.rp-row-goal { font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
+.rp-row-state { flex: 0 0 auto; font-size: 13px; font-weight: 900; color: #d81b60; }
+
+/* ---------- 롤플레이 대화 ---------- */
+.view-rp-talk { padding-bottom: 20px; }
+.rp-stage {
+  display: flex; align-items: center; gap: 9px; margin: 4px 2px 10px; padding: 10px 12px;
+  border-radius: 16px; background: #fff2f6; border: 1.5px solid #ffd9e4;
+}
+.rp-stage-emoji { flex: 0 0 auto; font-size: 20px; }
+.rp-stage-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rp-stage-copy b { font-size: 13px; font-weight: 900; color: #8c1d40; overflow-wrap: anywhere; }
+.rp-stage-copy span { font-size: 10px; font-weight: 700; color: #9c6b7c; overflow-wrap: anywhere; }
+.rp-stage-turn { flex: 0 0 auto; font-size: 11px; font-weight: 900; color: #c2185b; }
+.rp-thread { display: flex; flex-direction: column; gap: 8px; }
+.rp-line {
+  max-width: 100%; padding: 10px 12px; border-radius: 16px;
+  border: 1.5px solid var(--line); background: #fff;
+}
+.rp-line.is-npc { border-bottom-left-radius: 6px; background: #f7f9fb; }
+.rp-line.is-me {
+  margin-left: 22%; align-self: flex-end; max-width: 78%;
+  border-bottom-right-radius: 6px; background: #eef8ff; border-color: #cfe8fb;
+}
+.rp-line.is-me.is-ok { background: #f3ffe7; border-color: #d3efbc; }
+.rp-line.is-me.is-bad { background: #fff4f4; border-color: #ffd6d6; }
+.rp-line.is-past { padding: 8px 10px; }
+.rp-who { display: block; font-size: 9.5px; font-weight: 900; color: var(--muted-2); margin-bottom: 3px; }
+.rp-say { margin: 0; font-size: 14.5px; font-weight: 900; color: var(--ink); line-height: 1.35; overflow-wrap: anywhere; }
+.rp-ko { margin: 3px 0 0; font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
+.rp-fix-line { margin: 4px 0 0; font-size: 11.5px; font-weight: 900; color: #1a7f37; overflow-wrap: anywhere; }
+.rp-play {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 7px; padding: 6px 10px;
+  border-radius: 10px; border: 1.5px solid #cfe8fb; background: #fff; color: var(--blue-dark);
+  font-size: 11px; font-weight: 900; cursor: pointer;
+}
+.rp-play .ico { width: 13px; height: 13px; }
+.rp-prompt { margin: 12px 2px 6px; font-size: 11.5px; font-weight: 900; color: var(--muted-2); }
+.rp-options { display: flex; flex-direction: column; gap: 7px; }
+.rp-option {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; width: 100%;
+  text-align: left; padding: 11px 12px; border-radius: 14px; border: 2px solid var(--line-2);
+  background: #fff; cursor: pointer; font-family: inherit; box-shadow: 0 2px 0 #f1f4f8;
+}
+.rp-option:active { transform: translateY(1px); }
+.rp-option-key {
+  flex: 0 0 auto; width: 19px; height: 19px; border-radius: 50%; background: #eef2f7;
+  color: var(--muted); font-size: 10.5px; font-weight: 900; display: grid; place-items: center;
+}
+.rp-option-text { flex: 1 1 60%; min-width: 0; font-size: 13.5px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.rp-option-ko {
+  flex: 1 1 100%; font-size: 10.5px; font-weight: 700; color: var(--muted-2);
+  padding-left: 25px; overflow-wrap: anywhere;
+}
+.rp-option.is-correct { border-color: var(--green); background: var(--green-soft); box-shadow: 0 2px 0 var(--green-line); }
+.rp-option.is-wrong { border-color: var(--red); background: #fff1f1; box-shadow: 0 2px 0 #ffd3d3; }
+
+/* ---------- 즉각 교정 카드 ---------- */
+.rp-feedback { margin-top: 10px; padding: 13px; border-radius: 18px; border: 2px solid #ffd6d6; background: #fff8f8; }
+.rp-feedback.is-good { border-color: var(--green-line); background: #f6fff0; }
+.rp-fb-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 4px; }
+.rp-fb-badge {
+  font-size: 9.5px; font-weight: 900; color: #fff; background: var(--red);
+  border-radius: 8px; padding: 2px 7px;
+}
+.rp-feedback.is-good .rp-fb-badge { background: var(--green-dark); }
+.rp-fb-title { font-size: 11.5px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.rp-fb-row { padding: 9px 10px; border-radius: 12px; background: #fff; border: 1.5px solid var(--line); margin-top: 6px; }
+.rp-fb-row.is-fix { border-color: #bfe6a8; background: #fbfff8; }
+.rp-fb-tag { display: block; font-size: 9.5px; font-weight: 900; color: var(--muted-2); }
+.rp-fb-text { margin: 2px 0 0; font-size: 13.5px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.rp-fb-ko { margin: 2px 0 0; font-size: 10.5px; font-weight: 700; color: var(--muted); overflow-wrap: anywhere; }
+.rp-fb-why {
+  margin: 8px 0 0; font-size: 10.5px; font-weight: 700; color: #b3261e; line-height: 1.45;
+  background: #fff; border-radius: 10px; padding: 8px 10px; border: 1.5px dashed #ffd6d6;
+  overflow-wrap: anywhere;
+}
+.rp-fb-tip { margin: 8px 0 0; font-size: 10.5px; font-weight: 800; color: #2f7a2f; line-height: 1.45; }
+.rp-fb-actions { display: flex; gap: 6px; margin-top: 8px; }
+.rp-feedback .sori-rec { margin-top: 10px; }
+.rp-feedback .btn-wide { margin-top: 8px; }
+
+/* ---------- 롤플레이 결과 ---------- */
+.rp-result { text-align: center; margin-top: 10px; }
+.rp-result-label { margin: 0; font-size: 11px; font-weight: 900; color: var(--muted-2); }
+.rp-result-score { margin: 4px 0 0; font-size: 30px; font-weight: 900; color: #c2185b; letter-spacing: -1px; }
+.rp-result-copy { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.rp-result-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.rp-result-line {
+  display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px;
+  border-radius: 12px; background: #f7f9fb; border: 1.5px solid var(--line);
+}
+.rp-result-num {
+  flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+  color: var(--muted); font-size: 10px; font-weight: 900; display: grid; place-items: center;
+}
+.rp-result-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rp-result-text b { font-size: 12px; font-weight: 900; overflow-wrap: anywhere; }
+.rp-result-text span { font-size: 10px; font-weight: 700; color: var(--muted-2); overflow-wrap: anywhere; }
+.rp-result-mark { flex: 0 0 auto; font-size: 10px; font-weight: 900; }
+.rp-result-mark.is-good { color: var(--green-dark); }
+.rp-result-mark.is-bad { color: #c2185b; }
+.rp-result-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+.rp-result-actions .btn { width: 100%; }
+.rp-result-actions .btn-primary { grid-column: 1 / -1; }
+
 </style>
 </head>
 <body>
@@ -2508,6 +2684,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     <div class="noscript">킹링고는 자바스크립트가 필요해요. 브라우저 설정에서 자바스크립트를 켜 주세요.</div>
   </noscript>
 
+  
   
   
   
@@ -4477,6 +4654,89 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     return target === 100 ? "100일 챌린지" : "60일 챌린지";
   }
 
+  /* ---------- 학습 플래너 · 오늘의 처방 ---------- */
+  /* 5영역 점수에서 가장 약한 영역을 고르고, 그 영역에 맞는 훈련으로 안내합니다. */
+  var RX_ACTION = {
+    speaking: { action: "shadow", where: "쉐도잉", cta: "쉐도잉으로 바로 연습하기" },
+    grammar: { action: "roleplay", where: "1:1 롤플레이", cta: "롤플레이로 바로 연습하기" },
+    listening: { action: "ear", where: "음소 귀 구별", cta: "음소 귀 퀴즈로 바로 연습하기" },
+    pronunciation: { action: "ear", where: "음소 귀 구별", cta: "음소 귀 퀴즈로 바로 연습하기" },
+    vocabulary: { action: "sip", where: "간격 반복 복습", cta: "간격 반복 복습하기" }
+  };
+
+  function sipDueCount(state, now) {
+    var t = typeof now === "number" && isFinite(now) ? now : Date.now();
+    var items = (state && state.sip && state.sip.items) || {};
+    var n = 0;
+    Object.keys(items).forEach(function (k) {
+      var w = items[k];
+      if (w && Number(w.nextReviewAt) <= t) n += 1;
+    });
+    return n;
+  }
+
+  function findSentenceById(lang, id) {
+    var course = global.KING_DATA && global.KING_DATA.courses ? global.KING_DATA.courses[lang] : null;
+    if (!course || !id) return null;
+    var hit = null;
+    course.units.forEach(function (u) {
+      u.sentences.forEach(function (s) { if (s.id === id) hit = s; });
+    });
+    return hit;
+  }
+
+  function recentWrong(state, lang) {
+    var wrong = (state && state.wrong) || {};
+    var list = Object.keys(wrong).map(function (k) { return wrong[k]; }).filter(function (w) {
+      return w && (!lang || w.lang === lang);
+    }).sort(function (a, b) {
+      return String(b.at || "").localeCompare(String(a.at || ""));
+    });
+    var top = list[0];
+    if (!top) return null;
+    var s = findSentenceById(top.lang || lang, top.sentenceId);
+    return {
+      sentenceId: top.sentenceId,
+      text: s ? s.text : "",
+      ko: s ? s.ko : "",
+      count: top.count || 1,
+      at: top.at || null
+    };
+  }
+
+  /** 홈의 「오늘의 플래너 처방」 카드에 쓰는 값 */
+  function prescribe(state, lang, now) {
+    var rep = report(state, lang);
+    var weak = rep.weakest;
+    var plan = RX_ACTION[weak.id] || RX_ACTION.speaking;
+    var due = sipDueCount(state, now);
+    var action = plan.action;
+    var where = plan.where;
+    var cta = plan.cta;
+    if (weak.id === "vocabulary" && !due) {
+      action = "words";
+      where = "단어집";
+      cta = "단어집으로 바로 연습하기";
+    }
+    var corrections = ((state && state.roleplay && state.roleplay.corrected) || []).slice(0, 3);
+    var latest = corrections[0] || null;
+    var wrong = recentWrong(state, lang);
+    return {
+      area: weak,
+      headline: weak.name + " " + weak.score + "점",
+      reason: weak.sub,
+      action: action,
+      where: where,
+      cta: cta,
+      ctaWhere: where,
+      sipDue: due,
+      correction: latest,
+      corrections: corrections,
+      wrong: wrong,
+      average: rep.average
+    };
+  }
+
   global.KingPlan = {
     TASKS: TASKS,
     WEEKDAY_NAMES: WEEKDAY_NAMES,
@@ -4497,6 +4757,8 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     challengeProgress: challengeProgress,
     challengeLabel: challengeLabel,
     report: report,
+    prescribe: prescribe,
+    sipDueCount: sipDueCount,
     weekStartForChallenge: weekStartForChallenge,
     pad2: pad2
   };
@@ -4537,6 +4799,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       dict: {},
       native: { seen: {} },
       soritune: { listen: {}, block: {}, ear: { best: 0, tries: 0, at: null } },
+      roleplay: { runs: {}, corrected: [], last: null },
       createdAt: C.dateKey()
     };
   }
@@ -4581,6 +4844,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     st.dict = normalizeDict(st.dict);
     st.native = normalizeNative(st.native);
     st.soritune = normalizeSoritune(st.soritune);
+    st.roleplay = normalizeRoleplay(st.roleplay);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -4956,6 +5220,123 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       out.ear.at = typeof raw.ear.at === "string" ? raw.ear.at : null;
     }
     return out;
+  }
+
+  /* ---------- 1:1 롤플레이 ---------- */
+  var RP_CORRECTIONS_MAX = 20;
+
+  function normalizeRoleplay(raw) {
+    var out = { runs: {}, corrected: [], last: null };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.runs)) {
+      Object.keys(raw.runs).forEach(function (k) {
+        var r = raw.runs[k];
+        if (!isObj(r) || !k) return;
+        out.runs[k] = {
+          done: !!r.done,
+          turns: Math.max(0, Math.floor(Number(r.turns) || 0)),
+          correct: Math.max(0, Math.floor(Number(r.correct) || 0)),
+          total: Math.max(0, Math.floor(Number(r.total) || 0)),
+          at: typeof r.at === "string" ? r.at : null
+        };
+      });
+    }
+    if (Array.isArray(raw.corrected)) {
+      out.corrected = raw.corrected.filter(isObj).map(function (c) {
+        return {
+          id: str(c.id),
+          scenarioId: str(c.scenarioId),
+          scenario: str(c.scenario),
+          track: str(c.track) || "daily",
+          turn: Math.max(0, Math.floor(Number(c.turn) || 0)),
+          npc: str(c.npc),
+          mine: str(c.mine),
+          fix: str(c.fix),
+          tip: str(c.tip),
+          at: str(c.at) || null
+        };
+      }).filter(function (c) { return !!c.fix; }).slice(0, RP_CORRECTIONS_MAX);
+    }
+    if (typeof raw.last === "string") out.last = raw.last;
+    return out;
+  }
+
+  function rpRun(id) {
+    var r = get().roleplay.runs[id];
+    return isObj(r) ? r : { done: false, turns: 0, correct: 0, total: 0, at: null };
+  }
+
+  /** 시나리오 진행·완료를 기록합니다. 끝까지 하면 XP는 화면에서 addXp로 줍니다. */
+  function rpSaveRun(id, patch) {
+    if (!id) return null;
+    var st = get();
+    if (!isObj(st.roleplay)) st.roleplay = { runs: {}, corrected: [], last: null };
+    var cur = isObj(st.roleplay.runs[id]) ? st.roleplay.runs[id] : { done: false, turns: 0, correct: 0, total: 0, at: null };
+    var p = patch || {};
+    if (typeof p.turns === "number") cur.turns = Math.max(cur.turns, Math.floor(p.turns));
+    if (typeof p.correct === "number") cur.correct = Math.max(cur.correct, Math.floor(p.correct));
+    if (typeof p.total === "number") cur.total = Math.max(0, Math.floor(p.total));
+    if (p.done) cur.done = true;
+    cur.at = new Date().toISOString();
+    st.roleplay.runs[id] = cur;
+    st.roleplay.last = id;
+    save();
+    return cur;
+  }
+
+  /** 교정 문장을 최근 기록에 남깁니다(플래너 처방이 읽어요). 같은 대사는 하나만 남깁니다. */
+  function rpAddCorrection(rec) {
+    if (!rec || !rec.fix) return null;
+    var st = get();
+    if (!isObj(st.roleplay)) st.roleplay = { runs: {}, corrected: [], last: null };
+    var key = rec.id || [rec.scenarioId, rec.turn, rec.fix].join("-");
+    var entry = {
+      id: str(key),
+      scenarioId: str(rec.scenarioId),
+      scenario: str(rec.scenario),
+      track: str(rec.track) || "daily",
+      turn: Math.max(0, Math.floor(Number(rec.turn) || 0)),
+      npc: str(rec.npc),
+      mine: str(rec.mine),
+      fix: str(rec.fix),
+      tip: str(rec.tip),
+      at: new Date().toISOString()
+    };
+    st.roleplay.corrected = [entry].concat(st.roleplay.corrected.filter(function (c) {
+      return c.id !== entry.id;
+    })).slice(0, RP_CORRECTIONS_MAX);
+    save();
+    return entry;
+  }
+
+  function rpCorrections(max) {
+    var list = get().roleplay.corrected.slice();
+    return max ? list.slice(0, max) : list;
+  }
+
+  function rpCorrectionAt(scenarioId, turn) {
+    var hit = null;
+    get().roleplay.corrected.forEach(function (c) {
+      if (c.scenarioId === scenarioId && Number(c.turn) === Number(turn)) hit = c;
+    });
+    return hit;
+  }
+
+  function rpDoneList(track) {
+    var runs = get().roleplay.runs;
+    var all = (global.KING_ROLEPLAY && global.KING_ROLEPLAY.scenarios) || [];
+    return all.filter(function (s) {
+      return runs[s.id] && runs[s.id].done && (!track || s.track === track);
+    });
+  }
+
+  function rpDoneCount(track) {
+    return rpDoneList(track).length;
+  }
+
+  function rpTotalCount(track) {
+    var all = (global.KING_ROLEPLAY && global.KING_ROLEPLAY.scenarios) || [];
+    return track ? all.filter(function (s) { return s.track === track; }).length : all.length;
   }
 
   function load() {
@@ -5620,6 +6001,16 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     soriBlockDoneCount: soriBlockDoneCount,
     soriEarRecord: soriEarRecord,
     recordSoriEar: recordSoriEar,
+    roleplay: {
+      run: rpRun,
+      save: rpSaveRun,
+      addCorrection: rpAddCorrection,
+      corrections: rpCorrections,
+      correctionAt: rpCorrectionAt,
+      doneCount: rpDoneCount,
+      totalCount: rpTotalCount,
+      doneList: rpDoneList
+    },
     streakInfo: streakInfo,
     weekendGap: weekendGap,
     last7: last7,
@@ -6933,6 +7324,531 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 })(typeof window !== "undefined" ? window : this);
 
 ;
+/* 킹링고 — 상황별 1:1 롤플레이 (영어드림 스타일)
+ * 원어민 대사 → 내 응답 3개(자연스러운 표현 1 + 어색한 표현 2) → 즉각 교정.
+ * 고른 표현이 어색하면 교정 문장이 간격 반복 복습(store.js sip)으로 들어갑니다.
+ * 지금은 영어 시나리오만 있습니다. (중국어·일본어는 다음 업데이트)
+ */
+(function (global) {
+  "use strict";
+
+  var TRACKS = [
+    { id: "daily", name: "일상", emoji: "🏠" },
+    { id: "travel", name: "여행", emoji: "✈️" },
+    { id: "business", name: "비즈니스", emoji: "💼" }
+  ];
+
+  var SCENARIOS = [
+    /* ================= 일상 ================= */
+    {
+      id: "rp-daily-cafe", track: "daily", emoji: "☕", title: "카페 주문", level: "초급",
+      place: "카페 카운터", goal: "음료를 주문하고 포장·매장 여부까지 말해요",
+      turns: [
+        {
+          npc: "Hi there! What can I get for you today?", npcKo: "안녕하세요! 오늘 뭐 드릴까요?",
+          options: [
+            { text: "Could I get a large Americano, please?", ko: "큰 아메리카노 한 잔 주세요.", ok: true },
+            { text: "Give me a large Americano.", ko: "큰 아메리카노 줘.", why: "Give me는 명령처럼 들려요. 주문은 Could I get ...?으로 부드럽게 말해요." },
+            { text: "I want a large Americano is drink.", ko: "나는 큰 아메리카노를 마시는 것이다.", why: "I want 뒤에 be동사 문장을 붙이면 틀려요. I want a large Americano. 또는 Could I get a large Americano?" }
+          ],
+          tip: "주문은 Could I get + 음료? 로 시작하면 가장 자연스러워요."
+        },
+        {
+          npc: "Sure. Hot or iced?", npcKo: "네. 뜨겁게 드릴까요, 아이스로 드릴까요?",
+          options: [
+            { text: "Iced, please.", ko: "아이스로 주세요.", ok: true },
+            { text: "Yes, ice.", ko: "네, 얼음.", why: "Hot or iced?는 골라 달라는 질문이에요. Yes가 아니라 Iced, please.로 골라 답해요." },
+            { text: "I want to drink iced coffee now.", ko: "지금 아이스 커피를 마시고 싶어요.", why: "질문은 뜨거운지 차가운지만 묻고 있어요. Iced, please.처럼 짧게 골라 답해요." }
+          ],
+          tip: "A or B? 질문에는 Yes 대신 고른 쪽만 말하면 됩니다."
+        },
+        {
+          npc: "For here or to go?", npcKo: "매장에서 드실 건가요, 포장인가요?",
+          options: [
+            { text: "To go, please.", ko: "포장해 주세요.", ok: true },
+            { text: "I will go out.", ko: "나갈 거예요.", why: "'For here or to go?'는 포장인지 매장인지 묻는 말이에요. To go, please.로 답해요." },
+            { text: "Yes, take out is okay.", ko: "네, 포장 괜찮아요.", why: "Take out도 통하지만 Yes로 시작하면 질문에 맞지 않아요. To go, please.가 가장 흔해요." }
+          ],
+          tip: "포장은 To go, please. / 매장은 For here, please.예요."
+        },
+        {
+          npc: "All set! That'll be four dollars fifty.", npcKo: "다 됐습니다! 4달러 50센트입니다.",
+          options: [
+            { text: "Here you go. Could I get a receipt?", ko: "여기요. 영수증 받을 수 있을까요?", ok: true },
+            { text: "Give me receipt.", ko: "영수증 줘.", why: "Give me는 무뚝뚝해요. Could I get a receipt? / Can I have a receipt?로 말해요." },
+            { text: "Receipt is need.", ko: "영수증이 필요하다.", why: "문법이 어색해요. I need a receipt. 또는 Could I get a receipt?로 말해요." }
+          ],
+          tip: "돈을 낼 땐 Here you go. 한마디를 붙이면 자연스러워요."
+        }
+      ]
+    },
+    {
+      id: "rp-daily-directions", track: "daily", emoji: "🗺️", title: "길 묻기", level: "초급",
+      place: "길거리", goal: "지나가는 사람에게 역 가는 길을 물어요",
+      turns: [
+        {
+          npc: "Oh, hi! You look like you're looking for something.", npcKo: "아, 안녕하세요! 뭘 찾고 계신 것 같아요.",
+          options: [
+            { text: "Yes, could you tell me how to get to the station?", ko: "네, 역에 어떻게 가는지 알려 주시겠어요?", ok: true },
+            { text: "Station is where?", ko: "역은 어디?", why: "단어만 늘어놓으면 무뚝뚝해요. Could you tell me how to get to the station?처럼 묻는 문장으로 말해요." },
+            { text: "I want to know station way.", ko: "역 가는 길을 알고 싶어요.", why: "station way는 영어식이 아니에요. how to get to the station으로 말해요." }
+          ],
+          tip: "길을 물을 땐 Could you tell me how to get to ...?가 정중하고 분명해요."
+        },
+        {
+          npc: "Sure. Go straight for two blocks, then turn left at the bank.", npcKo: "네. 두 블록 직진하시고 은행에서 왼쪽으로 도세요.",
+          options: [
+            { text: "Is it far from here?", ko: "여기서 먼가요?", ok: true },
+            { text: "How much distance is it?", ko: "거리가 얼마나 되나요?", why: "거리는 How far is it?로 물어요. How much distance는 쓰지 않아요." },
+            { text: "Two blocks is how long?", ko: "두 블록은 얼마나 걸리나요?", why: "시간을 물을 땐 How long does it take?라고 해요." }
+          ],
+          tip: "거리는 How far is it?, 걸리는 시간은 How long does it take?예요."
+        },
+        {
+          npc: "About ten minutes on foot.", npcKo: "걸어서 10분쯤 걸려요.",
+          options: [
+            { text: "Great, thank you so much!", ko: "좋네요, 정말 고마워요!", ok: true },
+            { text: "Okay. Bye.", ko: "알겠어요. 안녕.", why: "짧아도 고마움을 한마디 붙이면 훨씬 좋아요. Thank you so much!" },
+            { text: "I know. I will walk.", ko: "알아요. 걸어갈게요.", why: "친절을 받았으니 Thank you로 답해요." }
+          ],
+          tip: "도움을 받은 뒤 Thank you so much! 한마디가 관계를 부드럽게 해요."
+        }
+      ]
+    },
+    {
+      id: "rp-daily-store", track: "daily", emoji: "🛒", title: "편의점·마트 계산", level: "초급",
+      place: "편의점 계산대", goal: "물건 위치를 묻고 계산까지 해요",
+      turns: [
+        {
+          npc: "Hi! Did you find everything you were looking for?", npcKo: "안녕하세요! 찾으시는 물건은 다 찾으셨어요?",
+          options: [
+            { text: "I couldn't find the milk. Which aisle is it in?", ko: "우유를 못 찾았어요. 어느 통로에 있나요?", ok: true },
+            { text: "Where milk?", ko: "우유 어디?", why: "Where is the milk?처럼 be동사를 넣어야 문장이 돼요. Where milk?는 문장이 아니에요." },
+            { text: "I am looking milk but no.", ko: "우유를 찾는데 없어요.", why: "looking for milk처럼 for를 넣고 I couldn't find the milk.로 말하면 자연스러워요." }
+          ],
+          tip: "물건 위치는 Which aisle is it in? / Where can I find ...?로 물어요."
+        },
+        {
+          npc: "It's in aisle three, next to the eggs. Anything else?", npcKo: "3번 통로, 달걀 옆에 있어요. 더 필요하신 건요?",
+          options: [
+            { text: "No, that's all. How much is it?", ko: "아니요, 다 됐어요. 얼마예요?", ok: true },
+            { text: "No. Price?", ko: "아니요. 가격?", why: "한 단어 질문은 무뚝뚝해요. How much is it?으로 물어요." },
+            { text: "I don't have anything else things.", ko: "다른 물건은 없어요.", why: "anything else things는 겹쳐서 어색해요. No, that's all.이면 충분해요." }
+          ],
+          tip: "그만 살 땐 No, that's all. How much is it?이면 충분해요."
+        },
+        {
+          npc: "That's three dollars. Card or cash?", npcKo: "3달러입니다. 카드로 하시겠어요, 현금으로 하시겠어요?",
+          options: [
+            { text: "Card, please. Could I also get a bag?", ko: "카드로 해 주세요. 봉투도 하나 주시겠어요?", ok: true },
+            { text: "Card is okay, and bag please.", ko: "카드 괜찮고, 봉투 주세요.", why: "Card, please.처럼 짧게 답하고 봉투는 Could I get a bag?으로 따로 물어요." },
+            { text: "I will pay card and give me bag.", ko: "카드로 낼게요 그리고 봉투 줘.", why: "pay card는 어색해요. I'll pay by card.가 맞고, Give me보다 Could I get a bag?이 부드러워요." }
+          ],
+          tip: "결제 수단은 Card, please. / Cash, please.로 짧게 답해요."
+        }
+      ]
+    },
+    {
+      id: "rp-daily-neighbor", track: "daily", emoji: "👋", title: "이웃과 스몰토크", level: "중급",
+      place: "아파트 복도", goal: "새로 이사한 이웃과 편하게 인사하고 대화를 이어요",
+      turns: [
+        {
+          npc: "Morning! You moved in last week, right? I'm Sarah, from 302.", npcKo: "좋은 아침이에요! 지난주에 이사 오셨죠? 저는 302호 사라예요.",
+          options: [
+            { text: "Hi Sarah, nice to meet you. I'm Seungwoo from 501.", ko: "안녕하세요 사라, 반가워요. 저는 501호 승우예요.", ok: true },
+            { text: "I am Seungwoo. And you?", ko: "저는 승우예요. 당신은요?", why: "이미 이름을 말했으니 And you?는 어색해요. Nice to meet you로 받아 주세요." },
+            { text: "Yes, moving last week. My name Seungwoo.", ko: "네, 지난주에 이사 중. 제 이름 승우.", why: "과거는 I moved in last week., 이름은 My name is Seungwoo.로 be동사를 빠뜨리지 마세요." }
+          ],
+          tip: "Nice to meet you + 내 이름·호수 순서로 받으면 자연스러워요."
+        },
+        {
+          npc: "So, what do you do for fun?", npcKo: "그래서, 재미로 뭐 하세요?",
+          options: [
+            { text: "I like running and listening to music. How about you?", ko: "달리기와 음악 듣기를 좋아해요. 사라는요?", ok: true },
+            { text: "My hobby is running and music listening.", ko: "제 취미는 달리기와 음악 듣기예요.", why: "My hobby is는 조금 딱딱해요. What do you do for fun?에는 I like ...로 답해요." },
+            { text: "I do fun with running.", ko: "달리기로 재미를 봐요.", why: "do fun은 쓰지 않아요. 질문의 for fun을 그대로 따라 말하지 말고 I like ...로 답해요." }
+          ],
+          tip: "What do you do for fun?에는 I like + -ing로 답하면 편해요."
+        },
+        {
+          npc: "Nice! The river trail is great for running. See you around!", npcKo: "좋네요! 강변 길이 달리기 좋아요. 또 봐요!",
+          options: [
+            { text: "Thanks for the tip! See you around.", ko: "알려 줘서 고마워요! 또 봐요.", ok: true },
+            { text: "Yes. Good bye.", ko: "네. 안녕히.", why: "인사말에는 See you around! / Have a good one!으로 받아 주면 자연스러워요." },
+            { text: "I will go river trail running tomorrow maybe.", ko: "내일 아마 강변 길에서 달릴 거예요.", why: "이야기를 이어 가도 좋지만 짧게 Thanks for the tip! See you around.가 깔끔해요." }
+          ],
+          tip: "헤어질 땐 See you around! / Have a good one!이 편해요."
+        }
+      ]
+    },
+
+    /* ================= 여행 ================= */
+    {
+      id: "rp-travel-airport", track: "travel", emoji: "🛫", title: "공항 입국 심사", level: "중급",
+      place: "입국 심사대", goal: "입국 목적·숙소·기간을 또박또박 답해요",
+      turns: [
+        {
+          npc: "Next, please. Passport?", npcKo: "다음 분. 여권 주세요.",
+          options: [
+            { text: "Here you are.", ko: "여기 있습니다.", ok: true },
+            { text: "Yes, this is my passport please take.", ko: "네, 이게 제 여권이니 가져가세요.", why: "여권을 건넬 땐 Here you are. 한마디면 충분해요." },
+            { text: "Passport is in my bag wait.", ko: "여권은 가방에 있으니 기다리세요.", why: "여권을 바로 꺼내 Here you are.로 건네요." }
+          ],
+          tip: "물건을 건넬 때 Here you are. / Here you go.를 써요."
+        },
+        {
+          npc: "Thank you. What's the purpose of your visit?", npcKo: "고맙습니다. 방문 목적이 무엇인가요?",
+          options: [
+            { text: "I'm here for sightseeing for ten days.", ko: "열흘 동안 관광하러 왔어요.", ok: true },
+            { text: "I come to travel.", ko: "여행하러 와요.", why: "지금 도착한 상태이니 I'm here to travel. / I'm here for sightseeing.로 말해요." },
+            { text: "Purpose is tour.", ko: "목적은 관광.", why: "Purpose is tour는 딱딱해요. I'm here for sightseeing.이 자연스러워요." }
+          ],
+          tip: "입국 목적은 I'm here for + 명사 / I'm here to + 동사로 답해요."
+        },
+        {
+          npc: "Where are you staying?", npcKo: "어디에 머무르시나요?",
+          options: [
+            { text: "I'm staying at the Marina Bay Hotel downtown.", ko: "시내에 있는 마리나 베이 호텔에 묵어요.", ok: true },
+            { text: "I stay Marina Bay Hotel.", ko: "마리나 베이 호텔에 있어요.", why: "정해진 예정은 I'm staying at ...로 말하고 at을 빠뜨리지 마세요." },
+            { text: "Hotel is Marina, downtown is stay.", ko: "호텔은 마리나, 시내에 머묾.", why: "어순이 무너졌어요. I'm staying at the Marina Bay Hotel downtown.으로 말해요." }
+          ],
+          tip: "숙소는 I'm staying at + 호텔 이름으로 답해요."
+        },
+        {
+          npc: "And how long will you be staying?", npcKo: "얼마나 머무르실 건가요?",
+          options: [
+            { text: "For ten days. I fly back on the 21st.", ko: "열흘요. 21일에 돌아갑니다.", ok: true },
+            { text: "Ten days is my schedule.", ko: "열흘이 제 일정이에요.", why: "For ten days.처럼 for로 기간을 말하면 자연스러워요." },
+            { text: "I will stay until ten days.", ko: "열흘까지 머물 거예요.", why: "until은 끝나는 시점에 써요. 기간은 for ten days예요." }
+          ],
+          tip: "기간은 for + 숫자 + days, 끝나는 날은 on / until로 말해요."
+        }
+      ]
+    },
+    {
+      id: "rp-travel-hotel", track: "travel", emoji: "🏨", title: "호텔 체크인", level: "중급",
+      place: "호텔 프런트", goal: "예약을 확인하고 조식·와이파이까지 물어요",
+      turns: [
+        {
+          npc: "Good evening. Do you have a reservation?", npcKo: "안녕하세요. 예약하셨을까요?",
+          options: [
+            { text: "Yes, I have a reservation under the name Lee.", ko: "네, 이 이름으로 예약했어요.", ok: true },
+            { text: "Yes, my reservation is Lee name.", ko: "네, 제 예약은 이 이름이에요.", why: "예약자 이름은 under the name Lee로 말해요." },
+            { text: "I book a room yesterday.", ko: "어제 방을 예약해요.", why: "예약한 사실은 I have a reservation으로 말해요. I booked a room yesterday도 가능해요." }
+          ],
+          tip: "예약은 I have a reservation under the name ...으로 말해요."
+        },
+        {
+          npc: "Let me check... Yes, two nights. May I see your passport?", npcKo: "확인해 볼게요... 네, 이틀이군요. 여권 볼 수 있을까요?",
+          options: [
+            { text: "Of course. Here it is.", ko: "물론이죠. 여기 있습니다.", ok: true },
+            { text: "Passport? Why?", ko: "여권? 왜요?", why: "요청에는 Of course. Here it is.로 답해요." },
+            { text: "I don't have passport now.", ko: "지금 여권이 없어요.", why: "여권을 보여 달라는 요청이니 Here it is.로 건네요." }
+          ],
+          tip: "요청을 받으면 Of course. Here it is.로 부드럽게 답해요."
+        },
+        {
+          npc: "Thank you. Breakfast is from seven to ten on the second floor.", npcKo: "감사합니다. 조식은 2층에서 7시부터 10시까지예요.",
+          options: [
+            { text: "Great, what time is check-out?", ko: "좋네요, 체크아웃은 몇 시인가요?", ok: true },
+            { text: "Breakfast is free?", ko: "조식은 무료인가요?", why: "궁금한 걸 물어도 좋아요. 다만 Is breakfast free?처럼 be동사로 시작하세요." },
+            { text: "What time check out is?", ko: "체크아웃 몇 시예요?", why: "어순이 틀렸어요. What time is check-out?으로 물어요." }
+          ],
+          tip: "질문 어순은 What time is check-out? / Is breakfast free?예요."
+        },
+        {
+          npc: "Check-out is at eleven. Here's your key card, room 508.", npcKo: "체크아웃은 11시입니다. 508호 키카드 여기 있습니다.",
+          options: [
+            { text: "Thank you. Is the Wi-Fi password on the card?", ko: "고마워요. 와이파이 비밀번호가 카드에 있나요?", ok: true },
+            { text: "Wi-Fi password?", ko: "와이파이 비밀번호?", why: "한 단어로 묻기보다 Could you tell me the Wi-Fi password?로 물어요." },
+            { text: "I want Wi-Fi password give me.", ko: "와이파이 비밀번호를 주세요.", why: "어순이 어색해요. Could I get the Wi-Fi password?로 말해요." }
+          ],
+          tip: "호텔에서 필요한 건 Could I get ...? / Could you tell me ...?로 물어요."
+        }
+      ]
+    },
+    {
+      id: "rp-travel-restaurant", track: "travel", emoji: "🍽️", title: "식당 주문", level: "초급",
+      place: "레스토랑", goal: "자리를 잡고 메뉴를 주문해요",
+      turns: [
+        {
+          npc: "Good evening. How many in your party?", npcKo: "안녕하세요. 몇 분이세요?",
+          options: [
+            { text: "A table for two, please.", ko: "두 명 자리 부탁해요.", ok: true },
+            { text: "We are two people number.", ko: "우리는 두 명 숫자예요.", why: "인원은 Two, please. / A table for two, please.로 짧게 말해요." },
+            { text: "I want table two.", ko: "테이블 두 개 주세요.", why: "테이블 두 개가 아니라 두 명이에요. A table for two, please." }
+          ],
+          tip: "인원은 A table for two, please.가 가장 자연스러워요."
+        },
+        {
+          npc: "Right this way. Are you ready to order?", npcKo: "이쪽으로 오세요. 주문하시겠어요?",
+          options: [
+            { text: "Yes, I'll have the grilled chicken, please.", ko: "네, 그릴드 치킨으로 주세요.", ok: true },
+            { text: "I eat grilled chicken.", ko: "그릴드 치킨을 먹어요.", why: "주문은 I'll have ... / I'd like ...로 말해요. I eat은 습관을 말할 때 써요." },
+            { text: "Grilled chicken give.", ko: "그릴드 치킨 줘.", why: "Give만 쓰면 명령조예요. I'll have the grilled chicken, please." }
+          ],
+          tip: "주문은 I'll have + 메뉴, please.로 말해요."
+        },
+        {
+          npc: "Sure. Anything to drink?", npcKo: "네. 마실 것은요?",
+          options: [
+            { text: "Just water, please. And could you make it not spicy?", ko: "물만 주세요. 그리고 맵지 않게 해 주시겠어요?", ok: true },
+            { text: "Water and no spicy.", ko: "물 그리고 맵지 않게.", why: "no spicy는 어색해요. not spicy / mild로 말해요." },
+            { text: "I don't want spicy food give water.", ko: "매운 음식 싫으니 물 줘.", why: "두 가지를 한 문장에 욱여넣었어요. Just water, please. Could you make it not spicy?로 나눠 말해요." }
+          ],
+          tip: "맵기 조절은 Could you make it not spicy?로 부탁해요."
+        },
+        {
+          npc: "Of course. Would you like anything else?", npcKo: "물론이죠. 더 필요한 건 없으세요?",
+          options: [
+            { text: "That's all for now. Thank you.", ko: "지금은 이게 다예요. 고마워요.", ok: true },
+            { text: "No, finish.", ko: "아니요, 끝.", why: "That's all for now.가 자연스러워요. Finish만 쓰면 어색해요." },
+            { text: "Nothing more things.", ko: "더 이상 물건 없어요.", why: "That's all. / Nothing else, thanks.로 말해요." }
+          ],
+          tip: "더 필요 없을 땐 That's all for now.로 말해요."
+        }
+      ]
+    },
+    {
+      id: "rp-travel-taxi", track: "travel", emoji: "🚕", title: "택시 타기", level: "초급",
+      place: "택시 안", goal: "목적지를 말하고 요금을 확인해요",
+      turns: [
+        {
+          npc: "Where to?", npcKo: "어디로 모실까요?",
+          options: [
+            { text: "Could you take me to Central Station, please?", ko: "센트럴 역으로 가 주시겠어요?", ok: true },
+            { text: "Go Central Station.", ko: "센트럴 역 가.", why: "Go ...는 명령조예요. Could you take me to ...?로 부탁해요." },
+            { text: "I want going Central Station.", ko: "센트럴 역에 가고 싶어요.", why: "want going은 틀려요. I'd like to go to ... / Could you take me to ...?로 말해요." }
+          ],
+          tip: "목적지는 Could you take me to ...?로 말해요."
+        },
+        {
+          npc: "Sure. It's about twenty minutes with traffic.", npcKo: "네. 차가 막혀서 20분쯤 걸려요.",
+          options: [
+            { text: "How much will it cost, roughly?", ko: "요금이 대략 얼마나 나올까요?", ok: true },
+            { text: "How much money pay?", ko: "돈 얼마 내요?", why: "How much will it cost? / About how much is it?로 물어요." },
+            { text: "Twenty minutes is money how much?", ko: "20분은 돈 얼마예요?", why: "문장이 엉켰어요. About how much will it be?로 물어요." }
+          ],
+          tip: "요금은 How much will it cost?로 물어요."
+        },
+        {
+          npc: "Around fifteen dollars. Here we are.", npcKo: "15달러쯤이에요. 도착했습니다.",
+          options: [
+            { text: "Keep the change. Thank you!", ko: "거스름돈은 가지세요. 고마워요!", ok: true },
+            { text: "No change give back.", ko: "거스름돈 안 줘도 돼요.", why: "거스름돈을 안 받을 땐 Keep the change.라고 해요." },
+            { text: "Fifteen dollar, here, change no.", ko: "15달러, 여기, 거스름 없음.", why: "Keep the change. 한 문장이면 충분해요." }
+          ],
+          tip: "거스름돈을 남길 땐 Keep the change.라고 해요."
+        }
+      ]
+    },
+
+    /* ================= 비즈니스 ================= */
+    {
+      id: "rp-biz-intro", track: "business", emoji: "🤝", title: "첫인사 스몰토크", level: "중급",
+      place: "출장지 오피스", goal: "처음 만난 동료와 인사하고 대화를 이어요",
+      turns: [
+        {
+          npc: "Hi, I'm Daniel from the marketing team. Nice to finally meet you.", npcKo: "안녕하세요, 마케팅팀 다니엘입니다. 드디어 만나서 반가워요.",
+          options: [
+            { text: "Nice to meet you too, Daniel. I'm Seungwoo from sales.", ko: "저도 반가워요, 다니엘. 저는 영업팀 승우예요.", ok: true },
+            { text: "Nice meet you. I am sales Seungwoo.", ko: "반가워. 나는 영업 승우.", why: "Nice to meet you처럼 to를 넣고, I'm Seungwoo from sales. 순서로 말해요." },
+            { text: "Yes, finally meet.", ko: "네, 드디어 만나네요.", why: "상대 인사에는 Nice to meet you too.로 받아 주세요." }
+          ],
+          tip: "첫인사는 Nice to meet you too. + 소속과 이름 순서로 받아요."
+        },
+        {
+          npc: "How long have you been with the company?", npcKo: "회사에는 얼마나 계셨어요?",
+          options: [
+            { text: "I've been here for about three years.", ko: "여기 온 지 3년쯤 됐어요.", ok: true },
+            { text: "I work here three years.", ko: "여기서 3년 일해요.", why: "계속 이어지는 기간은 I've been here for three years.로 말해요." },
+            { text: "Three years ago I start.", ko: "3년 전에 시작했어요.", why: "시작 시점이 아니라 기간을 묻고 있어요. I've been here for three years." }
+          ],
+          tip: "How long have you...?에는 I've been ... for + 기간으로 답해요."
+        },
+        {
+          npc: "Nice. Is this your first time in Singapore?", npcKo: "좋네요. 싱가포르는 처음이세요?",
+          options: [
+            { text: "Yes, it is. I'm looking forward to the workshop.", ko: "네, 처음이에요. 워크숍이 기대돼요.", ok: true },
+            { text: "Yes, first time is.", ko: "네, 처음이에요.", why: "Yes, it is.로 받고 이야기를 이어 가요." },
+            { text: "No, I come Singapore before two times.", ko: "아니요, 전에 두 번 왔어요.", why: "두 번 왔으면 It's my second time. / I've been here before.로 말해요." }
+          ],
+          tip: "Yes, it is. / Actually, I've been here before.로 짧게 받고 화제를 이어요."
+        }
+      ]
+    },
+    {
+      id: "rp-biz-meeting", track: "business", emoji: "💼", title: "회의 의견 내기", level: "중급",
+      place: "회의실", goal: "일정에 대한 의견을 이유와 대안까지 말해요",
+      turns: [
+        {
+          npc: "Let's move on to the schedule. What do you think about launching in March?", npcKo: "일정으로 넘어가죠. 3월 출시 어떻게 생각하세요?",
+          options: [
+            { text: "I think March is a bit tight. Could we push it to April?", ko: "3월은 조금 빠듯한 것 같아요. 4월로 미룰 수 있을까요?", ok: true },
+            { text: "March is no good. Change April.", ko: "3월 안 좋아요. 4월로 바꿔요.", why: "반대할 땐 이유와 함께 I think ... Could we ...?로 부드럽게 말해요." },
+            { text: "I am not agree March.", ko: "저는 3월에 동의하지 않아요.", why: "agree는 be동사와 쓰지 않아요. I don't agree with March. 또는 I'm not sure about March." }
+          ],
+          tip: "의견은 I think ... / Could we ...?로 부드럽게 꺼내요."
+        },
+        {
+          npc: "Interesting. Why do you feel that way?", npcKo: "흥미롭네요. 왜 그렇게 생각하세요?",
+          options: [
+            { text: "Because the testing phase needs at least six weeks.", ko: "테스트 기간이 최소 6주 필요하기 때문이에요.", ok: true },
+            { text: "Because testing is long.", ko: "테스트가 길어서요.", why: "근거를 구체적으로 Because + 문장으로 말해요." },
+            { text: "The reason is because testing phase very much need.", ko: "이유는 테스트 단계가 많이 필요하기 때문.", why: "The reason is because는 겹쳐요. Because we need six weeks for testing.으로 말해요." }
+          ],
+          tip: "이유는 Because + 완전한 문장으로 말해요."
+        },
+        {
+          npc: "That's a fair point. But the client wants it earlier.", npcKo: "일리 있는 말씀이에요. 그런데 고객사가 더 일찍을 원합니다.",
+          options: [
+            { text: "I understand. Then how about an early-April launch with a beta in March?", ko: "이해해요. 그럼 3월에 베타, 4월 초 출시는 어떨까요?", ok: true },
+            { text: "Client is wrong.", ko: "고객이 틀렸어요.", why: "상대를 부정하기보다 I understand. Then how about ...?으로 대안을 내요." },
+            { text: "Then April is must.", ko: "그럼 4월이 필수예요.", why: "must는 명령처럼 들려요. I'd suggest April. / How about April?이 부드러워요." }
+          ],
+          tip: "반대 의견 뒤엔 I understand. + 대안 제안이 회의에서 강해요."
+        },
+        {
+          npc: "I like that. Can you share the beta plan by Friday?", npcKo: "좋네요. 금요일까지 베타 계획을 공유해 주실 수 있나요?",
+          options: [
+            { text: "Sure, I'll send it by Thursday afternoon.", ko: "네, 목요일 오후까지 보낼게요.", ok: true },
+            { text: "Yes. I send Friday maybe.", ko: "네. 금요일에 아마 보내요.", why: "확답은 Sure, I'll send it by Thursday.처럼 약속으로 말해요." },
+            { text: "Okay I will try sending until Friday.", ko: "네, 금요일까지 보내 볼게요.", why: "until은 계속 이어지는 느낌이에요. by Friday(~까지)를 써요." }
+          ],
+          tip: "기한 약속은 I'll send it by + 요일로 말해요."
+        }
+      ]
+    },
+    {
+      id: "rp-biz-schedule", track: "business", emoji: "📅", title: "일정 조율", level: "중급",
+      place: "업무 통화", goal: "회의 시간을 잡고 초대 메일까지 약속해요",
+      turns: [
+        {
+          npc: "Could we set up a call to go over the proposal?", npcKo: "제안서를 검토할 통화를 잡을 수 있을까요?",
+          options: [
+            { text: "Sure. Would Tuesday afternoon work for you?", ko: "네. 화요일 오후 어떠세요?", ok: true },
+            { text: "Yes, call Tuesday.", ko: "네, 화요일 통화해요.", why: "일정을 물을 땐 Would Tuesday afternoon work for you?로 제안해요." },
+            { text: "I am free, you decide.", ko: "저는 괜찮으니 정하세요.", why: "상대에게 맡겨도 후보를 내는 게 좋아요. How about Tuesday afternoon?" }
+          ],
+          tip: "일정 제안은 Would + 요일 + work for you?로 물어요."
+        },
+        {
+          npc: "Tuesday doesn't work for me. I have a client meeting all afternoon.", npcKo: "화요일은 어려워요. 오후 내내 고객 미팅이 있어요.",
+          options: [
+            { text: "No problem. How about Wednesday morning?", ko: "괜찮아요. 수요일 오전은 어떠세요?", ok: true },
+            { text: "Then when?", ko: "그럼 언제요?", why: "짧게 되묻기보다 후보를 내요. How about Wednesday morning?" },
+            { text: "You must make time Tuesday.", ko: "화요일에 시간을 내야 해요.", why: "must는 압박으로 들려요. Then how about Wednesday?" }
+          ],
+          tip: "안 될 땐 No problem. + 다른 후보로 이어요."
+        },
+        {
+          npc: "Wednesday at ten works. Can you send an invite?", npcKo: "수요일 10시 괜찮아요. 초대장 보내 주실 수 있나요?",
+          options: [
+            { text: "Will do. I'll send it right after this call.", ko: "그럴게요. 통화 끝나고 바로 보낼게요.", ok: true },
+            { text: "Yes, invite is send.", ko: "네, 초대장은 보내짐.", why: "Will do. I'll send it right after this call.로 확답해요." },
+            { text: "I will do invite maybe today.", ko: "오늘 아마 초대할게요.", why: "maybe는 약속을 흐려요. I'll send the invite today.로 분명히 말해요." }
+          ],
+          tip: "확답은 Will do. / I'll send it today.로 분명하게 해요."
+        },
+        {
+          npc: "Perfect. Should we include the design team?", npcKo: "완벽해요. 디자인팀도 넣을까요?",
+          options: [
+            { text: "Good idea. I'll add them to the invite.", ko: "좋은 생각이에요. 초대에 추가할게요.", ok: true },
+            { text: "Yes include.", ko: "네 포함.", why: "Good idea. I'll add them to the invite.처럼 한 문장으로 받아요." },
+            { text: "Design team is need?", ko: "디자인팀 필요해요?", why: "필요한지 물을 땐 Do we need the design team?이에요." }
+          ],
+          tip: "동의하며 다음 행동을 말하면 회의가 매끄러워요."
+        }
+      ]
+    },
+    {
+      id: "rp-biz-call", track: "business", emoji: "📞", title: "전화 응대", level: "중급",
+      place: "회사 전화", goal: "전화로 담당자를 찾고 메시지를 남겨요",
+      turns: [
+        {
+          npc: "Good morning, Hanul Trading. How may I help you?", npcKo: "안녕하세요, 한울무역입니다. 무엇을 도와드릴까요?",
+          options: [
+            { text: "Hi, this is Seungwoo Lee from Misoft. Could I speak to Ms. Park?", ko: "안녕하세요, 미소프트 이승우입니다. 박 부장님과 통화할 수 있을까요?", ok: true },
+            { text: "I am Seungwoo. Park please.", ko: "나는 승우예요. 박 씨 주세요.", why: "전화에서는 This is ...로 이름을 말하고, Could I speak to ...?로 연결을 부탁해요." },
+            { text: "Connect Park.", ko: "박 씨 연결해.", why: "Connect는 명령조예요. Could you put me through to Ms. Park?로 부탁해요." }
+          ],
+          tip: "전화 첫마디는 This is + 이름, 연결은 Could I speak to ...?예요."
+        },
+        {
+          npc: "She's in a meeting right now. Would you like to leave a message?", npcKo: "지금 회의 중이세요. 메시지를 남기시겠어요?",
+          options: [
+            { text: "Yes, could you ask her to call me back after three?", ko: "네, 3시 이후에 다시 전화해 달라고 전해 주시겠어요?", ok: true },
+            { text: "Tell her call me.", ko: "나한테 전화하라고 해.", why: "Tell her to call me back, please.처럼 부탁해요." },
+            { text: "Message is calling me back.", ko: "메시지는 나에게 다시 전화.", why: "메시지는 Could you ask her to call me back?로 남겨요." }
+          ],
+          tip: "메시지는 Could you ask her to ...?로 정중히 남겨요."
+        },
+        {
+          npc: "Of course. Does she have your number?", npcKo: "그럼요. 제 번호를 가지고 계실까요?",
+          options: [
+            { text: "Yes, she does. I'll also send an email just in case.", ko: "네, 가지고 계실 거예요. 혹시 몰라 메일도 보낼게요.", ok: true },
+            { text: "Yes she have.", ko: "네 그녀는 가져요.", why: "Does she...?에는 Yes, she does.로 답해요." },
+            { text: "Number is in my email maybe.", ko: "번호는 아마 제 메일에 있어요.", why: "Yes, she does.처럼 분명히 답하고 덧붙여요." }
+          ],
+          tip: "Does she...? 질문에는 Yes, she does. / No, she doesn't.로 답해요."
+        }
+      ]
+    }
+  ];
+
+  var byIdMap = {};
+  SCENARIOS.forEach(function (s) { byIdMap[s.id] = s; });
+
+  function trackOf(id) {
+    for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return TRACKS[i];
+    return null;
+  }
+
+  function naturalOf(turn) {
+    if (!turn || !turn.options) return null;
+    for (var i = 0; i < turn.options.length; i++) if (turn.options[i].ok) return turn.options[i];
+    return turn.options[0] || null;
+  }
+
+  function naturalIndex(turn) {
+    if (!turn || !turn.options) return -1;
+    for (var i = 0; i < turn.options.length; i++) if (turn.options[i].ok) return i;
+    return -1;
+  }
+
+  global.KING_ROLEPLAY = {
+    version: 1,
+    lang: "en",
+    locale: "en-US",
+    note: "1:1 롤플레이는 지금 영어로 준비돼 있어요. 중국어·일본어는 다음 업데이트에 들어갈게요.",
+    tracks: TRACKS,
+    scenarios: SCENARIOS,
+    byId: function (id) { return byIdMap[id] || null; },
+    trackOf: trackOf,
+    trackName: function (id) { var t = trackOf(id); return t ? t.emoji + " " + t.name : id; },
+    byTrack: function (track) { return SCENARIOS.filter(function (s) { return s.track === track; }); },
+    sortForTrack: function (list, track) {
+      if (!track) return list.slice();
+      var first = list.filter(function (s) { return s.track === track; });
+      var rest = list.filter(function (s) { return s.track !== track; });
+      return first.concat(rest);
+    },
+    naturalOf: naturalOf,
+    naturalIndex: naturalIndex,
+    turnCount: function (s) { return s && s.turns ? s.turns.length : 0; },
+    /** 트랙에서 아직 안 끝낸 시나리오 → 없으면 트랙 첫 시나리오 → 없으면 전체 첫 시나리오 */
+    recommended: function (track, runs) {
+      var own = track ? SCENARIOS.filter(function (s) { return s.track === track; }) : SCENARIOS.slice();
+      var pool = own.length ? own : SCENARIOS;
+      for (var i = 0; i < pool.length; i++) {
+        if (!(runs && runs[pool[i].id] && runs[pool[i].id].done)) return pool[i];
+      }
+      return pool[0];
+    }
+  };
+})(typeof window !== "undefined" ? window : this);
+
+;
 /* 킹링고 — 화면과 학습 흐름
  * 순수 DOM + Web Speech API. 빌드 과정 없음.
  */
@@ -7073,7 +7989,10 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     micOn: false,
     recog: null,
     sheetOpt: null,
-    sipRun: null
+    sipRun: null,
+    rpFilter: null,
+    rpRun: null,
+    rpSip: {}
   };
   var roots = { top: null, main: null, tab: null };
 
@@ -7360,7 +8279,8 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       return;
     }
     if (UI.view === "chainDrill" || UI.view === "pronDrill" || UI.view === "shadow" ||
-      UI.view === "sorituneListen" || UI.view === "sorituneBlock" || UI.view === "sorituneEar") {
+      UI.view === "sorituneListen" || UI.view === "sorituneBlock" || UI.view === "sorituneEar" ||
+      UI.view === "roleplayTalk") {
       renderDrillTop(top);
       return;
     }
@@ -7422,6 +8342,8 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
         el("span", {}, [icon("flame", "meta-ico"), el("span", { text: st.count > 0 ? st.count + "일 연속" : "오늘부터 시작" })])
       ])
     ]));
+
+    wrap.appendChild(plannerRxCard());
 
     var sipCard = reviewHomeCard();
     if (sipCard) wrap.appendChild(sipCard);
@@ -7523,6 +8445,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       el("span", { class: "section-right", text: course().name + " 14단원" })
     ]));
     var featureGrid = el("div", { class: "feature-grid" });
+    featureGrid.appendChild(featureTile("mic", "1:1 롤플레이", "완료 " + S.roleplay.doneCount() + " / " + S.roleplay.totalCount(), "rose", openRoleplay));
     featureGrid.appendChild(featureTile("exam", "단원평가", "통과 " + S.passedExamCount() + " / " + course().units.length, "green", function () {
       UI.view = "exam";
       render();
@@ -7559,6 +8482,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       startDictation();
     }));
     wrap.appendChild(featureGrid);
+    wrap.appendChild(roleplayBanner());
     wrap.appendChild(soriBanner());
     wrap.appendChild(nativeBanner());
 
@@ -11488,6 +12412,10 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       var se = soriState().ear;
       title = "음소 귀 구별";
       sub = !se.quiz ? "소리만 듣고 두 단어 고르기" : se.done ? "결과 · 최고 " + S.soriEarRecord().best + "점" : "6문제 · " + (se.idx + 1) + "/" + se.quiz.length;
+    } else if (UI.view === "roleplayTalk" && UI.rpRun) {
+      var rs = RP().byId(UI.rpRun.id);
+      title = "1:1 롤플레이";
+      sub = rs ? rs.title + " · " + (UI.rpRun.done ? "완료" : (UI.rpRun.turn + 1) + "/" + rs.turns.length + "턴") : "";
     }
     top.className = "topbar drill-top";
     top.appendChild(el("div", { class: "drill-top-row" }, [
@@ -11948,6 +12876,362 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     return wrap;
   }
 
+  /* ============================================================
+   * 학습 플래너 처방 · 상황별 1:1 롤플레이
+   * ============================================================ */
+
+  function RP() { return global.KING_ROLEPLAY; }
+
+  function plannerRxCard() {
+    var rx = PL().prescribe(S.get(), L(), S.sip.now());
+    var box = el("section", { class: "card planner-card", id: "plannerRx", dataset: { area: rx.area.id, action: rx.action } });
+    box.appendChild(el("div", { class: "section-head section-head-tight" }, [
+      el("h2", { text: "📋 오늘의 플래너 처방" }),
+      el("span", { class: "section-right", text: "5영역 평균 " + rx.average + "점" })
+    ]));
+    box.appendChild(el("div", { class: "plan-weak" }, [
+      el("span", { class: "plan-weak-emd", text: rx.area.emoji }),
+      el("div", { class: "plan-weak-copy" }, [
+        el("span", { class: "plan-weak-label", text: "지금 가장 보완할 영역" }),
+        el("b", { class: "plan-weak-name", text: rx.headline }),
+        el("span", { class: "plan-weak-sub", text: rx.reason })
+      ])
+    ]));
+    if (rx.correction) {
+      box.appendChild(el("div", { class: "plan-note is-fix", id: "plannerFix" }, [
+        el("span", { class: "plan-note-tag", text: "방금 교정한 문장" }),
+        el("b", { class: "plan-note-text", lang: "en", text: rx.correction.fix }),
+        rx.correction.mine ? el("span", { class: "plan-note-sub", text: "내가 고른 표현: " + rx.correction.mine }) : null,
+        rx.correction.tip ? el("span", { class: "plan-note-tip", text: "💡 " + rx.correction.tip }) : null
+      ]));
+    }
+    if (rx.wrong && rx.wrong.text) {
+      box.appendChild(el("div", { class: "plan-note", id: "plannerWrong" }, [
+        el("span", { class: "plan-note-tag", text: "최근 오답" }),
+        el("b", { class: "plan-note-text", text: rx.wrong.text }),
+        rx.wrong.ko ? el("span", { class: "plan-note-sub", text: rx.wrong.ko }) : null
+      ]));
+    }
+    if (!rx.correction && !rx.wrong && rx.sipDue === 0) {
+      box.appendChild(el("p", { class: "plan-empty", text: "오늘은 " + rx.where + "부터 시작해 볼까요? 한 번만 해도 점수가 올라가요." }));
+    }
+    var row = el("div", { class: "rx-actions" }, [
+      el("button", { class: "btn btn-primary btn-wide", id: "rxGo", type: "button", on: { click: function () { runPrescription(rx); } } },
+        ["바로 처방 연습하기 · " + rx.where])
+    ]);
+    if (rx.sipDue > 0 && rx.action !== "sip") {
+      row.appendChild(el("button", { class: "btn btn-ghost btn-wide", id: "rxSip", type: "button", on: { click: function () { startSip(); } } },
+        ["복습 " + rx.sipDue + "문제 먼저 풀기"]));
+    }
+    box.appendChild(row);
+    return box;
+  }
+
+  function runPrescription(rx) {
+    if (!rx) return;
+    Speech.stop();
+    stopRecognize();
+    if (rx.action === "shadow") { startShadow(); return; }
+    if (rx.action === "ear") { UI.view = "sorituneEar"; soriState(); startSoriEar(); return; }
+    if (rx.action === "sip") {
+      if (sipDueAll().length) { startSip(); return; }
+      toast("오늘 복습할 문제가 없어요. 단어집으로 갈까요?");
+      UI.view = "words";
+      render();
+      return;
+    }
+    if (rx.action === "roleplay") { rpStart(RP().recommended(trackId(), S.get().roleplay.runs).id); return; }
+    if (rx.action === "words") { UI.view = "words"; render(); return; }
+    openFeature(rx.action);
+  }
+
+  /* ---------- 홈: 롤플레이 배너 ---------- */
+  function roleplayBanner() {
+    if (!RP()) return null;
+    var track = trackId();
+    var rec = RP().recommended(track, S.get().roleplay.runs);
+    return el("button", { class: "card rp-banner", id: "rpBanner", type: "button", dataset: { track: track, id: rec.id },
+      on: { click: function () { rpStart(rec.id); } } }, [
+      el("span", { class: "rp-banner-emoji", text: rec.emoji }),
+      el("span", { class: "rp-banner-copy" }, [
+        el("b", { text: "🗣️ 1:1 롤플레이 · " + RP().trackName(track) }),
+        el("span", { text: "추천: " + rec.title + " · " + RP().turnCount(rec) + "턴 · 즉각 교정" }),
+        el("span", { class: "rp-banner-go", text: "바로 대화하기 →" })
+      ])
+    ]);
+  }
+
+  /* ---------- 롤플레이 목록 ---------- */
+  function openRoleplay() {
+    Speech.stop();
+    stopRecognize();
+    if (!UI.rpFilter) UI.rpFilter = trackId();
+    UI.view = "roleplay";
+    render();
+  }
+
+  function viewRoleplay() {
+    var filter = UI.rpFilter || trackId();
+    var wrap = el("div", { class: "view view-roleplay" });
+    wrap.appendChild(viewHead("🗣️ 1:1 롤플레이", "상황을 고르면 원어민과 3~4턴 대화해요. 고른 표현은 바로 교정해 드려요."));
+    wrap.appendChild(trackChips(filter, function (id) { UI.rpFilter = id; render(); }));
+    var list = el("div", { class: "rp-list" });
+    RP().sortForTrack(RP().scenarios, filter).forEach(function (s) {
+      var run = S.roleplay.run(s.id);
+      list.appendChild(el("button", {
+        class: "rp-row" + (run.done ? " is-done" : "") + (s.track === filter ? " is-track" : ""),
+        type: "button", dataset: { id: s.id },
+        on: { click: function () { rpStart(s.id); } }
+      }, [
+        el("span", { class: "rp-row-emoji", text: s.emoji }),
+        el("span", { class: "rp-row-copy" }, [
+          el("span", { class: "rp-row-top" }, [
+            el("b", { class: "rp-row-title", text: s.title }),
+            el("span", { class: "rp-row-badge", text: RP().trackName(s.track) + " · " + s.level })
+          ]),
+          el("span", { class: "rp-row-sub", text: s.place + " · " + RP().turnCount(s) + "턴" }),
+          el("span", { class: "rp-row-goal", text: s.goal })
+        ]),
+        el("span", { class: "rp-row-state", text: run.done ? "✓" : "▶" })
+      ]));
+    });
+    wrap.appendChild(list);
+    wrap.appendChild(el("p", { class: "foot-hint", text: RP().note + " 어색한 표현을 고르면 교정 문장이 복습 큐에 들어가 1·3·7·14·30일 간격으로 다시 나와요." }));
+    return wrap;
+  }
+
+  /* ---------- 롤플레이 대화 ---------- */
+  function rpStart(id) {
+    var s = RP().byId(id);
+    if (!s) return;
+    Speech.stop();
+    stopRecognize();
+    soriResetRec();
+    UI.rpSip = {};
+    UI.rpRun = { id: s.id, turn: 0, picked: null, locked: false, correct: 0, done: false, log: [] };
+    UI.rpFilter = s.track;
+    UI.view = "roleplayTalk";
+    render();
+  }
+
+  function roleplaySipId(s, ti) { return s.id + "-t" + ti; }
+
+  function addRoleplaySip(ti) {
+    var run = UI.rpRun;
+    if (!run) return null;
+    var s = RP().byId(run.id);
+    var turn = s.turns[ti];
+    var nat = RP().naturalOf(turn);
+    var item = S.sip.add({
+      id: roleplaySipId(s, ti), lang: "en", source: "roleplay", kind: "native",
+      ask: "원어민은 이 상황에서 이렇게 말해요 — 알맞은 표현을 고르세요",
+      prompt: nat.ko,
+      sub: "상황 · " + s.title + " (" + s.place + ")",
+      answer: nat.text,
+      choices: turn.options.map(function (o) { return o.text; }),
+      note: turn.tip,
+      speak: nat.text
+    });
+    if (item) UI.rpSip[ti] = true;
+    return item;
+  }
+
+  function rpToggleSip(ti) {
+    var run = UI.rpRun;
+    if (!run) return;
+    var s = RP().byId(run.id);
+    var id = roleplaySipId(s, ti);
+    var has = S.sip.items("en").some(function (w) { return w.id === id; });
+    if (has) {
+      S.sip.remove(id);
+      UI.rpSip[ti] = false;
+      toast("복습 큐에서 뺐어요");
+    } else {
+      var item = addRoleplaySip(ti);
+      if (item) { beep("correct"); toast("복습에 담았어요 · 내일부터 1·3·7·14·30일"); }
+    }
+    render();
+  }
+
+  function rpPick(i) {
+    var run = UI.rpRun;
+    if (!run || run.locked || run.done) return;
+    var s = RP().byId(run.id);
+    var turn = s.turns[run.turn];
+    var opt = turn.options[i];
+    if (!opt) return;
+    var nat = RP().naturalOf(turn);
+    run.picked = i;
+    run.locked = true;
+    if (opt.ok) {
+      run.correct += 1;
+      beep("correct");
+    } else {
+      beep("wrong");
+      S.roleplay.addCorrection({
+        id: "rpcor-" + s.id + "-" + run.turn, scenarioId: s.id, scenario: s.title, track: s.track,
+        turn: run.turn, npc: turn.npc, mine: opt.text, fix: nat.text, tip: turn.tip
+      });
+      addRoleplaySip(run.turn);
+    }
+    S.roleplay.save(s.id, { turns: run.turn + 1, correct: run.correct, total: s.turns.length });
+    render();
+  }
+
+  function rpNext() {
+    var run = UI.rpRun;
+    if (!run || !run.locked || run.done) return;
+    var s = RP().byId(run.id);
+    run.log.push({ i: run.turn, picked: run.picked, ok: !!(s.turns[run.turn].options[run.picked] || {}).ok });
+    var first = !S.roleplay.run(s.id).done;
+    if (run.turn >= s.turns.length - 1) {
+      S.roleplay.save(s.id, { done: true, turns: s.turns.length, correct: run.correct, total: s.turns.length });
+      if (first) S.addXp(10);
+      run.done = true;
+      beep("win");
+      render();
+      return;
+    }
+    run.turn += 1;
+    run.picked = null;
+    run.locked = false;
+    soriResetRec();
+    render();
+  }
+
+  function rpFeedback(s, ti) {
+    var run = UI.rpRun;
+    var turn = s.turns[ti];
+    var opt = turn.options[run.picked];
+    var nat = RP().naturalOf(turn);
+    var good = !!opt.ok;
+    var sipId = roleplaySipId(s, ti);
+    var inSip = !!UI.rpSip[ti] || S.sip.items("en").some(function (w) { return w.id === sipId; });
+    var box = el("div", { class: "rp-feedback " + (good ? "is-good" : "is-bad"), id: "rpFeedback",
+      dataset: { ok: good ? "1" : "0", fix: nat.text } });
+    box.appendChild(el("div", { class: "rp-fb-head" }, [
+      el("span", { class: "rp-fb-badge", text: good ? "완벽해요" : "즉각 교정" }),
+      el("span", { class: "rp-fb-title", text: good ? "원어민과 같은 표현을 골랐어요" : "이렇게 말하면 더 자연스러워요" })
+    ]));
+    box.appendChild(el("div", { class: "rp-fb-row is-mine" }, [
+      el("span", { class: "rp-fb-tag", text: "내가 고른 표현" }),
+      el("p", { class: "rp-fb-text", lang: "en", text: opt.text }),
+      el("p", { class: "rp-fb-ko", text: opt.ko })
+    ]));
+    box.appendChild(el("div", { class: "rp-fb-row is-fix" }, [
+      el("span", { class: "rp-fb-tag", text: good ? "원어민 표현" : "교정 표현" }),
+      el("p", { class: "rp-fb-text", lang: "en", text: nat.text }),
+      el("p", { class: "rp-fb-ko", text: nat.ko }),
+      el("button", { class: "btn btn-blue btn-small", id: "rpListenFix", type: "button",
+        on: { click: function () { playText(nat.text, RP().locale, 0.9); } } }, [icon("speaker", "btn-ico"), "원어민 듣기"])
+    ]));
+    if (!good && opt.why) box.appendChild(el("p", { class: "rp-fb-why", text: "왜 어색할까요? " + opt.why }));
+    box.appendChild(el("p", { class: "rp-fb-tip", text: "💡 " + turn.tip }));
+    box.appendChild(soriRecordCard(nat.text, RP().locale, 0.9));
+    box.appendChild(el("div", { class: "rp-fb-actions" }, [
+      el("button", {
+        class: "btn btn-small " + (inSip ? "btn-primary" : "btn-ghost"), id: "rpSip", type: "button",
+        dataset: { added: inSip ? "1" : "0" },
+        on: { click: function () { rpToggleSip(ti); } }
+      }, [inSip ? "복습에 담김 ✓" : "복습에 담기"])
+    ]));
+    box.appendChild(el("button", { class: "btn btn-primary btn-wide", id: "rpNext", type: "button", on: { click: rpNext } },
+      [run.turn >= s.turns.length - 1 ? "시나리오 마치기" : "다음 대사로"]));
+    return box;
+  }
+
+  function rpResultCard(s, run) {
+    var box = el("section", { class: "card rp-result", id: "rpResult" });
+    box.appendChild(el("p", { class: "rp-result-label", text: "시나리오 완료 · " + s.title }));
+    box.appendChild(el("p", { class: "rp-result-score", text: run.correct + " / " + s.turns.length }));
+    box.appendChild(el("p", { class: "rp-result-copy", text: run.correct === s.turns.length
+      ? "모든 대사를 원어민처럼 말했어요!"
+      : "어색했던 표현은 교정해 복습 큐에 담았어요. 내일부터 다시 만나요." }));
+    var list = el("div", { class: "rp-result-list" });
+    s.turns.forEach(function (turn, i) {
+      var nat = RP().naturalOf(turn);
+      var entry = run.log.filter(function (x) { return x.i === i; })[0];
+      list.appendChild(el("div", { class: "rp-result-line" }, [
+        el("span", { class: "rp-result-num", text: String(i + 1) }),
+        el("span", { class: "rp-result-text" }, [
+          el("b", { lang: "en", text: nat.text }),
+          el("span", { text: nat.ko })
+        ]),
+        el("span", { class: "rp-result-mark" + (entry && entry.ok ? " is-good" : " is-bad"), text: entry && entry.ok ? "✓" : "교정" })
+      ]));
+    });
+    box.appendChild(list);
+    box.appendChild(el("div", { class: "rp-result-actions" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { rpStart(s.id); } } }, ["🔁 다시 해보기"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { UI.rpRun = null; UI.view = "roleplay"; render(); } } }, ["다른 상황 고르기"]),
+      el("button", { class: "btn btn-primary btn-small", type: "button", on: { click: function () { UI.rpRun = null; UI.view = "today"; render(); } } }, ["오늘로"])
+    ]));
+    return box;
+  }
+
+  function viewRoleplayTalk() {
+    var run = UI.rpRun;
+    if (!run) return viewRoleplay();
+    var s = RP().byId(run.id);
+    if (!s) return viewRoleplay();
+    var wrap = el("div", { class: "view view-rp-talk" });
+    wrap.appendChild(el("div", { class: "rp-stage" }, [
+      el("span", { class: "rp-stage-emoji", text: s.emoji }),
+      el("div", { class: "rp-stage-copy" }, [
+        el("b", { text: s.title }),
+        el("span", { text: s.place + " · " + s.goal })
+      ]),
+      el("span", { class: "rp-stage-turn", text: (run.done ? s.turns.length : run.turn + 1) + " / " + s.turns.length })
+    ]));
+
+    var thread = el("div", { class: "rp-thread", id: "rpThread" });
+    run.log.forEach(function (entry) {
+      var turn = s.turns[entry.i];
+      var opt = turn.options[entry.picked] || {};
+      thread.appendChild(el("div", { class: "rp-line is-npc is-past" }, [
+        el("p", { class: "rp-say", lang: "en", text: turn.npc }),
+        el("p", { class: "rp-ko", text: turn.npcKo })
+      ]));
+      thread.appendChild(el("div", { class: "rp-line is-me" + (entry.ok ? " is-ok" : " is-bad") }, [
+        el("p", { class: "rp-say", lang: "en", text: opt.text || "" }),
+        !entry.ok ? el("p", { class: "rp-fix-line", text: "→ " + RP().naturalOf(turn).text }) : null
+      ]));
+    });
+
+    if (!run.done) {
+      var turn = s.turns[run.turn];
+      thread.appendChild(el("div", { class: "rp-line is-npc" }, [
+        el("span", { class: "rp-who", text: "🧑 원어민" }),
+        el("p", { class: "rp-say", lang: "en", text: turn.npc }),
+        el("p", { class: "rp-ko", text: turn.npcKo }),
+        el("button", { class: "rp-play", type: "button", "aria-label": "원어민 대사 듣기",
+          on: { click: function () { playText(turn.npc, RP().locale, 0.92); } } }, [icon("speaker", "btn-ico"), "듣기"])
+      ]));
+      thread.appendChild(el("p", { class: "rp-prompt", text: "내 차례 — 어떻게 말할까요?" }));
+      var opts = el("div", { class: "rp-options" });
+      var natIdx = RP().naturalIndex(turn);
+      turn.options.forEach(function (o, i) {
+        var cls = "rp-option";
+        if (run.locked) {
+          if (i === natIdx) cls += " is-correct";
+          else if (i === run.picked) cls += " is-wrong";
+        } else if (i === run.picked) cls += " is-picked";
+        opts.appendChild(el("button", { class: cls, type: "button", dataset: { choice: i },
+          on: { click: function () { rpPick(i); } } }, [
+          el("span", { class: "rp-option-key", text: String(i + 1) }),
+          el("span", { class: "rp-option-text", lang: "en", text: o.text }),
+          el("span", { class: "rp-option-ko", text: o.ko })
+        ]));
+      });
+      thread.appendChild(opts);
+      if (run.locked) thread.appendChild(rpFeedback(s, run.turn));
+    } else {
+      thread.appendChild(rpResultCard(s, run));
+    }
+    wrap.appendChild(thread);
+    return wrap;
+  }
+
   /* ---------- 앱 퀴즈 오답 → 복습 ---------- */
   function sipAskOf(q) {
     if (q.type === "listen") return "소리를 듣고 뜻을 고르세요";
@@ -12015,7 +13299,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 
   function immersiveView() {
     return ["lesson", "run", "report", "reader", "readerQuiz", "chainDrill", "pronDrill", "dictation", "shadow",
-      "sorituneListen", "sorituneBlock", "sorituneEar", "sheet", "sip", "sipResult"].indexOf(UI.view) >= 0;
+      "sorituneListen", "sorituneBlock", "sorituneEar", "sheet", "sip", "sipResult", "roleplayTalk"].indexOf(UI.view) >= 0;
   }
 
   function goTab(id) {
@@ -12044,6 +13328,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     if (UI.view === "chainDrill") UI.view = "chain";
     else if (UI.view === "pronDrill" || UI.view === "dictation") UI.view = "pron";
     else if (UI.view === "sorituneListen" || UI.view === "sorituneBlock" || UI.view === "sorituneEar") UI.view = "soritune";
+    else if (UI.view === "roleplayTalk") UI.view = "roleplay";
     else UI.view = "today";
     render();
   }
@@ -12126,6 +13411,8 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     else if (UI.view === "sheet") node = viewSheet();
     else if (UI.view === "sip") node = viewSip();
     else if (UI.view === "sipResult") node = viewSipResult();
+    else if (UI.view === "roleplay") node = viewRoleplay();
+    else if (UI.view === "roleplayTalk") node = viewRoleplayTalk();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -12148,6 +13435,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
         hash === "exam" || hash === "bank" || hash === "library" ||
         hash === "chain" || hash === "pron" || hash === "words" || hash === "mission" || hash === "soritune") UI.view = hash;
       if (hash === "sheet") UI.view = "sheet";
+      if (hash === "roleplay") { UI.view = "roleplay"; UI.rpFilter = S.get().prefs.track; }
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {
@@ -12196,6 +13484,14 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     sipPick: sipPick,
     nextSip: nextSip,
     sip: S.sip,
+    openRoleplay: openRoleplay,
+    startRoleplay: rpStart,
+    roleplayRun: function () { return UI.rpRun; },
+    roleplayPick: rpPick,
+    roleplayNext: rpNext,
+    roleplaySip: rpToggleSip,
+    prescription: function () { return PL().prescribe(S.get(), L(), S.sip.now()); },
+    runPrescription: runPrescription,
     __ui: UI
   };
 

@@ -270,6 +270,89 @@
     return target === 100 ? "100일 챌린지" : "60일 챌린지";
   }
 
+  /* ---------- 학습 플래너 · 오늘의 처방 ---------- */
+  /* 5영역 점수에서 가장 약한 영역을 고르고, 그 영역에 맞는 훈련으로 안내합니다. */
+  var RX_ACTION = {
+    speaking: { action: "shadow", where: "쉐도잉", cta: "쉐도잉으로 바로 연습하기" },
+    grammar: { action: "roleplay", where: "1:1 롤플레이", cta: "롤플레이로 바로 연습하기" },
+    listening: { action: "ear", where: "음소 귀 구별", cta: "음소 귀 퀴즈로 바로 연습하기" },
+    pronunciation: { action: "ear", where: "음소 귀 구별", cta: "음소 귀 퀴즈로 바로 연습하기" },
+    vocabulary: { action: "sip", where: "간격 반복 복습", cta: "간격 반복 복습하기" }
+  };
+
+  function sipDueCount(state, now) {
+    var t = typeof now === "number" && isFinite(now) ? now : Date.now();
+    var items = (state && state.sip && state.sip.items) || {};
+    var n = 0;
+    Object.keys(items).forEach(function (k) {
+      var w = items[k];
+      if (w && Number(w.nextReviewAt) <= t) n += 1;
+    });
+    return n;
+  }
+
+  function findSentenceById(lang, id) {
+    var course = global.KING_DATA && global.KING_DATA.courses ? global.KING_DATA.courses[lang] : null;
+    if (!course || !id) return null;
+    var hit = null;
+    course.units.forEach(function (u) {
+      u.sentences.forEach(function (s) { if (s.id === id) hit = s; });
+    });
+    return hit;
+  }
+
+  function recentWrong(state, lang) {
+    var wrong = (state && state.wrong) || {};
+    var list = Object.keys(wrong).map(function (k) { return wrong[k]; }).filter(function (w) {
+      return w && (!lang || w.lang === lang);
+    }).sort(function (a, b) {
+      return String(b.at || "").localeCompare(String(a.at || ""));
+    });
+    var top = list[0];
+    if (!top) return null;
+    var s = findSentenceById(top.lang || lang, top.sentenceId);
+    return {
+      sentenceId: top.sentenceId,
+      text: s ? s.text : "",
+      ko: s ? s.ko : "",
+      count: top.count || 1,
+      at: top.at || null
+    };
+  }
+
+  /** 홈의 「오늘의 플래너 처방」 카드에 쓰는 값 */
+  function prescribe(state, lang, now) {
+    var rep = report(state, lang);
+    var weak = rep.weakest;
+    var plan = RX_ACTION[weak.id] || RX_ACTION.speaking;
+    var due = sipDueCount(state, now);
+    var action = plan.action;
+    var where = plan.where;
+    var cta = plan.cta;
+    if (weak.id === "vocabulary" && !due) {
+      action = "words";
+      where = "단어집";
+      cta = "단어집으로 바로 연습하기";
+    }
+    var corrections = ((state && state.roleplay && state.roleplay.corrected) || []).slice(0, 3);
+    var latest = corrections[0] || null;
+    var wrong = recentWrong(state, lang);
+    return {
+      area: weak,
+      headline: weak.name + " " + weak.score + "점",
+      reason: weak.sub,
+      action: action,
+      where: where,
+      cta: cta,
+      ctaWhere: where,
+      sipDue: due,
+      correction: latest,
+      corrections: corrections,
+      wrong: wrong,
+      average: rep.average
+    };
+  }
+
   global.KingPlan = {
     TASKS: TASKS,
     WEEKDAY_NAMES: WEEKDAY_NAMES,
@@ -290,6 +373,8 @@
     challengeProgress: challengeProgress,
     challengeLabel: challengeLabel,
     report: report,
+    prescribe: prescribe,
+    sipDueCount: sipDueCount,
     weekStartForChallenge: weekStartForChallenge,
     pad2: pad2
   };

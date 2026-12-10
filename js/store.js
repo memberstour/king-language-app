@@ -32,6 +32,7 @@
       dict: {},
       native: { seen: {} },
       soritune: { listen: {}, block: {}, ear: { best: 0, tries: 0, at: null } },
+      roleplay: { runs: {}, corrected: [], last: null },
       createdAt: C.dateKey()
     };
   }
@@ -76,6 +77,7 @@
     st.dict = normalizeDict(st.dict);
     st.native = normalizeNative(st.native);
     st.soritune = normalizeSoritune(st.soritune);
+    st.roleplay = normalizeRoleplay(st.roleplay);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -451,6 +453,123 @@
       out.ear.at = typeof raw.ear.at === "string" ? raw.ear.at : null;
     }
     return out;
+  }
+
+  /* ---------- 1:1 롤플레이 ---------- */
+  var RP_CORRECTIONS_MAX = 20;
+
+  function normalizeRoleplay(raw) {
+    var out = { runs: {}, corrected: [], last: null };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.runs)) {
+      Object.keys(raw.runs).forEach(function (k) {
+        var r = raw.runs[k];
+        if (!isObj(r) || !k) return;
+        out.runs[k] = {
+          done: !!r.done,
+          turns: Math.max(0, Math.floor(Number(r.turns) || 0)),
+          correct: Math.max(0, Math.floor(Number(r.correct) || 0)),
+          total: Math.max(0, Math.floor(Number(r.total) || 0)),
+          at: typeof r.at === "string" ? r.at : null
+        };
+      });
+    }
+    if (Array.isArray(raw.corrected)) {
+      out.corrected = raw.corrected.filter(isObj).map(function (c) {
+        return {
+          id: str(c.id),
+          scenarioId: str(c.scenarioId),
+          scenario: str(c.scenario),
+          track: str(c.track) || "daily",
+          turn: Math.max(0, Math.floor(Number(c.turn) || 0)),
+          npc: str(c.npc),
+          mine: str(c.mine),
+          fix: str(c.fix),
+          tip: str(c.tip),
+          at: str(c.at) || null
+        };
+      }).filter(function (c) { return !!c.fix; }).slice(0, RP_CORRECTIONS_MAX);
+    }
+    if (typeof raw.last === "string") out.last = raw.last;
+    return out;
+  }
+
+  function rpRun(id) {
+    var r = get().roleplay.runs[id];
+    return isObj(r) ? r : { done: false, turns: 0, correct: 0, total: 0, at: null };
+  }
+
+  /** 시나리오 진행·완료를 기록합니다. 끝까지 하면 XP는 화면에서 addXp로 줍니다. */
+  function rpSaveRun(id, patch) {
+    if (!id) return null;
+    var st = get();
+    if (!isObj(st.roleplay)) st.roleplay = { runs: {}, corrected: [], last: null };
+    var cur = isObj(st.roleplay.runs[id]) ? st.roleplay.runs[id] : { done: false, turns: 0, correct: 0, total: 0, at: null };
+    var p = patch || {};
+    if (typeof p.turns === "number") cur.turns = Math.max(cur.turns, Math.floor(p.turns));
+    if (typeof p.correct === "number") cur.correct = Math.max(cur.correct, Math.floor(p.correct));
+    if (typeof p.total === "number") cur.total = Math.max(0, Math.floor(p.total));
+    if (p.done) cur.done = true;
+    cur.at = new Date().toISOString();
+    st.roleplay.runs[id] = cur;
+    st.roleplay.last = id;
+    save();
+    return cur;
+  }
+
+  /** 교정 문장을 최근 기록에 남깁니다(플래너 처방이 읽어요). 같은 대사는 하나만 남깁니다. */
+  function rpAddCorrection(rec) {
+    if (!rec || !rec.fix) return null;
+    var st = get();
+    if (!isObj(st.roleplay)) st.roleplay = { runs: {}, corrected: [], last: null };
+    var key = rec.id || [rec.scenarioId, rec.turn, rec.fix].join("-");
+    var entry = {
+      id: str(key),
+      scenarioId: str(rec.scenarioId),
+      scenario: str(rec.scenario),
+      track: str(rec.track) || "daily",
+      turn: Math.max(0, Math.floor(Number(rec.turn) || 0)),
+      npc: str(rec.npc),
+      mine: str(rec.mine),
+      fix: str(rec.fix),
+      tip: str(rec.tip),
+      at: new Date().toISOString()
+    };
+    st.roleplay.corrected = [entry].concat(st.roleplay.corrected.filter(function (c) {
+      return c.id !== entry.id;
+    })).slice(0, RP_CORRECTIONS_MAX);
+    save();
+    return entry;
+  }
+
+  function rpCorrections(max) {
+    var list = get().roleplay.corrected.slice();
+    return max ? list.slice(0, max) : list;
+  }
+
+  function rpCorrectionAt(scenarioId, turn) {
+    var hit = null;
+    get().roleplay.corrected.forEach(function (c) {
+      if (c.scenarioId === scenarioId && Number(c.turn) === Number(turn)) hit = c;
+    });
+    return hit;
+  }
+
+  function rpDoneList(track) {
+    var runs = get().roleplay.runs;
+    var all = (global.KING_ROLEPLAY && global.KING_ROLEPLAY.scenarios) || [];
+    return all.filter(function (s) {
+      return runs[s.id] && runs[s.id].done && (!track || s.track === track);
+    });
+  }
+
+  function rpDoneCount(track) {
+    return rpDoneList(track).length;
+  }
+
+  function rpTotalCount(track) {
+    var all = (global.KING_ROLEPLAY && global.KING_ROLEPLAY.scenarios) || [];
+    return track ? all.filter(function (s) { return s.track === track; }).length : all.length;
   }
 
   function load() {
@@ -1115,6 +1234,16 @@
     soriBlockDoneCount: soriBlockDoneCount,
     soriEarRecord: soriEarRecord,
     recordSoriEar: recordSoriEar,
+    roleplay: {
+      run: rpRun,
+      save: rpSaveRun,
+      addCorrection: rpAddCorrection,
+      corrections: rpCorrections,
+      correctionAt: rpCorrectionAt,
+      doneCount: rpDoneCount,
+      totalCount: rpTotalCount,
+      doneList: rpDoneList
+    },
     streakInfo: streakInfo,
     weekendGap: weekendGap,
     last7: last7,

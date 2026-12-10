@@ -29,6 +29,11 @@
     });
   }
   function first(cls, root) { return byClass(cls, root)[0] || null; }
+  function byId(id, root) {
+    return collect(root || ids.main).filter(function (n) {
+      return n.getAttribute && n.getAttribute("id") === id;
+    })[0] || null;
+  }
   function txt(node) { return node ? node.textContent : ""; }
   function clickNode(node, label) {
     if (!node) { check("요소 찾기: " + label, false); return false; }
@@ -1323,6 +1328,194 @@
     store.sip.shiftClock(0);
   }
 
+  /* ---------- 11. 1:1 롤플레이 · 즉각 교정 · 복습 큐 ---------- */
+  function roleplayDataChecks() {
+    var R = g.KING_ROLEPLAY;
+    check("롤플레이 시나리오 9개 이상", R.scenarios.length >= 9, R.scenarios.length);
+    var bad = [];
+    var ids = {};
+    var tracks = {};
+    R.scenarios.forEach(function (s) {
+      if (ids[s.id]) bad.push(s.id + ":dup");
+      ids[s.id] = true;
+      if (!s.track || !s.emoji || !s.title || !s.place || !s.goal || !s.level) bad.push(s.id + ":field");
+      tracks[s.track] = true;
+      if (!s.turns || s.turns.length < 3 || s.turns.length > 4) bad.push(s.id + ":turns=" + (s.turns || []).length);
+      (s.turns || []).forEach(function (t, ti) {
+        if (!t.npc || !t.npcKo || !t.tip) bad.push(s.id + ":" + ti + ":field");
+        if (!t.options || t.options.length !== 3) bad.push(s.id + ":" + ti + ":opt=" + (t.options || []).length);
+        var okCount = 0;
+        var seen = {};
+        (t.options || []).forEach(function (o) {
+          if (!o.text || !o.ko) bad.push(s.id + ":" + ti + ":option");
+          if (o.ok) okCount += 1;
+          else if (!o.why) bad.push(s.id + ":" + ti + ":why");
+          if (seen[o.text]) bad.push(s.id + ":" + ti + ":dupopt");
+          seen[o.text] = true;
+        });
+        if (okCount !== 1) bad.push(s.id + ":" + ti + ":ok=" + okCount);
+      });
+    });
+    check("롤플레이 자료 정합", bad.length === 0, bad.slice(0, 6).join(","));
+    check("일상·여행·비즈니스 세 트랙", Object.keys(tracks).length === 3 && !!tracks.daily && !!tracks.travel && !!tracks.business,
+      Object.keys(tracks).join(","));
+    check("트랙마다 3개 이상", R.byTrack("daily").length >= 3 && R.byTrack("travel").length >= 3 && R.byTrack("business").length >= 3,
+      R.byTrack("daily").length + "/" + R.byTrack("travel").length + "/" + R.byTrack("business").length);
+    check("자연스러운 표현 하나", R.naturalOf(R.scenarios[0].turns[0]).ok === true);
+    check("트랙 추천 시나리오", R.recommended("travel", {}).track === "travel" && R.recommended("business", {}).track === "business");
+    check("영어 전용 안내", typeof R.note === "string" && R.note.indexOf("영어") >= 0, R.note);
+  }
+
+  function roleplayUiChecks() {
+    var store = g.KingStore;
+    var ui = g.KingApp.__ui;
+    var R = g.KING_ROLEPLAY;
+    g.KingPlan.setToday("2026-12-07");
+    ui.view = "today";
+    g.KingApp.render();
+
+    var tile = byClass("feature-tile").filter(function (n) { return txt(n).indexOf("1:1 롤플레이") >= 0; })[0];
+    check("오늘 화면 롤플레이 타일", !!tile);
+    check("오늘 화면 롤플레이 배너", byClass("rp-banner").length === 1);
+    check("배너에 추천 시나리오", !!byId("rpBanner") && txt(byId("rpBanner")).indexOf("추천:") >= 0, txt(byId("rpBanner")).slice(0, 40));
+    clickNode(tile, "롤플레이 타일");
+    check("롤플레이 목록", ui.view === "roleplay", ui.view);
+    check("시나리오 목록 전체", byClass("rp-row").length === R.scenarios.length, byClass("rp-row").length);
+
+    g.KingApp.startRoleplay("rp-daily-cafe");
+    check("롤플레이 대화 열림", ui.view === "roleplayTalk", ui.view);
+    check("상단 제목", txt(ids.topbar).indexOf("1:1 롤플레이") >= 0);
+    var run = g.KingApp.roleplayRun();
+    check("첫 턴 시작", !!run && run.turn === 0 && run.locked === false);
+    var s = R.byId("rp-daily-cafe");
+    var t0 = s.turns[0];
+    var nat0 = R.naturalOf(t0);
+    var natIdx = R.naturalIndex(t0);
+    check("원어민 대사·뜻", txt(first("rp-line")).indexOf(t0.npc) >= 0 && txt(first("rp-line")).indexOf(t0.npcKo) >= 0);
+    check("응답 보기 3개", byClass("rp-option").length === 3, byClass("rp-option").length);
+
+    /* 어색한 표현 → 즉각 교정 + 복습 큐 자동 등록 */
+    var wrongIdx = natIdx === 0 ? 1 : 0;
+    var wrongOpt = t0.options[wrongIdx];
+    var sipBefore = store.sip.all().length;
+    var corrBefore = store.roleplay.corrections().length;
+    byClass("rp-option")[wrongIdx].click();
+    check("즉각 교정 카드", byClass("rp-feedback").length === 1, byClass("rp-feedback").length);
+    var fb = first("rp-feedback");
+    check("교정 카드 = 내 표현 vs 교정 표현", !!fb && txt(fb).indexOf(wrongOpt.text) >= 0 && txt(fb).indexOf(nat0.text) >= 0);
+    check("어색한 이유 한 줄", !!fb && txt(fb).indexOf("왜 어색할까요") >= 0);
+    check("교정 카드에 원어민 듣기", !!byId("rpListenFix", fb));
+    check("교정 카드에 따라 말하기·녹음", !!first("sori-rec", fb));
+    check("어색한 표현은 복습 큐로", store.sip.all().length === sipBefore + 1 &&
+      store.sip.all().some(function (w) { return w.source === "roleplay" && w.answer === nat0.text; }),
+      store.sip.all().length - sipBefore);
+    var sipItem = store.sip.items("en").filter(function (w) { return w.id === "rp-daily-cafe-t0"; })[0];
+    check("복습 항목 = 3개 보기·내일부터", !!sipItem && sipItem.choices.length === 3 &&
+      sipItem.choices.indexOf(nat0.text) >= 0 && sipItem.stage === 0 &&
+      Math.round((sipItem.nextReviewAt - store.sip.now()) / 86400000) === 1,
+      sipItem && sipItem.stage);
+    check("교정 기록 저장", store.roleplay.corrections().length === corrBefore + 1 &&
+      store.roleplay.corrections()[0].fix === nat0.text && store.roleplay.corrections()[0].mine === wrongOpt.text);
+
+    clickNode(byId("rpNext", fb), "다음 대사로");
+    check("다음 턴으로", g.KingApp.roleplayRun().turn === 1, g.KingApp.roleplayRun().turn);
+
+    /* 자연스러운 표현 → 칭찬 카드, 저절로는 복습에 안 들어감 */
+    var t1 = s.turns[1];
+    var n1 = R.naturalIndex(t1);
+    var sipBefore2 = store.sip.all().length;
+    byClass("rp-option")[n1].click();
+    var fb2 = first("rp-feedback");
+    check("자연스러운 표현 고르면 칭찬 카드", !!fb2 && String(fb2.className).indexOf("is-good") >= 0);
+    check("맞히면 복습 자동 등록 없음", store.sip.all().length === sipBefore2, store.sip.all().length - sipBefore2);
+
+    /* 복습에 담기 토글 */
+    clickNode(byId("rpSip", fb2), "복습에 담기");
+    check("복습에 담기", store.sip.items("en").some(function (w) { return w.id === "rp-daily-cafe-t1"; }));
+    var fb3 = first("rp-feedback");
+    check("담김 표시", !!fb3 && txt(byId("rpSip", fb3)).indexOf("담김") >= 0, txt(byId("rpSip", fb3)));
+    clickNode(byId("rpSip", fb3), "복습에서 빼기");
+    check("복습에서 빼기", !store.sip.items("en").some(function (w) { return w.id === "rp-daily-cafe-t1"; }));
+
+    /* 끝까지 완주 → 완료 기록 + XP */
+    var xpBefore = store.totalXp();
+    var guard = 0;
+    while (!g.KingApp.roleplayRun().done && guard < 12) {
+      guard += 1;
+      var rr = g.KingApp.roleplayRun();
+      if (!rr.locked) {
+        var turn = s.turns[rr.turn];
+        var ni = R.naturalIndex(turn);
+        var opts = byClass("rp-option");
+        if (!opts[ni]) { check("롤플레이 보기 찾기", false, rr.turn); break; }
+        opts[ni].click();
+      }
+      var nb = byId("rpNext");
+      if (!nb) { check("롤플레이 다음 버튼", false, rr.turn); break; }
+      nb.click();
+    }
+    check("시나리오 완주", g.KingApp.roleplayRun().done === true);
+    check("완료 기록 저장", store.roleplay.run("rp-daily-cafe").done === true);
+    check("완료 XP +10", store.totalXp() === xpBefore + 10, store.totalXp() - xpBefore);
+    check("결과 카드", byClass("rp-result").length === 1);
+    check("완료 시나리오 수", store.roleplay.doneCount() === 1, store.roleplay.doneCount());
+    tapText("오늘로");
+    check("오늘 화면 복귀", ui.view === "today", ui.view);
+    check("타일에 완료 수", txt(byClass("feature-tile").filter(function (n) { return txt(n).indexOf("1:1 롤플레이") >= 0; })[0]).indexOf("1 /") >= 0);
+
+    /* 저장·복구 */
+    var saved = JSON.parse(g.localStorage.getItem(store.KEY) || "{}");
+    check("롤플레이 상태 저장", !!(saved.roleplay && saved.roleplay.runs["rp-daily-cafe"] && saved.roleplay.runs["rp-daily-cafe"].done &&
+      saved.roleplay.corrected.length >= 1));
+  }
+
+  /* ---------- 12. 플래너 오늘의 처방 ---------- */
+  function plannerRxChecks() {
+    var store = g.KingStore;
+    var ui = g.KingApp.__ui;
+    g.KingPlan.setToday("2026-12-07");
+    ui.view = "today";
+    g.KingApp.render();
+
+    check("플래너 처방 카드", byClass("planner-card").length === 1, byClass("planner-card").length);
+    var rx = g.KingApp.prescription();
+    var weakest = g.KingPlan.report(store.get(), store.get().lang).weakest;
+    check("처방 = 가장 약한 영역", rx.area.id === weakest.id && rx.headline.indexOf(weakest.name) === 0, rx.area.id);
+    check("처방 동작", ["shadow", "ear", "roleplay", "sip", "words"].indexOf(rx.action) >= 0, rx.action);
+    check("바로 처방 연습하기 버튼", !!byId("rxGo") && txt(byId("rxGo")).indexOf("바로 처방 연습하기") >= 0);
+    check("방금 교정 문장 표시", !!byId("plannerFix") && txt(byId("plannerFix")).indexOf("방금 교정한 문장") >= 0);
+    check("처방 카드에 내 표현도", !!byId("plannerFix") && txt(byId("plannerFix")).indexOf("내가 고른 표현") >= 0);
+
+    var dest = { shadow: "shadow", ear: "sorituneEar", roleplay: "roleplayTalk", sip: "sip", words: "words" };
+    var expect = rx.action === "sip" && rx.sipDue === 0 ? "words" : rx.action;
+    clickNode(byId("rxGo"), "바로 처방 연습하기");
+    check("처방 버튼이 약한 영역 훈련으로 이동", ui.view === (dest[expect] || expect), rx.action + " -> " + ui.view);
+    if (ui.view === "sorituneEar") {
+      check("처방이 음소 퀴즈를 시작", !!g.KingApp.__ui.sori && !!g.KingApp.__ui.sori.ear.quiz);
+    }
+
+    ui.view = "today";
+    ui.sori = null;
+    g.KingApp.render();
+
+    /* 순수 로직: 교정·복습 대기·오답을 읽는지 */
+    var now = Date.now();
+    var fake = {
+      mastered: {}, progress: {}, exams: {}, chain: {}, shadow: { total: 0 }, pron: {}, dict: {},
+      words: { mastered: {} }, sip: { items: {}, graduated: 0 }, wrong: {}, roleplay: { corrected: [], runs: {} }
+    };
+    var p1 = g.KingPlan.prescribe(fake, "en", now);
+    check("점수 없는 상태도 처방", !!p1.area && p1.headline.length > 2 && ["shadow", "ear", "roleplay", "sip", "words"].indexOf(p1.action) >= 0, p1.action);
+    fake.sip.items = { x: { id: "x", lang: "en", answer: "a", choices: ["a", "b"], nextReviewAt: now - 1000 } };
+    check("복습 대기 세기", g.KingPlan.sipDueCount(fake, now) === 1, g.KingPlan.sipDueCount(fake, now));
+    fake.roleplay.corrected = [{ id: "c1", fix: "Could I get a large Americano?", mine: "Give me a large Americano.", tip: "주문은 Could I get", at: "2026-12-07T09:00:00.000Z" }];
+    var p2 = g.KingPlan.prescribe(fake, "en", now);
+    check("처방이 교정 문장을 읽음", !!p2.correction && p2.correction.fix.indexOf("Could I get") === 0, p2.correction && p2.correction.fix);
+    fake.wrong = { k: { key: "k", lang: "en", unitId: "en-01", unitNo: 1, sentenceId: "en-01-1", type: "quiz", count: 2, at: "2026-12-07T10:00:00.000Z" } };
+    var p3 = g.KingPlan.prescribe(fake, "en", now);
+    check("처방이 최근 오답을 읽음", !!p3.wrong && p3.wrong.sentenceId === "en-01-1" && p3.wrong.text.length > 0, p3.wrong && p3.wrong.text);
+  }
+
   function migrationChecks() {
     var store = g.KingStore;
     var snapshot = JSON.stringify(store.get());
@@ -1368,6 +1561,9 @@
       weekdayUiChecks();
       sorituneChecks();
       sheetSipChecks();
+      roleplayDataChecks();
+      roleplayUiChecks();
+      plannerRxChecks();
       migrationChecks();
       edgeChecks();
       storageChecks();
