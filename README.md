@@ -146,6 +146,9 @@ python3 tools/test_apps.py
 # + 메아리 코칭·한국어 힌트·1분 수업 리포트·원어민 메이트 수다
 python3 tools/lingo_browser_test.py --shots
 
+# 라이브(깃허브 페이지) 메아리 코칭·한국어 힌트·메이트 리포트 스크린샷
+python3 tools/lingo_maxai_shots.py
+
 # 획순 데이터 다시 만들기 (앱 3은 Make Me a Hanzi 자료가 필요합니다)
 python3 tools/build_beginner_strokes.py
 python3 tools/build_hanja_strokes.py /tmp/graphics.txt
