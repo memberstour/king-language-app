@@ -131,7 +131,7 @@ def main():
         overflow(page, "홈")
         if SHOTS:
             page.wait_for_timeout(450)
-            page.screenshot(path=os.path.join(SHOT_DIR, "01-home.png"), full_page=False)
+            page.screenshot(path=os.path.join(SHOT_DIR, "01-home.png"), full_page=False, animations="disabled")
 
         # ---------- 2. 트랙 전환 ----------
         page.click('[data-track="nonlife"]')
@@ -188,20 +188,21 @@ def main():
         page.click('[data-act="start"]')
         page.wait_for_selector(".qcard")
         ok(page.evaluate("() => window.KingIns.session().items.length") == 40, "모의고사: 문항이 40개가 아님")
+        page.click("#omrToggle")
+        page.wait_for_timeout(260)
+        if SHOTS:
+            page.wait_for_timeout(500)
+            page.screenshot(path=os.path.join(SHOT_DIR, "02-exam.png"), full_page=False, animations="disabled")
         ok(page.locator("#timer").count() == 1, "모의고사: 타이머 없음")
         timer0 = page.inner_text("#timer")
         page.wait_for_timeout(1200)
         ok(page.inner_text("#timer") != timer0, "모의고사: 타이머가 줄지 않음")
-        page.click("#omrToggle")
-        page.wait_for_timeout(80)
         ok(page.locator(".omr-num").count() == 40, "모의고사: OMR 번호가 40개가 아님")
         page.locator(".omr-num").nth(20).click()
         page.wait_for_timeout(80)
         ok(page.evaluate("() => window.KingIns.session().idx") == 20, "모의고사: OMR 빠른 이동 실패")
         overflow(page, "모의고사 OMR")
-        if SHOTS:
-            page.wait_for_timeout(450)
-            page.screenshot(path=os.path.join(SHOT_DIR, "02-exam.png"), full_page=False)
+
 
         # 선택 클릭 → 자동 다음 이동 확인
         page.locator(".choice").first.click()
