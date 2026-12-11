@@ -1694,6 +1694,14 @@
     var sc0 = R.buildMate("jeremy", emptyState, "travel");
     var firstTrip = R.recommended("travel", {});
     check("기록이 없으면 목표 트랙 첫인사", sc0.turns.length === 3 && sc0.turns[0].npcKo.indexOf(firstTrip.title) >= 0, sc0.turns[0].npcKo);
+    var corrOnly = { roleplay: { runs: {}, corrected: [{
+      scenarioId: "rp-daily-cafe", scenario: "카페 주문", turn: 0,
+      mine: "Give me a large Americano.", fix: "Could I get a large Americano, please?",
+      fixKo: "큰 아메리카노 한 잔 주시겠어요?", tip: "주문은 Could I get" }] } };
+    var scCorr = R.buildMate("linda", corrOnly, "daily");
+    check("완료 기록 없이 교정만 있어도 기억 첫인사",
+      scCorr.turns[0].npc.indexOf("Give me a large Americano") >= 0 && scCorr.turns[0].npcKo.indexOf("교정") >= 0,
+      scCorr.turns[0].npc);
     var mateBad = [];
     sc0.turns.forEach(function (t, i) {
       if (!t.npc || !t.npcKo || !t.tip) mateBad.push("t" + i + ":field");

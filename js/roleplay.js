@@ -860,16 +860,22 @@
       };
     } else {
       greet = {
-        npc: jeremy
-          ? "Hey, good to see you! Ready for a quick chat about " + nextEn + "?"
-          : "Hello there! Shall we warm up with " + nextEn + " today?",
-        npcKo: "반가워요! 오늘은 " + next.title + "부터 가볍게 이야기해 볼까요?",
+        npc: corr
+          ? (jeremy
+            ? "Hey! Last time we fixed a sentence — you said " + quoteOf(corr.mine) + ", right?"
+            : "Hello again! Last time we corrected one sentence. You said " + quoteOf(corr.mine) + ", didn't you?")
+          : (jeremy
+            ? "Hey, good to see you! Ready for a quick chat about " + nextEn + "?"
+            : "Hello there! Shall we warm up with " + nextEn + " today?"),
+        npcKo: corr
+          ? "또 만났네요! 지난번에 " + quoteOf(corr.mine) + "라고 하시고 교정했죠?"
+          : "반가워요! 오늘은 " + next.title + "부터 가볍게 이야기해 볼까요?",
         options: [
-          { text: "Sounds good. Let's start with that.", ko: "좋아요. 그걸로 시작해요.", ok: true },
+          { text: "That's right. It feels much easier now.", ko: "맞아요. 이제 훨씬 쉬워요.", ok: true },
           { text: "Yes, I want start that.", ko: "네, 그거 시작하고 싶어요.", why: "want 뒤에는 to를 붙여 I want to start with that.으로 말해요." },
           { text: "That is okay for me also.", ko: "저도 괜찮아요.", why: "That works for me.처럼 짧고 자연스럽게 말해요." }
         ],
-        tip: "가볍게 시작할 땐 Sounds good. Let's start with that.이 자연스러워요."
+        tip: "지난 학습을 되짚을 땐 That's right. It feels much easier now.로 받아요."
       };
     }
     greet.hints = [
