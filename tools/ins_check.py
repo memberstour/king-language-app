@@ -15,7 +15,9 @@
 """
 import json
 import os
+import re
 import sys
+from urllib.parse import quote
 
 import quickjs
 
@@ -28,6 +30,7 @@ FILES = [
     "js/bank-nonlife.js",
     "js/bank-third.js",
     "js/bank-variable.js",
+    "js/lecture.js",
 ]
 
 failures = []
@@ -185,10 +188,87 @@ def main():
             ok(o["q"] not in qs, "%s: OX 지문 중복" % aid)
             qs.add(o["q"])
 
+    # ---- 음성 슬라이드 미니 강의 ----
+    note_units = {}
+    for tid, units in K["notes"].items():
+        for u in units:
+            note_units[u["id"]] = u
+    lectures = K.get("lectures") or []
+    lec = {u["id"]: u for u in lectures}
+    ok(len(lec) == len(lectures), "강의 단원 id 중복")
+    ok(set(lec) == set(note_units), "강의 단원이 요약 노트 단원과 다름(빠짐 %s / 남음 %s)" % (
+        sorted(set(note_units) - set(lec)), sorted(set(lec) - set(note_units))))
+    ok(len(lec) == 15, "강의 단원이 15개가 아님(%d)" % len(lec))
+
+    kinds_all = {"개념", "숫자", "함정", "정리"}
+    total_slides = 0
+    for uid, u in lec.items():
+        ok(u["area"] == note_units[uid]["area"], "%s: 과목이 요약 노트와 다름" % uid)
+        ok(u["title"].strip() == note_units[uid]["title"].strip(), "%s: 제목이 요약 노트와 다름" % uid)
+        ok(len(u["hook"].strip()) >= 8, "%s: 한 줄 소개가 없음" % uid)
+        slides = u["slides"]
+        total_slides += len(slides)
+        ok(4 <= len(slides) <= 6, "%s: 슬라이드가 4~6장이 아님(%d)" % (uid, len(slides)))
+        kinds = [s["k"] for s in slides]
+        ok(set(kinds) == kinds_all, "%s: 슬라이드 종류가 개념·숫자·함정·정리와 다름 %s" % (uid, kinds))
+        ok(kinds[0] == "개념", "%s: 첫 장이 개념이 아님" % uid)
+        ok(kinds[-1] == "정리", "%s: 마지막 장이 정리가 아님" % uid)
+        for i, s in enumerate(slides):
+            tag = "%s %d장" % (uid, i + 1)
+            ok(len(s["t"].strip()) >= 4, "%s: 제목이 너무 짧음" % tag)
+            ok(2 <= len(s["b"]) <= 4, "%s: 항목이 2~4개가 아님(%d)" % (tag, len(s["b"])))
+            for item in s["b"]:
+                ok(0 < len(item.strip()) <= 40, "%s: 항목 길이 오류(%s)" % (tag, item[:20]))
+            ok(len(s["s"].strip()) >= 60, "%s: 대본이 너무 짧음(%d자)" % (tag, len(s["s"])))
+            ok("<" not in s["s"] and ">" not in s["s"], "%s: 대본에 꺾쇠가 있음" % tag)
+            ok(s["k"] in kinds_all, "%s: 알 수 없는 슬라이드 종류" % tag)
+            ok(bool(str(s.get("big", "")).strip()) == (s["k"] == "숫자"),
+               "%s: 숫자 장에만 큰 숫자 표시가 있어야 함" % tag)
+    ok(total_slides >= 60, "강의 슬라이드가 60장 미만(%d)" % total_slides)
+
+    # ---- 유튜브 핵심 강의 연결 ----
+    yt = K.get("youtube") or {}
+    base = yt.get("base", "")
+    ok(base == "https://www.youtube.com/results?search_query=", "유튜브 검색 기본 주소 오류")
+    queries = {}
+    for uid in lec:
+        q = ((yt.get("units") or {}).get(uid) or "").strip()
+        ok(len(q) >= 10, "%s: 유튜브 검색어가 없음" % uid)
+        ok("강의" in q, "%s: 검색어에 '강의'가 없음" % uid)
+        ok(" " in q, "%s: 검색어가 한 단어임" % uid)
+        url = base + quote(q, safe="")
+        ok(url.startswith("https://www.youtube.com/results?search_query="), "%s: 검색 주소 형식 오류" % uid)
+        queries[uid] = q
+    ok(len(set(queries.values())) == len(queries), "단원별 유튜브 검색어가 겹침")
+    video_ids = set()
+    videos = yt.get("tracks") or {}
+    for tid in ("life", "nonlife", "variable"):
+        arr = videos.get(tid) or []
+        ok(len(arr) >= 1, "%s: 확인된 추천 영상이 없음" % tid)
+        for v in arr:
+            ok(re.fullmatch(r"[A-Za-z0-9_-]{11}", v.get("id", "")) is not None,
+               "%s: 유튜브 영상 id 형식 오류(%s)" % (tid, v.get("id")))
+            ok(v["id"] not in video_ids, "유튜브 영상 id 중복 %s" % v["id"])
+            video_ids.add(v["id"])
+            ok(len(v.get("title", "").strip()) >= 10, "%s: 영상 제목이 없음" % tid)
+            ok(bool(v.get("ch", "").strip()) and bool(v.get("len", "").strip()), "%s: 영상 채널·길이 누락" % tid)
+    ok(len(video_ids) >= 4, "확인된 추천 영상이 4개 미만(%d)" % len(video_ids))
+
+    # ---- 파일 연결(서비스 워커·index) ----
+    with open(os.path.join(APP, "sw.js"), encoding="utf-8") as f:
+        sw = f.read()
+    ok('"kinglingo-ins-v2"' in sw, "sw.js 캐시 버전이 올라가지 않음")
+    ok("js/lecture.js" in sw, "sw.js 캐시 목록에 lecture.js 없음")
+    with open(os.path.join(APP, "index.html"), encoding="utf-8") as f:
+        idx = f.read()
+    ok('src="./js/lecture.js"' in idx, "index.html에서 lecture.js를 불러오지 않음")
+    ok(idx.index("js/lecture.js") < idx.index("js/app.js"), "lecture.js가 app.js보다 뒤에 로드됨")
+
     # ---- 결과 ----
     print("과목 %d · 트랙 %d · 문항 %d · 노트 단원 %d · 숫자표 %d · OX %d" % (
         len(areas), len(tracks), total,
         sum(len(v) for v in K["notes"].values()), len(nums), len(K["ox"])))
+    print("음성 강의 %d단원 · 슬라이드 %d장 · 확인된 유튜브 영상 %d개" % (len(lec), total_slides, len(video_ids)))
     for aid, qs in sorted(by_area.items()):
         print("  - %-8s %3d문항" % (aid, len(qs)))
     print("검사 %d개" % checks[0])

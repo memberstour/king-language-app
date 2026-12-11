@@ -17,6 +17,7 @@
 import functools
 import http.server
 import os
+import re
 import socketserver
 import sys
 import threading
@@ -127,7 +128,12 @@ def main():
         ok(page.locator("[data-track]").count() == 3, "홈: 트랙 버튼이 3개가 아님")
         ok("생명보험 자격시험" in txt, "홈: 생명보험 트랙 제목 없음")
         ok(page.locator(".stat").count() == 3, "홈: 통계 카드가 3개가 아님")
-        ok(page.locator(".quick").count() == 8, "홈: 바로가기가 8개가 아님")
+        ok(page.locator(".quick").count() == 10, "홈: 바로가기가 10개가 아님")
+        ok("음성 강의 듣기" in txt, "홈: 음성 강의 바로가기 없음")
+        ok("유튜브 핵심 강의" in txt, "홈: 유튜브 바로가기 없음")
+        home_yt = page.eval_on_selector_all(".quick-grid a.quick", "els => els.map(e => e.getAttribute('href'))")
+        ok(bool(home_yt) and all(h and h.startswith("https://www.youtube.com/results?search_query=") for h in home_yt),
+           "홈: 유튜브 바로가기 주소 오류 %s" % home_yt[:2])
         overflow(page, "홈")
         if SHOTS:
             page.wait_for_timeout(450)
@@ -156,6 +162,11 @@ def main():
         page.wait_for_selector(".concept")
         ok(page.locator(".concept").count() >= 5, "노트: 개념 카드가 5개 미만")
         ok(page.locator(".tip-box").count() == 1, "노트: 팁 박스 없음")
+        ok(page.locator('[data-act="lecture"]').count() == 1, "노트: 음성 강의 버튼 없음")
+        note_yt = page.get_attribute("[data-yt]", "href")
+        ok(note_yt and note_yt.startswith("https://www.youtube.com/results?search_query="),
+           "노트: 유튜브 강의 버튼 주소 오류 %s" % note_yt)
+        ok(page.get_attribute("[data-yt]", "target") == "_blank", "노트: 유튜브 버튼이 새 창으로 열리지 않음")
         overflow(page, "노트 단원")
         page.click('[data-act="practice"]')
         page.wait_for_selector(".qcard")
@@ -328,8 +339,103 @@ def main():
         ok("8 / 8" in page.inner_text("body"), "OX: 8문항 만점 결과가 없음")
         overflow(page, "OX 결과")
 
+        # ---------- 10.5 음성 슬라이드 미니 강의 ----------
+        page.evaluate("() => { window.KingIns.go('#/lecture'); }")
+        page.wait_for_selector("[data-lec]")
+        ok(page.locator("[data-lec]").count() == 15, "강의: 단원 목록이 15개가 아님(%d)" % page.locator("[data-lec]").count())
+        ok(page.locator(".lec-row-yt").count() == 15, "강의: 단원별 유튜브 버튼이 15개가 아님")
+        lec_yt = page.eval_on_selector_all(".lec-row-yt", "els => els.map(function (e) { return e.getAttribute('href'); })")
+        ok(all(h and h.startswith("https://www.youtube.com/results?search_query=") for h in lec_yt),
+           "강의: 단원 유튜브 주소 형식 오류 %s" % lec_yt[:2])
+        ok(len(set(lec_yt)) == 15, "강의: 단원 유튜브 주소가 겹침")
+        ok(all("search_query=" not in (h.split("search_query=")[1] if "search_query=" in (h or "") else "")
+               or len(h.split("search_query=")[1]) > 10 for h in lec_yt), "강의: 검색어가 비어 있음")
+        vids = page.eval_on_selector_all(".yt-link", "els => els.map(function (e) { return e.getAttribute('href'); })")
+        ok(len(vids) >= 4, "강의: 확인된 유튜브 영상이 4개 미만(%d)" % len(vids))
+        ok(all(re.match(r"^https://www\.youtube\.com/watch\?v=[A-Za-z0-9_-]{11}$", h or "") for h in vids),
+           "강의: 유튜브 영상 주소 형식 오류 %s" % vids)
+        ok(page.locator(".yt-card").count() == 3, "강의: 트랙별 유튜브 카드가 3개가 아님")
+        overflow(page, "음성 강의 목록")
+        if SHOTS:
+            page.wait_for_timeout(400)
+            page.screenshot(path=os.path.join(SHOT_DIR, "03-video-lecture.png"), full_page=False, animations="disabled")
+
+        page.locator("[data-lec]").first.click()
+        page.wait_for_selector(".lec-stage")
+        ok(page.evaluate("() => location.hash") == "#/lecture/lf-1", "강의: 첫 단원으로 열리지 않음")
+        ok(page.locator(".lec-dot").count() == 5, "강의: 장 표시가 5개가 아님")
+        ok(page.locator(".lec-list li").count() >= 2, "강의: 슬라이드 항목이 2개 미만")
+        ok(page.inner_text(".lec-badge") == "개념", "강의: 첫 장 종류가 개념이 아님")
+        ok(page.locator("#lecCaption").count() == 1, "강의: 자막이 기본으로 보이지 않음")
+        ok(page.locator(".lec-prog-num").inner_text().startswith("1 / 5"), "강의: 진행 표시가 1 / 5가 아님")
+        page.click("#lecNext")
+        page.wait_for_timeout(140)
+        ok(page.evaluate("() => window.KingIns.lectureState().idx") == 1, "강의: 다음 장으로 넘어가지 않음")
+        page.click("#lecPrev")
+        page.wait_for_timeout(140)
+        ok(page.evaluate("() => window.KingIns.lectureState().idx") == 0, "강의: 이전 장으로 돌아가지 않음")
+        page.locator(".lec-dot").nth(4).click()
+        page.wait_for_timeout(140)
+        ok(page.evaluate("() => window.KingIns.lectureState().idx") == 4, "강의: 장 점프가 안 됨")
+        ok(page.inner_text(".lec-badge") == "정리", "강의: 마지막 장이 정리가 아님")
+        ok(page.is_disabled("#lecNext"), "강의: 마지막 장에서 다음 버튼이 살아 있음")
+        page.locator(".lec-dot").nth(0).click()
+        page.wait_for_timeout(140)
+
+        page.click('[data-rate="1.2"]')
+        page.wait_for_timeout(140)
+        ok(abs(page.evaluate("() => window.KingIns.lectureState().rate") - 1.2) < 1e-6, "강의: 배속 변경 실패")
+        ok(page.inner_text(".lec-speed .is-active") == "1.2x", "강의: 배속 표시가 바뀌지 않음")
+        ok("1.2x" in page.inner_text(".lec-status"), "강의: 상태줄 배속 표시 오류")
+
+        page.click("#lecCaps")
+        page.wait_for_timeout(140)
+        ok(page.locator("#lecCaption").count() == 0, "강의: 자막 끄기 실패")
+        ok("자막 켜기" in page.inner_text("#lecCaps"), "강의: 자막 버튼 문구 오류")
+        page.click("#lecCaps")
+        page.wait_for_timeout(140)
+        ok(page.locator("#lecCaption").count() == 1, "강의: 자막 다시 켜기 실패")
+
+        page.click("#lecPlay")
+        page.wait_for_timeout(260)
+        ok(bool(page.evaluate("() => window.KingIns.lectureState().playing")), "강의: 재생 상태가 되지 않음")
+        ok("일시정지" in page.inner_text("#lecPlay"), "강의: 재생 버튼이 일시정지로 바뀌지 않음")
+        overflow(page, "음성 강의 재생")
+        if SHOTS:
+            page.wait_for_timeout(500)
+            page.screenshot(path=os.path.join(SHOT_DIR, "04-video-slide.png"), full_page=False, animations="disabled")
+        page.click("#lecPlay")
+        page.wait_for_timeout(160)
+        ok(not page.evaluate("() => window.KingIns.lectureState().playing"), "강의: 일시정지가 안 됨")
+
+        # 음성 엔진이 없는 환경: 타이머로 자동 넘김
+        page.evaluate("""() => {
+          window.__origSpeech = window.speechSynthesis;
+          window.KING_INS_LECTURE_MS = 500;
+          try { Object.defineProperty(window, "speechSynthesis", { value: undefined, configurable: true }); } catch (e) {}
+        }""")
+        page.click("#lecPlay")
+        page.wait_for_timeout(240)
+        ok("자동 넘김" in page.inner_text(".lec-status"), "강의: 음성 엔진이 없을 때 자동 넘김 표시가 없음")
+        page.wait_for_timeout(900)
+        ok(page.evaluate("() => window.KingIns.lectureState().idx") >= 1, "강의: 타이머 자동 넘김이 동작하지 않음")
+        page.click("#lecPlay")
+        page.wait_for_timeout(160)
+        page.evaluate("""() => {
+          window.KING_INS_LECTURE_MS = 0;
+          try { Object.defineProperty(window, "speechSynthesis", { value: window.__origSpeech, configurable: true }); } catch (e) {}
+        }""")
+
+        # 화면을 벗어나면 재생이 멈춘다
+        page.click("#lecPlay")
+        page.wait_for_timeout(200)
+        page.evaluate("() => { window.KingIns.go('#/home'); }")
+        page.wait_for_selector(".exam-card")
+        ok(not page.evaluate("() => window.KingIns.lectureState().playing"), "강의: 화면을 벗어나도 재생 상태가 남음")
+
         # ---------- 11. 남은 화면 넘침 점검 ----------
-        for route, sel in [("#/home", ".exam-card"), ("#/notes", "[data-unit]"), ("#/practice", ".area-card"),
+        for route, sel in [("#/home", ".exam-card"), ("#/notes", "[data-unit]"), ("#/lecture", "[data-lec]"),
+                           ("#/practice", ".area-card"),
                            ("#/exam", '[data-act="start"]'), ("#/grade", ".keypad"),
                            ("#/wrong", "[data-act='all']")]:
             page.evaluate("(r) => { location.hash = r; }", route)

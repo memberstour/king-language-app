@@ -1,5 +1,5 @@
 /* 킹보험 — 앱 껍데기와 문제은행을 캐시해 오프라인에서도 풀 수 있게 합니다. */
-var CACHE_NAME = "kinglingo-ins-v1";
+var CACHE_NAME = "kinglingo-ins-v2";
 var ASSETS = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ var ASSETS = [
   "./js/bank-nonlife.js",
   "./js/bank-third.js",
   "./js/bank-variable.js",
+  "./js/lecture.js",
   "./js/app.js",
   "./manifest.json",
   "./icon-180.png",

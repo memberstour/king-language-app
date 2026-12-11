@@ -1,7 +1,7 @@
 {
   "name": "킹보험 — 보험자격시험",
   "short_name": "킹보험",
-  "description": "생명보험·손해보험 설계사(제3보험 포함)와 변액보험 판매관리사 시험을 한 앱에서. 핵심 요약 노트, 숫자 암기표, 단원별 문제, 실전 모의고사, 오답노트와 간격 반복 복습, A4 시험지 인쇄와 빠른 채점.",
+  "description": "생명보험·손해보험 설계사(제3보험 포함)와 변액보험 판매관리사 시험을 한 앱에서. 음성 슬라이드 미니 강의와 유튜브 핵심 강의, 핵심 요약 노트, 숫자 암기표, 단원별 문제, 실전 모의고사, 오답노트와 간격 반복 복습, A4 시험지 인쇄와 빠른 채점.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -19,6 +19,7 @@
     { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "음성 강의", "short_name": "음성강의", "url": "./#/lecture", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
     { "name": "모의고사", "short_name": "모의고사", "url": "./#/exam", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
     { "name": "오답·복습", "short_name": "복습", "url": "./#/review", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
     { "name": "숫자 암기표", "short_name": "숫자", "url": "./#/numbers", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] }

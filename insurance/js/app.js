@@ -22,7 +22,7 @@
     return {
       v: 1, track: "life", wrong: {}, history: [], notes: {}, lastPaper: null,
       stats: { answered: 0, correct: 0 }, streak: { last: "", days: 0 },
-      hiddenNums: false, oxBest: {}
+      hiddenNums: false, oxBest: {}, lecture: null
     };
   }
   function load() {
@@ -332,6 +332,7 @@
     });
 
     var seg = location.hash.replace(/^#\/?/, "").split("/")[0] || "home";
+    var parts0 = seg;
     var inExamQuiz = seg === "quiz" && sess && sess.mode === "exam";
     var practiceResult = seg === "result" && lastResult && lastResult.practice;
     var tabs = [
@@ -344,6 +345,7 @@
     tabbar.innerHTML = tabs.map(function (tb) {
       var on = seg === tb.id || (tb.id === "home" && seg === "") ||
         (tb.id === "review" && seg === "wrong") ||
+        (tb.id === "notes" && (seg === "note" || parts0 === "lecture")) ||
         (tb.id === "practice" && ((seg === "quiz" && !inExamQuiz) || practiceResult)) ||
         (tb.id === "exam" && (seg === "print" || seg === "grade" || inExamQuiz || (seg === "result" && !practiceResult)));
       var badge = tb.id === "review" && due ? ' <span class="pill pill-red" style="padding:0 5px">' + due + "</span>" : "";
@@ -405,6 +407,8 @@
 
       '<div class="section-head"><h2 class="section-title">바로 하기</h2></div>' +
       '<div class="quick-grid">' +
+        quick("🎬", "음성 강의 듣기", "단원별 5장 · 자동 재생", "lecture") +
+        quickLink("📺", "유튜브 핵심 강의", "확인된 무료 강의", K.ytTrackUrl(t.id)) +
         quick("📖", "핵심 요약 노트", "과목별 개념 정리", "notes") +
         quick("🔢", "숫자 암기표", "기간·한도 비교", "numbers") +
         quick("✏️", "단원별 문제", "즉시 해설", "practice") +
@@ -439,6 +443,10 @@
   function quick(ico, title, sub, to) {
     return '<button type="button" class="quick" data-quick="' + to + '">' +
       '<span class="quick-ico">' + ico + '</span><span><b>' + title + "</b><span>" + sub + "</span></span></button>";
+  }
+  function quickLink(ico, title, sub, href) {
+    return '<a class="quick" href="' + href + '" target="_blank" rel="noopener">' +
+      '<span class="quick-ico">' + ico + '</span><span><b>' + title + "</b><span>" + sub + "</span></span></a>";
   }
 
   /* ---------------- 노트 ---------------- */
@@ -483,15 +491,23 @@
       '<div class="day-head"><p class="eyebrow">' + K.area(u.area).name + "</p>" +
       '<h1 class="day-title">' + u.emoji + " " + u.title + "</h1>" +
       '<p class="day-goal">' + u.lead + "</p></div>" +
+      '<div class="note-actions" style="margin:0 0 11px">' +
+        '<button type="button" class="btn btn-blue" style="flex:1.4" data-act="lecture">🎬 음성 강의 듣기</button>' +
+        '<a class="btn btn-line" data-yt href="' + K.ytUnitUrl(u.id) + '" target="_blank" rel="noopener">📺 유튜브</a>' +
+      "</div>" +
       u.points.map(function (p) {
         return '<div class="concept"><h3>' + p.h + "</h3><p>" + p.b + "</p></div>";
       }).join("") +
       '<div class="tip-box">💡 ' + u.tip + "</div>" +
       '<div class="note-actions">' +
-        '<button type="button" class="btn btn-blue btn-wide" data-act="practice">이 단원 문제 풀기</button>' +
+        '<button type="button" class="btn btn-line btn-wide" data-act="practice">이 단원 문제 풀기</button>' +
         '<button type="button" class="btn btn-line" data-act="ox">OX</button>' +
-      "</div>";
+      "</div>" +
+      '<a class="yt-btn" href="' + K.ytUnitUrl(u.id) + '" target="_blank" rel="noopener">📺 유튜브 핵심 강의 찾기</a>';
     setMain(html);
+    main.querySelectorAll('[data-act="lecture"]').forEach(function (b) {
+      b.addEventListener("click", function () { go("#/lecture/" + u.id); });
+    });
     main.querySelector('[data-act="practice"]').addEventListener("click", function () {
       startPractice(u.area, 10);
     });
@@ -1203,12 +1219,316 @@
     });
   }
 
+  /* ---------------- 음성 슬라이드 미니 강의 ---------------- */
+  var lec = null, lecTimer = null, lecWatch = null, wakeLock = null;
+
+  function lectureMinutes(unit) {
+    var chars = 0;
+    unit.slides.forEach(function (s) { chars += String(s.s).replace(/\s/g, "").length; });
+    return Math.max(1, Math.round(chars / 4.8 / 60));
+  }
+  function lecInit(unit) {
+    if (lec && lec.unitId === unit.id) return;
+    var saved = state.lecture || {};
+    var idx = saved.unit === unit.id && typeof saved.idx === "number" ? saved.idx : 0;
+    lec = {
+      unitId: unit.id,
+      idx: Math.max(0, Math.min(idx, unit.slides.length - 1)),
+      playing: false, started: false,
+      rate: saved.rate || 1,
+      caps: saved.caps !== false,
+      mode: "speech"
+    };
+  }
+  function lecSave() {
+    if (!lec) return;
+    state.lecture = { unit: lec.unitId, idx: lec.idx, rate: lec.rate, caps: lec.caps };
+    save();
+  }
+  function lecSynth() { try { return window.speechSynthesis || null; } catch (e) { return null; } }
+  function lecCanSpeak() { return !!(lecSynth() && typeof window.SpeechSynthesisUtterance === "function"); }
+  function lecVoice(synth) {
+    var list = [];
+    try { list = synth.getVoices() || []; } catch (e) { list = []; }
+    var i;
+    for (i = 0; i < list.length; i++) if (/^ko([-_]KR)?$/i.test(list[i].lang || "")) return list[i];
+    for (i = 0; i < list.length; i++) if (/^ko/i.test(list[i].lang || "")) return list[i];
+    return null;
+  }
+  function lecClearTimers() { clearTimeout(lecTimer); clearTimeout(lecWatch); lecTimer = null; lecWatch = null; }
+  function lecEstimate(text) {
+    var chars = String(text).replace(/\s/g, "").length;
+    return Math.round(chars * 210 / (lec && lec.rate ? lec.rate : 1));
+  }
+  function lecStopSpeech() { var s = lecSynth(); if (s) { try { s.cancel(); } catch (e) {} } }
+  function lecWake(on) {
+    try {
+      if (on) {
+        if (navigator.wakeLock && navigator.wakeLock.request && !wakeLock) {
+          navigator.wakeLock.request("screen").then(function (l) { wakeLock = l; }).catch(function () {});
+        }
+      } else if (wakeLock) {
+        try { wakeLock.release(); } catch (e) {}
+        wakeLock = null;
+      }
+    } catch (e) {}
+  }
+  function stopLecture() {
+    if (!lec) return;
+    lec.playing = false;
+    lecClearTimers();
+    lecStopSpeech();
+    lec.started = false;
+    lecWake(false);
+  }
+  function lecSpeak() {
+    if (!lec) return;
+    lecClearTimers();
+    lecStopSpeech();
+    var unit = K.lecture(lec.unitId);
+    if (!unit) return;
+    var slide = unit.slides[lec.idx];
+    /* 아이폰 사파리는 cancel 직후의 speak를 흘려보내는 경우가 있어, 읽는 중일 때만 끊습니다. */
+    if (lec.started) lecStopSpeech();
+    lec.started = false;
+    lec.mode = "speech";
+    if (!lecCanSpeak()) { lecFallback(slide.s); return; }
+    try {
+      var u = new window.SpeechSynthesisUtterance(slide.s);
+      u.lang = "ko-KR";
+      u.rate = lec.rate;
+      u.pitch = 1;
+      var v = lecVoice(lecSynth());
+      if (v) u.voice = v;
+      u.onstart = function () {
+        lec.started = true;
+        if (lecWatch) { clearTimeout(lecWatch); lecWatch = null; }
+        /* 엔진이 소리를 내다가 onend를 주지 않는 경우(아이폰 사파리)를 대비한 안전 타이머입니다. */
+        clearTimeout(lecTimer);
+        lecTimer = setTimeout(function () {
+          if (!lec || !lec.playing || !lec.started) return;
+          lecStopSpeech();
+          lecNext(false);
+        }, lecEstimate(slide.s) * 1.9 + 4000);
+        lecPaint();
+      };
+      u.onend = function () {
+        if (!lec || !lec.playing) return;
+        lec.started = false;
+        lecNext(true);
+      };
+      u.onerror = function () {
+        if (!lec || !lec.playing) return;
+        lec.started = false;
+        lecFallback(slide.s);
+      };
+      lecSynth().speak(u);
+      /* 음성 엔진이 소리 없이 멈추는 환경(일부 브라우저·무음 모드)에서는 타이머로 넘깁니다. */
+      lecWatch = setTimeout(function () {
+        if (!lec || !lec.playing || lec.started) return;
+        lecStopSpeech();
+        lecFallback(slide.s);
+      }, 1500);
+    } catch (e) {
+      lecFallback(slide.s);
+    }
+    lecPaint();
+  }
+  function lecFallback(text) {
+    if (!lec) return;
+    lec.mode = "timer";
+    /* 화면에 보이는 시간은 대본 길이로 어림합니다. KING_INS_LECTURE_MS는 점검·조정용입니다. */
+    var ms = window.KING_INS_LECTURE_MS || Math.max(2600, Math.min(45000, lecEstimate(text)));
+    clearTimeout(lecTimer);
+    lecTimer = setTimeout(function () {
+      if (!lec || !lec.playing) return;
+      lecNext(false);
+    }, ms);
+    lecPaint();
+  }
+  function lecNext(auto) {
+    if (!lec) return;
+    var unit = K.lecture(lec.unitId);
+    if (!unit) return;
+    if (lec.idx >= unit.slides.length - 1) {
+      lec.playing = false;
+      lec.started = false;
+      lecClearTimers();
+      lecStopSpeech();
+      lecWake(false);
+      lecSave();
+      lecPaint();
+      if (auto) toast("마지막 장이에요. 다음 단원을 골라 보세요");
+      return;
+    }
+    lec.idx += 1;
+    lecSave();
+    if (lec.playing) lecSpeak(); else lecPaint();
+  }
+  function lecPlay() {
+    if (!lec) return;
+    lec.playing = true;
+    lecWake(true);
+    lecSpeak();
+  }
+  function lecPause() {
+    if (!lec) return;
+    lec.playing = false;
+    lecClearTimers();
+    lecStopSpeech();
+    lec.started = false;
+    lecWake(false);
+    lecSave();
+    lecPaint();
+  }
+  function lecGo(i) {
+    if (!lec) return;
+    var unit = K.lecture(lec.unitId);
+    if (!unit || i < 0 || i >= unit.slides.length) return;
+    lec.idx = i;
+    lecSave();
+    if (lec.playing) lecSpeak(); else lecPaint();
+  }
+  function lecRate(r) {
+    if (!lec) return;
+    lec.rate = r;
+    lecSave();
+    if (lec.playing) lecSpeak(); else lecPaint();
+  }
+  function lecCaps() {
+    if (!lec) return;
+    lec.caps = !lec.caps;
+    lecSave();
+    lecPaint();
+  }
+  function lecPaint() {
+    if (!lec) return;
+    var seg = location.hash.replace(/^#\/?/, "").split("/")[0];
+    if (seg !== "lecture") return;
+    var y = window.scrollY;
+    viewLecture(lec.unitId);
+    window.scrollTo(0, y);
+  }
+
+  function ytTrackCard(t) {
+    var vids = K.youtube.tracks[t.id] || [];
+    return '<div class="yt-card" style="margin-top:8px">' +
+      "<h3>📺 " + t.name + " 유튜브 핵심 강의</h3>" +
+      '<p>주소를 확인한 무료 공개 영상입니다. 단원별 영상은 단원 옆 📺 버튼으로 찾습니다.</p>' +
+      '<div class="yt-list">' + vids.map(function (v) {
+        return '<a class="yt-link" href="' + K.ytVideoUrl(v.id) + '" target="_blank" rel="noopener">' +
+          '<span class="yt-thumb">▶</span><span class="yt-main"><b>' + esc(v.title) + "</b>" +
+          '<span>' + esc(v.ch) + " · " + esc(v.len) + '</span></span></a>';
+      }).join("") + "</div>" +
+      '<a class="yt-btn" href="' + K.ytTrackUrl(t.id) + '" target="_blank" rel="noopener">🔎 ' + t.name + ' 무료 강의 더 찾기</a>' +
+      "</div>";
+  }
+
+  function viewLectureList() {
+    var groups = K.tracks.map(function (t) {
+      return {
+        t: t,
+        units: (K.notes[t.id] || []).map(function (u) { return K.lecture(u.id); })
+          .filter(function (u) { return !!u; })
+      };
+    });
+    var total = groups.reduce(function (n, g) { return n + g.units.length; }, 0);
+    var mins = 0;
+    groups.forEach(function (g) {
+      g.units.forEach(function (u) { mins += lectureMinutes(u); });
+    });
+    var html =
+      '<div class="day-head"><p class="eyebrow">귀로 듣는 정리</p>' +
+      '<h1 class="day-title">🎬 음성 슬라이드 미니 강의</h1>' +
+      '<p class="day-goal">' + total + "단원 · 모두 " + mins + "분. 단원마다 5장씩, 대본을 읽어 주고 끝나면 다음 장으로 자동으로 넘어갑니다.</p></div>" +
+      '<div class="notice"><b>재생</b><span>▶ 재생을 누르면 한국어 음성으로 읽어 줍니다. 배속과 자막을 바꿀 수 있고, 소리가 나오지 않는 환경에서는 화면의 장이 자동으로 넘어갑니다.</span></div>' +
+      groups.map(function (g) {
+        if (!g.units.length) return "";
+        return '<div class="section-head"><h2 class="section-title">' + g.t.emoji + " " + g.t.name + "</h2>" +
+          '<p class="section-sub">' + g.units.length + "단원</p></div>" +
+          '<div class="list">' + g.units.map(function (u, i) {
+            return '<div class="lec-row"><button type="button" class="lec-row-main" data-lec="' + u.id + '">' +
+              '<span class="list-ico">🎬</span>' +
+              '<span class="list-main"><b>' + (i + 1) + ". " + u.title + "</b>" +
+              "<span>" + u.slides.length + "장 · 약 " + lectureMinutes(u) + "분 · " + u.hook + "</span></span>" +
+              '<span class="list-arrow">›</span></button>' +
+              '<a class="lec-row-yt" href="' + K.ytUnitUrl(u.id) + '" target="_blank" rel="noopener" aria-label="' + esc(u.title) + ' 유튜브 강의 찾기">📺</a></div>';
+          }).join("") + "</div>" +
+          ytTrackCard(g.t);
+      }).join("") +
+      '<p class="lec-tip">유튜브 버튼은 새 창에서 열립니다. 확인된 무료 강의가 없는 단원은 이 앱의 단원 제목으로 검색한 결과로 바로 넘어갑니다.</p>';
+    setMain(html);
+    main.querySelectorAll("[data-lec]").forEach(function (b) {
+      b.addEventListener("click", function () { go("#/lecture/" + b.getAttribute("data-lec")); });
+    });
+  }
+
+  function viewLecture(unitId) {
+    var unit = unitId ? K.lecture(unitId) : null;
+    if (!unit) { go("#/lecture"); return; }
+    lecInit(unit);
+    var slide = unit.slides[lec.idx];
+    var n = unit.slides.length;
+    var status = !lec.playing ? "⏸ 멈춤"
+      : (lec.mode === "speech" ? (lec.started ? "🔊 읽는 중" : "🔊 준비 중")
+        : "🔈 음성 엔진 없음 · 자동 넘김");
+    var html =
+      '<div class="day-head"><p class="eyebrow">' + K.area(unit.area).name + " · 음성 강의</p>" +
+      '<h1 class="day-title" style="font-size:19px">' + unit.title + "</h1>" +
+      '<p class="day-goal">' + unit.hook + " · " + n + "장 · 약 " + lectureMinutes(unit) + "분</p></div>" +
+      '<div class="lec-stage">' +
+        '<span class="lec-badge" data-kind="' + slide.k + '">' + slide.k + "</span>" +
+        '<h2 class="lec-title">' + esc(slide.t) + "</h2>" +
+        '<ul class="lec-list">' + slide.b.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
+        (slide.big ? '<div class="lec-big">' + esc(slide.big) + "</div>" : "") +
+        '<div class="lec-prog"><div class="lec-prog-num"><span>' + (lec.idx + 1) + " / " + n + "</span>" +
+          "<span>" + slide.k + "</span></div>" +
+        '<div class="bar"><i style="width:' + Math.round((lec.idx + 1) / n * 100) + '%"></i></div></div></div>' +
+      '<div class="lec-status"><span id="lecStatus">' + status + "</span>" +
+        "<span>배속 " + lec.rate.toFixed(1) + "x · 자막 " + (lec.caps ? "켜짐" : "꺼짐") + "</span></div>" +
+      (lec.caps ? '<div class="lec-caption" id="lecCaption"><b>대본</b>' + esc(slide.s) + "</div>" : "") +
+      '<div class="lec-controls">' +
+        '<button type="button" class="lec-mini" id="lecPrev" aria-label="이전 장"' + (lec.idx === 0 ? " disabled" : "") + ">⏮</button>" +
+        '<button type="button" class="lec-play' + (lec.playing ? " is-playing" : "") + '" id="lecPlay">' +
+          (lec.playing ? "⏸ 일시정지" : "▶ 재생") + "</button>" +
+        '<button type="button" class="lec-mini" id="lecNext" aria-label="다음 장"' + (lec.idx === n - 1 ? " disabled" : "") + ">⏭</button>" +
+      "</div>" +
+      '<div class="lec-speed"><div class="seg">' + [0.8, 1, 1.2].map(function (r) {
+        return '<button type="button" data-rate="' + r + '" class="' + (Math.abs(lec.rate - r) < 0.01 ? "is-active" : "") + '">' + r.toFixed(1) + "x</button>";
+      }).join("") + "</div>" +
+      '<button type="button" class="lec-cap-toggle' + (lec.caps ? " is-on" : "") + '" id="lecCaps">자막 ' + (lec.caps ? "끄기" : "켜기") + "</button></div>" +
+      '<div class="lec-dots">' + unit.slides.map(function (s, i) {
+        return '<button type="button" class="lec-dot' + (i === lec.idx ? " is-on" : "") + '" data-dot="' + i + '" aria-label="' + (i + 1) + '장"></button>';
+      }).join("") + "</div>" +
+      '<p class="lec-tip">화면을 끄거나 다른 앱으로 가면 음성이 멈출 수 있어요. 화면을 켜 두고 들으세요. 아이폰 무음 스위치가 켜져 있으면 소리가 나지 않을 수 있습니다.</p>' +
+      '<a class="yt-btn" href="' + K.ytUnitUrl(unit.id) + '" target="_blank" rel="noopener">📺 이 단원 유튜브 핵심 강의 찾기</a>' +
+      '<div class="note-actions"><button type="button" class="btn btn-line btn-wide" id="lecNotes">이 단원 요약 노트 보기</button></div>' +
+      '<div class="note-actions"><button type="button" class="btn btn-line btn-wide" id="lecList">강의 목록으로</button></div>';
+    setMain(html);
+
+    document.getElementById("lecPlay").addEventListener("click", function () {
+      if (lec.playing) lecPause(); else lecPlay();
+    });
+    document.getElementById("lecPrev").addEventListener("click", function () { lecGo(lec.idx - 1); });
+    document.getElementById("lecNext").addEventListener("click", function () { lecGo(lec.idx + 1); });
+    document.getElementById("lecCaps").addEventListener("click", lecCaps);
+    document.getElementById("lecNotes").addEventListener("click", function () { go("#/note/" + unit.id); });
+    document.getElementById("lecList").addEventListener("click", function () { go("#/lecture"); });
+    main.querySelectorAll("[data-rate]").forEach(function (b) {
+      b.addEventListener("click", function () { lecRate(+b.getAttribute("data-rate")); });
+    });
+    main.querySelectorAll("[data-dot]").forEach(function (b) {
+      b.addEventListener("click", function () { lecGo(+b.getAttribute("data-dot")); });
+    });
+  }
+
   /* ---------------- 라우터 ---------------- */
   function render() {
     closeModal();
     var raw = location.hash.replace(/^#\/?/, "");
     var parts = raw.split("/");
     if (parts[0] !== "quiz") clearTimer();
+    if (parts[0] !== "lecture") stopLecture();
     renderShell();
     if (!raw) return viewHome();
     switch (parts[0]) {
@@ -1225,12 +1545,17 @@
       case "print": return viewPrint();
       case "grade": return viewGrade();
       case "ox": return viewOx(parts[1]);
+      case "lecture": return parts[1] ? viewLecture(parts[1]) : viewLectureList();
       default: return viewHome();
     }
   }
   window.addEventListener("hashchange", render);
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") closeModal();
+  });
+  window.addEventListener("pagehide", stopLecture);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && lec && lec.playing) lecPause();
   });
 
   /* ---------------- 테스트·외부 API ---------------- */
@@ -1239,6 +1564,14 @@
     state: function () { return state; },
     session: function () { return sess; },
     ox: function () { return oxSess; },
+    lectureState: function () { return lec; },
+    lectureUnit: K.lecture,
+    lecturePlay: lecPlay,
+    lecturePause: lecPause,
+    lectureGo: lecGo,
+    lectureRate: lecRate,
+    lectureCaps: lecCaps,
+    openLecture: function (id) { go("#/lecture/" + id); },
     result: function () { return lastResult; },
     bank: K.bank,
     areas: K.areas,
