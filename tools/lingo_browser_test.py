@@ -8,6 +8,8 @@
   · 하루 뒤 홈 복습 카드 → 복습 문제 풀이 → 단계 상승
   · 홈 「오늘의 플래너 처방」 카드 → 약한 영역 훈련으로 이동
   · 1:1 롤플레이: 시나리오 대화 → 어색한 표현 고르면 즉각 교정 + 복습 큐 → 플래너 카드에 교정 문장
+  · 맥스AI 3종: 🔁메아리 코칭(교정 카드 없이 되받아치기) · 💬한국어 힌트 · 📋1분 수업 리포트
+  · 🤝원어민 메이트 수다: 지난 학습을 기억한 Jeremy/Linda와 3턴 수다 → 리포트
   · 인쇄 뷰(@media print): 앱 UI 숨김, 문제지 2단, 정답지 다음 장
   · 입문·한자: 쓰기 연습장(A4) 문제지와 인쇄 뷰
   · 가로 넘침 0건, 콘솔 에러 0건
@@ -286,6 +288,153 @@ def main():
         r.check("처방 버튼이 약한 영역 훈련으로 이동", view_now == dest.get(expect, expect), "%s -> %s" % (rx_action, view_now))
         r.overflow("처방 이동 화면")
         page.evaluate("() => { window.KingApp.__ui.view='today'; window.KingApp.render(); }")
+        page.wait_for_timeout(150)
+
+        # ---------------- 🔁 메아리 코칭 · 💬 한국어 힌트 · 📋 1분 수업 리포트 ----------------
+        page.evaluate("() => window.KingApp.openRoleplay()")
+        page.wait_for_timeout(250)
+        r.check("롤플레이 모드 전환 버튼", page.locator("#rpModeInstant").count() == 1 and page.locator("#rpModeEcho").count() == 1)
+        page.click("#rpModeEcho")
+        page.wait_for_timeout(250)
+        r.check("메아리 코칭 선택 저장", page.evaluate("() => window.KingStore.get().prefs.rpMode") == "echo",
+                page.evaluate("() => window.KingStore.get().prefs.rpMode"))
+        r.check("메아리 코칭 버튼 표시", page.get_attribute("#rpModeEcho", "aria-pressed") == "true")
+
+        page.evaluate("() => window.KingApp.startRoleplay('rp-daily-store')")
+        page.wait_for_timeout(250)
+        r.check("메아리 모드로 대화 시작", page.evaluate("() => window.KingApp.roleplayRun().mode") == "echo")
+        r.check("한국어 힌트 버튼", page.locator("#rpHintBtn").count() == 1,
+                page.inner_text("#rpHintBtn") if page.locator("#rpHintBtn").count() else "")
+
+        sip_echo_before = page.evaluate("() => window.KingStore.sip.all().length")
+        nat_idx = page.evaluate("() => { const r = window.KingApp.roleplayRun(); "
+                                 "const s = window.KING_ROLEPLAY.byId(r.id); "
+                                 "return window.KING_ROLEPLAY.naturalIndex(s.turns[r.turn]); }")
+        wrong_idx = 1 if nat_idx != 1 else 2
+        page.locator(".rp-option").nth(wrong_idx).click()
+        page.wait_for_timeout(300)
+        r.check("메아리: 교정 카드 없음", page.locator("#rpFeedback").count() == 0)
+        r.check("메아리: 다음 턴으로", page.evaluate("() => window.KingApp.roleplayRun().turn") == 1)
+        r.check("메아리: 코치가 되받아침", page.locator(".rp-line.is-coach").count() == 1 and
+                "You mean" in page.inner_text(".rp-line.is-coach"), page.inner_text(".rp-line.is-coach")[:60])
+        r.check("메아리: 교정 문장 복습 등록", page.evaluate("() => window.KingStore.sip.all().length") == sip_echo_before + 1)
+
+        # 이어지는 턴에서 한국어 힌트를 연다 — 메아리 대사와 힌트 카드가 한 화면에
+        page.click("#rpHintBtn")
+        page.wait_for_timeout(250)
+        r.check("힌트 목록 2~3개", 2 <= page.locator(".rp-hint-opt").count() <= 3, page.locator(".rp-hint-opt").count())
+        hint = page.evaluate("() => { const r = window.KingApp.roleplayRun(); "
+                             "const s = window.KING_ROLEPLAY.byId(r.id); "
+                             "const hs = s.turns[r.turn].hints; "
+                             "for (let i = 0; i < hs.length; i++) { "
+                             "  if (window.KingApp.hintAnswerIndex(hs[i].en) >= 0) return Object.assign({ idx: i }, hs[i]); } "
+                             "return Object.assign({ idx: 0 }, hs[0]); }")
+        page.locator(".rp-hint-opt").nth(hint["idx"]).click()
+        page.wait_for_timeout(250)
+        hint_text = page.inner_text("#rpHintCard")
+        r.check("힌트 카드: 영어 표현", hint["en"] in hint_text, hint_text[:60].replace("\n", " / "))
+        r.check("힌트 카드: 뜻", hint["mean"] in hint_text)
+        r.check("힌트 카드: 원어민 듣기", page.locator("#rpHintListen").count() == 1)
+        r.check("힌트 카드: 이 표현으로 답하기", page.locator("#rpHintAnswer").count() == 1)
+        r.overflow("메아리·한국어 힌트")
+        if shots:
+            page.wait_for_timeout(2700)
+            shot_h = min(1600, int(page.evaluate("() => document.querySelector('#main').scrollHeight + 40")))
+            page.set_viewport_size({"width": 390, "height": shot_h})
+            page.wait_for_timeout(250)
+            page.evaluate("() => { document.querySelector('#main').scrollTop = 0; }")
+            page.wait_for_timeout(200)
+            page.screenshot(path=os.path.join(SHOT_DIR, "01-echo-korean-hint.png"))
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.wait_for_timeout(200)
+
+        page.click("#rpHintAnswer")
+        page.wait_for_timeout(250)
+        r.check("힌트로 답하면 다음 턴", page.evaluate("() => window.KingApp.roleplayRun().turn") == 2,
+                page.evaluate("() => window.KingApp.roleplayRun().turn"))
+        r.check("답한 뒤 힌트 닫힘", page.locator("#rpHintCard").count() == 0)
+
+        for _ in range(12):
+            if page.evaluate("() => window.KingApp.roleplayRun().done"):
+                break
+            idx = page.evaluate("() => { const r = window.KingApp.roleplayRun(); "
+                               "const s = window.KING_ROLEPLAY.byId(r.id); "
+                               "return window.KING_ROLEPLAY.naturalIndex(s.turns[r.turn]); }")
+            page.locator(".rp-option").nth(idx).click()
+            page.wait_for_timeout(200)
+        r.check("메아리: 시나리오 완주", page.evaluate("() => window.KingApp.roleplayRun().done") is True)
+
+        report_text = page.inner_text("#rpReport")
+        r.check("📋 1분 수업 리포트", page.locator("#rpReport").count() == 1 and "1분 수업 리포트" in report_text)
+        r.check("리포트: 교정된 문장", page.locator(".rp-report-fix").count() >= 1, page.locator(".rp-report-fix").count())
+        r.check("리포트: 핵심 팁", page.locator(".rp-report-tip").count() >= 1)
+        r.check("리포트: 원어민 TTS", page.locator("#rpReportListen").count() == 1)
+        r.check("리포트: 모두 복습에 담기", page.locator("#rpAddAll").count() == 1)
+        page.evaluate("() => { const s = window.KING_ROLEPLAY.byId('rp-daily-store'); window.KingStore.sip.remove('rp-daily-store-t0'); }")
+        page.evaluate("() => window.KingApp.render()")
+        page.wait_for_timeout(150)
+        page.click("#rpAddAll")
+        page.wait_for_timeout(200)
+        r.check("리포트에서 모두 복습에 담기", page.evaluate("() => window.KingStore.sip.all().some(it => it.id === 'rp-daily-store-t0')") is True)
+        r.check("담김 표시", "담김" in page.inner_text("#rpAddAll"), page.inner_text("#rpAddAll"))
+        r.overflow("1분 수업 리포트")
+
+        # ---------------- 🤝 원어민 메이트 수다 ----------------
+        page.evaluate("() => { window.KingApp.__ui.rpRun = null; window.KingApp.__ui.view='today'; window.KingApp.render(); }")
+        page.wait_for_timeout(250)
+        r.check("홈 메이트 수다 배너", page.locator("#mateBanner").count() == 1)
+        r.check("배너에 기억 한 줄", "🧠" in page.inner_text("#mateBanner"), page.inner_text("#mateBanner").replace("\n", " / ")[:70])
+        page.click("#mateBanner")
+        page.wait_for_timeout(250)
+        r.check("메이트 선택 화면", page.evaluate("() => window.KingApp.__ui.view") == "mate")
+        r.check("메이트 2명", page.locator(".mate-card").count() == 2, page.locator(".mate-card").count())
+        r.check("Jeremy 기억 카드", "지난번" in page.inner_text("#mateJeremy"), page.inner_text("#mateJeremy").replace("\n", " / ")[:80])
+        page.click("#mateJeremy")
+        page.wait_for_timeout(300)
+        r.check("메이트 수다 시작", page.evaluate("() => window.KingApp.roleplayRun().id") == "mate-jeremy")
+        r.check("메이트도 메아리 코칭", page.evaluate("() => window.KingApp.roleplayRun().mode") == "echo")
+        r.check("메이트 표시", "Jeremy" in page.inner_text("#rpModeNote"), page.inner_text("#rpModeNote"))
+        r.check("메이트 첫인사가 기억을 말함", "Last time you worked on" in page.inner_text(".rp-line.is-npc"),
+                page.inner_text(".rp-line.is-npc")[:80].replace("\n", " / "))
+        r.check("메이트 3턴", page.evaluate("() => window.KING_ROLEPLAY.byId('mate-jeremy').turns.length") == 3)
+
+        for _ in range(12):
+            if page.evaluate("() => window.KingApp.roleplayRun().done"):
+                break
+            turn_no = page.evaluate("() => window.KingApp.roleplayRun().turn")
+            idx = page.evaluate("() => { const r = window.KingApp.roleplayRun(); "
+                               "const s = window.KING_ROLEPLAY.byId(r.id); "
+                               "return window.KING_ROLEPLAY.naturalIndex(s.turns[r.turn]); }")
+            if turn_no == 0:
+                idx = 2 if idx == 1 else 1  # 첫 턴은 어색한 표현 → 메아리 교정
+                page.locator(".rp-option").nth(idx).click()
+                page.wait_for_timeout(250)
+                r.check("메이트도 메아리: 교정 카드 없음", page.locator("#rpFeedback").count() == 0)
+                r.check("메이트도 메아리: 코치가 되받아침",
+                        page.locator(".rp-line.is-coach").count() == 1 and "You mean" in page.inner_text(".rp-line.is-coach"))
+            else:
+                page.locator(".rp-option").nth(idx).click()
+            page.wait_for_timeout(200)
+        mate_report = page.inner_text("#rpReport")
+        r.check("메이트 수다 완주 + 리포트", page.evaluate("() => window.KingApp.roleplayRun().done") is True and
+                "Jeremy와의 수다" in mate_report)
+        r.check("메이트 리포트에 교정 문장", page.locator(".rp-report-fix").count() >= 1,
+                page.locator(".rp-report-fix").count())
+        r.check("리포트에 기억", page.locator("#rpMemory").count() == 1 and "지난번" in page.inner_text("#rpMemory"),
+                page.inner_text("#rpMemory")[:70].replace("\n", " / "))
+        r.check("메이트 리포트 버튼", "다른 메이트" in mate_report)
+        r.overflow("메이트 리포트")
+        if shots:
+            page.wait_for_timeout(2700)
+            shot_h = min(2400, int(page.evaluate("() => document.querySelector('#main').scrollHeight + 40")))
+            page.set_viewport_size({"width": 390, "height": shot_h})
+            page.wait_for_timeout(250)
+            page.evaluate("() => { document.querySelector('#main').scrollTop = 0; }")
+            page.wait_for_timeout(200)
+            page.screenshot(path=os.path.join(SHOT_DIR, "02-mate-and-report.png"))
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.wait_for_timeout(200)
+        page.evaluate("() => { window.KingApp.__ui.rpRun = null; window.KingApp.__ui.view='today'; window.KingApp.render(); }")
         page.wait_for_timeout(150)
 
         # ---------------- 입문 ----------------

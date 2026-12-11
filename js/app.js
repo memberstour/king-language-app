@@ -141,7 +141,8 @@
     sipRun: null,
     rpFilter: null,
     rpRun: null,
-    rpSip: {}
+    rpSip: {},
+    rpHint: null
   };
   var roots = { top: null, main: null, tab: null };
 
@@ -632,6 +633,7 @@
     }));
     wrap.appendChild(featureGrid);
     wrap.appendChild(roleplayBanner());
+    wrap.appendChild(mateBanner());
     wrap.appendChild(soriBanner());
     wrap.appendChild(nativeBanner());
 
@@ -4563,7 +4565,7 @@
       sub = !se.quiz ? "소리만 듣고 두 단어 고르기" : se.done ? "결과 · 최고 " + S.soriEarRecord().best + "점" : "6문제 · " + (se.idx + 1) + "/" + se.quiz.length;
     } else if (UI.view === "roleplayTalk" && UI.rpRun) {
       var rs = RP().byId(UI.rpRun.id);
-      title = "1:1 롤플레이";
+      title = rs && rs.mate ? "원어민 메이트 수다" : "1:1 롤플레이";
       sub = rs ? rs.title + " · " + (UI.rpRun.done ? "완료" : (UI.rpRun.turn + 1) + "/" + rs.turns.length + "턴") : "";
     }
     top.className = "topbar drill-top";
@@ -5104,13 +5106,49 @@
       el("span", { class: "rp-banner-emoji", text: rec.emoji }),
       el("span", { class: "rp-banner-copy" }, [
         el("b", { text: "🗣️ 1:1 롤플레이 · " + RP().trackName(track) }),
-        el("span", { text: "추천: " + rec.title + " · " + RP().turnCount(rec) + "턴 · 즉각 교정" }),
-        el("span", { class: "rp-banner-go", text: "바로 대화하기 →" })
+        el("span", { text: "추천: " + rec.title + " · " + RP().turnCount(rec) + "턴 · " + (rpMode() === "echo" ? "메아리 코칭" : "즉각 교정") }),
+        el("span", { class: "rp-banner-go", text: rpMode() === "echo" ? "메아리 코칭으로 시작 →" : "바로 대화하기 →" })
       ])
     ]);
   }
 
   /* ---------- 롤플레이 목록 ---------- */
+  function rpMode() { return S.get().prefs.rpMode === "echo" ? "echo" : "instant"; }
+
+  function rpSetMode(m) {
+    var mode = m === "echo" ? "echo" : "instant";
+    S.setPref("rpMode", mode);
+    if (UI.rpRun && !UI.rpRun.mate) UI.rpRun.mode = mode;
+    render();
+    toast(mode === "echo" ? "메아리 코칭 — 대화를 끊지 않고 자연스럽게 되받아쳐요" : "바로 코칭 — 고른 표현을 카드로 바로 교정해요");
+  }
+
+  function rpLocale(s) { return (s && s.locale) || RP().locale; }
+
+  /** ⚡ 바로 코칭 ↔ 🔁 메아리 코칭 전환 */
+  function rpModeToggle(compact, current) {
+    var cur = current || (UI.rpRun && UI.rpRun.mode) || rpMode();
+    var box = el("div", { class: "rp-modes" + (compact ? " is-compact" : ""), id: "rpModes" });
+    [
+      ["instant", "⚡ 바로 코칭", "고른 표현을 카드로 바로 교정"],
+      ["echo", "🔁 메아리 코칭", "흐름을 끊지 않고 되받아쳐요"]
+    ].forEach(function (m) {
+      var on = cur === m[0];
+      box.appendChild(el("button", {
+        class: "rp-mode" + (on ? " is-active" : ""), type: "button",
+        id: m[0] === "echo" ? "rpModeEcho" : "rpModeInstant",
+        "aria-pressed": on ? "true" : "false", dataset: { mode: m[0] },
+        on: {
+          click: function () {
+            if (UI.rpRun && UI.rpRun.mate) { toast("메이트 수다는 메아리 코칭으로 진행해요"); return; }
+            rpSetMode(m[0]);
+          }
+        }
+      }, [el("b", { text: m[1] }), el("span", { text: m[2] })]));
+    });
+    return box;
+  }
+
   function openRoleplay() {
     Speech.stop();
     stopRecognize();
@@ -5122,7 +5160,8 @@
   function viewRoleplay() {
     var filter = UI.rpFilter || trackId();
     var wrap = el("div", { class: "view view-roleplay" });
-    wrap.appendChild(viewHead("🗣️ 1:1 롤플레이", "상황을 고르면 원어민과 3~4턴 대화해요. 고른 표현은 바로 교정해 드려요."));
+    wrap.appendChild(viewHead("🗣️ 1:1 롤플레이", "상황을 고르면 원어민과 3~4턴 대화해요. ⚡바로 코칭은 고른 표현을 카드로 교정하고, 🔁메아리 코칭은 대화를 끊지 않고 원어민처럼 되받아쳐요."));
+    wrap.appendChild(rpModeToggle(false, rpMode()));
     wrap.appendChild(trackChips(filter, function (id) { UI.rpFilter = id; render(); }));
     var list = el("div", { class: "rp-list" });
     RP().sortForTrack(RP().scenarios, filter).forEach(function (s) {
@@ -5145,8 +5184,83 @@
       ]));
     });
     wrap.appendChild(list);
-    wrap.appendChild(el("p", { class: "foot-hint", text: RP().note + " 어색한 표현을 고르면 교정 문장이 복습 큐에 들어가 1·3·7·14·30일 간격으로 다시 나와요." }));
+    wrap.appendChild(mateRow());
+    wrap.appendChild(el("p", { class: "foot-hint", text: RP().note + " 어색한 표현을 고르면 교정 문장이 복습 큐에 들어가 1·3·7·14·30일 간격으로 다시 나와요. 💬 버튼을 누르면 말문이 막힐 때 쓸 한국어 힌트가 나옵니다." }));
     return wrap;
+  }
+
+  /* ---------- 🤝 원어민 메이트 수다 ---------- */
+  function mateNames() {
+    return RP().mates.map(function (m) { return m.name; }).join(" / ");
+  }
+
+  function mateBanner() {
+    if (!RP() || !RP().mates || !RP().mates.length) return null;
+    var brief = RP().mateBrief(S.get(), trackId());
+    return el("button", { class: "card rp-banner mate-banner", id: "mateBanner", type: "button",
+      on: { click: function () { Speech.stop(); UI.view = "mate"; render(); } } }, [
+      el("span", { class: "rp-banner-emoji", text: "🤝" }),
+      el("span", { class: "rp-banner-copy" }, [
+        el("b", { text: "원어민 메이트 수다 · " + mateNames() }),
+        el("span", { text: "🧠 " + brief.line }),
+        el("span", { class: "rp-banner-go", text: "메이트와 3턴 수다 →" })
+      ])
+    ]);
+  }
+
+  function mateRow() {
+    if (!RP() || !RP().mates || !RP().mates.length) return null;
+    var brief = RP().mateBrief(S.get(), trackId());
+    return el("button", { class: "card mate-inline", id: "mateOpen", type: "button",
+      on: { click: function () { Speech.stop(); UI.view = "mate"; render(); } } }, [
+      el("span", { class: "mate-inline-emoji", text: "🤝" }),
+      el("span", { class: "mate-inline-copy" }, [
+        el("b", { text: "원어민 메이트 수다 · " + mateNames() }),
+        el("span", { text: "🧠 " + brief.line })
+      ]),
+      el("span", { class: "mate-inline-go", text: "수다 →" })
+    ]);
+  }
+
+  function viewMate() {
+    var wrap = el("div", { class: "view view-mate" });
+    wrap.appendChild(viewHead("🤝 원어민 메이트 수다", "지난번에 연습한 상황과 교정 문장을 기억하는 원어민과 3턴 수다를 떨고, 📋 1분 수업 리포트로 마무리해요."));
+    var list = el("div", { class: "mate-list", id: "mateList" });
+    RP().mates.forEach(function (m) {
+      var brief = RP().mateBrief(S.get(), trackId(), m.id);
+      list.appendChild(el("button", {
+        class: "mate-card", type: "button",
+        id: m.id === "jeremy" ? "mateJeremy" : "mateLinda", dataset: { mate: m.id },
+        on: { click: function () { startMate(m.id); } }
+      }, [
+        el("span", { class: "mate-avatar", text: m.emoji }),
+        el("span", { class: "mate-copy" }, [
+          el("span", { class: "mate-top" }, [
+            el("b", { class: "mate-name", text: m.name }),
+            el("span", { class: "mate-tag", text: m.tag })
+          ]),
+          el("span", { class: "mate-from", text: m.from + " · " + (m.locale === "en-GB" ? "영국식 발음" : "미국식 발음") }),
+          el("span", { class: "mate-memory", text: "🧠 " + brief.line })
+        ]),
+        el("span", { class: "mate-go", text: "수다 →" })
+      ]));
+    });
+    wrap.appendChild(list);
+    wrap.appendChild(el("p", { class: "foot-hint", text: "메이트 수다는 🔁 메아리 코칭으로 진행돼요. 어색한 표현도 끊지 않고 자연스럽게 되받아치고, 끝나면 📋 1분 수업 리포트에서 교정 문장을 한 번에 복습에 담을 수 있어요." }));
+    return wrap;
+  }
+
+  function startMate(mateId) {
+    if (!RP() || !RP().buildMate) return;
+    var sc = RP().buildMate(mateId, S.get(), trackId());
+    if (!sc) return;
+    RP().registerMate(sc);
+    rpStart(sc.id);
+    if (sc.turns && sc.turns[0]) {
+      var say = sc.turns[0].npc;
+      if (typeof setTimeout === "function") setTimeout(function () { playText(say, rpLocale(sc), 0.9); }, 260);
+      else playText(say, rpLocale(sc), 0.9);
+    }
   }
 
   /* ---------- 롤플레이 대화 ---------- */
@@ -5157,8 +5271,12 @@
     stopRecognize();
     soriResetRec();
     UI.rpSip = {};
-    UI.rpRun = { id: s.id, turn: 0, picked: null, locked: false, correct: 0, done: false, log: [] };
-    UI.rpFilter = s.track;
+    UI.rpHint = null;
+    UI.rpRun = {
+      id: s.id, turn: 0, picked: null, locked: false, correct: 0, done: false, log: [],
+      hints: 0, mate: !!s.mate, mode: s.mate ? "echo" : rpMode()
+    };
+    if (!s.mate) UI.rpFilter = s.track;
     UI.view = "roleplayTalk";
     render();
   }
@@ -5171,6 +5289,7 @@
     var s = RP().byId(run.id);
     var turn = s.turns[ti];
     var nat = RP().naturalOf(turn);
+    if (!turn || !nat) return null;
     var item = S.sip.add({
       id: roleplaySipId(s, ti), lang: "en", source: "roleplay", kind: "native",
       ask: "원어민은 이 상황에서 이렇게 말해요 — 알맞은 표현을 고르세요",
@@ -5202,6 +5321,115 @@
     render();
   }
 
+  /* ---------- 💬 한국어 힌트 도우미 ---------- */
+  function normSay(text) {
+    return String(text || "").toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+  }
+
+  function hintOptionIndex(turn, en) {
+    var want = normSay(en);
+    if (!want) return -1;
+    var i;
+    for (i = 0; i < turn.options.length; i++) {
+      if (normSay(turn.options[i].text) === want) return i;
+    }
+    /* 힌트가 보기 문장의 일부라면 그 보기를 골라 줍니다. (원어민 표현 우선) */
+    var fallback = -1;
+    for (i = 0; i < turn.options.length; i++) {
+      var o = normSay(turn.options[i].text);
+      if (!o) continue;
+      if (o.indexOf(want) >= 0 || want.indexOf(o) >= 0) {
+        if (turn.options[i].ok) return i;
+        if (fallback < 0) fallback = i;
+      }
+    }
+    /* 단어가 대부분 겹치면 같은 뜻으로 보고 그 보기를 골라 줍니다. */
+    var wantWords = want.split(" ").filter(Boolean);
+    var bestScore = 0;
+    for (i = 0; i < turn.options.length; i++) {
+      var words = normSay(turn.options[i].text).split(" ").filter(Boolean);
+      var hit = 0;
+      wantWords.forEach(function (w) { if (words.indexOf(w) >= 0) hit += 1; });
+      if (hit < 2) continue;
+      var score = hit / wantWords.length;
+      if (score >= 0.6 && (turn.options[i].ok ? score + 1 : score) > bestScore) {
+        bestScore = turn.options[i].ok ? score + 1 : score;
+        fallback = i;
+      }
+    }
+    return fallback;
+  }
+
+  /** 따옴표 안에서 끝 마침표를 걷어 냅니다. */
+  function rpQuote(text) {
+    var t = String(text || "").trim().replace(/[.!?]+$/, "");
+    return "'" + t + "'";
+  }
+
+  function rpHintToggle() {
+    var run = UI.rpRun;
+    if (!run || run.done || run.locked) return;
+    var cur = UI.rpHint;
+    UI.rpHint = cur && cur.turn === run.turn ? null : { turn: run.turn, pick: null };
+    render();
+  }
+
+  function rpHintChoose(i) {
+    var run = UI.rpRun;
+    if (!run) return;
+    UI.rpHint = { turn: run.turn, pick: i };
+    run.hints = (run.hints || 0) + 1;
+    render();
+  }
+
+  function rpHintArea(turn) {
+    var run = UI.rpRun;
+    var hints = (turn && turn.hints) || [];
+    var open = UI.rpHint && UI.rpHint.turn === run.turn;
+    var wrap = el("div", { class: "rp-hint", id: "rpHint" });
+    wrap.appendChild(el("button", {
+      class: "rp-hint-btn" + (open ? " is-open" : ""), type: "button", id: "rpHintBtn",
+      "aria-expanded": open ? "true" : "false",
+      on: { click: rpHintToggle }
+    }, ["💬 이거 영어로 뭐라고 해?"]));
+    if (!open || !hints.length) return wrap;
+    var list = el("div", { class: "rp-hint-list", id: "rpHintList" });
+    list.appendChild(el("p", { class: "rp-hint-lead", text: "이 상황에서 이런 말을 하고 싶다면 —" }));
+    hints.forEach(function (h, i) {
+      var picked = UI.rpHint.pick === i;
+      list.appendChild(el("button", {
+        class: "rp-hint-opt" + (picked ? " is-picked" : ""), type: "button", dataset: { hint: i },
+        on: { click: function () { rpHintChoose(i); } }
+      }, [
+        el("span", { class: "rp-hint-ko", text: h.ko }),
+        el("span", { class: "rp-hint-go", text: picked ? "▾" : "고르기" })
+      ]));
+    });
+    wrap.appendChild(list);
+    var h = hints[UI.rpHint.pick];
+    if (h) {
+      var card = el("div", { class: "rp-hint-card", id: "rpHintCard" });
+      card.appendChild(el("span", { class: "rp-hint-tag", text: "바로 쓸 수 있는 영어" }));
+      card.appendChild(el("p", { class: "rp-hint-en", lang: "en", text: h.en }));
+      card.appendChild(el("p", { class: "rp-hint-mean", text: h.mean }));
+      var acts = el("div", { class: "rp-hint-actions" });
+      acts.appendChild(el("button", {
+        class: "btn btn-blue btn-small", id: "rpHintListen", type: "button",
+        on: { click: function () { playText(h.en, RP().locale, 0.9); } }
+      }, [icon("speaker", "btn-ico"), "원어민 듣기"]));
+      var idx = hintOptionIndex(turn, h.en);
+      if (idx >= 0) {
+        acts.appendChild(el("button", {
+          class: "btn btn-primary btn-small", id: "rpHintAnswer", type: "button",
+          on: { click: function () { rpPick(idx); } }
+        }, ["이 표현으로 답하기"]));
+      }
+      card.appendChild(acts);
+      wrap.appendChild(card);
+    }
+    return wrap;
+  }
+
   function rpPick(i) {
     var run = UI.rpRun;
     if (!run || run.locked || run.done) return;
@@ -5210,8 +5438,9 @@
     var opt = turn.options[i];
     if (!opt) return;
     var nat = RP().naturalOf(turn);
+    var echo = run.mode === "echo";
     run.picked = i;
-    run.locked = true;
+    UI.rpHint = null;
     if (opt.ok) {
       run.correct += 1;
       beep("correct");
@@ -5219,11 +5448,44 @@
       beep("wrong");
       S.roleplay.addCorrection({
         id: "rpcor-" + s.id + "-" + run.turn, scenarioId: s.id, scenario: s.title, track: s.track,
-        turn: run.turn, npc: turn.npc, mine: opt.text, fix: nat.text, tip: turn.tip
+        turn: run.turn, npc: turn.npc, mine: opt.text, fix: nat.text, fixKo: nat.ko, tip: turn.tip
       });
       addRoleplaySip(run.turn);
     }
     S.roleplay.save(s.id, { turns: run.turn + 1, correct: run.correct, total: s.turns.length });
+    if (!echo) {
+      run.locked = true;
+      render();
+      return;
+    }
+    /* 메아리 코칭: 교정 카드로 멈추지 않고 원어민 코치가 자연스럽게 되받아친 뒤 다음 대사로 */
+    var echoSay = opt.ok
+      ? "Perfect — that's exactly how a native would say it. Let's keep going."
+      : "You mean, " + rpQuote(nat.text) + " Got it!";
+    run.log.push({
+      i: run.turn, picked: i, ok: !!opt.ok, echo: true,
+      mine: opt.text, fix: nat.text, fixKo: nat.ko, echoSay: echoSay, tip: turn.tip
+    });
+    if (run.turn >= s.turns.length - 1) {
+      run.picked = null;
+      rpComplete(s);
+    } else {
+      run.turn += 1;
+      run.picked = null;
+      run.locked = false;
+      soriResetRec();
+      render();
+    }
+    playText(echoSay, rpLocale(s), 0.86);
+  }
+
+  function rpComplete(s) {
+    var run = UI.rpRun;
+    var first = !S.roleplay.run(s.id).done;
+    S.roleplay.save(s.id, { done: true, turns: s.turns.length, correct: run.correct, total: s.turns.length });
+    if (first) S.addXp(10);
+    run.done = true;
+    beep("win");
     render();
   }
 
@@ -5231,19 +5493,13 @@
     var run = UI.rpRun;
     if (!run || !run.locked || run.done) return;
     var s = RP().byId(run.id);
-    run.log.push({ i: run.turn, picked: run.picked, ok: !!(s.turns[run.turn].options[run.picked] || {}).ok });
-    var first = !S.roleplay.run(s.id).done;
-    if (run.turn >= s.turns.length - 1) {
-      S.roleplay.save(s.id, { done: true, turns: s.turns.length, correct: run.correct, total: s.turns.length });
-      if (first) S.addXp(10);
-      run.done = true;
-      beep("win");
-      render();
-      return;
-    }
+    var turn = s.turns[run.turn];
+    var opt = turn.options[run.picked] || {};
+    run.log.push({ i: run.turn, picked: run.picked, ok: !!opt.ok });
+    run.locked = false;
+    if (run.turn >= s.turns.length - 1) { rpComplete(s); return; }
     run.turn += 1;
     run.picked = null;
-    run.locked = false;
     soriResetRec();
     render();
   }
@@ -5272,11 +5528,11 @@
       el("p", { class: "rp-fb-text", lang: "en", text: nat.text }),
       el("p", { class: "rp-fb-ko", text: nat.ko }),
       el("button", { class: "btn btn-blue btn-small", id: "rpListenFix", type: "button",
-        on: { click: function () { playText(nat.text, RP().locale, 0.9); } } }, [icon("speaker", "btn-ico"), "원어민 듣기"])
+        on: { click: function () { playText(nat.text, rpLocale(s), 0.9); } } }, [icon("speaker", "btn-ico"), "원어민 듣기"])
     ]));
     if (!good && opt.why) box.appendChild(el("p", { class: "rp-fb-why", text: "왜 어색할까요? " + opt.why }));
     box.appendChild(el("p", { class: "rp-fb-tip", text: "💡 " + turn.tip }));
-    box.appendChild(soriRecordCard(nat.text, RP().locale, 0.9));
+    box.appendChild(soriRecordCard(nat.text, rpLocale(s), 0.9));
     box.appendChild(el("div", { class: "rp-fb-actions" }, [
       el("button", {
         class: "btn btn-small " + (inSip ? "btn-primary" : "btn-ghost"), id: "rpSip", type: "button",
@@ -5289,30 +5545,127 @@
     return box;
   }
 
-  function rpResultCard(s, run) {
-    var box = el("section", { class: "card rp-result", id: "rpResult" });
-    box.appendChild(el("p", { class: "rp-result-label", text: "시나리오 완료 · " + s.title }));
-    box.appendChild(el("p", { class: "rp-result-score", text: run.correct + " / " + s.turns.length }));
+  /* ---------- 📋 1분 수업 리포트 ---------- */
+  function rpLogCorrections(s, run) {
+    var out = [];
+    run.log.forEach(function (e) {
+      var turn = s.turns[e.i];
+      if (!turn) return;
+      var opt = turn.options[e.picked] || {};
+      if (e.ok || !opt.text) return;
+      var nat = RP().naturalOf(turn);
+      out.push({
+        i: e.i, mine: e.mine || opt.text, ko: opt.ko,
+        fix: e.fix || nat.text, fixKo: e.fixKo || nat.ko, tip: e.tip || turn.tip
+      });
+    });
+    return out;
+  }
+
+  function rpPlaySequence(list, i) {
+    if (!list || !list.length) return;
+    var idx = i || 0;
+    var ok = Speech.speakCue(list[idx], RP().locale, 0.9, function (done) {
+      if (done && idx + 1 < list.length) rpPlaySequence(list, idx + 1);
+    });
+    if (!ok) toast("이 브라우저에서는 음성 재생을 지원하지 않아요.");
+  }
+
+  function rpStat(label, value) {
+    return el("div", { class: "rp-stat" }, [el("span", { text: label }), el("b", { text: value })]);
+  }
+
+  function rpMemoryLine(m) {
+    if (m.recentTitle && m.correctionFix) return "지난번 " + m.recentTitle + " 연습과 교정 문장 " + rpQuote(m.correctionFix) + "을 기억하고 시작했어요.";
+    if (m.recentTitle) return "지난번 " + m.recentTitle + " 연습을 기억하고 이어서 이야기했어요.";
+    if (m.correctionFix) return "최근 교정 문장 " + rpQuote(m.correctionFix) + "을 기억하고 시작했어요.";
+    return "아직 기록이 없어서 " + m.nextTitle + "부터 목표 트랙에 맞춰 시작했어요.";
+  }
+
+  function rpReportCard(s, run) {
+    var fixes = rpLogCorrections(s, run);
+    var box = el("section", { class: "card rp-result rp-report", id: "rpReport" });
+    box.appendChild(el("p", { class: "rp-result-label", text: "📋 1분 수업 리포트 · " + s.title }));
+    box.appendChild(el("p", { class: "rp-result-score", id: "rpReportScore", text: run.correct + " / " + s.turns.length }));
     box.appendChild(el("p", { class: "rp-result-copy", text: run.correct === s.turns.length
       ? "모든 대사를 원어민처럼 말했어요!"
-      : "어색했던 표현은 교정해 복습 큐에 담았어요. 내일부터 다시 만나요." }));
-    var list = el("div", { class: "rp-result-list" });
-    s.turns.forEach(function (turn, i) {
-      var nat = RP().naturalOf(turn);
-      var entry = run.log.filter(function (x) { return x.i === i; })[0];
-      list.appendChild(el("div", { class: "rp-result-line" }, [
-        el("span", { class: "rp-result-num", text: String(i + 1) }),
-        el("span", { class: "rp-result-text" }, [
-          el("b", { lang: "en", text: nat.text }),
-          el("span", { text: nat.ko })
-        ]),
-        el("span", { class: "rp-result-mark" + (entry && entry.ok ? " is-good" : " is-bad"), text: entry && entry.ok ? "✓" : "교정" })
+      : "어색했던 표현은 교정해 두었어요. 아래에서 한 번 더 듣고 복습에 담아 두면 내일부터 다시 만나요." }));
+    if (s.mate && s.memory) {
+      box.appendChild(el("div", { class: "rp-memory", id: "rpMemory" }, [
+        el("span", { class: "rp-memory-tag", text: "🧠 기억으로 시작한 수다" }),
+        el("span", { class: "rp-memory-line", text: rpMemoryLine(s.memory) })
       ]));
+    }
+    box.appendChild(el("div", { class: "rp-report-stats" }, [
+      rpStat("대화", s.turns.length + "턴"),
+      rpStat("한국어 힌트", (run.hints || 0) + "번"),
+      rpStat("교정", fixes.length + "문장")
+    ]));
+
+    box.appendChild(el("div", { class: "section-head section-head-tight" }, [
+      el("h2", { text: "교정된 문장" }),
+      el("span", { class: "section-right", text: fixes.length ? fixes.length + "개" : "없음" })
+    ]));
+    if (fixes.length) {
+      var list = el("div", { class: "rp-report-fixes", id: "rpReportFixes" });
+      fixes.forEach(function (f) {
+        list.appendChild(el("div", { class: "rp-report-fix" }, [
+          el("span", { class: "rp-result-num", text: String(f.i + 1) }),
+          el("div", { class: "rp-report-fix-copy" }, [
+            el("b", { lang: "en", text: f.fix }),
+            el("span", { class: "rp-report-fix-ko", text: f.fixKo }),
+            el("span", { class: "rp-report-mine", text: "내 표현: " + f.mine })
+          ]),
+          el("button", { class: "rp-play", type: "button", "aria-label": "교정 문장 듣기",
+            on: { click: function () { playText(f.fix, rpLocale(s), 0.9); } } }, [icon("speaker", "btn-ico"), "듣기"])
+        ]));
+      });
+      box.appendChild(list);
+    } else {
+      box.appendChild(el("p", { class: "rp-report-empty", id: "rpReportEmpty", text: "이번 대화에서 교정된 문장이 없어요. 원어민 표현으로 끝까지 말했어요! 👏" }));
+    }
+
+    var tips = [];
+    s.turns.forEach(function (t) {
+      if (t.tip && tips.indexOf(t.tip) < 0) tips.push(t.tip);
     });
-    box.appendChild(list);
+    tips = tips.slice(0, 3);
+    box.appendChild(el("div", { class: "section-head section-head-tight" }, [el("h2", { text: "핵심 팁" })]));
+    var tipList = el("div", { class: "rp-report-tips", id: "rpReportTips" });
+    tips.forEach(function (t) { tipList.appendChild(el("p", { class: "rp-report-tip", text: "💡 " + t })); });
+    box.appendChild(tipList);
+
+    var speakList = fixes.length ? fixes.map(function (f) { return f.fix; }) : s.turns.map(function (t) { return RP().naturalOf(t).text; });
+    var allIn = !fixes.length || fixes.every(function (f) {
+      return S.sip.items("en").some(function (w) { return w.id === roleplaySipId(s, f.i); });
+    });
+    var acts = el("div", { class: "rp-report-actions" });
+    acts.appendChild(el("button", { class: "btn btn-blue btn-small", id: "rpReportListen", type: "button",
+      on: { click: function () { rpPlaySequence(speakList); } } }, [icon("speaker", "btn-ico"), "원어민 TTS 이어 듣기"]));
+    acts.appendChild(el("button", {
+      class: "btn btn-small " + (fixes.length ? (allIn ? "btn-primary" : "btn-ghost") : "btn-ghost"),
+      id: "rpAddAll", type: "button", disabled: !fixes.length,
+      dataset: { added: allIn && fixes.length ? "1" : "0" },
+      on: {
+        click: function () {
+          if (!fixes.length) return;
+          fixes.forEach(function (f) { addRoleplaySip(f.i); });
+          beep("correct");
+          toast("교정 문장 " + fixes.length + "개를 복습에 담았어요 · 내일부터 1·3·7·14·30일");
+          render();
+        }
+      }
+    }, [fixes.length ? (allIn ? "복습에 담김 ✓" : "교정 문장 모두 복습에 담기") : "담을 교정 문장 없음"]));
+    box.appendChild(acts);
+
+    var again = s.mate
+      ? el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { startMate(s.mateId); } } }, ["🔁 다시 수다"])
+      : el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { rpStart(s.id); } } }, ["🔁 다시 해보기"]);
+    var other = s.mate
+      ? el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { UI.rpRun = null; UI.view = "mate"; render(); } } }, ["다른 메이트"])
+      : el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { UI.rpRun = null; UI.view = "roleplay"; render(); } } }, ["다른 상황 고르기"]);
     box.appendChild(el("div", { class: "rp-result-actions" }, [
-      el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { rpStart(s.id); } } }, ["🔁 다시 해보기"]),
-      el("button", { class: "btn btn-ghost btn-small", type: "button", on: { click: function () { UI.rpRun = null; UI.view = "roleplay"; render(); } } }, ["다른 상황 고르기"]),
+      again, other,
       el("button", { class: "btn btn-primary btn-small", type: "button", on: { click: function () { UI.rpRun = null; UI.view = "today"; render(); } } }, ["오늘로"])
     ]));
     return box;
@@ -5324,7 +5677,7 @@
     var s = RP().byId(run.id);
     if (!s) return viewRoleplay();
     var wrap = el("div", { class: "view view-rp-talk" });
-    wrap.appendChild(el("div", { class: "rp-stage" }, [
+    wrap.appendChild(el("div", { class: "rp-stage", id: "rpStage" }, [
       el("span", { class: "rp-stage-emoji", text: s.emoji }),
       el("div", { class: "rp-stage-copy" }, [
         el("b", { text: s.title }),
@@ -5332,6 +5685,9 @@
       ]),
       el("span", { class: "rp-stage-turn", text: (run.done ? s.turns.length : run.turn + 1) + " / " + s.turns.length })
     ]));
+    wrap.appendChild(s.mate
+      ? el("p", { class: "rp-mode-note", id: "rpModeNote", text: "🔁 메아리 코칭 · " + s.mate.name + " (" + s.mate.tag + ")와의 수다" })
+      : rpModeToggle(true, run.mode));
 
     var thread = el("div", { class: "rp-thread", id: "rpThread" });
     run.log.forEach(function (entry) {
@@ -5343,8 +5699,17 @@
       ]));
       thread.appendChild(el("div", { class: "rp-line is-me" + (entry.ok ? " is-ok" : " is-bad") }, [
         el("p", { class: "rp-say", lang: "en", text: opt.text || "" }),
-        !entry.ok ? el("p", { class: "rp-fix-line", text: "→ " + RP().naturalOf(turn).text }) : null
+        !entry.ok && entry.fix ? el("p", { class: "rp-fix-line", text: "→ " + entry.fix }) : null
       ]));
+      if (entry.echo && entry.echoSay) {
+        thread.appendChild(el("div", { class: "rp-line is-coach", id: "rpEcho" + entry.i }, [
+          el("span", { class: "rp-who", text: "🧑‍🏫 메아리 코칭" }),
+          el("p", { class: "rp-say rp-echo-say", lang: "en", text: entry.echoSay }),
+          el("p", { class: "rp-ko", text: entry.ok ? "그대로 칭찬하고 다음 대사로 이어 갔어요." : "내 표현을 자연스럽게 되받아치고 다음 대사로 이어 갔어요 · 복습에 담았어요" }),
+          el("button", { class: "rp-play", type: "button", on: { click: function () { playText(entry.echoSay, rpLocale(s), 0.86); } } },
+            [icon("speaker", "btn-ico"), "다시 듣기"])
+        ]));
+      }
     });
 
     if (!run.done) {
@@ -5354,9 +5719,10 @@
         el("p", { class: "rp-say", lang: "en", text: turn.npc }),
         el("p", { class: "rp-ko", text: turn.npcKo }),
         el("button", { class: "rp-play", type: "button", "aria-label": "원어민 대사 듣기",
-          on: { click: function () { playText(turn.npc, RP().locale, 0.92); } } }, [icon("speaker", "btn-ico"), "듣기"])
+          on: { click: function () { playText(turn.npc, rpLocale(s), 0.92); } } }, [icon("speaker", "btn-ico"), "듣기"])
       ]));
       thread.appendChild(el("p", { class: "rp-prompt", text: "내 차례 — 어떻게 말할까요?" }));
+      if (!run.locked) thread.appendChild(rpHintArea(turn));
       var opts = el("div", { class: "rp-options" });
       var natIdx = RP().naturalIndex(turn);
       turn.options.forEach(function (o, i) {
@@ -5375,7 +5741,7 @@
       thread.appendChild(opts);
       if (run.locked) thread.appendChild(rpFeedback(s, run.turn));
     } else {
-      thread.appendChild(rpResultCard(s, run));
+      thread.appendChild(rpReportCard(s, run));
     }
     wrap.appendChild(thread);
     return wrap;
@@ -5477,7 +5843,7 @@
     if (UI.view === "chainDrill") UI.view = "chain";
     else if (UI.view === "pronDrill" || UI.view === "dictation") UI.view = "pron";
     else if (UI.view === "sorituneListen" || UI.view === "sorituneBlock" || UI.view === "sorituneEar") UI.view = "soritune";
-    else if (UI.view === "roleplayTalk") UI.view = "roleplay";
+    else if (UI.view === "roleplayTalk") UI.view = (UI.rpRun && UI.rpRun.mate) ? "mate" : "roleplay";
     else UI.view = "today";
     render();
   }
@@ -5562,6 +5928,7 @@
     else if (UI.view === "sipResult") node = viewSipResult();
     else if (UI.view === "roleplay") node = viewRoleplay();
     else if (UI.view === "roleplayTalk") node = viewRoleplayTalk();
+    else if (UI.view === "mate") node = viewMate();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -5585,6 +5952,7 @@
         hash === "chain" || hash === "pron" || hash === "words" || hash === "mission" || hash === "soritune") UI.view = hash;
       if (hash === "sheet") UI.view = "sheet";
       if (hash === "roleplay") { UI.view = "roleplay"; UI.rpFilter = S.get().prefs.track; }
+      if (hash === "mate") UI.view = "mate";
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {
@@ -5639,6 +6007,19 @@
     roleplayPick: rpPick,
     roleplayNext: rpNext,
     roleplaySip: rpToggleSip,
+    hintAnswerIndex: function (en) {
+      var run = UI.rpRun;
+      if (!run) return -1;
+      var s = RP().byId(run.id);
+      if (!s) return -1;
+      return hintOptionIndex(s.turns[run.turn], en);
+    },
+    setRoleplayMode: rpSetMode,
+    roleplayMode: rpMode,
+    startMate: startMate,
+    openMate: function () { Speech.stop(); UI.view = "mate"; render(); },
+    mateBrief: function (mateId) { return RP().mateBrief(S.get(), trackId(), mateId); },
+    buildMate: function (mateId) { return RP().buildMate(mateId, S.get(), trackId()); },
     prescription: function () { return PL().prescribe(S.get(), L(), S.sip.now()); },
     runPrescription: runPrescription,
     __ui: UI

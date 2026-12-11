@@ -22,7 +22,7 @@
       wrong: {},
       sip: { items: {}, graduated: 0 },
       library: {},
-      prefs: { sound: true, slow: false, installDismissed: false, readerRate: 0.9, readerKo: false, track: "daily" },
+      prefs: { sound: true, slow: false, installDismissed: false, readerRate: 0.9, readerKo: false, track: "daily", rpMode: "instant" },
       words: { mastered: {}, starred: {} },
       chain: {},
       pron: {},
@@ -64,6 +64,7 @@
     var tracks = global.KING_TRACKS || [];
     var trackOk = !tracks.length || tracks.some(function (t) { return t.id === st.prefs.track; });
     if (!trackOk) st.prefs.track = "daily";
+    if (st.prefs.rpMode !== "echo" && st.prefs.rpMode !== "instant") st.prefs.rpMode = "instant";
     st.exams = normalizeExams(st.exams);
     st.wrong = normalizeWrong(st.wrong);
     st.sip = normalizeSip(st.sip);
@@ -485,6 +486,7 @@
           npc: str(c.npc),
           mine: str(c.mine),
           fix: str(c.fix),
+          fixKo: str(c.fixKo),
           tip: str(c.tip),
           at: str(c.at) || null
         };
@@ -532,6 +534,7 @@
       npc: str(rec.npc),
       mine: str(rec.mine),
       fix: str(rec.fix),
+      fixKo: str(rec.fixKo),
       tip: str(rec.tip),
       at: new Date().toISOString()
     };

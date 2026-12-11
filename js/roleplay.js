@@ -470,6 +470,493 @@
     }
   ];
 
+  /* ============================================================
+   * 💬 한국어 힌트 도우미 — 턴마다 「이거 영어로 뭐라고 해?」
+   * 그 상황에서 말하고 싶은 한국어 의도 2~3개와 바로 쓸 수 있는 영어 표현.
+   * ============================================================ */
+  var HINTS = {
+    "rp-daily-cafe": [
+      [
+        { ko: "아메리카노 한 잔 주문하고 싶어요", en: "Could I get an Americano, please?", mean: "아메리카노 한 잔 주시겠어요?" },
+        { ko: "사이즈 큰 걸로 주세요", en: "A large one, please.", mean: "큰 걸로 주세요." },
+        { ko: "아직 고르는 중이에요", en: "I'm still deciding, thanks.", mean: "아직 고르고 있어요, 괜찮아요." }
+      ],
+      [
+        { ko: "아이스로 주세요", en: "Iced, please.", mean: "아이스로 주세요." },
+        { ko: "따뜻한 걸로 주세요", en: "Hot, please.", mean: "따뜻한 걸로 주세요." },
+        { ko: "샷을 하나 더 넣어 주세요", en: "Could you add an extra shot?", mean: "샷을 하나 더 넣어 주시겠어요?" }
+      ],
+      [
+        { ko: "포장해서 갈게요", en: "To go, please.", mean: "포장해 주세요." },
+        { ko: "매장에서 마실게요", en: "For here, please.", mean: "매장에서 마실게요." },
+        { ko: "봉투 하나 주시겠어요?", en: "Could I get a bag, please?", mean: "봉투 하나 주시겠어요?" }
+      ],
+      [
+        { ko: "카드로 낼게요", en: "I'll pay by card.", mean: "카드로 계산할게요." },
+        { ko: "영수증 받을 수 있을까요?", en: "Could I get a receipt?", mean: "영수증 받을 수 있을까요?" },
+        { ko: "잔돈은 가지세요", en: "Keep the change.", mean: "거스름돈은 가지세요." }
+      ]
+    ],
+    "rp-daily-directions": [
+      [
+        { ko: "역 가는 길을 묻고 싶어요", en: "Could you tell me how to get to the station?", mean: "역에 어떻게 가는지 알려 주시겠어요?" },
+        { ko: "이 근처에 지하철역이 있나요?", en: "Is there a subway station near here?", mean: "이 근처에 지하철역이 있나요?" },
+        { ko: "지도를 보고 있는 중이에요", en: "I'm just checking the map, thanks.", mean: "그냥 지도 보는 중이에요, 괜찮아요." }
+      ],
+      [
+        { ko: "여기서 먼가요?", en: "Is it far from here?", mean: "여기서 먼가요?" },
+        { ko: "걸어서 얼마나 걸려요?", en: "How long does it take on foot?", mean: "걸어서 얼마나 걸리나요?" },
+        { ko: "은행이 어느 쪽이에요?", en: "Which way is the bank?", mean: "은행이 어느 쪽인가요?" }
+      ],
+      [
+        { ko: "정말 고마워요", en: "Thank you so much for your help.", mean: "도와주셔서 정말 고마워요." },
+        { ko: "한 번 더 말해 주실 수 있나요?", en: "Could you say that again, please?", mean: "그거 한 번 더 말해 주시겠어요?" },
+        { ko: "버스로도 갈 수 있나요?", en: "Can I get there by bus too?", mean: "버스로도 거기 갈 수 있나요?" }
+      ]
+    ],
+    "rp-daily-store": [
+      [
+        { ko: "우유를 못 찾았어요", en: "I couldn't find the milk.", mean: "우유를 못 찾았어요." },
+        { ko: "우유가 어느 통로에 있나요?", en: "Which aisle is the milk in?", mean: "우유가 어느 통로에 있나요?" },
+        { ko: "네, 다 찾았어요", en: "Yes, I found everything, thanks.", mean: "네, 다 찾았어요, 고마워요." }
+      ],
+      [
+        { ko: "아니요, 다 됐어요", en: "No, that's all, thanks.", mean: "아니요, 그게 다예요, 고마워요." },
+        { ko: "달걀도 하나 주세요", en: "Could I also get some eggs?", mean: "달걀도 좀 주시겠어요?" },
+        { ko: "얼마예요?", en: "How much is it?", mean: "얼마인가요?" }
+      ],
+      [
+        { ko: "카드로 할게요", en: "Card, please.", mean: "카드로 할게요." },
+        { ko: "현금으로 낼게요", en: "Cash, please.", mean: "현금으로 낼게요." },
+        { ko: "봉투도 하나 주시겠어요?", en: "Could I get a bag as well?", mean: "봉투도 하나 주시겠어요?" }
+      ]
+    ],
+    "rp-daily-neighbor": [
+      [
+        { ko: "네, 지난주에 이사 왔어요", en: "Yes, I moved in last week.", mean: "네, 지난주에 이사 왔어요." },
+        { ko: "반가워요, 저는 501호 승우예요", en: "Nice to meet you, I'm Seungwoo from 501.", mean: "반가워요, 저는 501호 승우예요." },
+        { ko: "이사 온 지 얼마 안 됐어요", en: "I just moved in a few days ago.", mean: "며칠 전에 이사 왔어요." }
+      ],
+      [
+        { ko: "달리기와 음악 듣기를 좋아해요", en: "I like running and listening to music.", mean: "달리기와 음악 듣기를 좋아해요." },
+        { ko: "주말엔 보통 집에서 쉬어요", en: "I usually just relax at home on weekends.", mean: "주말엔 보통 집에서 쉬어요." },
+        { ko: "당신은요?", en: "How about you?", mean: "당신은요?" }
+      ],
+      [
+        { ko: "알려 줘서 고마워요", en: "Thanks for the tip!", mean: "알려 줘서 고마워요!" },
+        { ko: "강변 길 한번 가 볼게요", en: "I'll check out the river trail.", mean: "강변 길 한번 가 볼게요." },
+        { ko: "또 봐요", en: "See you around!", mean: "또 봐요!" }
+      ]
+    ],
+    "rp-travel-airport": [
+      [
+        { ko: "여기 있습니다", en: "Here you are.", mean: "여기 있습니다." },
+        { ko: "가방에서 꺼내는 중이에요", en: "Just a moment, it's in my bag.", mean: "잠시만요, 가방에 있어요." },
+        { ko: "여권을 잃어버렸어요", en: "I'm afraid I lost my passport.", mean: "여권을 잃어버린 것 같아요." }
+      ],
+      [
+        { ko: "관광하러 왔어요", en: "I'm here for sightseeing.", mean: "관광하러 왔어요." },
+        { ko: "열흘 동안 머물 거예요", en: "I'm staying for ten days.", mean: "열흘 동안 머물 거예요." },
+        { ko: "친구를 만나러 왔어요", en: "I'm here to visit a friend.", mean: "친구를 만나러 왔어요." }
+      ],
+      [
+        { ko: "시내 호텔에 묵어요", en: "I'm staying at a hotel downtown.", mean: "시내 호텔에 묵어요." },
+        { ko: "예약한 호텔 이름을 말하고 싶어요", en: "I have a reservation at the Marina Bay Hotel.", mean: "마리나 베이 호텔에 예약했어요." },
+        { ko: "친구 집에 머물 거예요", en: "I'm staying at my friend's place.", mean: "친구 집에 머물 거예요." }
+      ],
+      [
+        { ko: "열흘요", en: "For ten days.", mean: "열흘요." },
+        { ko: "21일에 돌아가요", en: "I fly back on the 21st.", mean: "21일에 돌아가요." },
+        { ko: "일주일쯤 있을 거예요", en: "About a week, I think.", mean: "일주일쯤 될 것 같아요." }
+      ]
+    ],
+    "rp-travel-hotel": [
+      [
+        { ko: "네, 이 이름으로 예약했어요", en: "Yes, I have a reservation under the name Lee.", mean: "네, 이 이름으로 예약했어요." },
+        { ko: "예약이 있는지 확인하고 싶어요", en: "Could you check if I have a reservation?", mean: "제 예약이 있는지 확인해 주시겠어요?" },
+        { ko: "예약 없이 왔어요", en: "No, I don't have a reservation.", mean: "아니요, 예약 안 했어요." }
+      ],
+      [
+        { ko: "물론이죠, 여기요", en: "Of course, here it is.", mean: "물론이죠, 여기 있습니다." },
+        { ko: "여권을 가방에 두고 왔어요", en: "I left my passport in my bag — one moment.", mean: "여권을 가방에 두고 왔어요, 잠시만요." },
+        { ko: "여권 사본도 되나요?", en: "Would a copy of my passport work?", mean: "여권 사본도 괜찮을까요?" }
+      ],
+      [
+        { ko: "조식은 무료인가요?", en: "Is breakfast included?", mean: "조식이 포함인가요?" },
+        { ko: "체크아웃은 몇 시인가요?", en: "What time is check-out?", mean: "체크아웃은 몇 시인가요?" },
+        { ko: "짐을 맡아 주실 수 있나요?", en: "Could you keep my luggage for me?", mean: "제 짐을 맡아 주시겠어요?" }
+      ],
+      [
+        { ko: "와이파이 비밀번호가 어떻게 되나요?", en: "Could you tell me the Wi-Fi password?", mean: "와이파이 비밀번호를 알려 주시겠어요?" },
+        { ko: "방에 물을 하나 더 주시겠어요?", en: "Could I get an extra bottle of water?", mean: "물 한 병 더 주시겠어요?" },
+        { ko: "엘리베이터가 어디에 있나요?", en: "Where is the elevator?", mean: "엘리베이터가 어디에 있나요?" }
+      ]
+    ],
+    "rp-travel-restaurant": [
+      [
+        { ko: "두 명이에요", en: "A table for two, please.", mean: "두 명 자리 부탁해요." },
+        { ko: "네 명 자리 있어요?", en: "Do you have a table for four?", mean: "네 명 자리 있나요?" },
+        { ko: "예약한 이름으로 왔어요", en: "I have a reservation under the name Lee.", mean: "이 이름으로 예약했어요." }
+      ],
+      [
+        { ko: "그릴드 치킨으로 주세요", en: "I'll have the grilled chicken, please.", mean: "그릴드 치킨으로 할게요." },
+        { ko: "메뉴를 좀 더 볼게요", en: "Could I have a few more minutes?", mean: "몇 분만 더 볼 수 있을까요?" },
+        { ko: "추천 메뉴가 뭐예요?", en: "What do you recommend?", mean: "뭘 추천하시나요?" }
+      ],
+      [
+        { ko: "물만 주세요", en: "Just water, please.", mean: "물만 주세요." },
+        { ko: "맵지 않게 해 주세요", en: "Could you make it not spicy?", mean: "맵지 않게 해 주시겠어요?" },
+        { ko: "콜라 한 잔 주세요", en: "Could I get a Coke, please?", mean: "콜라 한 잔 주시겠어요?" }
+      ],
+      [
+        { ko: "지금은 이게 다예요", en: "That's all for now, thank you.", mean: "지금은 이게 다예요, 고마워요." },
+        { ko: "디저트 메뉴 볼 수 있을까요?", en: "Could I see the dessert menu?", mean: "디저트 메뉴 볼 수 있을까요?" },
+        { ko: "계산서를 주시겠어요?", en: "Could we get the check, please?", mean: "계산서 주시겠어요?" }
+      ]
+    ],
+    "rp-travel-taxi": [
+      [
+        { ko: "센트럴 역으로 가 주세요", en: "Could you take me to Central Station, please?", mean: "센트럴 역으로 가 주시겠어요?" },
+        { ko: "이 주소로 가 주세요", en: "Could you take me to this address?", mean: "이 주소로 가 주시겠어요?" },
+        { ko: "공항까지 갈 수 있나요?", en: "Can you take me to the airport?", mean: "공항까지 가 주실 수 있나요?" }
+      ],
+      [
+        { ko: "요금이 대략 얼마예요?", en: "About how much will it be?", mean: "대략 얼마쯤 나올까요?" },
+        { ko: "더 빨리 갈 수 있는 길이 있나요?", en: "Is there a faster way?", mean: "더 빨리 가는 길이 있나요?" },
+        { ko: "영수증 받을 수 있을까요?", en: "Could I get a receipt?", mean: "영수증 받을 수 있을까요?" }
+      ],
+      [
+        { ko: "카드로 낼 수 있나요?", en: "Can I pay by card?", mean: "카드로 낼 수 있나요?" },
+        { ko: "거스름돈은 가지세요", en: "Keep the change.", mean: "거스름돈은 가지세요." },
+        { ko: "여기서 내릴게요", en: "I'll get out here, thanks.", mean: "여기서 내릴게요, 고마워요." }
+      ]
+    ],
+    "rp-biz-intro": [
+      [
+        { ko: "저도 반가워요, 영업팀 승우예요", en: "Nice to meet you too. I'm Seungwoo from sales.", mean: "저도 반가워요, 영업팀 승우예요." },
+        { ko: "마케팅팀과 일하게 되어 기뻐요", en: "I'm glad to be working with marketing.", mean: "마케팅팀과 일하게 되어 기뻐요." },
+        { ko: "이번이 첫 방문이에요", en: "It's my first time here.", mean: "여기는 처음이에요." }
+      ],
+      [
+        { ko: "3년쯤 됐어요", en: "I've been here for about three years.", mean: "여기 온 지 3년쯤 됐어요." },
+        { ko: "작년에 입사했어요", en: "I joined the company last year.", mean: "작년에 입사했어요." },
+        { ko: "이번 달로 5년이에요", en: "It'll be five years this month.", mean: "이번 달로 5년이 돼요." }
+      ],
+      [
+        { ko: "네, 처음이에요", en: "Yes, it's my first time.", mean: "네, 처음이에요." },
+        { ko: "전에 두 번 왔어요", en: "Actually, I've been here before.", mean: "사실 전에 와 봤어요." },
+        { ko: "워크숍이 기대돼요", en: "I'm looking forward to the workshop.", mean: "워크숍이 기대돼요." }
+      ]
+    ],
+    "rp-biz-meeting": [
+      [
+        { ko: "3월은 조금 빠듯한 것 같아요", en: "I think March is a bit tight.", mean: "3월은 조금 빠듯한 것 같아요." },
+        { ko: "4월로 미룰 수 있을까요?", en: "Could we push it to April?", mean: "4월로 미룰 수 있을까요?" },
+        { ko: "찬성입니다", en: "I think March works for us.", mean: "3월도 괜찮다고 생각해요." }
+      ],
+      [
+        { ko: "테스트에 6주가 필요해요", en: "Because we need six weeks for testing.", mean: "테스트에 6주가 필요하기 때문이에요." },
+        { ko: "디자인 일정이 아직 안 끝났어요", en: "Because the design work isn't finished yet.", mean: "디자인 작업이 아직 안 끝났기 때문이에요." },
+        { ko: "지난번과 비교해 보고 싶어요", en: "Let me check how it compares to last time.", mean: "지난번과 비교해 볼게요." }
+      ],
+      [
+        { ko: "이해해요, 3월 베타는 어떨까요?", en: "I understand. How about a beta in March?", mean: "이해해요. 3월에 베타를 하는 건 어떨까요?" },
+        { ko: "고객사와 다시 이야기해 볼 수 있을까요?", en: "Could we go back to the client about the date?", mean: "일정을 고객사와 다시 이야기해 볼 수 있을까요?" },
+        { ko: "그럼 4월 초는 어떤가요?", en: "Then how about early April?", mean: "그럼 4월 초는 어떨까요?" }
+      ],
+      [
+        { ko: "목요일까지 보낼게요", en: "Sure, I'll send it by Thursday.", mean: "네, 목요일까지 보낼게요." },
+        { ko: "금요일 오전까지 드릴게요", en: "I'll get it to you by Friday morning.", mean: "금요일 오전까지 드릴게요." },
+        { ko: "누구에게 보내면 되나요?", en: "Who should I send it to?", mean: "누구에게 보내면 되나요?" }
+      ]
+    ],
+    "rp-biz-schedule": [
+      [
+        { ko: "화요일 오후 어떠세요?", en: "Sure. Would Tuesday afternoon work for you?", mean: "네. 화요일 오후 괜찮으세요?" },
+        { ko: "이번 주 금요일은 어때요?", en: "How about Friday this week?", mean: "이번 주 금요일은 어때요?" },
+        { ko: "통화는 얼마나 필요할까요?", en: "How long do you think we'll need?", mean: "얼마나 걸릴 것 같으세요?" }
+      ],
+      [
+        { ko: "그럼 수요일 오전은 어때요?", en: "No problem. How about Wednesday morning?", mean: "괜찮아요. 수요일 오전은 어때요?" },
+        { ko: "다음 주에 잡을까요?", en: "Shall we look at next week instead?", mean: "대신 다음 주를 볼까요?" },
+        { ko: "가능한 시간을 알려 주시겠어요?", en: "Could you send me a few times that work?", mean: "가능한 시간 몇 개를 보내 주시겠어요?" }
+      ],
+      [
+        { ko: "통화 끝나고 바로 보낼게요", en: "Will do. I'll send it right after this call.", mean: "그럴게요. 통화 끝나고 바로 보낼게요." },
+        { ko: "참석자 목록을 알려 주세요", en: "Could you let me know who should join?", mean: "누가 참석하면 되는지 알려 주시겠어요?" },
+        { ko: "초대장에 안건도 넣을게요", en: "I'll add the agenda to the invite.", mean: "초대장에 안건도 넣을게요." }
+      ],
+      [
+        { ko: "좋은 생각이에요, 추가할게요", en: "Good idea. I'll add them to the invite.", mean: "좋은 생각이에요. 초대에 추가할게요." },
+        { ko: "디자인팀은 필요 없을 것 같아요", en: "I don't think we need them this time.", mean: "이번엔 필요 없을 것 같아요." },
+        { ko: "디자인팀 리드에게 먼저 물어볼게요", en: "Let me check with the design lead first.", mean: "디자인팀 리드에게 먼저 물어볼게요." }
+      ]
+    ],
+    "rp-biz-call": [
+      [
+        { ko: "미소프트 이승우인데 박 부장님 연결 부탁드려요", en: "This is Seungwoo Lee from Misoft. Could I speak to Ms. Park?", mean: "미소프트 이승우인데 박 부장님과 통화할 수 있을까요?" },
+        { ko: "견적 문의로 전화드렸어요", en: "I'm calling about a quotation.", mean: "견적 문의로 전화드렸어요." },
+        { ko: "통화 가능한 시간이 언제인가요?", en: "When would be a good time to call back?", mean: "언제 다시 전화하면 좋을까요?" }
+      ],
+      [
+        { ko: "3시 이후에 전화해 달라고 전해 주세요", en: "Could you ask her to call me back after three?", mean: "3시 이후에 다시 전화해 달라고 전해 주시겠어요?" },
+        { ko: "메시지를 남기고 싶어요", en: "Yes, I'd like to leave a message, please.", mean: "네, 메시지를 남기고 싶어요." },
+        { ko: "나중에 다시 전화할게요", en: "I'll try again later, thank you.", mean: "나중에 다시 전화할게요, 고마워요." }
+      ],
+      [
+        { ko: "네, 가지고 계실 거예요", en: "Yes, she does.", mean: "네, 가지고 계세요." },
+        { ko: "제 번호를 다시 알려 드릴게요", en: "Let me give you my number again.", mean: "제 번호를 다시 알려 드릴게요." },
+        { ko: "혹시 몰라 메일도 보낼게요", en: "I'll send an email as well, just in case.", mean: "혹시 몰라 메일도 보낼게요." }
+      ]
+    ]
+  };
+
+  var EN_TITLES = {
+    "rp-daily-cafe": "ordering at a café",
+    "rp-daily-directions": "asking for directions",
+    "rp-daily-store": "checking out at the store",
+    "rp-daily-neighbor": "small talk with a neighbor",
+    "rp-travel-airport": "going through immigration",
+    "rp-travel-hotel": "checking in at a hotel",
+    "rp-travel-restaurant": "ordering at a restaurant",
+    "rp-travel-taxi": "taking a taxi",
+    "rp-biz-intro": "small talk at the office",
+    "rp-biz-meeting": "sharing an opinion in a meeting",
+    "rp-biz-schedule": "scheduling a call",
+    "rp-biz-call": "answering a business call"
+  };
+
+  SCENARIOS.forEach(function (s) {
+    s.en = EN_TITLES[s.id] || s.title;
+    var rows = HINTS[s.id] || [];
+    (s.turns || []).forEach(function (t, i) { t.hints = rows[i] || []; });
+  });
+
+  /* ============================================================
+   * 🤝 원어민 메이트 수다 — 지난 학습 기록을 기억하고 이어 가는 3턴 수다
+   * ============================================================ */
+  var MATES = [
+    {
+      id: "jeremy", name: "Jeremy", emoji: "🧑‍🦱", locale: "en-US",
+      from: "미국 시애틀", tag: "캐주얼 친구", tone: "편하게 반말로 수다 떠는 친구"
+    },
+    {
+      id: "linda", name: "Linda", emoji: "👩‍🦰", locale: "en-GB",
+      from: "영국 런던", tag: "다정한 코치", tone: "차분하고 다정하게 이끄는 코치"
+    }
+  ];
+
+  var mateScenarios = {};
+
+  function mateOf(id) {
+    for (var i = 0; i < MATES.length; i++) if (MATES[i].id === id) return MATES[i];
+    return null;
+  }
+
+  function enOf(s) { return (s && (s.en || EN_TITLES[s.id])) || (s ? s.title : ""); }
+
+  function runsOf(state) {
+    return (state && state.roleplay && state.roleplay.runs) || {};
+  }
+
+  function recentDone(state) {
+    var runs = runsOf(state);
+    var list = SCENARIOS.filter(function (s) { return runs[s.id] && runs[s.id].done; });
+    list.sort(function (a, b) {
+      return String(runs[b.id].at || "").localeCompare(String(runs[a.id].at || ""));
+    });
+    return list[0] || null;
+  }
+
+  function lastCorrection(state) {
+    var list = (state && state.roleplay && state.roleplay.corrected) || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].fix && list[i].fix !== list[i].mine) return list[i];
+    }
+    return null;
+  }
+
+  function nextScenario(track, runs, recent) {
+    var rec = recommended(track, runs);
+    if (recent && rec && rec.id === recent.id) {
+      var pool = recent.track ? byTrack(recent.track) : SCENARIOS.slice();
+      var idx = pool.indexOf(recent);
+      if (idx >= 0 && pool.length) rec = pool[(idx + 1) % pool.length] || rec;
+    }
+    return rec;
+  }
+
+  /** 문장을 따옴표로 인용할 때 끝 마침표를 걷어 냅니다. */
+  function quoteOf(text) {
+    var t = String(text || "").trim().replace(/[.!?]+$/, "");
+    return "'" + t + "'";
+  }
+
+  function thirdOptionFor(scenarioId, turnNo, notText) {
+    var sc = byIdMap[scenarioId];
+    var t = sc && sc.turns[turnNo];
+    if (!t) return null;
+    for (var i = 0; i < t.options.length; i++) {
+      var o = t.options[i];
+      if (!o.ok && o.text !== notText) return { text: o.text, ko: o.ko, why: o.why };
+    }
+    return null;
+  }
+
+  /** 홈·메이트 화면에 보여 줄 「기억」 한 줄 */
+  function mateBrief(state, track, mateId) {
+    var runs = runsOf(state);
+    var recent = recentDone(state);
+    var corr = lastCorrection(state);
+    var next = nextScenario(track, runs, recent);
+    var line;
+    if (recent && corr) {
+      line = "지난번 " + recent.title + " 기억해요 · 교정한 " + quoteOf(corr.fix) + "을 오늘 다시 말해 봐요";
+    } else if (recent) {
+      line = "지난번 " + recent.title + " 기억해요 · 오늘은 " + next.title + "으로 이어가요";
+    } else if (corr) {
+      line = "최근 교정 문장 " + quoteOf(corr.fix) + " 기억해요 · 가볍게 수다 떨어요";
+    } else {
+      line = "아직 기록이 없어요 · " + next.title + "부터 가볍게 시작해요";
+    }
+    return {
+      line: line,
+      recentId: recent ? recent.id : "",
+      recentTitle: recent ? recent.title : "",
+      recentEn: recent ? enOf(recent) : "",
+      correctionFix: corr ? corr.fix : "",
+      correctionMine: corr ? corr.mine : "",
+      nextId: next ? next.id : "",
+      nextTitle: next ? next.title : "",
+      nextEn: next ? enOf(next) : ""
+    };
+  }
+
+  /** 메이트와의 3턴 수다 대본을 지난 기록으로 만듭니다. */
+  function buildMate(mateId, state, track) {
+    var mate = mateOf(mateId) || MATES[0];
+    var runs = runsOf(state);
+    var recent = recentDone(state);
+    var corr = lastCorrection(state);
+    var next = nextScenario(track, runs, recent);
+    var jeremy = mate.id === "jeremy";
+    var nextEn = enOf(next);
+    var turns = [];
+
+    // 1턴 — 지난 학습을 기억하는 첫인사
+    var greet;
+    if (recent) {
+      greet = {
+        npc: jeremy
+          ? "Hey, good to see you again! Last time you worked on " + enOf(recent) + ", right?"
+          : "Hello again, lovely to see you! Last time we practiced " + enOf(recent) + ", didn't we?",
+        npcKo: "또 만났네요! 지난번에 " + recent.title + " 연습하셨죠?",
+        options: [
+          { text: "That's right. It feels much easier now.", ko: "맞아요. 이제 훨씬 쉬워요.", ok: true },
+          { text: "Yes, I did it yesterday practice.", ko: "네, 어제 연습했어요.", why: "과거는 I practiced it yesterday.처럼 시간을 뒤에 두고 말해요." },
+          { text: "It is easy more than before.", ko: "예전보다 쉬워요.", why: "비교는 much easier 또는 easier than before로 말해요." }
+        ],
+        tip: "지난 학습을 되짚을 땐 That's right. It feels much easier now.로 받아요."
+      };
+    } else {
+      greet = {
+        npc: jeremy
+          ? "Hey, good to see you! Ready for a quick chat about " + nextEn + "?"
+          : "Hello there! Shall we warm up with " + nextEn + " today?",
+        npcKo: "반가워요! 오늘은 " + next.title + "부터 가볍게 이야기해 볼까요?",
+        options: [
+          { text: "Sounds good. Let's start with that.", ko: "좋아요. 그걸로 시작해요.", ok: true },
+          { text: "Yes, I want start that.", ko: "네, 그거 시작하고 싶어요.", why: "want 뒤에는 to를 붙여 I want to start with that.으로 말해요." },
+          { text: "That is okay for me also.", ko: "저도 괜찮아요.", why: "That works for me.처럼 짧고 자연스럽게 말해요." }
+        ],
+        tip: "가볍게 시작할 땐 Sounds good. Let's start with that.이 자연스러워요."
+      };
+    }
+    greet.hints = [
+      { ko: "네, 지난번에 연습했어요", en: "That's right, I practiced it last time.", mean: "맞아요, 지난번에 연습했어요." },
+      { ko: "그 표현이 아직 헷갈려요", en: "I'm still a little confused about that phrase.", mean: "그 표현이 아직 조금 헷갈려요." },
+      { ko: "오늘은 다른 상황을 해 보고 싶어요", en: "Can we try a different situation today?", mean: "오늘은 다른 상황을 해 볼 수 있을까요?" }
+    ];
+    turns.push(greet);
+
+    // 2턴 — 지난번 교정 문장을 기억해서 되묻기 (기록이 없으면 워밍업 한 턴)
+    if (corr) {
+      var w = thirdOptionFor(corr.scenarioId, corr.turn, corr.mine) || {
+        text: "I say it natural please.", ko: "자연스럽게 말해 주세요.",
+        why: "please만 붙이면 부탁이 돼요. Could you say that naturally?처럼 물어요."
+      };
+      turns.push({
+        npc: jeremy
+          ? "Quick check — last time you said " + quoteOf(corr.mine) + ". How would you say it naturally?"
+          : "Before we move on, let's revisit one sentence. You said " + quoteOf(corr.mine) + ". What's the natural way?",
+        npcKo: "지난번에 " + quoteOf(corr.mine) + "라고 하셨죠? 자연스럽게는 어떻게 말할까요?",
+        options: [
+          { text: corr.fix, ko: corr.fixKo || "지난번에 교정한 표현", ok: true },
+          { text: corr.mine, ko: "지난번에 고른 표현", why: corr.tip || "지난번 교정한 표현을 떠올려 보세요." },
+          w
+        ],
+        tip: "지난번 교정한 문장을 한 번 더 소리 내어 말하면 오래 기억에 남아요.",
+        hints: [
+          { ko: "지난번 교정 표현을 그대로 말하고 싶어요", en: "I'd like to say the sentence you corrected last time.", mean: "지난번에 교정해 주신 문장을 말하고 싶어요." },
+          { ko: "다시 한 번 천천히 말해 주세요", en: "Could you say that again more slowly?", mean: "그거 다시 천천히 말해 주시겠어요?" },
+          { ko: "왜 그 표현이 더 자연스러운가요?", en: "Why is that phrase more natural?", mean: "왜 그 표현이 더 자연스러운가요?" }
+        ]
+      });
+    } else {
+      var warm = recent || next;
+      var wt = warm.turns[0];
+      turns.push({
+        npc: wt.npc,
+        npcKo: wt.npcKo,
+        options: wt.options.map(function (o) { return { text: o.text, ko: o.ko, ok: !!o.ok, why: o.why }; }),
+        tip: wt.tip,
+        hints: (wt.hints || []).slice()
+      });
+    }
+
+    // 3턴 — 다음 학습으로 이어 가기
+    turns.push({
+      npc: jeremy
+        ? "Nice work today. Next time, want to try " + nextEn + "?"
+        : "Well done today. Shall we try " + nextEn + " next time?",
+      npcKo: "오늘 잘했어요. 다음엔 " + next.title + "에 도전해 볼까요?",
+      options: [
+        { text: "Sounds good. Let's do that next time.", ko: "좋아요, 다음에 해 볼게요.", ok: true },
+        { text: "Yes, I want try that.", ko: "네, 그거 해 보고 싶어요.", why: "want 뒤에는 to를 붙여 I want to try that.으로 말해요." },
+        { text: "Next time is good go.", ko: "다음에 가면 좋아요.", why: "Next time works for me. 또는 I'd love to.로 말해요." }
+      ],
+      tip: "다음 계획은 Sounds good. Let's do that next time.으로 자연스럽게 말해요.",
+      hints: [
+        { ko: "좋아요, 다음에 해 볼게요", en: "Sounds good, let's do it next time.", mean: "좋아요, 다음에 해 볼게요." },
+        { ko: "조금 더 쉬운 것부터 하고 싶어요", en: "Could we start with something a bit easier?", mean: "조금 더 쉬운 것부터 할 수 있을까요?" },
+        { ko: "오늘은 여기까지 할게요", en: "Let's stop here for today.", mean: "오늘은 여기까지 할게요." }
+      ]
+    });
+
+    var memory = mateBrief(state, track, mate.id);
+
+    return {
+      id: "mate-" + mate.id,
+      mate: mate,
+      mateId: mate.id,
+      emoji: mate.emoji,
+      title: mate.name + "와의 수다",
+      level: "수다",
+      track: track || "daily",
+      locale: mate.locale,
+      place: mate.from + " · " + mate.tag,
+      goal: "지난 학습을 기억하는 " + mate.name + "와 3턴 수다를 떨고 리포트로 마무리해요",
+      turns: turns,
+      memory: memory
+    };
+  }
+
+  function registerMate(sc) {
+    if (!sc || !sc.id) return null;
+    mateScenarios[sc.id] = sc;
+    return sc;
+  }
+
   var byIdMap = {};
   SCENARIOS.forEach(function (s) { byIdMap[s.id] = s; });
 
@@ -490,17 +977,32 @@
     return -1;
   }
 
+  function byTrack(track) {
+    return SCENARIOS.filter(function (s) { return s.track === track; });
+  }
+
+  /** 트랙에서 아직 안 끝낸 시나리오 → 없으면 트랙 첫 시나리오 → 없으면 전체 첫 시나리오 */
+  function recommended(track, runs) {
+    var own = track ? SCENARIOS.filter(function (s) { return s.track === track; }) : SCENARIOS.slice();
+    var pool = own.length ? own : SCENARIOS;
+    for (var i = 0; i < pool.length; i++) {
+      if (!(runs && runs[pool[i].id] && runs[pool[i].id].done)) return pool[i];
+    }
+    return pool[0];
+  }
+
   global.KING_ROLEPLAY = {
-    version: 1,
+    version: 2,
     lang: "en",
     locale: "en-US",
     note: "1:1 롤플레이는 지금 영어로 준비돼 있어요. 중국어·일본어는 다음 업데이트에 들어갈게요.",
     tracks: TRACKS,
     scenarios: SCENARIOS,
-    byId: function (id) { return byIdMap[id] || null; },
+    mates: MATES,
+    byId: function (id) { return byIdMap[id] || mateScenarios[id] || null; },
     trackOf: trackOf,
     trackName: function (id) { var t = trackOf(id); return t ? t.emoji + " " + t.name : id; },
-    byTrack: function (track) { return SCENARIOS.filter(function (s) { return s.track === track; }); },
+    byTrack: byTrack,
     sortForTrack: function (list, track) {
       if (!track) return list.slice();
       var first = list.filter(function (s) { return s.track === track; });
@@ -510,14 +1012,12 @@
     naturalOf: naturalOf,
     naturalIndex: naturalIndex,
     turnCount: function (s) { return s && s.turns ? s.turns.length : 0; },
-    /** 트랙에서 아직 안 끝낸 시나리오 → 없으면 트랙 첫 시나리오 → 없으면 전체 첫 시나리오 */
-    recommended: function (track, runs) {
-      var own = track ? SCENARIOS.filter(function (s) { return s.track === track; }) : SCENARIOS.slice();
-      var pool = own.length ? own : SCENARIOS;
-      for (var i = 0; i < pool.length; i++) {
-        if (!(runs && runs[pool[i].id] && runs[pool[i].id].done)) return pool[i];
-      }
-      return pool[0];
-    }
+    recommended: recommended,
+    enTitle: function (id) { var s = byIdMap[id]; return s ? enOf(s) : ""; },
+    mateOf: mateOf,
+    buildMate: buildMate,
+    registerMate: registerMate,
+    mateBrief: mateBrief,
+    nextScenario: nextScenario
   };
 })(typeof window !== "undefined" ? window : this);

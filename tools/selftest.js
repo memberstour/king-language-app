@@ -1376,7 +1376,8 @@
 
     var tile = byClass("feature-tile").filter(function (n) { return txt(n).indexOf("1:1 롤플레이") >= 0; })[0];
     check("오늘 화면 롤플레이 타일", !!tile);
-    check("오늘 화면 롤플레이 배너", byClass("rp-banner").length === 1);
+    check("오늘 화면 롤플레이 배너", byClass("rp-banner").length === 2 && !!byId("rpBanner") && !!byId("mateBanner"),
+      byClass("rp-banner").length);
     check("배너에 추천 시나리오", !!byId("rpBanner") && txt(byId("rpBanner")).indexOf("추천:") >= 0, txt(byId("rpBanner")).slice(0, 40));
     clickNode(tile, "롤플레이 타일");
     check("롤플레이 목록", ui.view === "roleplay", ui.view);
@@ -1532,6 +1533,238 @@
     check("처방이 최근 오답을 읽음", !!p3.wrong && p3.wrong.sentenceId === "en-01-1" && p3.wrong.text.length > 0, p3.wrong && p3.wrong.text);
   }
 
+  /* ---------- 13. 메아리 코칭 · 1분 수업 리포트 ---------- */
+  function echoCoachingChecks() {
+    var store = g.KingStore;
+    var ui = g.KingApp.__ui;
+    var R = g.KING_ROLEPLAY;
+    g.KingPlan.setToday("2026-12-07");
+
+    store.setPref("rpMode", "instant");
+    g.KingApp.openRoleplay();
+    check("롤플레이 화면 모드 전환", !!byId("rpModeInstant") && !!byId("rpModeEcho"));
+    check("기본은 바로 코칭", g.KingApp.roleplayMode() === "instant" && txt(byId("rpModeInstant")).indexOf("바로 코칭") >= 0);
+    clickNode(byId("rpModeEcho"), "메아리 코칭");
+    check("메아리 코칭 선택", g.KingApp.roleplayMode() === "echo" && store.get().prefs.rpMode === "echo");
+    check("모드 선택 저장", JSON.parse(g.localStorage.getItem(store.KEY)).prefs.rpMode === "echo");
+
+    /* 어색한 표현 → 교정 카드 없이 코치가 되받아치고 다음 턴으로 */
+    g.KingApp.startRoleplay("rp-daily-store");
+    check("메아리 모드로 시작", ui.view === "roleplayTalk" && g.KingApp.roleplayRun().mode === "echo", g.KingApp.roleplayRun().mode);
+    check("대화 화면에 모드 표시", !!byId("rpModes") && txt(byId("rpModeEcho")).indexOf("메아리 코칭") >= 0);
+    var s = R.byId("rp-daily-store");
+    var t0 = s.turns[0];
+    var nat0 = R.naturalOf(t0);
+    var wrongIdx = R.naturalIndex(t0) === 0 ? 1 : 0;
+    var corrBefore = store.roleplay.corrections().length;
+    byClass("rp-option")[wrongIdx].click();
+    check("메아리: 교정 카드로 멈추지 않음", byClass("rp-feedback").length === 0, byClass("rp-feedback").length);
+    check("메아리: 바로 다음 턴", g.KingApp.roleplayRun().turn === 1, g.KingApp.roleplayRun().turn);
+    var coachLine = byClass("rp-line").filter(function (n) { return n.className.indexOf("is-coach") >= 0; })[0];
+    check("메아리: 코치가 되받아침", !!coachLine && txt(coachLine).indexOf("You mean") >= 0, coachLine && txt(coachLine).slice(0, 50));
+    var echoSay = first("rp-echo-say");
+    check("메아리: 자연스러운 문장 포함", !!echoSay && txt(echoSay).indexOf(nat0.text.replace(/[.!?]+$/, "")) >= 0, echoSay && txt(echoSay));
+    check("메아리: 교정 기록 저장", store.roleplay.corrections().length === corrBefore + 1 &&
+      store.roleplay.corrections()[0].fix === nat0.text && store.roleplay.corrections()[0].fixKo === nat0.ko,
+      store.roleplay.corrections()[0] && store.roleplay.corrections()[0].fixKo);
+    check("메아리: 복습 큐 자동 등록", store.sip.items("en").some(function (w) { return w.id === "rp-daily-store-t0"; }));
+    check("메아리: 턴이 바뀌면 힌트 닫힘", ui.rpHint === null);
+
+    /* 맞힌 턴도 흐름을 끊지 않고 칭찬 메아리로 */
+    var t1 = s.turns[1];
+    byClass("rp-option")[R.naturalIndex(t1)].click();
+    check("메아리: 맞힌 턴도 다음 턴으로", byClass("rp-feedback").length === 0 && g.KingApp.roleplayRun().turn === 2,
+      g.KingApp.roleplayRun().turn);
+    check("메아리: 칭찬 메아리", byClass("rp-line").filter(function (n) { return n.className.indexOf("is-coach") >= 0; }).length === 2);
+
+    var guard = 0;
+    while (!g.KingApp.roleplayRun().done && guard < 12) {
+      guard += 1;
+      var rr = g.KingApp.roleplayRun();
+      var opts = byClass("rp-option");
+      var ni = R.naturalIndex(s.turns[rr.turn]);
+      if (!opts[ni]) { check("메아리 보기 찾기", false, rr.turn); break; }
+      opts[ni].click();
+    }
+    check("메아리: 시나리오 완주", g.KingApp.roleplayRun().done === true);
+    check("메아리: 완료 기록 저장", store.roleplay.run("rp-daily-store").done === true);
+
+    /* 📋 1분 수업 리포트 */
+    check("수업 리포트 화면", !!byId("rpReport") && txt(byId("rpReport")).indexOf("1분 수업 리포트") >= 0);
+    check("리포트: 점수", !!byId("rpReportScore") && txt(byId("rpReportScore")).indexOf("/") >= 0, txt(byId("rpReportScore")));
+    check("리포트: 교정된 문장 목록", byClass("rp-report-fix").length === 1 &&
+      txt(first("rp-report-fix")).indexOf(nat0.text) >= 0, byClass("rp-report-fix").length);
+    check("리포트: 내가 고른 표현도", txt(first("rp-report-fix")).indexOf("내 표현") >= 0);
+    check("리포트: 핵심 팁", byClass("rp-report-tip").length >= 1, byClass("rp-report-tip").length);
+    check("리포트: 원어민 TTS 듣기", !!byId("rpReportListen") && byClass("rp-play").length >= 1);
+    check("리포트: 한국어 힌트 사용 수", txt(byId("rpReport")).indexOf("한국어 힌트") >= 0);
+    store.sip.remove("rp-daily-store-t0");
+    g.KingApp.render();
+    check("리포트: 교정 문장 모두 복습에 담기 버튼", !!byId("rpAddAll") && txt(byId("rpAddAll")).indexOf("모두 복습에 담기") >= 0,
+      txt(byId("rpAddAll")));
+    clickNode(byId("rpAddAll"), "교정 문장 모두 복습에 담기");
+    check("리포트에서 모두 복습에 담기", store.sip.items("en").some(function (w) { return w.id === "rp-daily-store-t0"; }));
+    check("담김 표시", txt(byId("rpAddAll")).indexOf("담김") >= 0, txt(byId("rpAddAll")));
+
+    tapText("오늘로");
+    check("리포트에서 오늘로", ui.view === "today", ui.view);
+
+    /* 바로 코칭으로 돌아가면 기존 카드 */
+    store.setPref("rpMode", "instant");
+    g.KingApp.startRoleplay("rp-daily-directions");
+    var d = R.byId("rp-daily-directions");
+    var w2 = R.naturalIndex(d.turns[0]) === 0 ? 1 : 0;
+    byClass("rp-option")[w2].click();
+    check("바로 코칭: 교정 카드", byClass("rp-feedback").length === 1);
+    check("바로 코칭: 다음 버튼 기다림", g.KingApp.roleplayRun().locked === true);
+    ui.rpRun = null;
+    ui.view = "today";
+    g.KingApp.render();
+  }
+
+  /* ---------- 14. 💬 한국어 힌트 도우미 ---------- */
+  function koreanHintChecks() {
+    var store = g.KingStore;
+    var ui = g.KingApp.__ui;
+    var R = g.KING_ROLEPLAY;
+    var bad = [];
+    R.scenarios.forEach(function (s) {
+      s.turns.forEach(function (t, i) {
+        var h = t.hints || [];
+        if (h.length < 2 || h.length > 3) bad.push(s.id + ":" + i + ":" + h.length);
+        var seen = {};
+        h.forEach(function (x) {
+          if (!x.ko || !x.en || !x.mean) bad.push(s.id + ":" + i + ":field");
+          if (seen[x.en]) bad.push(s.id + ":" + i + ":dup");
+          seen[x.en] = true;
+        });
+      });
+    });
+    check("턴마다 한국어 힌트 2~3개", bad.length === 0, bad.slice(0, 5).join(","));
+    check("메이트 대본도 힌트 포함", R.buildMate("jeremy", { roleplay: { runs: {}, corrected: [] } }, "daily").turns.every(function (t) {
+      return t.hints && t.hints.length >= 2;
+    }));
+
+    UI_MODE_ECHO(store);
+    g.KingApp.startRoleplay("rp-travel-hotel");
+    var s = R.byId("rp-travel-hotel");
+    var t0 = s.turns[0];
+    check("힌트 버튼", !!byId("rpHintBtn") && txt(byId("rpHintBtn")).indexOf("이거 영어로") >= 0, txt(byId("rpHintBtn")));
+    check("힌트는 접혀 있음", !byId("rpHintList"));
+    clickNode(byId("rpHintBtn"), "힌트 열기");
+    check("힌트 2~3개", byClass("rp-hint-opt").length === t0.hints.length && byClass("rp-hint-opt").length >= 2,
+      byClass("rp-hint-opt").length);
+    check("힌트에 한국어 의도", txt(byClass("rp-hint-opt")[0]).indexOf(t0.hints[0].ko) >= 0);
+    clickNode(byId("rpHintBtn"), "힌트 접기");
+    check("힌트 접기", !byId("rpHintList"));
+    clickNode(byId("rpHintBtn"), "힌트 다시 열기");
+    clickNode(byClass("rp-hint-opt")[0], "첫 힌트");
+    var card = byId("rpHintCard");
+    check("힌트 카드: 영어 표현", !!card && txt(card).indexOf(t0.hints[0].en) >= 0, card && txt(card).slice(0, 40));
+    check("힌트 카드: 뜻", !!card && txt(card).indexOf(t0.hints[0].mean) >= 0);
+    check("힌트 카드: 원어민 듣기", !!byId("rpHintListen"));
+    check("힌트 카드: 이 표현으로 답하기", !!byId("rpHintAnswer"));
+    check("힌트 사용 수 기록", g.KingApp.roleplayRun().hints === 1, g.KingApp.roleplayRun().hints);
+    clickNode(byId("rpHintAnswer"), "이 표현으로 답하기");
+    check("힌트로 답하면 다음 턴", g.KingApp.roleplayRun().turn === 1, g.KingApp.roleplayRun().turn);
+    check("답한 뒤 힌트 닫힘", ui.rpHint === null && !byId("rpHintCard"));
+
+    /* 바로 코칭에서도 힌트를 쓸 수 있음 */
+    store.setPref("rpMode", "instant");
+    g.KingApp.startRoleplay("rp-travel-taxi");
+    check("바로 코칭에도 힌트 버튼", !!byId("rpHintBtn"));
+    clickNode(byId("rpHintBtn"), "바로 코칭 힌트");
+    check("바로 코칭 힌트 목록", byClass("rp-hint-opt").length >= 2);
+    ui.rpRun = null;
+    ui.view = "today";
+    g.KingApp.render();
+  }
+
+  function UI_MODE_ECHO(store) { store.setPref("rpMode", "echo"); }
+
+  /* ---------- 15. 🤝 원어민 메이트 수다 ---------- */
+  function mateChecks() {
+    var store = g.KingStore;
+    var ui = g.KingApp.__ui;
+    var R = g.KING_ROLEPLAY;
+    check("메이트 2명 (Jeremy·Linda)", R.mates.length === 2 && R.mates[0].id === "jeremy" && R.mates[1].id === "linda");
+    check("메이트마다 발음", R.mates[0].locale === "en-US" && R.mates[1].locale === "en-GB");
+
+    var emptyState = { roleplay: { runs: {}, corrected: [] } };
+    var sc0 = R.buildMate("jeremy", emptyState, "travel");
+    var firstTrip = R.recommended("travel", {});
+    check("기록이 없으면 목표 트랙 첫인사", sc0.turns.length === 3 && sc0.turns[0].npcKo.indexOf(firstTrip.title) >= 0, sc0.turns[0].npcKo);
+    var mateBad = [];
+    sc0.turns.forEach(function (t, i) {
+      if (!t.npc || !t.npcKo || !t.tip) mateBad.push("t" + i + ":field");
+      if (!t.options || t.options.length !== 3) mateBad.push("t" + i + ":opt");
+      if ((t.options || []).filter(function (o) { return o.ok; }).length !== 1) mateBad.push("t" + i + ":ok");
+      if (!t.hints || t.hints.length < 2) mateBad.push("t" + i + ":hints");
+    });
+    check("메이트 대본 정합", mateBad.length === 0, mateBad.join(","));
+
+    var brief = R.mateBrief(store.get(), "daily");
+    check("기억 요약에 지난 시나리오", brief.recentTitle.length > 0 && brief.line.indexOf(brief.recentTitle) >= 0, brief.line);
+    check("기억 요약에 교정 문장", brief.correctionFix.length > 0 &&
+      brief.line.indexOf(brief.correctionFix.replace(/[.!?]+$/, "")) >= 0, brief.line);
+    var sc = R.buildMate("linda", store.get(), "daily");
+    check("메이트가 지난 시나리오를 기억", sc.turns[0].npcKo.indexOf(brief.recentTitle) >= 0, sc.turns[0].npcKo);
+    check("메이트가 지난 교정 문장을 기억", sc.turns[1].npc.indexOf(brief.correctionMine.replace(/[.!?]+$/, "")) >= 0 &&
+      sc.turns[1].options.some(function (o) { return o.ok && o.text === brief.correctionFix; }), sc.turns[1].npc);
+    check("메이트가 다음 학습으로 이어감", sc.turns[2].npcKo.indexOf(brief.nextTitle) >= 0, sc.turns[2].npcKo);
+
+    ui.view = "today";
+    g.KingApp.render();
+    check("홈 메이트 배너", !!byId("mateBanner") && txt(byId("mateBanner")).indexOf("원어민 메이트") >= 0);
+    check("홈 배너에 기억 한 줄", txt(byId("mateBanner")).indexOf(brief.line) >= 0);
+    clickNode(byId("mateBanner"), "메이트 배너");
+    check("메이트 화면", ui.view === "mate" && byClass("mate-card").length === 2, ui.view);
+    check("메이트 카드에 기억", byClass("mate-card").some(function (n) { return txt(n).indexOf(brief.line) >= 0; }));
+    check("롤플레이 목록에도 메이트 입구", (function () {
+      g.KingApp.openRoleplay();
+      var ok = !!byId("mateOpen");
+      ui.view = "mate";
+      g.KingApp.render();
+      return ok;
+    })());
+
+    var doneBefore = store.roleplay.doneCount();
+    var xpBefore = store.totalXp();
+    clickNode(byId("mateJeremy"), "Jeremy");
+    check("메이트 수다 시작", ui.view === "roleplayTalk" && g.KingApp.roleplayRun().mate === true, ui.view);
+    check("메이트는 메아리 코칭", g.KingApp.roleplayRun().mode === "echo");
+    check("메이트 표시", !!byId("rpModeNote") && txt(byId("rpModeNote")).indexOf("Jeremy") >= 0);
+    check("메이트는 모드 전환 대신 안내", !byId("rpModes"));
+    var ms = R.byId("mate-jeremy");
+    check("메이트 첫인사가 기억을 말함", txt(byClass("rp-line is-npc")[0]).indexOf(brief.nextEn || brief.recentEn) >= 0 ||
+      txt(byClass("rp-line is-npc")[0]).indexOf(brief.recentEn) >= 0, txt(byClass("rp-line is-npc")[0]).slice(0, 60));
+    check("메이트 3턴", ms.turns.length === 3, ms.turns.length);
+
+    var guard = 0;
+    while (!g.KingApp.roleplayRun().done && guard < 12) {
+      guard += 1;
+      var rr = g.KingApp.roleplayRun();
+      var opts = byClass("rp-option");
+      var turnNow = ms.turns[rr.turn];
+      var ni = R.naturalIndex(turnNow);
+      /* 첫 턴은 일부러 어색한 표현을 골라 메아리 교정이 리포트까지 가는지 봅니다. */
+      var pick = rr.turn === 0 ? (ni === 1 ? 2 : 1) : ni;
+      if (!opts[pick]) { check("메이트 보기 찾기", false, rr.turn); break; }
+      opts[pick].click();
+    }
+    check("메이트 수다 완주", g.KingApp.roleplayRun().done === true && store.roleplay.run("mate-jeremy").done === true);
+    check("메이트도 1분 수업 리포트", !!byId("rpReport") && txt(byId("rpReport")).indexOf("Jeremy와의 수다") >= 0);
+    check("메이트 리포트에 교정 문장", byClass("rp-report-fix").length >= 1, byClass("rp-report-fix").length);
+    check("메이트 리포트에 기억 남김", !!byId("rpMemory") && txt(byId("rpMemory")).indexOf(brief.recentTitle) >= 0, txt(byId("rpMemory")));
+    check("메이트 리포트에 다른 메이트 버튼", txt(byId("rpReport")).indexOf("다른 메이트") >= 0);
+    check("메이트는 시나리오 완료 수에 영향 없음", store.roleplay.doneCount() === doneBefore,
+      store.roleplay.doneCount() + "/" + doneBefore);
+    check("첫 메이트 수다 XP", store.totalXp() >= xpBefore + 10, store.totalXp() - xpBefore);
+    ui.rpRun = null;
+    ui.view = "today";
+    g.KingApp.render();
+  }
+
   function migrationChecks() {
     var store = g.KingStore;
     var snapshot = JSON.stringify(store.get());
@@ -1580,6 +1813,9 @@
       roleplayDataChecks();
       roleplayUiChecks();
       plannerRxChecks();
+      echoCoachingChecks();
+      koreanHintChecks();
+      mateChecks();
       migrationChecks();
       edgeChecks();
       storageChecks();
