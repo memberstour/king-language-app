@@ -160,7 +160,7 @@ button { font-family: inherit; }
   width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center;
   background: var(--brand-soft); font-size: 17px; flex: 0 0 auto;
 }
-.quick b { display: block; font-size: 12.5px; font-weight: 900; letter-spacing: -0.2px; }
+.quick b { display: block; font-size: 12.5px; font-weight: 900; letter-spacing: -0.2px; color: var(--ink); }
 .quick span { display: block; font-size: 10.5px; color: var(--muted-2); font-weight: 700; margin-top: 1px; }
 
 /* 목록 */
@@ -173,7 +173,7 @@ button { font-family: inherit; }
 .list-row:first-child { border-top: 0; }
 .list-ico { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--brand-soft); font-size: 16px; flex: 0 0 auto; }
 .list-main { min-width: 0; flex: 1; }
-.list-main b { display: block; font-size: 13.5px; font-weight: 900; letter-spacing: -0.2px; word-break: keep-all; }
+.list-main b { display: block; font-size: 13.5px; font-weight: 900; letter-spacing: -0.2px; word-break: keep-all; color: var(--ink); }
 .list-main span { display: block; font-size: 11px; color: var(--muted-2); font-weight: 700; margin-top: 1px; }
 .list-arrow { color: var(--muted-2); font-size: 16px; font-weight: 800; flex: 0 0 auto; }
 .pill { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 900; }
@@ -307,7 +307,7 @@ button { font-family: inherit; }
 .area-card + .area-card { margin-top: 8px; }
 .area-ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--brand-soft); font-size: 18px; flex: 0 0 auto; }
 .area-main { flex: 1; min-width: 0; }
-.area-main b { display: block; font-size: 13.5px; font-weight: 900; letter-spacing: -0.2px; }
+.area-main b { display: block; font-size: 13.5px; font-weight: 900; letter-spacing: -0.2px; color: var(--ink); }
 .area-main span { display: block; font-size: 11px; color: var(--muted-2); font-weight: 700; margin-top: 2px; word-break: keep-all; }
 
 /* 빈 화면 */
