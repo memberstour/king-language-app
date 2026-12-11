@@ -408,6 +408,42 @@ def main():
         page.wait_for_timeout(160)
         ok(not page.evaluate("() => window.KingIns.lectureState().playing"), "강의: 일시정지가 안 됨")
 
+        # 음성 엔진이 있는 환경: 대본을 그대로 읽고, 읽기가 끝나면 다음 장으로 자동 이동
+        page.evaluate("""() => {
+          window.__spoken = [];
+          window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+          Object.defineProperty(window, "speechSynthesis", {
+            configurable: true,
+            value: {
+              getVoices: function () { return [{ lang: "ko-KR", name: "Yu-Ri" }]; },
+              cancel: function () {},
+              speak: function (u) {
+                window.__spoken.push({ text: u.text, lang: u.lang, rate: u.rate, voice: u.voice && u.voice.name });
+                setTimeout(function () { if (u.onstart) u.onstart(); }, 30);
+                setTimeout(function () { if (u.onend) u.onend(); }, 320);
+              }
+            }
+          });
+        }""")
+        page.evaluate("() => { window.KingIns.lectureGo(0); }")
+        page.wait_for_timeout(120)
+        script0 = page.evaluate("() => window.KingIns.lectureUnit('lf-1').slides[0].s")
+        page.click("#lecPlay")
+        page.wait_for_timeout(160)
+        spoken = page.evaluate("() => window.__spoken")
+        ok(bool(spoken) and spoken[0]["text"] == script0, "강의: 대본이 음성으로 전달되지 않음")
+        ok(spoken[0]["lang"] == "ko-KR", "강의: 음성 언어가 ko-KR이 아님(%s)" % spoken[0]["lang"])
+        ok(abs(spoken[0]["rate"] - 1.2) < 1e-6, "강의: 음성 배속이 화면 설정과 다름(%s)" % spoken[0]["rate"])
+        ok(spoken[0]["voice"] == "Yu-Ri", "강의: 한국어 음성을 고르지 않음(%s)" % spoken[0]["voice"])
+        ok("읽는 중" in page.inner_text(".lec-status"), "강의: 읽는 중 표시가 없음")
+        page.wait_for_timeout(520)
+        ok(page.evaluate("() => window.KingIns.lectureState().idx") >= 1, "강의: 음성 읽기가 끝난 뒤 다음 장으로 안 감")
+        spoken2 = page.evaluate("() => window.__spoken")
+        script1 = page.evaluate("() => window.KingIns.lectureUnit('lf-1').slides[1].s")
+        ok(len(spoken2) >= 2 and spoken2[1]["text"] == script1, "강의: 다음 장 대본이 이어서 읽히지 않음")
+        page.click("#lecPlay")
+        page.wait_for_timeout(140)
+
         # 음성 엔진이 없는 환경: 타이머로 자동 넘김
         page.evaluate("""() => {
           window.__origSpeech = window.speechSynthesis;
