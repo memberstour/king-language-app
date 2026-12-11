@@ -89,6 +89,25 @@
     </div>
   </section>
 
+  <!-- 영상 가이드 (전체 화면 슬라이드 + 음성 자동 진행) -->
+  <section id="guide" class="guide" aria-label="영상 가이드" hidden>
+    <div class="guide-inner">
+      <header class="guide-top">
+        <button id="gClose" class="icon-btn" type="button" aria-label="영상 가이드 닫기">✕</button>
+        <div class="guide-title"><b id="gRoutine">영상 가이드</b><small id="gProgress">1 / 1</small></div>
+        <button id="gSound" class="icon-btn" type="button" aria-label="가이드 음성 켜기·끄기" aria-pressed="true">🔊</button>
+      </header>
+      <div class="guide-bar" aria-hidden="true"><span id="gBar"></span></div>
+      <div class="guide-slide" id="gSlide" aria-live="polite"></div>
+      <div class="guide-controls">
+        <button id="gPrev" class="ctrl" type="button" aria-label="이전 동작"><span aria-hidden="true">⏮</span><small>이전</small></button>
+        <button id="gPlay" class="ctrl main" type="button" aria-label="일시정지"><span aria-hidden="true">⏸</span><small>일시정지</small></button>
+        <button id="gNext" class="ctrl" type="button" aria-label="다음 동작"><span aria-hidden="true">⏭</span><small>다음</small></button>
+        <button id="gSpeed" class="speed-btn" type="button" aria-label="재생 속도 1.0배">1.0x</button>
+      </div>
+    </div>
+  </section>
+
   <!-- 완료 화면 -->
   <section id="done" class="finish" aria-live="polite" hidden></section>
 

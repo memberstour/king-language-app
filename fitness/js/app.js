@@ -120,6 +120,11 @@
   }
   function modeOf(id) { return D.modes[id] || D.modes.safe; }
   function routinesOf(mode) { return D.routines.filter(function (r) { return r.mode === mode; }); }
+  /* 유튜브 검색 링크 — 없는 영상 ID를 넣지 않고, 동작·코스마다 검색어로 연결합니다. */
+  function ytUrl(query) { return "https://www.youtube.com/results?search_query=" + encodeURIComponent(query); }
+  function ytOfExercise(ex) { return ytUrl(ex.yt || (ex.name + " 홈트 자세")); }
+  function ytOfRoutine(r) { return ytUrl(r.yt || (r.name + " 홈트")); }
+  function ytLabel(name) { return name + " 유튜브 영상 보기"; }
   function fmtSec(sec) { return Math.floor(sec / 60) + ":" + pad(sec % 60); }
   function clockText(totalSec) {
     var m = Math.floor(totalSec / 60), s = totalSec % 60;
@@ -169,6 +174,11 @@
       '<p class="chips">' + chip(recStats.count + "개 동작") + chip("약 " + Math.round(recStats.minutes) + "분") +
       chip("약 " + recStats.kcal + "kcal") + "</p>" +
       '<button class="primary" type="button" data-start="' + rec.id + '">▶ ' + esc(rec.name) + " 시작</button>" +
+      '<div class="rec-actions">' +
+      '<button class="ghost" type="button" data-guide="' + rec.id + '">🎬 영상 가이드로 보기</button>' +
+      '<a class="ghost" href="' + esc(ytOfRoutine(rec)) + '" target="_blank" rel="noopener noreferrer" ' +
+      'aria-label="' + esc(ytLabel(rec.name)) + '">📺 유튜브 영상 보기</a>' +
+      "</div>" +
       "</div>";
 
     html += '<h2 class="section-title">' + esc(mode.emoji + " " + mode.name + " 모드") + "</h2>";
@@ -225,6 +235,10 @@
         (r.items.length > 4 ? " 외 " + (r.items.length - 4) + "개" : "") + "</p>" +
         '<div class="rc-actions"><button class="ghost" type="button" data-open="' + r.id + '">동작 보기</button>' +
         '<button class="primary" type="button" data-start="' + r.id + '">시작</button></div>' +
+        '<div class="rc-actions media">' +
+        '<button class="ghost" type="button" data-guide="' + r.id + '">🎬 영상 가이드로 보기</button>' +
+        '<a class="ghost" href="' + esc(ytOfRoutine(r)) + '" target="_blank" rel="noopener noreferrer" ' +
+        'aria-label="' + esc(ytLabel(r.name)) + '">📺 유튜브 영상 보기</a></div>' +
         "</article>";
     });
     html += "</div>";
@@ -243,13 +257,20 @@
       chip("약 " + s.kcal + "kcal") + (r.rounds ? chip(r.rounds + "라운드") : "") + "</p>";
     html += '<p class="body-text">' + esc(r.desc) + "</p>";
     html += '<button class="primary wide" type="button" data-start="' + r.id + '">▶ 운동 시작</button>';
+    html += '<div class="media-row">' +
+      '<button class="ghost" type="button" data-guide="' + r.id + '">🎬 영상 가이드로 보기</button>' +
+      '<a class="ghost" href="' + esc(ytOfRoutine(r)) + '" target="_blank" rel="noopener noreferrer" ' +
+      'aria-label="' + esc(ytLabel(r.name)) + '">📺 유튜브 영상 보기</a></div>' +
+      '<p class="media-note">가이드는 자세 그림과 음성으로 자동 진행해요. 유튜브는 이 코스·동작에 맞는 영상을 검색해 열어요.</p>';
     html += '<h2 class="section-title">동작 순서</h2><ol class="move-list">';
     items.forEach(function (it, i) {
       var e = it.ex;
       html += '<li><span class="mv-no">' + (i + 1) + "</span>" +
         '<span class="mv-pose">' + window.KF_POSE.render(e.pose) + "</span>" +
         '<span class="mv-body"><b>' + esc(e.name) + "</b>" +
-        '<small>' + esc(e.part) + " · " + e.sec + "초" + (it.rounds > 1 ? " · " + it.round + "라운드" : "") + "</small></span></li>";
+        '<small>' + esc(e.part) + " · " + e.sec + "초" + (it.rounds > 1 ? " · " + it.round + "라운드" : "") + "</small>" +
+        '<a class="mv-yt" href="' + esc(ytOfExercise(e)) + '" target="_blank" rel="noopener noreferrer" ' +
+        'aria-label="' + esc(ytLabel(e.name)) + '">📺 유튜브 영상 보기</a></span></li>';
     });
     html += "</ol>";
     $("#view-routines").innerHTML = html;
@@ -437,15 +458,231 @@
     } catch (e) {}
   }
 
-  /* ───────── 운동 진행 ───────── */
+  /* ───────── 영상 가이드 (슬라이드 + 음성 자동 진행) ───────── */
+  var G = null;                       // 가이드 상태
+  var GUIDE_SPEEDS = [0.8, 1.0, 1.2];
+
   function findRoutine(id) {
     for (var i = 0; i < D.routines.length; i++) if (D.routines[i].id === id) return D.routines[i];
     return null;
   }
 
+  function guideText(it, i) {
+    var e = it.ex;
+    return (i + 1) + "번 동작, " + e.name + ". " + e.cues.join(" ") +
+      " 호흡은 " + e.breath + " 조절 팁, " + e.alt;
+  }
+  /* 음성 길이를 읽는 대략의 시간(ms). 음성이 없거나 꺼도 슬라이드는 저절로 넘어갑니다. */
+  function guideMs(text) {
+    var raw = 2400 + text.length * 190;          // 초당 약 5자
+    raw = Math.max(7000, Math.min(60000, raw));
+    return Math.round(raw / ((G && G.speed) || 1));
+  }
+
+  function openGuide(routineId) {
+    var r = findRoutine(routineId);
+    if (!r) return;
+    if (!$("#guide").hidden) closeGuide(true);
+    G = {
+      rid: r.id, name: r.name, items: D.routineItems(r), idx: 0,
+      playing: true, speed: 1, voice: store.prefs.voice !== false,
+      seq: 0, timer: null, done: false
+    };
+    $("#guide").hidden = false;
+    document.body.classList.add("guiding");
+    $("#gRoutine").textContent = r.name;
+    $("#gSpeed").textContent = "1.0x";
+    syncGuideSound();
+    renderGuide();
+    startGuideSlide();
+  }
+
+  function syncGuideSound() {
+    var on = !!(G && G.voice);
+    $("#gSound").textContent = on ? "🔊" : "🔇";
+    $("#gSound").setAttribute("aria-pressed", on ? "true" : "false");
+  }
+
+  function renderGuide() {
+    if (!G) return;
+    var it = G.items[G.idx];
+    var e = it.ex;
+    var n = G.items.length;
+    $("#gRoutine").textContent = G.name;
+    $("#gProgress").textContent = (G.idx + 1) + " / " + n;
+    $("#gBar").style.width = ((G.idx + 1) / n * 100) + "%";
+    var nx = G.items[G.idx + 1];
+    var html = '<div class="g-count">' + (G.idx + 1) + " / " + n +
+      (it.rounds > 1 ? " · " + it.round + "라운드" : "") + "</div>" +
+      '<div class="g-pose">' + window.KF_POSE.render(e.pose) + "</div>" +
+      '<h2 class="g-name">' + esc(e.name) + "</h2>" +
+      '<p class="chips g-chips">' + chip(e.part) + chip(e.equip) + chip(e.sec + "초") + "</p>" +
+      '<ol class="g-cues">' + e.cues.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ol>" +
+      '<p class="g-line breathe"><b>호흡</b>' + esc(e.breath) + "</p>" +
+      '<p class="g-line caution"><b>주의</b>' + esc(e.caution) + "</p>" +
+      '<p class="g-line alt"><b>조절 팁</b>' + esc(e.alt) + "</p>" +
+      '<p class="g-next">' + (nx ? "다음: " + esc(nx.ex.name) : "마지막 동작이에요") + "</p>";
+    $("#gSlide").innerHTML = html;
+    $("#gSlide").scrollTop = 0;
+    var play = $("#gPlay");
+    if (G.done) {
+      play.innerHTML = "↻<small>다시</small>";
+      play.setAttribute("aria-label", "처음부터 다시 재생");
+    } else {
+      play.innerHTML = (G.playing ? "⏸" : "▶") + "<small>" + (G.playing ? "일시정지" : "재생") + "</small>";
+      play.setAttribute("aria-label", G.playing ? "일시정지" : "재생");
+    }
+  }
+
+  function startGuideSlide() {
+    if (!G || !G.playing || G.done) return;
+    clearTimeout(G.timer);
+    G.timer = null;
+    var seq = ++G.seq;
+    var text = guideText(G.items[G.idx], G.idx);
+    var fallback = guideMs(text);
+    // 음성 안내가 켜져 있으면 말이 끝난 뒤에 넘어갑니다. 이 타이머는 말이 멈춘 채
+    // 끝나지 않을 때를 위한 안전장치예요(넉넉히 잡아 문장 중간에 끊기지 않게).
+    G.timer = setTimeout(function () {
+      if (!G || G.seq !== seq || !G.playing) return;
+      advanceGuide();
+    }, G.voice ? fallback * 2.5 + 5000 : fallback);
+    if (!G.voice) return;
+    speakGuide(text, function (kind) {
+      if (!G || G.seq !== seq || !G.playing) return;
+      clearTimeout(G.timer);
+      var wait = kind === "error" ? guideMs(text) : Math.max(700, Math.round(1200 / G.speed));
+      G.timer = setTimeout(function () {
+        if (!G || G.seq !== seq || !G.playing) return;
+        advanceGuide();
+      }, wait);
+    });
+  }
+
+  function speakGuide(text, onEnd) {
+    if (!("speechSynthesis" in window) || !window.SpeechSynthesisUtterance) { if (onEnd) onEnd("error"); return; }
+    try {
+      window.speechSynthesis.cancel();
+      var u = new window.SpeechSynthesisUtterance(text);
+      u.lang = "ko-KR";
+      u.rate = Math.max(0.4, 0.92 * G.speed);
+      u.pitch = 1;
+      var voices = window.speechSynthesis.getVoices() || [];
+      for (var i = 0; i < voices.length; i++) {
+        if (/ko/i.test(voices[i].lang)) { u.voice = voices[i]; break; }
+      }
+      var called = false;
+      u.onend = function () { if (called) return; called = true; if (onEnd) onEnd("end"); };
+      // 음성 엔진이 없어 오류가 나면 읽는 데 걸릴 만한 시간 뒤에 넘어갑니다.
+      u.onerror = function () { if (called) return; called = true; if (onEnd) onEnd("error"); };
+      window.speechSynthesis.speak(u);
+    } catch (e) { if (onEnd) onEnd("error"); }
+  }
+
+  function stopGuideVoice() {
+    if (!G) return;
+    clearTimeout(G.timer);
+    G.timer = null;
+    G.seq += 1;
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+
+  function advanceGuide() {
+    if (!G) return;
+    if (G.idx >= G.items.length - 1) { guideFinish(); return; }
+    G.idx += 1;
+    renderGuide();
+    startGuideSlide();
+  }
+
+  function guideNext() {
+    if (!G) return;
+    stopGuideVoice();
+    if (G.done) { G.done = false; G.idx = 0; }
+    else if (G.idx >= G.items.length - 1) { guideFinish(); return; }
+    else G.idx += 1;
+    G.playing = true;
+    renderGuide();
+    startGuideSlide();
+  }
+
+  function guidePrev() {
+    if (!G) return;
+    stopGuideVoice();
+    if (G.done) G.done = false;
+    else if (G.idx > 0) G.idx -= 1;
+    G.playing = true;
+    renderGuide();
+    startGuideSlide();
+  }
+
+  function toggleGuide() {
+    if (!G) return;
+    if (G.done) { G.done = false; G.idx = 0; G.playing = true; renderGuide(); startGuideSlide(); return; }
+    G.playing = !G.playing;
+    if (G.playing) { renderGuide(); startGuideSlide(); }
+    else { stopGuideVoice(); renderGuide(); }
+  }
+
+  function cycleGuideSpeed() {
+    if (!G) return;
+    var i = GUIDE_SPEEDS.indexOf(G.speed);
+    G.speed = GUIDE_SPEEDS[(i + 1) % GUIDE_SPEEDS.length];
+    $("#gSpeed").textContent = G.speed.toFixed(1) + "x";
+    $("#gSpeed").setAttribute("aria-label", "재생 속도 " + G.speed.toFixed(1) + "배");
+    if (G.playing && !G.done) startGuideSlide();
+  }
+
+  function toggleGuideVoice() {
+    if (!G) return;
+    G.voice = !G.voice;
+    store.prefs.voice = G.voice;
+    save();
+    syncGuideSound();
+    if (G.playing && !G.done) startGuideSlide();
+    else if (!G.voice) stopGuideVoice();
+    toast(G.voice ? "가이드 음성 켬" : "가이드 음성 끔");
+  }
+
+  function guideFinish() {
+    if (!G) return;
+    stopGuideVoice();
+    G.done = true;
+    G.playing = false;
+    $("#gBar").style.width = "100%";
+    $("#gProgress").textContent = "완료";
+    $("#gSlide").innerHTML = '<div class="guide-end">' +
+      '<p class="ge-emoji">🎬</p>' +
+      "<h2>가이드 끝!</h2>" +
+      '<p class="ge-sub">자세를 익혔으면 이제 직접 해 볼까요?</p>' +
+      '<button class="primary wide" type="button" data-start="' + G.rid + '">▶ 이 코스 운동 시작</button>' +
+      '<button class="ghost wide" type="button" data-guide="' + G.rid + '">🔄 처음부터 다시 보기</button>' +
+      '<button class="ghost wide" type="button" data-guide-close>닫기</button>' +
+      "</div>";
+    $("#gSlide").scrollTop = 0;
+    renderGuidePlay();
+  }
+
+  function renderGuidePlay() {
+    var play = $("#gPlay");
+    play.innerHTML = "↻<small>다시</small>";
+    play.setAttribute("aria-label", "처음부터 다시 재생");
+  }
+
+  function closeGuide(silent) {
+    if (!G) return;
+    stopGuideVoice();
+    G = null;
+    $("#guide").hidden = true;
+    document.body.classList.remove("guiding");
+    if (!silent) toast("영상 가이드를 닫았어요");
+  }
+
+  /* ───────── 운동 진행 ───────── */
   function openPlayer(routineId) {
     var r = findRoutine(routineId);
     if (!r) return;
+    if (G) closeGuide(true);
     var items = D.routineItems(r);
     st = {
       rid: r.id, name: r.name, mode: r.mode, items: items, idx: 0,
@@ -692,7 +929,7 @@
   /* ───────── 이벤트 ───────── */
   function bind() {
     document.addEventListener("click", function (ev) {
-      var t = ev.target.closest ? ev.target.closest("[data-view],[data-start],[data-open],[data-go],[data-toggle],[data-mode]") : null;
+      var t = ev.target.closest ? ev.target.closest("[data-view],[data-start],[data-open],[data-go],[data-guide],[data-toggle],.mode-btn[data-mode]") : null;
       if (!t) return;
       if (t.dataset.view) { go(t.dataset.view); return; }
       if (t.dataset.mode) {
@@ -706,6 +943,7 @@
       if (t.dataset.start) { openPlayer(t.dataset.start); return; }
       if (t.dataset.open) { ui.view = "routine"; ui.routineId = t.dataset.open; render(); return; }
       if (t.dataset.go) { go(t.dataset.go); return; }
+      if (t.dataset.guide) { openGuide(t.dataset.guide); return; }
       if (t.dataset.toggle) {
         var k = t.dataset.toggle;
         store.prefs[k] = !store.prefs[k];
@@ -735,6 +973,17 @@
       if (ev.target && ev.target.id === "doneHome") { $("#done").hidden = true; go("home"); }
     });
 
+    $("#gPlay").addEventListener("click", toggleGuide);
+    $("#gNext").addEventListener("click", guideNext);
+    $("#gPrev").addEventListener("click", guidePrev);
+    $("#gSpeed").addEventListener("click", cycleGuideSpeed);
+    $("#gSound").addEventListener("click", toggleGuideVoice);
+    $("#gClose").addEventListener("click", function () { closeGuide(); });
+    $("#gSlide").addEventListener("click", function (ev) {
+      var t = ev.target.closest ? ev.target.closest("[data-guide-close]") : null;
+      if (t) closeGuide();
+    });
+
     $("#pPlay").addEventListener("click", toggleTimer);
     $("#pNext").addEventListener("click", nextStep);
     $("#pPrev").addEventListener("click", prevStep);
@@ -749,6 +998,13 @@
     });
 
     document.addEventListener("keydown", function (ev) {
+      if (!$("#guide").hidden) {
+        if (ev.key === " ") { ev.preventDefault(); toggleGuide(); }
+        if (ev.key === "ArrowRight") guideNext();
+        if (ev.key === "ArrowLeft") guidePrev();
+        if (ev.key === "Escape") closeGuide();
+        return;
+      }
       if ($("#player").hidden) return;
       if (ev.key === " ") { ev.preventDefault(); toggleTimer(); }
       if (ev.key === "ArrowRight") nextStep();
@@ -786,6 +1042,10 @@
     state: function () { return st; },
     stats: function (id) { return D.routineStats(findRoutine(id), store.weight); },
     open: openPlayer,
+    openGuide: openGuide,
+    guideState: function () { return G; },
+    guideNext: guideNext,
+    guidePrev: guidePrev,
     start: startTimer,
     pause: pauseTimer,
     toggle: toggleTimer,

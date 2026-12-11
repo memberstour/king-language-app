@@ -11,6 +11,9 @@
   · 코스를 끝까지 하면 완료 화면과 오늘 기록(시간·동작·kcal·연속 일수)이 저장되는가
   · 기록 탭: 이번 주 7일 스탬프·주간 합계·최근 기록
   · A4 주간 루틴표: 인쇄 호출, 인쇄 미디어에서 표만 보이고 A4 한 장에 들어가는가
+  · 영상 가이드: 코스에서 열리는 전체 화면 슬라이드, 큰 자세 그림·핵심 요령·호흡·주의·조절 팁,
+    재생/일시정지·이전/다음·배속 0.8x/1.0x/1.2x·음성 토글, 음성이 꺼져도 자동으로 다음 동작
+  · 유튜브: 코스 상세·동작 카드마다 검색 링크(가짜 영상 ID 없음)가 실제 youtube.com 주소인가
   · 가로 넘침 0건, 콘솔 에러 0건
 """
 import functools
@@ -113,6 +116,10 @@ def run(base_url, shots_dir):
         check("홈: 연속·오늘·칼로리 카드 3개", page.locator("#view-home .stat-card").count() == 3)
         check("홈: 이번 주 스탬프 7칸", page.locator("#view-home .day-dot").count() == 7)
         check("홈: 오늘의 추천 코스 시작 버튼", page.locator("#view-home [data-start]").count() >= 1)
+        rec_yt = page.evaluate("() => { const a = document.querySelector('#view-home .rec-actions a'); return a ? a.href : ''; }")
+        check("홈 추천 카드: 영상 가이드·유튜브 버튼",
+              page.locator("#view-home .rec-actions [data-guide]").count() == 1 and
+              rec_yt.startswith("https://www.youtube.com/results?search_query="), rec_yt)
         check("맞춤 안전 모드가 기본", page.evaluate("document.body.dataset.mode") == "safe")
         safe_accent = page.evaluate("getComputedStyle(document.body).getPropertyValue('--accent').trim()")
         check("안전 모드 강조색(청록)", safe_accent in ("#0d9488", "rgb(13, 148, 136)"), safe_accent)
@@ -139,6 +146,11 @@ def run(base_url, shots_dir):
         check("맞춤 안전 모드 코스 5개", len(safe_names) == 5, safe_names)
         check("안전 모드 코스에 의자·매트·벽", any("의자" in n for n in safe_names) and any("매트" in n for n in safe_names)
               and any("벽" in n for n in safe_names), safe_names)
+        check("코스마다 영상 가이드 버튼", page.locator(".routine-card [data-guide]").count() == 5,
+              page.locator(".routine-card [data-guide]").count())
+        list_yt = page.evaluate("() => [...document.querySelectorAll('.routine-card a')].map(a => a.href)")
+        check("코스마다 유튜브 검색 링크", len(list_yt) == 5 and
+              all(u.startswith("https://www.youtube.com/results?search_query=") for u in list_yt), list_yt[:2])
         overflow(page, "맞춤 안전 루틴 목록")
 
         # ── 3. 코스 상세 ──
@@ -152,6 +164,89 @@ def run(base_url, shots_dir):
             .map(s => s.querySelectorAll('line').length)""")
         check("코스 상세: 모든 동작에 자세 그림", len(svg_lines) == stats["count"] and min(svg_lines) >= 6, svg_lines)
         overflow(page, "코스 상세")
+
+        # ── 3.5 유튜브·영상 가이드 버튼 ──
+        detail_media = page.evaluate("""() => {
+            const row = document.querySelector('#view-routines .media-row');
+            if (!row) return null;
+            const a = row.querySelector('a');
+            return { guide: row.querySelectorAll('[data-guide]').length,
+                     href: a ? a.href : '', target: a ? a.target : '', rel: a ? a.rel : '' };
+        }""")
+        check("코스 상세: 영상 가이드 버튼", bool(detail_media) and detail_media["guide"] == 1, detail_media)
+        check("코스 상세: 유튜브 검색 링크·새 탭", bool(detail_media) and
+              detail_media["href"].startswith("https://www.youtube.com/results?search_query=") and
+              detail_media["target"] == "_blank" and "noopener" in detail_media["rel"], detail_media)
+        move_yt = page.evaluate("""() => [...document.querySelectorAll('#view-routines .move-list a.mv-yt')]
+            .map(a => ({href: a.href, label: a.getAttribute('aria-label')}))""")
+        check("동작 카드마다 유튜브 버튼", len(move_yt) == stats["count"], (len(move_yt), stats["count"]))
+        check("동작 유튜브 링크가 실제 검색 주소", all(m["href"].startswith("https://www.youtube.com/results?search_query=")
+              and len(m["href"]) > 60 and "유튜브 영상 보기" in (m["label"] or "") for m in move_yt), move_yt[:2])
+
+        # ── 3.6 영상 가이드 플레이어 ──
+        first_move = page.evaluate("""() => { const r = KF_DATA.routines.find(r => r.id === '%s');
+            return KF_DATA.byId[r.items[0]].name; }""" % target)
+        page.click("#view-routines .media-row [data-guide]")
+        page.wait_for_timeout(250)
+        check("영상 가이드: 전체 화면으로 열림", page.locator("#guide").is_visible() and
+              page.evaluate("document.body.classList.contains('guiding')"))
+        check("영상 가이드: 첫 동작 이름", page.locator("#gSlide .g-name").inner_text() == first_move,
+              page.locator("#gSlide .g-name").inner_text())
+        check("영상 가이드: 진행 표시 1 / 전체", page.locator("#gProgress").inner_text().startswith("1 /"),
+              page.locator("#gProgress").inner_text())
+        check("영상 가이드: 큰 자세 그림", page.locator("#gSlide .g-pose svg").count() == 1)
+        check("영상 가이드: 핵심 요령 3개", page.locator("#gSlide .g-cues li").count() == 3)
+        check("영상 가이드: 호흡·주의·조절 팁", [page.locator("#gSlide .g-line.%s" % k).count() for k in
+              ("breathe", "caution", "alt")] == [1, 1, 1])
+
+        # 음성을 끄고(테스트 환경에는 한국어 음성 엔진이 없음) 시간으로 넘어가는지 확인합니다.
+        page.click("#gSound")
+        check("영상 가이드: 음성 끄기", page.locator("#gSound").get_attribute("aria-pressed") == "false")
+        page.click("#gPlay")
+        check("영상 가이드: 일시정지", page.evaluate("KingFit.guideState().playing") is False)
+        idx0 = page.evaluate("KingFit.guideState().idx")
+        page.clock.fast_forward(70000)
+        page.wait_for_timeout(120)
+        check("일시정지 중에는 다음 동작으로 안 넘어감", page.evaluate("KingFit.guideState().idx") == idx0,
+              page.evaluate("KingFit.guideState().idx"))
+
+        speeds = [page.locator("#gSpeed").inner_text()]
+        for _ in range(3):
+            page.click("#gSpeed")
+            speeds.append(page.locator("#gSpeed").inner_text())
+        check("영상 가이드: 배속 1.0x→1.2x→0.8x→1.0x", speeds == ["1.0x", "1.2x", "0.8x", "1.0x"], speeds)
+
+        page.click("#gPlay")
+        check("영상 가이드: 재생", page.evaluate("KingFit.guideState().playing") is True)
+        idx0 = page.evaluate("KingFit.guideState().idx")
+        page.clock.fast_forward(62000)
+        page.wait_for_timeout(150)
+        idx1 = page.evaluate("KingFit.guideState().idx")
+        check("음성이 없어도 다음 동작으로 자동 진행", idx1 > idx0, (idx0, idx1))
+        check("가이드 진행 표시가 함께 바뀜", page.locator("#gProgress").inner_text().startswith("%d /" % (idx1 + 1)),
+              page.locator("#gProgress").inner_text())
+        if idx1 == 1:
+            check("두 번째 동작 이름이 바뀜", page.locator("#gSlide .g-name").inner_text() != first_move,
+                  page.locator("#gSlide .g-name").inner_text())
+
+        page.evaluate("KingFit.guideState().playing = false")
+        page.click("#gNext")
+        page.wait_for_timeout(120)
+        idx2 = page.evaluate("KingFit.guideState().idx")
+        check("영상 가이드: 다음 버튼", idx2 == idx1 + 1, (idx1, idx2))
+        page.click("#gPrev")
+        page.wait_for_timeout(120)
+        check("영상 가이드: 이전 버튼", page.evaluate("KingFit.guideState().idx") == idx1,
+              page.evaluate("KingFit.guideState().idx"))
+        check("영상 가이드: 배속·음성 버튼 보임", page.locator("#gSpeed").is_visible() and page.locator("#gSound").is_visible())
+        page.screenshot(path=os.path.join(shots_dir, "04-video-guide.png"))
+        check("영상 가이드 스크린샷 저장", os.path.isfile(os.path.join(shots_dir, "04-video-guide.png")))
+        overflow(page, "영상 가이드")
+        page.click("#gClose")
+        page.wait_for_timeout(150)
+        check("영상 가이드 닫기", page.locator("#guide").is_hidden())
+        # 음성 설정을 되돌려 둡니다(이후 운동 화면 검사에 영향 없게).
+        page.evaluate("(() => { const s = KingFit.store(); s.prefs.voice = true; localStorage.setItem('king_fit_v1', JSON.stringify(s)); })()")
 
         # ── 4. 타이머 시작·일시정지·건너뛰기 ──
         page.click('#view-routines [data-start="%s"]' % target)
@@ -324,6 +419,23 @@ def run(base_url, shots_dir):
         check("manifest 응답·내용", manifest_ok is True, manifest_ok)
 
         # ── 10. 콘솔 에러 ──
+        # ── 11. 가이드 끝 화면 ──
+        page.evaluate("KingFit.setMode('safe')")
+        page.wait_for_timeout(120)
+        page.evaluate("KingFit.openGuide('safe-morning-5')")
+        page.wait_for_timeout(150)
+        page.evaluate("KingFit.guideState().idx = KingFit.guideState().items.length - 1")
+        page.evaluate("KingFit.guideNext()")
+        page.wait_for_timeout(150)
+        end_text = page.locator("#gSlide").inner_text()
+        check("가이드 끝 화면: 마지막 뒤 완료 안내", "가이드 끝" in end_text and "운동 시작" in end_text, end_text[:80])
+        check("가이드 끝 화면: 진행 완료 표시", page.locator("#gProgress").inner_text() == "완료")
+        overflow(page, "가이드 완료")
+        page.click("#guide [data-guide-close]")
+        page.wait_for_timeout(150)
+        check("가이드 완료 화면 닫기", page.locator("#guide").is_hidden())
+
+        # ── 12. 콘솔 에러 ──
         check("콘솔·페이지 에러 0건", not errors, errors[:5])
         check("실패한 요청 0건", not failed, failed[:5])
         ctx.close()

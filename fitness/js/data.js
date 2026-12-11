@@ -33,6 +33,7 @@ window.KF_DATA = (function () {
     /* ───── 맞춤 안전 모드 (의자·매트·벽) ───── */
     {
       id: "s-neck",
+      yt: "앉아서 목 옆 스트레칭 방법",
       name: "앉아서 목 좌우 스트레칭",
       mode: "safe",
       part: "목·어깨",
@@ -51,6 +52,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-shoulder-roll",
+      yt: "앉아서 어깨 돌리기 스트레칭",
       name: "앉아서 어깨 돌리기",
       mode: "safe",
       part: "어깨",
@@ -69,6 +71,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-chest-open",
+      yt: "앉아서 가슴 열기 스트레칭",
       name: "앉아서 가슴 열기",
       mode: "safe",
       part: "가슴·등",
@@ -87,6 +90,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-front-raise",
+      yt: "앉아서 팔 앞으로 들어올리기 운동",
       name: "앉아서 팔 앞으로 들기",
       mode: "safe",
       part: "어깨·팔",
@@ -105,6 +109,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-twist",
+      yt: "앉아서 상체 비틀기 스트레칭",
       name: "앉아서 상체 비틀기",
       mode: "safe",
       part: "허리·옆구리",
@@ -123,6 +128,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-knee-ext",
+      yt: "앉아서 다리 펴기 무릎 운동",
       name: "앉아서 한쪽 다리 펴기",
       mode: "safe",
       part: "허벅지",
@@ -141,6 +147,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-ankle",
+      yt: "앉아서 발목 돌리기 운동",
       name: "앉아서 발목 돌리기",
       mode: "safe",
       part: "발목·종아리",
@@ -159,6 +166,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-fold",
+      yt: "앉아서 앞으로 숙이기 스트레칭",
       name: "앉아서 앞으로 숙이기",
       mode: "safe",
       part: "등·허리",
@@ -177,6 +185,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-calf",
+      yt: "벽 잡고 발끝 들기 종아리 운동",
       name: "벽 잡고 발끝 들기",
       mode: "safe",
       part: "종아리",
@@ -195,6 +204,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-balance",
+      yt: "벽 잡고 한쪽 무릎 들기 균형 운동",
       name: "벽 잡고 무릎 들기",
       mode: "safe",
       part: "균형·엉덩이",
@@ -213,6 +223,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-wall-push",
+      yt: "벽 짚고 팔굽혀펴기 초보",
       name: "벽 밀어 팔굽혀펴기",
       mode: "safe",
       part: "가슴·팔",
@@ -231,6 +242,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-bridge",
+      yt: "힙 브릿지 자세 엉덩이 운동",
       name: "매트 힙 브릿지",
       mode: "safe",
       part: "엉덩이·허리",
@@ -249,6 +261,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-bridge-one",
+      yt: "한쪽 다리 힙 브릿지 운동",
       name: "한쪽 다리 힙 브릿지",
       mode: "safe",
       part: "엉덩이",
@@ -267,6 +280,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-deadbug",
+      yt: "데드버그 배 코어 운동 자세",
       name: "매트 데드버그",
       mode: "safe",
       part: "배·허리",
@@ -285,6 +299,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-sideleg",
+      yt: "옆으로 누워 다리 들기 운동",
       name: "옆으로 누워 다리 들기",
       mode: "safe",
       part: "옆구리·엉덩이",
@@ -303,6 +318,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-twist-supine",
+      yt: "누워서 무릎 비틀기 허리 스트레칭",
       name: "누워서 무릎 비틀기",
       mode: "safe",
       part: "허리·골반",
@@ -321,6 +337,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-anklepump",
+      yt: "누워서 발목 펌프 운동",
       name: "누워서 발목 펌프",
       mode: "safe",
       part: "발목·종아리",
@@ -339,6 +356,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "s-breath",
+      yt: "앉아서 복식호흡 4초 6초",
       name: "앉아서 깊은 호흡 마무리",
       mode: "safe",
       part: "마무리",
@@ -359,6 +377,7 @@ window.KF_DATA = (function () {
     /* ───── 일반 전신 모드 ───── */
     {
       id: "f-march",
+      yt: "제자리 걷기 유산소 운동",
       name: "제자리 걷기",
       mode: "full",
       part: "유산소",
@@ -377,6 +396,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-kneeup",
+      yt: "제자리 높이 무릎 들기 운동",
       name: "높이 무릎 들기",
       mode: "full",
       part: "유산소·복부",
@@ -395,6 +415,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-stepjack",
+      yt: "스텝 잭 운동 방법",
       name: "스텝 잭",
       mode: "full",
       part: "유산소",
@@ -413,6 +434,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-squat",
+      yt: "맨몸 스쿼트 정확한 자세 초보",
       name: "스쿼트",
       mode: "full",
       part: "하체",
@@ -431,6 +453,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-lunge",
+      yt: "런지 정확한 자세 초보",
       name: "런지",
       mode: "full",
       part: "하체·엉덩이",
@@ -449,6 +472,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-pushup",
+      yt: "무릎 대고 팔굽혀펴기 초보",
       name: "무릎 대고 팔굽혀펴기",
       mode: "full",
       part: "가슴·팔",
@@ -467,6 +491,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-goodmorning",
+      yt: "힙 힌지 굿모닝 운동 자세",
       name: "힙 힌지 굿모닝",
       mode: "full",
       part: "등·엉덩이",
@@ -485,6 +510,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-mountain",
+      yt: "마운틴 클라이머 자세",
       name: "마운틴 클라이머",
       mode: "full",
       part: "유산소·코어",
@@ -503,6 +529,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-plank",
+      yt: "플랭크 정확한 자세",
       name: "플랭크",
       mode: "full",
       part: "코어",
@@ -521,6 +548,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-sideplank",
+      yt: "사이드 플랭크 자세",
       name: "사이드 플랭크",
       mode: "full",
       part: "옆구리",
@@ -539,6 +567,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-birddog",
+      yt: "버드독 운동 자세",
       name: "버드독",
       mode: "full",
       part: "코어·등",
@@ -557,6 +586,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-superman",
+      yt: "슈퍼맨 운동 허리 강화",
       name: "슈퍼맨",
       mode: "full",
       part: "등·엉덩이",
@@ -575,6 +605,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-crunch",
+      yt: "크런치 복부 운동 자세",
       name: "크런치",
       mode: "full",
       part: "복부",
@@ -593,6 +624,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-glutebridge",
+      yt: "힙 쓰러스트 자세",
       name: "힙 쓰러스트",
       mode: "full",
       part: "엉덩이",
@@ -611,6 +643,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-skater",
+      yt: "스케이터 스텝 유산소 운동",
       name: "스케이터 스텝",
       mode: "full",
       part: "유산소·하체",
@@ -629,6 +662,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-calfkick",
+      yt: "뒤꿈치 차기 유산소 운동",
       name: "뒤꿈치 차기",
       mode: "full",
       part: "유산소·다리",
@@ -647,6 +681,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-stretch-ham",
+      yt: "앉아서 햄스트링 스트레칭",
       name: "앉아서 햄스트링 늘리기",
       mode: "full",
       part: "마무리",
@@ -665,6 +700,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "f-stretch-chest",
+      yt: "서서 가슴 스트레칭",
       name: "서서 가슴 늘리기",
       mode: "full",
       part: "마무리",
@@ -687,6 +723,7 @@ window.KF_DATA = (function () {
     /* 맞춤 안전 모드 */
     {
       id: "safe-chair-8",
+      yt: "의자 앉아서 하는 상체 홈트 10분",
       name: "의자 앉아 상체 8분",
       mode: "safe",
       level: 1,
@@ -696,6 +733,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "safe-mat-7",
+      yt: "매트 누워서 하는 홈트 10분",
       name: "매트 누워서 7분",
       mode: "safe",
       level: 2,
@@ -705,6 +743,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "safe-wall-4",
+      yt: "벽 잡고 하는 홈트 스트레칭",
       name: "벽 잡고 서서 4분",
       mode: "safe",
       level: 1,
@@ -714,6 +753,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "safe-morning-5",
+      yt: "아침 의자 스트레칭 5분",
       name: "아침 의자 5분",
       mode: "safe",
       level: 1,
@@ -723,6 +763,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "safe-evening-10",
+      yt: "저녁 전신 홈트 10분 초보",
       name: "저녁 전신 10분",
       mode: "safe",
       level: 2,
@@ -734,6 +775,7 @@ window.KF_DATA = (function () {
     /* 일반 전신 모드 */
     {
       id: "full-10",
+      yt: "10분 전신 홈트 초보",
       name: "10분 가볍게",
       mode: "full",
       level: 1,
@@ -743,6 +785,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "full-15",
+      yt: "15분 전신 홈트",
       name: "15분 표준",
       mode: "full",
       level: 2,
@@ -752,6 +795,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "full-25",
+      yt: "25분 홈트 서킷",
       name: "25분 집중",
       mode: "full",
       level: 3,
@@ -762,6 +806,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "full-core-10",
+      yt: "10분 코어 홈트",
       name: "10분 코어 집중",
       mode: "full",
       level: 2,
@@ -771,6 +816,7 @@ window.KF_DATA = (function () {
     },
     {
       id: "full-lower-11",
+      yt: "하체 엉덩이 홈트 10분",
       name: "11분 하체·엉덩이",
       mode: "full",
       level: 2,

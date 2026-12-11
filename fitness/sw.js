@@ -1,5 +1,5 @@
 /* 킹홈트 — 앱 껍데기와 동작 데이터를 캐시해 오프라인에서도 운동할 수 있게 합니다. */
-var CACHE_NAME = "kinglingo-fit-v1";
+var CACHE_NAME = "kinglingo-fit-v2";
 var ASSETS = [
   "./",
   "./index.html",

@@ -9,7 +9,9 @@
   · 시간 계산: (동작 시간 합) + 15초 × (동작 수 − 1) = 코스 총 시간, 코스 이름의 "N분"과 일치
   · 칼로리 계산이 분당 2~12kcal 범위이고, JS 계산식과 파이썬 재계산이 같은가
   · 동작마다 자세 그림(SVG)이 NaN·undefined 없이 그려지는가, 매트 자세는 관절 좌표가 모두 있는가
-  · 독립 PWA 구성: manifest.json, sw.js(kinglingo-fit-v1), 아이콘, localStorage 키(king_fit_v1), A4 인쇄 CSS
+  · 영상 연결: 동작 36개·코스 10개마다 유튜브 검색어(yt)가 있고, 앱은 가짜 영상 ID 없이 검색 링크로 연결하는가
+  · 영상 가이드: 전체 화면 슬라이드(#guide)·재생/일시정지·이전/다음·배속 0.8x/1.0x/1.2x·음성 토글·TTS 자동 진행이 구현됐는가
+  · 독립 PWA 구성: manifest.json, sw.js(kinglingo-fit-v2), 아이콘, localStorage 키(king_fit_v1), A4 인쇄 CSS
 """
 import json
 import os
@@ -51,13 +53,13 @@ def load_data():
       D.exercises.forEach(function (e) {
         out.exercises.push({ id: e.id, name: e.name, mode: e.mode, part: e.part, equip: e.equip,
           sec: e.sec, met: e.met, cues: e.cues, breath: e.breath, caution: e.caution, alt: e.alt,
-          pose: e.pose, fam: e.pose && e.pose.fam });
+          yt: e.yt, pose: e.pose, fam: e.pose && e.pose.fam });
         try { out.svg[e.id] = window.KF_POSE.render(e.pose); } catch (err) { out.svg[e.id] = "ERROR:" + err; }
       });
       D.routines.forEach(function (r) {
         var s = D.routineStats(r, %d);
         out.routines.push({ id: r.id, name: r.name, mode: r.mode, level: r.level, rounds: r.rounds || 1,
-          items: r.items, desc: r.desc, emoji: r.emoji,
+          items: r.items, desc: r.desc, emoji: r.emoji, yt: r.yt,
           count: s.count, work: s.work, rest: s.rest, total: s.total, minutes: s.minutes, kcal: s.kcal });
       });
       return JSON.stringify(out);
@@ -98,6 +100,14 @@ def main():
             ok(e["equip"] in ("의자", "매트", "벽"), "%s: 안전 모드는 의자·매트·벽만" % e["id"], e["equip"])
         else:
             ok(e["equip"] in ("매트", "맨몸"), "%s: 전신 모드는 매트·맨몸만" % e["id"], e["equip"])
+
+    # 영상 검색어 — 비어 있거나 가짜 영상 주소가 섞이지 않았는가
+    for e in exercises:
+        q = e.get("yt")
+        ok(isinstance(q, str) and 6 <= len(q.strip()) <= 60, "%s: 유튜브 검색어" % e["id"], q)
+        ok(isinstance(q, str) and "http" not in q and "watch?v=" not in q, "%s: 검색어에 주소가 섞임" % e["id"], q)
+        if isinstance(q, str):
+            ok(e["name"].split()[0] in q or e["part"].split("·")[0] in q, "%s: 검색어가 동작과 무관" % e["id"], q)
 
     # 자세 그림
     for e in exercises:
@@ -162,6 +172,12 @@ def main():
             ok(abs(float(label.group(1)) - r["minutes"]) <= 1.2,
                "%s: 이름의 분과 실제 시간" % r["id"], (label.group(1), round(r["minutes"], 2)))
 
+    for r in routines:
+        q = r.get("yt")
+        ok(isinstance(q, str) and 6 <= len(q.strip()) <= 60, "%s: 코스 유튜브 검색어" % r["id"], q)
+        ok(isinstance(q, str) and "http" not in q and "watch?v=" not in q, "%s: 코스 검색어에 주소가 섞임" % r["id"], q)
+        ok(isinstance(q, str) and any(w in q for w in ("홈트", "스트레칭", "운동")), "%s: 코스 검색어에 운동 낱말" % r["id"], q)
+
     # 전신 모드에 10·15·25분 코스가 있는가
     full_names = " ".join(r["name"] for r in routines if r["mode"] == "full")
     for word in ("10분", "15분", "25분"):
@@ -189,7 +205,7 @@ def main():
     if os.path.isfile(sw_path):
         with open(sw_path, encoding="utf-8") as f:
             sw = f.read()
-        ok('CACHE_NAME = "kinglingo-fit-v1"' in sw, "서비스워커 캐시 이름", "kinglingo-fit-v1")
+        ok('CACHE_NAME = "kinglingo-fit-v2"' in sw, "서비스워커 캐시 이름", "kinglingo-fit-v2")
         assets = re.findall(r'"\./([^"]*)"', sw.split("var ASSETS")[1].split("];")[0])
         ok(len(assets) >= 6, "서비스워커 자산 목록", assets)
         for asset in assets:
@@ -217,10 +233,33 @@ def main():
     ok("speechSynthesis" in app and "AudioContext" in app, "음성·비프 구현")
     ok("serviceWorker.register" in app, "서비스워커 등록")
 
+    # ── 6. 영상 가이드·유튜브 연결 ──
+    ok("https://www.youtube.com/results?search_query=" in app, "유튜브 검색 링크 구성")
+    ok("encodeURIComponent" in app, "검색어 URL 인코딩")
+    ok('target="_blank"' in app and 'rel="noopener noreferrer"' in app, "새 탭 안전 링크")
+    ok('watch?v=' not in app and 'youtu.be/' not in app, "가짜·추정 영상 ID 없음")
+    for label in ("🎬 영상 가이드로 보기", "📺 유튜브 영상 보기", "🎬", "📺"):
+        ok(label in app, "화면 문구: %s" % label)
+    ok("function openGuide" in app and "function startGuideSlide" in app and "function advanceGuide" in app,
+       "가이드 플레이어 구현")
+    ok("speechSynthesis" in app and "SpeechSynthesisUtterance" in app and "u.onend" in app, "가이드 TTS 자동 진행")
+    ok("GUIDE_SPEEDS = [0.8, 1.0, 1.2]" in app, "가이드 배속 3단계", "0.8/1.0/1.2")
+    ok("guideMs" in app and "setTimeout" in app, "음성이 없어도 자동으로 넘어감")
+    ok("guideNext" in app and "guidePrev" in app and "toggleGuide" in app and "toggleGuideVoice" in app,
+       "가이드 이전·다음·재생·음성 토글")
+    ok("guideState" in app, "가이드 상태 노출(검사용)")
+
+    for anchor in ('id="guide"', 'id="gSlide"', 'id="gPlay"', 'id="gNext"', 'id="gPrev"', 'id="gSpeed"',
+                   'id="gSound"', 'id="gClose"', 'id="gBar"'):
+        ok(anchor in html, "index: %s" % anchor)
+    ok("aria-live=\"polite\"" in html, "index: 가이드 슬라이드 낭독 알림")
+
     with open(os.path.join(APP_DIR, "css/styles.css"), encoding="utf-8") as f:
         css = f.read()
     ok("@page" in css and "A4" in css, "A4 인쇄 페이지 규칙")
     ok("@media print" in css, "인쇄 미디어 규칙")
+    ok("#guide" in css and ".guide-slide" in css and ".guide-controls" in css, "가이드 전체 화면 스타일")
+    ok(".mv-yt" in css and ".media-row" in css and ".rec-actions" in css, "영상 버튼 스타일")
 
     # ── 결과 ──
     print("킹홈트 데이터 점검 — 검사 %d개" % checks[0])
