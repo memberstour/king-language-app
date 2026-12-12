@@ -1744,7 +1744,8 @@
     }
 
     if (saved.at) {
-      wrap.appendChild(el("p", { class: "ac-note ac-gaeb-saved", text: "저장된 개뼈노트: " + saved.at.slice(0, 10) + (saved.done ? " · 완성" : " · 작성 중") }));
+      var savedDay = saved.day || (saved.at ? saved.at.slice(0, 10) : "");
+      wrap.appendChild(el("p", { class: "ac-note ac-gaeb-saved", text: "저장된 개뼈노트: " + savedDay + (saved.done ? " · 완성" : " · 작성 중") }));
     }
     return wrap;
   }

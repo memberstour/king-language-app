@@ -101,7 +101,7 @@ with sync_playwright() as pw:
     page.wait_for_timeout(500)
     page.emulate_media(media="print")
     page.wait_for_timeout(300)
-    page.evaluate("() => window.scrollTo(0, 0)")
+    page.evaluate("() => { window.scrollTo(0, 0); const m = document.getElementById('main'); if (m) m.scrollTop = 0; }")
     shot(page, "08-print.png", full=True)
     page.emulate_media(media="screen")
 

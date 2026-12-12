@@ -294,6 +294,7 @@
       explain: typeof g.explain === "string" ? g.explain : "",
       checklist: Array.isArray(g.checklist) ? g.checklist.map(function (b) { return !!b; }) : [],
       at: typeof g.at === "string" ? g.at : null,
+      day: typeof g.day === "string" ? g.day : null,
       done: !!g.done
     };
   }
@@ -308,6 +309,7 @@
       explain: typeof patch.explain === "string" ? patch.explain.slice(0, 3000) : cur.explain,
       checklist: Array.isArray(patch.checklist) ? patch.checklist.slice(0, 8).map(function (b) { return !!b; }) : cur.checklist,
       at: new Date().toISOString(),
+      day: dateKey(),
       done: typeof patch.done === "boolean" ? patch.done : cur.done
     };
     st.gaebbyeo[subjectId] = next;
