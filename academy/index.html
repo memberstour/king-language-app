@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>킹아카데미 — 국어·영어·수학·과학·사회·한자·한국사</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="7과목 통합 학습 허브. 국어·과학·사회·한국사 학습관과 개뼈노트, 전 영역 자동출제 평가와 성장 리포트. 오프라인에서도 실행됩니다.">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="color-scheme" content="light">
+  <meta name="format-detection" content="telephone=no">
+
+  <!-- iPhone 홈 화면 앱 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="킹아카데미">
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+  <link rel="stylesheet" href="./css/academy.css">
+</head>
+<body>
+  <div class="app">
+    <header id="topbar" class="ac-top"></header>
+    <main id="main" class="ac-main" tabindex="-1">
+      <div class="splash">
+        <span class="splash-mark">A</span>
+        <p class="splash-text">킹아카데미를 불러오는 중…</p>
+      </div>
+    </main>
+    <nav id="tabbar" class="ac-tabbar" aria-label="주요 메뉴"></nav>
+  </div>
+
+  <div id="toast" class="toast-host" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">킹아카데미는 자바스크립트가 필요해요. 브라우저 설정에서 자바스크립트를 켜 주세요.</div>
+  </noscript>
+
+  <script src="./js/data.js"></script>
+  <script src="./js/data-science.js"></script>
+  <script src="./js/data-social.js"></script>
+  <script src="./js/data-history.js"></script>
+  <script src="./js/data-linked.js"></script>
+  <script src="./js/data-spots.js"></script>
+  <script src="./js/data-reading.js"></script>
+  <script src="./js/store.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

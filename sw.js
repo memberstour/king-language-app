@@ -61,8 +61,9 @@ self.addEventListener("fetch", function (event) {
   var url;
   try { url = new URL(request.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;
-  // 하위 앱(beginner·hanja)은 각자의 서비스 워커가 맡습니다.
-  if (url.pathname.indexOf("/beginner/") >= 0 || url.pathname.indexOf("/hanja/") >= 0) return;
+  // 하위 앱(beginner·hanja·academy)은 각자의 서비스 워커가 맡습니다.
+  if (url.pathname.indexOf("/beginner/") >= 0 || url.pathname.indexOf("/hanja/") >= 0 ||
+    url.pathname.indexOf("/academy/") >= 0) return;
 
   // 페이지 이동은 네트워크 우선, 실패하면 캐시된 앱 껍데기로.
   if (request.mode === "navigate") {

@@ -1,0 +1,525 @@
+/* 킹아카데미 — 학습 기록 저장고 (localStorage: kingacademy.state.v1)
+ * 과목별 진도·점수, 오답, 평가 기록, 개뼈노트를 보관합니다.
+ */
+(function (global) {
+  "use strict";
+
+  var KEY = "kingacademy.state.v1";
+  var ACAD = global.KING_ACADEMY;
+  var state = null;
+
+  function pad2(n) { return n < 10 ? "0" + n : String(n); }
+  function dateKey(d) {
+    var date = d || new Date();
+    return date.getFullYear() + "-" + pad2(date.getMonth() + 1) + "-" + pad2(date.getDate());
+  }
+  function parseKey(key) {
+    var p = String(key || "").split("-");
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12, 0, 0, 0);
+  }
+  function addDays(key, n) {
+    var d = parseKey(key);
+    d.setDate(d.getDate() + n);
+    return dateKey(d);
+  }
+  function isObj(v) { return v && typeof v === "object" && !Array.isArray(v); }
+  function num(v, def) {
+    var n = Number(v);
+    return isFinite(n) ? n : (def || 0);
+  }
+  function int(v, min, max) {
+    var n = Math.floor(num(v, 0));
+    if (typeof max === "number") n = Math.min(max, n);
+    return Math.max(typeof min === "number" ? min : 0, n);
+  }
+
+  function defaults() {
+    return {
+      version: 1,
+      xp: 0,
+      days: {},
+      items: {},
+      units: {},
+      kor: { read: {}, words: { best: 0, tries: 0 }, proverbs: { best: 0, tries: 0 }, dictation: { best: 0, tries: 0 } },
+      exams: [],
+      wrong: {},
+      gaebbyeo: {},
+      streak: { count: 0, best: 0, last: null },
+      stars: 0,
+      clinic: {},
+      mission: null,
+      missionStreak: { count: 0, best: 0, last: null },
+      challenge: null,
+      prefs: { sound: true },
+      createdAt: dateKey()
+    };
+  }
+
+  function normalize(raw) {
+    var d = defaults();
+    var st = isObj(raw) ? raw : d;
+    st.version = 1;
+    st.xp = int(st.xp, 0);
+    if (!isObj(st.days)) st.days = {};
+    if (!isObj(st.items)) st.items = {};
+    if (!isObj(st.units)) st.units = {};
+    if (!isObj(st.wrong)) st.wrong = {};
+    if (!isObj(st.gaebbyeo)) st.gaebbyeo = {};
+    if (!isObj(st.kor)) st.kor = d.kor;
+    ["read"].forEach(function (k) { if (!isObj(st.kor[k])) st.kor[k] = {}; });
+    ["words", "proverbs", "dictation"].forEach(function (k) {
+      if (!isObj(st.kor[k])) st.kor[k] = { best: 0, tries: 0 };
+      st.kor[k].best = int(st.kor[k].best, 0, 100);
+      st.kor[k].tries = int(st.kor[k].tries, 0);
+    });
+    var outItems = {};
+    Object.keys(st.items).forEach(function (k) {
+      var r = st.items[k];
+      if (!isObj(r) || !k) return;
+      outItems[k] = { right: int(r.right, 0), wrong: int(r.wrong, 0), last: typeof r.last === "string" ? r.last : null };
+    });
+    st.items = outItems;
+    var outUnits = {};
+    Object.keys(st.units).forEach(function (k) {
+      var u = st.units[k];
+      if (!isObj(u) || !k) return;
+      outUnits[k] = { seen: int(u.seen, 0), best: int(u.best, 0, 100), tries: int(u.tries, 0), at: typeof u.at === "string" ? u.at : null };
+    });
+    st.units = outUnits;
+    if (!Array.isArray(st.exams)) st.exams = [];
+    st.exams = st.exams.filter(function (e) { return isObj(e) && typeof e.date === "string"; }).slice(-40).map(function (e) {
+      return {
+        date: e.date, count: int(e.count, 1), score: int(e.score, 0), total: int(e.total, 1),
+        subjects: Array.isArray(e.subjects) ? e.subjects.filter(function (s) { return typeof s === "string"; }) : [],
+        at: typeof e.at === "string" ? e.at : null
+      };
+    });
+    st.stars = int(st.stars, 0);
+    if (!isObj(st.clinic)) st.clinic = {};
+    var cl = {};
+    Object.keys(st.clinic).forEach(function (k) {
+      var c = st.clinic[k];
+      if (!isObj(c) || !k) return;
+      cl[k] = { done: !!c.done, tries: int(c.tries, 0), at: typeof c.at === "string" ? c.at : null };
+    });
+    st.clinic = cl;
+    if (st.mission && isObj(st.mission)) {
+      var m = st.mission;
+      st.mission = {
+        date: typeof m.date === "string" ? m.date : dateKey(),
+        grade: typeof m.grade === "string" ? m.grade : "초4",
+        goal: typeof m.goal === "string" ? m.goal : "기본",
+        doneAt: typeof m.doneAt === "string" ? m.doneAt : null,
+        cards: Array.isArray(m.cards) ? m.cards.filter(function (c) { return isObj(c) && typeof c.id === "string"; }).slice(0, 6).map(function (c) {
+          return {
+            id: c.id,
+            subject: typeof c.subject === "string" ? c.subject : "kor",
+            title: typeof c.title === "string" ? c.title : "",
+            desc: typeof c.desc === "string" ? c.desc : "",
+            kind: typeof c.kind === "string" ? c.kind : "quiz",
+            target: typeof c.target === "string" ? c.target : "",
+            done: !!c.done
+          };
+        }) : []
+      };
+    } else st.mission = null;
+    if (!isObj(st.missionStreak)) st.missionStreak = d.missionStreak;
+    st.missionStreak.count = int(st.missionStreak.count, 0);
+    st.missionStreak.best = int(st.missionStreak.best, 0);
+    st.missionStreak.last = typeof st.missionStreak.last === "string" ? st.missionStreak.last : null;
+    if (st.challenge && isObj(st.challenge) && typeof st.challenge.name === "string" && typeof st.challenge.date === "string") {
+      var ch = st.challenge;
+      st.challenge = {
+        name: ch.name.slice(0, 60),
+        date: ch.date,
+        units: Array.isArray(ch.units) ? ch.units.filter(function (u) { return typeof u === "string"; }).slice(0, 8) : [],
+        concepts: isObj(ch.concepts) ? ch.concepts : {},
+        masters: isObj(ch.masters) ? ch.masters : {},
+        createdAt: typeof ch.createdAt === "string" ? ch.createdAt : new Date().toISOString()
+      };
+    } else st.challenge = null;
+    if (!isObj(st.streak)) st.streak = d.streak;
+    st.streak.count = int(st.streak.count, 0);
+    st.streak.best = int(st.streak.best, 0);
+    st.streak.last = typeof st.streak.last === "string" ? st.streak.last : null;
+    if (!isObj(st.prefs)) st.prefs = d.prefs;
+    if (typeof st.prefs.sound !== "boolean") st.prefs.sound = true;
+    // 90일 지난 날짜 기록 정리
+    var cutoff = addDays(dateKey(), -120);
+    Object.keys(st.days).forEach(function (k) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k < cutoff) delete st.days[k];
+      else st.days[k] = int(st.days[k], 0);
+    });
+    return st;
+  }
+
+  function load() {
+    try {
+      var raw = global.localStorage ? global.localStorage.getItem(KEY) : null;
+      state = normalize(raw ? JSON.parse(raw) : null);
+    } catch (e) {
+      state = defaults();
+    }
+    return state;
+  }
+
+  function get() {
+    if (!state) load();
+    return state;
+  }
+
+  function save() {
+    try {
+      if (global.localStorage) global.localStorage.setItem(KEY, JSON.stringify(get()));
+    } catch (e) { /* 저장 공간이 없어도 학습은 이어집니다 */ }
+  }
+
+  /* ---------- 스트릭 · XP ---------- */
+  function touchDay() {
+    var st = get();
+    var today = dateKey();
+    if (st.streak.last === today) {
+      if (!st.days[today]) st.days[today] = 0;
+      return st.streak;
+    }
+    if (st.streak.last && addDays(st.streak.last, 1) === today) st.streak.count += 1;
+    else st.streak.count = 1;
+    st.streak.last = today;
+    st.streak.best = Math.max(st.streak.best, st.streak.count);
+    if (!st.days[today]) st.days[today] = 0;
+    return st.streak;
+  }
+
+  function addXp(n) {
+    var st = get();
+    var add = int(n, 0, 1000);
+    if (!add) return st.xp;
+    st.xp += add;
+    touchDay();
+    st.days[dateKey()] = int(st.days[dateKey()], 0) + add;
+    save();
+    return st.xp;
+  }
+
+  function todayXp() {
+    var st = get();
+    return int(st.days[dateKey()], 0);
+  }
+
+  function streakInfo() { return get().streak; }
+
+  /* ---------- 문항 기록 ---------- */
+  function recordItem(item, ok) {
+    var st = get();
+    if (!item || !item.id) return null;
+    var r = isObj(st.items[item.id]) ? st.items[item.id] : { right: 0, wrong: 0, last: null };
+    if (ok) r.right += 1; else r.wrong += 1;
+    r.last = dateKey();
+    st.items[item.id] = r;
+    if (!ok) {
+      var w = isObj(st.wrong[item.id]) ? st.wrong[item.id] : { count: 0, at: null };
+      w.count += 1;
+      w.at = dateKey();
+      st.wrong[item.id] = w;
+    } else if (st.wrong[item.id]) {
+      delete st.wrong[item.id];
+    }
+    var ukey = item.subject + ":" + item.unit;
+    var u = isObj(st.units[ukey]) ? st.units[ukey] : { seen: 0, best: 0, tries: 0, at: null };
+    u.seen = Math.max(u.seen, 0) + (ok ? 1 : 0);
+    u.at = dateKey();
+    st.units[ukey] = u;
+    touchDay();
+    save();
+    return r;
+  }
+
+  function itemRecord(id) {
+    var r = get().items[id];
+    return isObj(r) ? r : { right: 0, wrong: 0, last: null };
+  }
+
+  function wrongIds() { return Object.keys(get().wrong); }
+
+  function markRead(passageId) {
+    var st = get();
+    if (!passageId) return;
+    st.kor.read[passageId] = dateKey();
+    touchDay();
+    save();
+  }
+
+  function isRead(passageId) { return !!get().kor.read[passageId]; }
+
+  function saveKorScore(kind, score) {
+    var st = get();
+    if (!st.kor[kind]) st.kor[kind] = { best: 0, tries: 0 };
+    st.kor[kind].best = Math.max(int(st.kor[kind].best, 0, 100), Math.max(0, Math.min(100, Math.round(num(score, 0)))));
+    st.kor[kind].tries += 1;
+    touchDay();
+    save();
+    return st.kor[kind];
+  }
+
+  function saveExam(res) {
+    var st = get();
+    var e = {
+      date: dateKey(),
+      count: int(res.count, 1),
+      score: int(res.score, 0),
+      total: int(res.total, 1),
+      subjects: (res.subjects || []).slice(0, 8),
+      at: new Date().toISOString()
+    };
+    st.exams.push(e);
+    if (st.exams.length > 40) st.exams = st.exams.slice(-40);
+    save();
+    return e;
+  }
+
+  function exams() { return get().exams.slice(); }
+
+  function latestExam() {
+    var list = exams();
+    return list.length ? list[list.length - 1] : null;
+  }
+
+  /* ---------- 개뼈노트 ---------- */
+  function gaebbyeoOf(subjectId) {
+    var g = get().gaebbyeo[subjectId];
+    if (!isObj(g)) return { recall: "", keywords: [], explain: "", checklist: [], at: null, done: false };
+    return {
+      recall: typeof g.recall === "string" ? g.recall : "",
+      keywords: Array.isArray(g.keywords) ? g.keywords.filter(function (k) { return typeof k === "string"; }) : [],
+      explain: typeof g.explain === "string" ? g.explain : "",
+      checklist: Array.isArray(g.checklist) ? g.checklist.map(function (b) { return !!b; }) : [],
+      at: typeof g.at === "string" ? g.at : null,
+      done: !!g.done
+    };
+  }
+
+  function saveGaebbyeo(subjectId, patch) {
+    var st = get();
+    if (!subjectId) return null;
+    var cur = gaebbyeoOf(subjectId);
+    var next = {
+      recall: typeof patch.recall === "string" ? patch.recall.slice(0, 3000) : cur.recall,
+      keywords: Array.isArray(patch.keywords) ? patch.keywords.slice(0, 20) : cur.keywords,
+      explain: typeof patch.explain === "string" ? patch.explain.slice(0, 3000) : cur.explain,
+      checklist: Array.isArray(patch.checklist) ? patch.checklist.slice(0, 8).map(function (b) { return !!b; }) : cur.checklist,
+      at: new Date().toISOString(),
+      done: typeof patch.done === "boolean" ? patch.done : cur.done
+    };
+    st.gaebbyeo[subjectId] = next;
+    touchDay();
+    save();
+    return next;
+  }
+
+  function gaebbyeoCount() {
+    var g = get().gaebbyeo;
+    return Object.keys(g).filter(function (k) { return g[k] && g[k].done; }).length;
+  }
+
+  /* ---------- 과목별 통계 ---------- */
+  /** pool: [{id, subject, unit, ...}] */
+  function subjectStats(pool) {
+    var st = get();
+    var map = {};
+    (pool || []).forEach(function (it) {
+      var s = map[it.subject];
+      if (!s) s = map[it.subject] = { total: 0, seen: 0, right: 0, wrong: 0, units: {} };
+      s.total += 1;
+      var r = st.items[it.id];
+      if (r) {
+        s.seen += 1;
+        s.right += r.right;
+        s.wrong += r.wrong;
+      }
+      if (!s.units[it.unit]) s.units[it.unit] = { total: 0, seen: 0 };
+      s.units[it.unit].total += 1;
+      if (r) s.units[it.unit].seen += 1;
+    });
+    Object.keys(map).forEach(function (k) {
+      var s = map[k];
+      var tries = s.right + s.wrong;
+      s.score = tries ? Math.round((s.right / tries) * 100) : 0;
+      s.progress = s.total ? Math.round((s.seen / s.total) * 100) : 0;
+      s.tries = tries;
+    });
+    return map;
+  }
+
+  /* ---------- 약점 클리닉 (개념 스팟) ---------- */
+  function clinicOf(spotId) {
+    var c = get().clinic[spotId];
+    if (!isObj(c)) return { done: false, tries: 0, at: null };
+    return { done: !!c.done, tries: int(c.tries, 0), at: c.at };
+  }
+
+  function markClinic(spotId, done) {
+    var st = get();
+    if (!spotId) return null;
+    var cur = clinicOf(spotId);
+    var next = { done: done !== false, tries: cur.tries + 1, at: dateKey() };
+    st.clinic[spotId] = next;
+    if (next.done) {
+      st.stars += 1;
+      touchDay();
+    }
+    save();
+    return next;
+  }
+
+  function clinicDoneCount() {
+    var c = get().clinic;
+    return Object.keys(c).filter(function (k) { return c[k] && c[k].done; }).length;
+  }
+
+  /* ---------- 오늘의 미션 시간표 ---------- */
+  function missionGet() { return get().mission; }
+
+  function missionSave(m) {
+    var st = get();
+    st.mission = m && isObj(m) ? m : null;
+    save();
+    return st.mission;
+  }
+
+  function missionStreak() {
+    var st = get();
+    var today = dateKey();
+    if (st.missionStreak.last === today) return st.missionStreak;
+    if (st.missionStreak.last && addDays(st.missionStreak.last, 1) === today) return { count: st.missionStreak.count, best: st.missionStreak.best, last: st.missionStreak.last };
+    return { count: 0, best: st.missionStreak.best, last: st.missionStreak.last };
+  }
+
+  function missionMarkCard(cardId) {
+    var st = get();
+    var m = st.mission;
+    if (!m || !Array.isArray(m.cards)) return null;
+    var hit = null;
+    m.cards.forEach(function (c) { if (c.id === cardId) hit = c; });
+    if (!hit) return null;
+    var first = !hit.done;
+    if (first) {
+      hit.done = true;
+      st.stars += 1;
+      touchDay();
+      var all = m.cards.every(function (c) { return c.done; });
+      if (all && !m.doneAt) {
+        m.doneAt = dateKey();
+        st.stars += 3;
+        var today = dateKey();
+        if (st.missionStreak.last === today) {
+          /* 같은 날 다시 완료해도 streak은 한 번만 */
+        } else if (st.missionStreak.last && addDays(st.missionStreak.last, 1) === today) {
+          st.missionStreak.count += 1;
+          st.missionStreak.last = today;
+        } else {
+          st.missionStreak.count = 1;
+          st.missionStreak.last = today;
+        }
+        st.missionStreak.best = Math.max(st.missionStreak.best, st.missionStreak.count);
+      }
+    }
+    save();
+    return { card: hit, all: m.cards.every(function (c) { return c.done; }), first: first };
+  }
+
+  /* ---------- 시험대비 D-Day 챌린지 ---------- */
+  function challengeGet() { return get().challenge; }
+
+  function challengeSave(ch) {
+    var st = get();
+    st.challenge = ch && isObj(ch) ? ch : null;
+    save();
+    return st.challenge;
+  }
+
+  function challengeMarkConcept(unitKey) {
+    var st = get();
+    if (!st.challenge) return null;
+    st.challenge.concepts = st.challenge.concepts || {};
+    var first = !st.challenge.concepts[unitKey];
+    st.challenge.concepts[unitKey] = true;
+    if (first) st.stars += 2;
+    save();
+    return first;
+  }
+
+  function challengeMarkMaster(unitKey) {
+    var st = get();
+    if (!st.challenge) return null;
+    st.challenge.masters = st.challenge.masters || {};
+    var first = !st.challenge.masters[unitKey];
+    st.challenge.masters[unitKey] = true;
+    if (first) st.stars += 3;
+    save();
+    return first;
+  }
+
+  function challengeClear() {
+    var st = get();
+    st.challenge = null;
+    save();
+    return null;
+  }
+
+  function starsTotal() { return get().stars; }
+
+  function addStars(n) {
+    var st = get();
+    st.stars += int(n, 0, 100);
+    touchDay();
+    save();
+    return st.stars;
+  }
+
+  function resetAll() {
+    state = defaults();
+    save();
+    return state;
+  }
+
+  global.KingAcadStore = {
+    KEY: KEY,
+    load: load,
+    get: get,
+    save: save,
+    dateKey: dateKey,
+    addDays: addDays,
+    addXp: addXp,
+    todayXp: todayXp,
+    streakInfo: streakInfo,
+    recordItem: recordItem,
+    itemRecord: itemRecord,
+    wrongIds: wrongIds,
+    markRead: markRead,
+    isRead: isRead,
+    saveKorScore: saveKorScore,
+    saveExam: saveExam,
+    exams: exams,
+    latestExam: latestExam,
+    gaebbyeoOf: gaebbyeoOf,
+    saveGaebbyeo: saveGaebbyeo,
+    gaebbyeoCount: gaebbyeoCount,
+    clinicOf: clinicOf,
+    markClinic: markClinic,
+    clinicDoneCount: clinicDoneCount,
+    missionGet: missionGet,
+    missionSave: missionSave,
+    missionStreak: missionStreak,
+    missionMarkCard: missionMarkCard,
+    challengeGet: challengeGet,
+    challengeSave: challengeSave,
+    challengeMarkConcept: challengeMarkConcept,
+    challengeMarkMaster: challengeMarkMaster,
+    challengeClear: challengeClear,
+    starsTotal: starsTotal,
+    addStars: addStars,
+    subjectStats: subjectStats,
+    resetAll: resetAll,
+    ACAD: ACAD
+  };
+})(typeof window !== "undefined" ? window : this);

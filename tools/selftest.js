@@ -158,7 +158,7 @@
     check("통계 카드 4개", byClass("stat").length === 4, byClass("stat").length);
     check("이번 주 7일", byClass("week-day").length === 7);
     check("코스 목록 14개", byClass("course-row").length === 14, byClass("course-row").length);
-    check("함께 쓰는 앱 3개", byClass("app-link").length === 3, byClass("app-link").length);
+    check("함께 쓰는 앱 4개(아카데미 포함)", byClass("app-link").length === 4, byClass("app-link").length);
     var before = g.KingStore.get().prefs.sound;
     clickNode(first("switch"), "소리 토글");
     check("소리 설정 저장", g.KingStore.get().prefs.sound === !before);
