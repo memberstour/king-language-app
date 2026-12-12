@@ -21,6 +21,7 @@ FILES = [
     "js/readers.js",
     "js/soritune.js",
     "js/roleplay.js",
+    "js/output.js",
     "js/app.js",
     "tools/selftest.js",
 ]

@@ -1789,6 +1789,151 @@
     store.load();
   }
 
+  /* ---------- 1일 1아웃풋 (v18) ---------- */
+  function typeIn(id, text) {
+    var n = byId(id);
+    if (!n) { check("입력칸 찾기: " + id, false); return null; }
+    n.value = text;
+    n.dispatch("input", { target: n });
+    return n;
+  }
+
+  function outputChecks() {
+    var store = g.KingStore;
+    var ui = g.KingApp.__ui;
+    var O = g.KING_OUTPUT;
+
+    check("아웃풋 주제 14개", O.topics.length === 14, O.topics.length);
+    var badQ = [], badP = [], seen = {};
+    O.topics.forEach(function (t) {
+      if (!t.id || seen[t.id]) badQ.push(t.id);
+      seen[t.id] = 1;
+      if (!t.questions || t.questions.length !== 3) badQ.push(t.id + ":q");
+      if (!t.patterns || t.patterns.length < 2 || t.patterns.length > 3) badP.push(t.id + ":n");
+      (t.patterns || []).forEach(function (p) {
+        if (!p.id || seen[p.id]) badP.push(p.id);
+        seen[p.id] = 1;
+        if (!p.kr || !p.frame || !p.exampleEn || !p.exampleKo || !p.hint || !p.tip || !p.keys || !p.keys.length || !p.words || p.words.length < 2) badP.push(p.id + ":field");
+      });
+    });
+    check("주제마다 한국어 질문 3개", badQ.length === 0, badQ.join(","));
+    check("패턴 2~3개·필드 채움", badP.length === 0, badP.join(","));
+    var total = O.topics.reduce(function (n, t) { return n + t.patterns.length; }, 0);
+    check("패턴 합계 42", total === 42, total);
+
+    var days = {};
+    for (var i = 0; i < 14; i++) {
+      days[O.topicForDate(g.KingCore.addDays("2026-12-13", i)).id] = 1;
+    }
+    check("14일 동안 주제 14개 순환", Object.keys(days).length === 14, Object.keys(days).length);
+
+    var p1 = O.topics[0].patterns[0];
+    check("빈 문장은 시작 안내", O.check("", p1).ok === false);
+    var r1 = O.check("i go to home yesterday", p1);
+    check("소문자 시작 · go home 교정", r1.fixed.indexOf("I go home") === 0, r1.fixed);
+    var r2 = O.check("I very like this food.", O.topics[1].patterns[0]);
+    check("very like → really like", r2.fixed.indexOf("really like") >= 0, r2.fixed);
+    var r3 = O.check("The movie is very exciting. I'm boring.", O.topics[7].patterns[0]);
+    check("I'm boring → I'm bored", r3.fixed.indexOf("I'm bored") >= 0, r3.fixed);
+    var r4 = O.check("I'm going to visit my parents this weekend", p1);
+    check("마침표 보충", /\.$/.test(r4.fixed), r4.fixed);
+    check("모범 문장은 높은 점수", O.check(p1.exampleEn, p1).score >= 85, O.check(p1.exampleEn, p1).score);
+    var r5 = O.check("I like apples.", p1);
+    check("패턴 뼈대 빠짐 안내", r5.notes.some(function (n) { return n.kind === "tip" && n.text.indexOf("뼈대") >= 0; }));
+    var r6 = O.check("나는 주말에 등산을 가요", p1);
+    check("한글 섞임 안내", r6.notes.some(function (n) { return n.text.indexOf("한글") >= 0; }));
+
+    var items = O.sipItems(O.topics[0]);
+    check("패턴마다 복습 문항", items.length === 3, items.length);
+    check("복습 정답이 보기에 있음", items.every(function (it) { return it.choices.indexOf(it.answer) >= 0 && it.choices.length >= 2; }));
+    check("복습 보기 = 모범 예문", items[0].answer === O.topics[0].patterns[0].exampleEn && items[0].prompt === O.topics[0].patterns[0].exampleKo);
+
+    store.resetAll();
+    ui.view = "today";
+    g.KingApp.render();
+    check("오늘 화면에 아웃풋 배너", !!byId("outBanner") && txt(byId("outBanner")).indexOf("1일 1아웃풋") >= 0, txt(byId("outBanner")));
+    check("상단 모드 탭", !!byId("modeOutput", ids.topbar) && !!byId("modeLearn", ids.topbar), txt(byId("modeOutput", ids.topbar)));
+    check("하단 탭은 5개 그대로", byClass("tab", ids.tabbar).length === 5, byClass("tab", ids.tabbar).length);
+
+    clickNode(byId("outBanner"), "아웃풋 배너");
+    check("배너는 오늘 주제를 연다", ui.view === "outputTopic", ui.view);
+    clickNode(byId("outBack"), "아웃풋으로");
+    check("배너 뒤로 가면 홈", ui.view === "output", ui.view);
+    check("오늘의 주제 카드", !!byId("outToday"), txt(byId("outToday")).slice(0, 30));
+    check("주제 14개 버튼", byClass("out-topic").length === 14, byClass("out-topic").length);
+    check("3단계 안내", byClass("out-step").length === 3, byClass("out-step").length);
+    check("아웃풋 기록 카드", txt(byId("outStats")).indexOf("내 아웃풋 기록") >= 0);
+
+    var topic = O.topicForDate();
+    clickNode(byId("outStart"), "오늘의 아웃풋 시작");
+    check("주제 화면 열림", ui.view === "outputTopic", ui.view);
+    check("생각 꺼내기 질문 3개", byClass("out-q").length === 3, byClass("out-q").length);
+    check("단어 힌트 칩", byClass("out-word").length >= 6, byClass("out-word").length);
+    typeIn("outAnswer0", "이번 주말에는 집에서 쉴 거예요.");
+    check("생각 답 저장", (store.output.topic(topic.id).answers || [])[0] === "이번 주말에는 집에서 쉴 거예요.", (store.output.topic(topic.id).answers || [])[0]);
+    clickNode(byId("outToWrite"), "이중 영작으로");
+    check("영작 카드 3개", byClass("out-wcard").length === topic.patterns.length, byClass("out-wcard").length);
+    check("힌트 보기 버튼", !!byId("outHint-" + topic.patterns[0].id));
+    clickNode(byId("outHint-" + topic.patterns[0].id), "힌트 보기");
+    check("힌트 펼침", txt(byId("outHintBox-" + topic.patterns[0].id)).indexOf("동사원형") >= 0 || txt(byId("outHintBox-" + topic.patterns[0].id)).length > 5);
+    clickNode(byId("outModel-" + topic.patterns[0].id), "모범 예문");
+    check("모범 예문 보기", txt(byId("outModelBox-" + topic.patterns[0].id)).indexOf(topic.patterns[0].exampleEn) >= 0);
+
+    typeIn("outMine-" + topic.patterns[0].id, "i go to home this weekend");
+    check("작성 중 즉시 피드백", byClass("out-fb").length >= 1, byClass("out-fb").length);
+    clickNode(byId("outCheckBtn-" + topic.patterns[0].id), "피드백 받기");
+    var pat = store.output.topic(topic.id).patterns[topic.patterns[0].id] || {};
+    check("첫 문장 저장·검사됨", pat.mine === "i go to home this weekend" && pat.checked === true, pat.mine);
+    check("고쳐 쓰기 칸 열림", !!byId("outFinal-" + topic.patterns[0].id));
+    typeIn("outFinal-" + topic.patterns[0].id, "I'm going to stay home this weekend.");
+    clickNode(byId("outSaveBtn-" + topic.patterns[0].id), "이 문장으로 저장");
+    pat = store.output.topic(topic.id).patterns[topic.patterns[0].id] || {};
+    check("이중 영작 저장", pat.final === "I'm going to stay home this weekend.", pat.final);
+    check("쓴 문장 수 1", store.output.sentenceCount() === 1, store.output.sentenceCount());
+
+    clickNode(byId("outToSpeak"), "1분 스피치로");
+    check("스피치·일기 화면", ui.view === "outputTopic" && ui.output.step === "speak");
+    check("내 문장이 목록에", txt(byClass("out-sentences")[0]).indexOf("stay home this weekend") >= 0);
+    check("말하기 길이 4개", byClass("out-len").length === 4, byClass("out-len").length);
+    check("스피치 타이머", !!byId("outTimer") && txt(byId("outTimer")).length > 0, txt(byId("outTimer")));
+    typeIn("outDiaryNote", "오늘은 be going to를 연습했다.");
+    clickNode(byId("outSaveDiary"), "일기장에 저장");
+    var diary = store.output.diary();
+    check("영어 일기 저장", diary.length === 1 && diary[0].sentences.indexOf("I'm going to stay home this weekend.") >= 0, diary.length);
+    check("일기 메모 저장", diary.length === 1 && diary[0].note.indexOf("be going to") >= 0);
+    check("일기 화면으로 이동", ui.view === "outputDiary", ui.view);
+    check("일기 카드 표시", byClass("out-diary").length === 1, byClass("out-diary").length);
+    check("주제 완료 기록", store.output.topic(topic.id).done === true);
+    check("모범 예문이 복습 큐에", store.sip.all().filter(function (it) { return it.source === "output"; }).length === 3, store.sip.all().filter(function (it) { return it.source === "output"; }).length);
+    check("아웃풋 XP", store.totalXp() >= 16, store.totalXp());
+
+    ui.view = "output";
+    g.KingApp.render();
+    check("아웃풋 기록 반영", txt(byId("outStats")).indexOf("1 / 14") >= 0, txt(byId("outStats")).slice(0, 80));
+    check("아웃풋 통계 일기 1편", store.output.stats().diary === 1, store.output.stats().diary);
+    check("완료 주제 체크", (byId("outTopic-" + topic.id) || { className: "" }).className.indexOf("is-done") >= 0);
+
+    ui.output.printDiary = null;
+    ui.output.printTopic = topic.id;
+    ui.view = "outputPrint";
+    g.KingApp.render();
+    check("A4 학습지 두 장", byClass("op-paper").length === 2, byClass("op-paper").length);
+    check("필기 줄 있음", byClass("op-line").length >= 12, byClass("op-line").length);
+    check("정답지에 모범 예문", txt(ids.main).indexOf(topic.patterns[0].exampleEn) >= 0);
+    check("내가 쓴 문장 인쇄", txt(ids.main).indexOf("stay home this weekend") >= 0);
+
+    ui.output.printDiary = "all";
+    g.KingApp.render();
+    check("일기장 A4 인쇄", byClass("op-paper").length === 1 && txt(ids.main).indexOf("내 영어 일기장") >= 0);
+    ui.output.printDiary = null;
+
+    ui.view = "today";
+    g.KingApp.render();
+    check("배너에 완료 표시", txt(byId("outBanner")).indexOf("오늘 완성") >= 0, txt(byId("outBanner")));
+
+    store.resetAll();
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -1829,6 +1974,7 @@
       storageChecks();
       resetChecks();
       corruptedStateChecks();
+      outputChecks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

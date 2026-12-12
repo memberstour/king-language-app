@@ -142,7 +142,17 @@
     rpFilter: null,
     rpRun: null,
     rpSip: {},
-    rpHint: null
+    rpHint: null,
+    output: {
+      topicId: null,
+      step: "think",
+      show: { hint: {}, model: {} },
+      timers: {},
+      speech: { len: 30, sec: 0, status: "idle" },
+      printTopic: null,
+      printDiary: null,
+      diaryNote: ""
+    }
   };
   var roots = { top: null, main: null, tab: null };
 
@@ -466,6 +476,29 @@
       ])
     ]));
     top.appendChild(el("div", { class: "top-row top-row-2" }, [seg]));
+    top.appendChild(el("div", { class: "mode-row", id: "modeRow" }, [
+      el("button", {
+        class: "mode-tab" + (isOutputView() ? "" : " is-active"),
+        type: "button", id: "modeLearn",
+        "aria-pressed": isOutputView() ? "false" : "true",
+        on: {
+          click: function () {
+            if (!isOutputView()) return;
+            Speech.stop();
+            VoiceRec.stop();
+            OutRec.stop();
+            UI.output.diaryNote = "";
+            goTab("today");
+          }
+        }
+      }, [el("span", { text: "📘 학습" })]),
+      el("button", {
+        class: "mode-tab" + (isOutputView() ? " is-active" : ""),
+        type: "button", id: "modeOutput",
+        "aria-pressed": isOutputView() ? "true" : "false",
+        on: { click: openOutputHome }
+      }, [el("span", { text: "✍️ 1일 1아웃풋" })])
+    ]));
   }
 
   /* ---------- 오늘 ---------- */
@@ -494,6 +527,7 @@
     ]));
 
     wrap.appendChild(plannerRxCard());
+    wrap.appendChild(outputBanner());
 
     var sipCard = reviewHomeCard();
     if (sipCard) wrap.appendChild(sipCard);
@@ -595,6 +629,9 @@
       el("span", { class: "section-right", text: course().name + " 14단원" })
     ]));
     var featureGrid = el("div", { class: "feature-grid" });
+    featureGrid.appendChild(featureTile("pencil", "1일 1아웃풋", "완료 " + S.output.doneCount() + " / " + OUT().topics.length, "purple", function () {
+      openOutput();
+    }));
     featureGrid.appendChild(featureTile("mic", "1:1 롤플레이", "완료 " + S.roleplay.doneCount() + " / " + S.roleplay.totalCount(), "rose", openRoleplay));
     featureGrid.appendChild(featureTile("exam", "단원평가", "통과 " + S.passedExamCount() + " / " + course().units.length, "green", function () {
       UI.view = "exam";
@@ -5790,6 +5827,911 @@
     S.sip.add(item);
   }
 
+  /* ============================================================
+   * 1일 1아웃풋 — 생각 꺼내기 · 이중 영작 · 1분 스피치/영어 일기 (v18)
+   * ============================================================ */
+
+  function OUT() { return global.KING_OUTPUT; }
+
+  function isOutputView() {
+    return String(UI.view || "").indexOf("output") === 0;
+  }
+
+  function openOutput(topicId) {
+    Speech.stop();
+    VoiceRec.stop();
+    OutRec.stop();
+    stopReader();
+    stopRecognize();
+    var O = OUT();
+    UI.output.topicId = topicId || (O.byId(UI.output.topicId) ? UI.output.topicId : O.topicForDate().id);
+    UI.output.step = "think";
+    UI.view = "outputTopic";
+    render();
+  }
+
+  function openOutputHome() {
+    Speech.stop();
+    OutRec.stop();
+    UI.view = "output";
+    render();
+  }
+
+  /* 1분 스피치 녹음 — 길이를 고를 수 있는 간단한 MediaRecorder 껍데기 */
+  var OutRec = (function () {
+    var rec = null;
+    var stream = null;
+    var chunks = [];
+    var url = null;
+    var tick = null;
+    var stopAt = null;
+
+    function supported() {
+      return !!(global.navigator && global.navigator.mediaDevices &&
+        typeof global.navigator.mediaDevices.getUserMedia === "function" &&
+        typeof global.MediaRecorder !== "undefined");
+    }
+
+    function cleanup() {
+      if (stream) {
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* noop */ }
+      }
+      stream = null;
+      rec = null;
+      if (tick && typeof clearInterval === "function") { clearInterval(tick); }
+      tick = null;
+      if (stopAt && typeof clearTimeout === "function") { clearTimeout(stopAt); }
+      stopAt = null;
+    }
+
+    function stop() {
+      if (rec && rec.state !== "inactive") {
+        try { rec.stop(); return; } catch (e) { cleanup(); }
+      }
+      cleanup();
+    }
+
+    function start(sec, onTick, onState) {
+      if (!supported()) { onState({ status: "unsupported" }); return false; }
+      if (rec) stop();
+      var limit = Math.max(1, Math.min(180, Math.round(Number(sec) || 30)));
+      try {
+        global.navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
+          stream = s;
+          chunks = [];
+          try {
+            rec = new global.MediaRecorder(s);
+          } catch (e) {
+            cleanup();
+            onState({ status: "unsupported" });
+            return;
+          }
+          rec.ondataavailable = function (ev) {
+            if (ev && ev.data && ev.data.size) chunks.push(ev.data);
+          };
+          rec.onstop = function () {
+            var made = null;
+            try {
+              if (chunks.length && global.Blob && global.URL) {
+                made = global.URL.createObjectURL(new global.Blob(chunks, { type: chunks[0].type || "audio/webm" }));
+              }
+            } catch (e) { made = null; }
+            if (url && url !== made && global.URL && global.URL.revokeObjectURL) {
+              try { global.URL.revokeObjectURL(url); } catch (e) { /* noop */ }
+            }
+            url = made;
+            cleanup();
+            onState({ status: made ? "ready" : "unsupported", url: made, seconds: limit });
+          };
+          rec.start();
+          var started = Date.now();
+          if (typeof setInterval === "function") {
+            tick = setInterval(function () {
+              onTick(Math.min(limit, Math.round((Date.now() - started) / 1000)));
+            }, 250);
+          }
+          if (typeof setTimeout === "function") {
+            stopAt = setTimeout(function () { stop(); }, limit * 1000 + 120);
+          }
+          onState({ status: "recording" });
+        }).catch(function (err) {
+          cleanup();
+          onState({ status: "denied", code: (err && err.name) ? String(err.name) : "" });
+        });
+        return true;
+      } catch (e) {
+        cleanup();
+        onState({ status: "unsupported" });
+        return false;
+      }
+    }
+
+    function play() {
+      if (!url) return false;
+      try {
+        var a = new global.Audio(url);
+        a.play();
+        return true;
+      } catch (e) { return false; }
+    }
+
+    function reset() {
+      stop();
+      url = null;
+    }
+
+    return { supported: supported, start: start, stop: stop, play: play, reset: reset, url: function () { return url; } };
+  })();
+
+  function outFmt(sec) {
+    var s = Math.max(0, Math.round(Number(sec) || 0));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return m > 0 ? m + ":" + (r < 10 ? "0" + r : r) : r + "초";
+  }
+
+  function outFeedbackNode(res, p) {
+    var box = el("div", { class: "out-fb is-" + res.tone });
+    box.appendChild(el("div", { class: "out-fb-top" }, [
+      el("span", { class: "out-fb-score", text: res.score + "점" }),
+      el("b", { class: "out-fb-head", text: res.headline })
+    ]));
+    var list = el("ul", { class: "out-notes" });
+    (res.notes || []).forEach(function (n) {
+      list.appendChild(el("li", { class: "out-note-row is-" + n.kind }, [
+        el("span", { class: "out-note-mark", text: n.kind === "good" ? "✓" : n.kind === "fix" ? "!" : "💡" }),
+        el("span", { text: n.text })
+      ]));
+    });
+    if (list.children.length) box.appendChild(list);
+    if (res.fixed && res.fixed !== String(p && p.exampleEn)) {
+      box.appendChild(el("p", { class: "out-fb-fixed" }, [
+        el("span", { text: "고쳐 쓴 문장: " }),
+        el("b", { lang: "en", text: res.fixed })
+      ]));
+    }
+    return box;
+  }
+
+  function outAnswerKey(topicId) { return "answers:" + topicId; }
+
+  /* 화면을 다시 그려도 이어 쓸 수 있도록 지금 그린 입력칸을 기억해 둡니다. */
+  var outNodes = {};
+
+  function outNode(key) {
+    return outNodes[key] || null;
+  }
+
+  function outSaveAnswer(topic, index, value) {
+    var rec = S.output.topic(topic.id);
+    var answers = (rec.answers || []).slice();
+    while (answers.length < topic.questions.length) answers.push("");
+    answers[index] = value;
+    S.output.saveAnswers(topic.id, answers);
+  }
+
+  function outInputHandler(topic, p, kind, node) {
+    var value = node.value;
+    if (kind === "mine") {
+      var apply = function () {
+        var res = OUT().check(value, p);
+        var host = outNode("fb:" + p.id);
+        if (host) {
+          clear(host);
+          if (res.ok) host.appendChild(outFeedbackNode(res, p));
+        }
+        S.output.savePattern(topic.id, p.id, { mine: value, checked: !!res.ok });
+      };
+      if (typeof setTimeout === "function") {
+        if (UI.output.timers[p.id]) { try { clearTimeout(UI.output.timers[p.id]); } catch (e) { /* noop */ } }
+        UI.output.timers[p.id] = setTimeout(apply, 500);
+      } else {
+        apply();
+      }
+    } else {
+      S.output.savePattern(topic.id, p.id, { final: value });
+    }
+  }
+
+  function outCheckPattern(topic, p) {
+    var entry = outNode("mine:" + p.id);
+    var text = entry ? entry.value : "";
+    var res = OUT().check(text, p);
+    S.output.savePattern(topic.id, p.id, { mine: text, checked: !!res.ok });
+    if (!String(text || "").trim()) { toast("먼저 영어로 한 문장 써 볼까요?"); return; }
+    render();
+    var card = outNode("card:" + p.id);
+    if (card && card.scrollIntoView) { try { card.scrollIntoView({ block: "start" }); } catch (e) { /* noop */ } }
+  }
+
+  function outSaveFinal(topic, p) {
+    var entry = outNode("final:" + p.id);
+    var text = entry ? String(entry.value || "").trim() : "";
+    if (!text) { toast("고쳐 쓴 문장을 먼저 적어 주세요."); return; }
+    S.output.savePattern(topic.id, p.id, { final: text });
+    S.addXp(4);
+    beep("correct");
+    toast("내 문장으로 저장했어요. 1분 스피치에서 들어 볼 수 있어요.");
+    render();
+  }
+
+  function outPlayAll(list, rate) {
+    if (!list.length) { toast("먼저 문장을 완성해 주세요."); return; }
+    var i = 0;
+    function next() {
+      if (i >= list.length) return;
+      var s = list[i++];
+      Speech.speakCue(s.text, "en-US", rate || 0.95, function (ok) {
+        if (ok) next();
+      });
+    }
+    next();
+    toast("내 문장 " + list.length + "개를 이어서 들려 드려요.");
+  }
+
+  /* ---------- 아웃풋 홈 ---------- */
+  function viewOutput() {
+    var O = OUT();
+    var today = O.topicForDate();
+    var rec = S.output.topic(today.id);
+    var stats = S.output.stats();
+    var started = Object.keys(rec.patterns || {}).length > 0;
+    var wrap = el("div", { class: "view view-output" });
+
+    wrap.appendChild(viewHead("✍️ 1일 1아웃풋", "생각 꺼내기 → 이중 영작 → 1분 스피치·영어 일기. 하루 한 주제로 내 문장을 만듭니다."));
+
+    var hero = el("section", { class: "out-hero", id: "outToday" });
+    hero.appendChild(el("div", { class: "out-hero-top" }, [
+      el("span", { class: "out-hero-emoji", text: today.emoji }),
+      el("div", { class: "out-hero-copy" }, [
+        el("p", { class: "out-hero-label", text: C.fmtDateKo(C.dateKey()) + " · 오늘의 주제 " + today.no + " / " + O.topics.length }),
+        el("h2", { class: "out-hero-title", text: today.title }),
+        el("p", { class: "out-hero-sub", text: rec.done ? "오늘 아웃풋을 마쳤어요. 다시 열어 고쳐 쓸 수 있어요." : started ? "쓰던 문장이 있어요. 이어서 해 볼까요?" : "한국어 질문 3개로 생각을 꺼낸 뒤 영어로 써요." })
+      ])
+    ]));
+    var qs = el("ul", { class: "out-hero-qs" });
+    today.questions.forEach(function (q) { qs.appendChild(el("li", { text: q })); });
+    hero.appendChild(qs);
+    hero.appendChild(el("button", {
+      class: "btn btn-primary btn-wide", type: "button", id: "outStart",
+      on: { click: function () { openOutput(today.id); } }
+    }, [rec.done ? "오늘 아웃풋 다시 보기" : started ? "이어서 하기" : "오늘의 아웃풋 시작"]));
+    wrap.appendChild(hero);
+
+    var steps = el("div", { class: "out-steps" });
+    O.steps.forEach(function (st) {
+      steps.appendChild(el("div", { class: "out-step" }, [
+        el("span", { class: "out-step-emoji", text: st.emoji }),
+        el("div", {}, [
+          el("b", { class: "out-step-title", text: st.no + ". " + st.title }),
+          el("span", { class: "out-step-desc", text: st.desc })
+        ])
+      ]));
+    });
+    wrap.appendChild(steps);
+
+    wrap.appendChild(el("section", { class: "card out-stats", id: "outStats" }, [
+      el("div", { class: "section-head section-head-tight" }, [
+        el("h2", { text: "내 아웃풋 기록" }),
+        el("span", { class: "section-right", text: "완료 주제 " + stats.topicsDone + " / " + O.topics.length })
+      ]),
+      bar(C.percent(stats.topicsDone, O.topics.length), "green"),
+      el("div", { class: "out-stat-row" }, [
+        el("div", { class: "out-stat" }, [el("b", { text: String(stats.sentences) }), el("span", { text: "내가 쓴 문장" })]),
+        el("div", { class: "out-stat" }, [el("b", { text: String(stats.diary) }), el("span", { text: "영어 일기" })]),
+        el("div", { class: "out-stat" }, [el("b", { text: outFmt(stats.speech) }), el("span", { text: "말한 시간" })])
+      ])
+    ]));
+
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "주제 14개" }),
+      el("span", { class: "section-right", text: "하루에 하나씩" })
+    ]));
+    var grid = el("div", { class: "out-topics" });
+    O.topics.forEach(function (t) {
+      var r = S.output.topic(t.id);
+      var on = today.id === t.id;
+      grid.appendChild(el("button", {
+        class: "out-topic" + (r.done ? " is-done" : "") + (on ? " is-today" : ""),
+        type: "button",
+        id: "outTopic-" + t.id,
+        "aria-label": "주제 " + t.no + " " + t.title + (r.done ? " 완료" : ""),
+        on: { click: function () { openOutput(t.id); } }
+      }, [
+        el("span", { class: "out-topic-emoji", text: t.emoji }),
+        el("span", { class: "out-topic-no", text: r.done ? "✓" : String(t.no) }),
+        el("span", { class: "out-topic-title", text: t.title })
+      ]));
+    });
+    wrap.appendChild(grid);
+
+    wrap.appendChild(el("div", { class: "quick-row quick-row-out" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outDiaryBtn", on: { click: function () { Speech.stop(); OutRec.stop(); UI.view = "outputDiary"; render(); } } }, ["📔 내 영어 일기장"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outPrintBtn", on: { click: function () { Speech.stop(); OutRec.stop(); UI.view = "outputPrint"; render(); } } }, ["🖨️ A4 학습지 · 일기"])
+    ]));
+
+    return wrap;
+  }
+
+  /* ---------- 주제 화면 (3단계) ---------- */
+  function viewOutputTopic() {
+    var O = OUT();
+    var topic = O.byId(UI.output.topicId) || O.topicForDate();
+    UI.output.topicId = topic.id;
+    var rec = S.output.topic(topic.id);
+    var wrap = el("div", { class: "view view-output-topic" });
+
+    wrap.appendChild(el("div", { class: "out-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outBack", on: { click: openOutputHome } }, ["← 아웃풋"]),
+      el("span", { class: "out-nav-topic", text: topic.emoji + " " + topic.title })
+    ]));
+
+    var tabs = el("div", { class: "out-step-tabs", role: "tablist", "aria-label": "아웃풋 단계" });
+    O.steps.forEach(function (st) {
+      var on = UI.output.step === st.id;
+      tabs.appendChild(el("button", {
+        class: "out-step-tab" + (on ? " is-active" : ""),
+        type: "button", role: "tab", id: "outStep-" + st.id,
+        "aria-selected": on ? "true" : "false",
+        on: {
+          click: function () {
+            Speech.stop();
+            OutRec.stop();
+            UI.output.step = st.id;
+            render();
+          }
+        }
+      }, [
+        el("span", { class: "out-step-tab-emoji", text: st.emoji }),
+        el("span", { class: "out-step-tab-label", text: st.title })
+      ]));
+    });
+    wrap.appendChild(tabs);
+
+    if (UI.output.step === "write") wrap.appendChild(outWriteStep(topic, rec));
+    else if (UI.output.step === "speak") wrap.appendChild(outSpeakStep(topic, rec));
+    else wrap.appendChild(outThinkStep(topic, rec));
+
+    return wrap;
+  }
+
+  function outThinkStep(topic, rec) {
+    var box = el("div", { class: "out-panel" });
+    outNodes = {};
+    box.appendChild(el("p", { class: "out-lead", text: "① 생각 꺼내기 — 한국어로 먼저 답해 두면 영작할 때 훨씬 쉬워요." }));
+    var answers = rec.answers || [];
+    topic.questions.forEach(function (q, i) {
+      var ta = el("textarea", {
+        class: "out-textarea", rows: "3", id: "outAnswer" + i,
+        placeholder: "떠오르는 대로 적어 보세요",
+        on: { input: function (ev) { outSaveAnswer(topic, i, ev.target.value); } }
+      });
+      ta.value = answers[i] || "";
+      outNodes["answer:" + i] = ta;
+      box.appendChild(el("div", { class: "out-q" }, [
+        el("p", { class: "out-q-text", text: "Q" + (i + 1) + ". " + q }),
+        ta
+      ]));
+    });
+
+    var chipBox = el("div", { class: "out-words" });
+    chipBox.appendChild(el("p", { class: "out-words-label", text: "이런 단어로 말할 수 있어요 (영작 단계에서 눌러 넣기)" }));
+    var words = el("div", { class: "out-words-list" });
+    topic.patterns.forEach(function (p) {
+      p.words.forEach(function (w) {
+        words.appendChild(el("span", { class: "out-word", lang: "en", text: w }));
+      });
+    });
+    chipBox.appendChild(words);
+    box.appendChild(chipBox);
+
+    box.appendChild(el("div", { class: "out-panel-actions" }, [
+      el("button", { class: "btn btn-primary btn-wide", type: "button", id: "outToWrite", on: { click: function () { UI.output.step = "write"; render(); } } }, ["② 이중 영작으로"])
+    ]));
+    return box;
+  }
+
+  function outWriteStep(topic, rec) {
+    var O = OUT();
+    var box = el("div", { class: "out-panel" });
+    outNodes = {};
+    box.appendChild(el("p", { class: "out-lead", text: "② 이중 영작 — 내 문장을 쓰고, 피드백을 본 뒤, 모범 예문과 비교해 한 번 더 씁니다." }));
+
+    topic.patterns.forEach(function (p, i) {
+      var r = (rec.patterns && rec.patterns[p.id]) || {};
+      var showHint = !!UI.output.show.hint[p.id];
+      var showModel = !!UI.output.show.model[p.id];
+      var card = el("section", { class: "out-wcard", id: "outCard-" + p.id, dataset: { pattern: p.id } });
+      outNodes["card:" + p.id] = card;
+
+      card.appendChild(el("div", { class: "out-wcard-head" }, [
+        el("span", { class: "out-wcard-no", text: "P" + (i + 1) }),
+        el("div", { class: "out-wcard-copy" }, [
+          el("p", { class: "out-wcard-kr", text: p.kr }),
+          el("p", { class: "out-wcard-frame", lang: "en", text: p.frame })
+        ])
+      ]));
+
+      card.appendChild(el("div", { class: "out-wcard-tools" }, [
+        el("button", {
+          class: "btn btn-ghost btn-small", type: "button", id: "outHint-" + p.id,
+          on: { click: function () { UI.output.show.hint[p.id] = !showHint; render(); } }
+        }, [showHint ? "💡 힌트 닫기" : "💡 힌트 보기"]),
+        el("button", {
+          class: "btn btn-ghost btn-small", type: "button", id: "outModel-" + p.id,
+          on: { click: function () { UI.output.show.model[p.id] = !showModel; render(); } }
+        }, [showModel ? "📖 모범 닫기" : "📖 모범 예문"]),
+        el("button", {
+          class: "btn btn-ghost btn-small", type: "button", id: "outHear-" + p.id,
+          on: { click: function () { playText(p.exampleEn, "en-US", 0.95); } }
+        }, ["🔊 모범 듣기"])
+      ]));
+
+      if (showHint) {
+        card.appendChild(el("div", { class: "out-hint", id: "outHintBox-" + p.id }, [
+          el("p", { class: "out-hint-line", text: p.hint }),
+          el("p", { class: "out-hint-tip", text: "💡 " + p.tip })
+        ]));
+      }
+
+      var mineWrap = el("div", { class: "out-field" });
+      mineWrap.appendChild(el("label", { class: "out-field-label", for: "outMine-" + p.id, text: "내 첫 문장" }));
+      var mine = el("textarea", {
+        class: "out-textarea is-en", rows: "2", lang: "en", id: "outMine-" + p.id,
+        placeholder: "Write your sentence in English",
+        on: { input: function (ev) { outInputHandler(topic, p, "mine", ev.target); }, blur: function (ev) { S.output.savePattern(topic.id, p.id, { mine: ev.target.value }); } }
+      });
+      mine.value = r.mine || "";
+      outNodes["mine:" + p.id] = mine;
+      mineWrap.appendChild(mine);
+      mineWrap.appendChild(el("div", { class: "out-actions" }, [
+        el("button", { class: "btn btn-blue btn-small", type: "button", id: "outCheckBtn-" + p.id, on: { click: function () { outCheckPattern(topic, p); } } }, ["⚡ 피드백 받기"]),
+        el("button", {
+          class: "btn btn-ghost btn-small", type: "button", id: "outMineHear-" + p.id,
+          on: { click: function () { var n = outNode("mine:" + p.id); playText(n && n.value ? n.value : p.exampleEn, "en-US", 0.95); } }
+        }, ["🔊 내 문장 듣기"])
+      ]));
+      card.appendChild(mineWrap);
+
+      var fb = el("div", { class: "out-fb-host", id: "outFb-" + p.id });
+      outNodes["fb:" + p.id] = fb;
+      if (r.mine) fb.appendChild(outFeedbackNode(O.check(r.mine, p), p));
+      card.appendChild(fb);
+
+      if (showModel) {
+        card.appendChild(el("div", { class: "out-model", id: "outModelBox-" + p.id }, [
+          el("p", { class: "out-model-label", text: "모범 예문" }),
+          el("p", { class: "out-model-en", lang: "en", text: p.exampleEn }),
+          el("p", { class: "out-model-ko", text: p.exampleKo })
+        ]));
+      }
+
+      if (r.checked) {
+        var finWrap = el("div", { class: "out-field out-field-final" });
+        finWrap.appendChild(el("label", { class: "out-field-label", for: "outFinal-" + p.id, text: "② 고쳐 쓰기 (이중 영작)" }));
+        var fin = el("textarea", {
+          class: "out-textarea is-en", rows: "2", lang: "en", id: "outFinal-" + p.id,
+          placeholder: "Look at the model and write it again",
+          on: { input: function (ev) { outInputHandler(topic, p, "final", ev.target); } }
+        });
+        fin.value = r.final || "";
+        outNodes["final:" + p.id] = fin;
+        finWrap.appendChild(fin);
+        finWrap.appendChild(el("div", { class: "out-actions" }, [
+          el("button", { class: "btn btn-primary btn-small", type: "button", id: "outSaveBtn-" + p.id, on: { click: function () { outSaveFinal(topic, p); } } }, [r.final ? "✓ 저장됨 · 다시 저장" : "이 문장으로 저장"]),
+          r.final ? el("button", {
+            class: "btn btn-ghost btn-small", type: "button", id: "outFinalHear-" + p.id,
+            on: { click: function () { playText(r.final, "en-US", 0.95); } }
+          }, ["🔊 듣기"]) : null
+        ]));
+        card.appendChild(finWrap);
+      }
+
+      box.appendChild(card);
+    });
+
+    var done = topic.patterns.filter(function (p) { return (rec.patterns && rec.patterns[p.id] && rec.patterns[p.id].final); }).length;
+    box.appendChild(el("p", { class: "out-progress-note", id: "outWriteCount", text: "완성한 문장 " + done + " / " + topic.patterns.length }));
+    box.appendChild(el("div", { class: "out-panel-actions" }, [
+      el("button", {
+        class: "btn btn-primary btn-wide", type: "button", id: "outToSpeak",
+        on: { click: function () { UI.output.step = "speak"; render(); } }
+      }, ["③ 1분 스피치 & 영어 일기로"])
+    ]));
+    return box;
+  }
+
+  function outSpeechState() {
+    var st = UI.output.speech;
+    var panel = el("section", { class: "card out-speech", id: "outSpeech" });
+    panel.appendChild(el("div", { class: "section-head section-head-tight" }, [
+      el("h2", { text: "🗣 1분 스피치" }),
+      el("span", { class: "section-right", text: st.sec + " / " + st.len + "초" })
+    ]));
+    var lens = el("div", { class: "out-lens", role: "group", "aria-label": "말하기 길이" });
+    [5, 15, 30, 60].forEach(function (n) {
+      var on = st.len === n;
+      lens.appendChild(el("button", {
+        class: "out-len" + (on ? " is-active" : ""), type: "button", id: "outLen" + n,
+        "aria-pressed": on ? "true" : "false",
+        on: { click: function () { OutRec.stop(); outSpeechReset(n); render(); } }
+      }, [n + "초"]));
+    });
+    panel.appendChild(lens);
+    var timer = el("p", { class: "out-timer", id: "outTimer", text: outFmt(st.sec) });
+    outNodes.timer = timer;
+    panel.appendChild(timer);
+    var barHost = el("div", { id: "outTimerBar" }, [bar(C.percent(st.sec, st.len), "green")]);
+    outNodes.timerBar = barHost;
+    panel.appendChild(barHost);
+    panel.appendChild(el("div", { class: "out-actions out-actions-3" }, [
+      el("button", {
+        class: "btn btn-primary btn-small", type: "button", id: "outRecBtn",
+        on: {
+          click: function () {
+            if (UI.output.speech.status === "recording") { OutRec.stop(); return; }
+            outStartSpeech();
+          }
+        }
+      }, [st.status === "recording" ? "■ 그만 말하기" : "🎤 말하기 시작"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outRecPlay", on: { click: function () { if (!OutRec.play()) toast("녹음이 없어요. 마이크로 말해 보세요."); } } }, ["▶ 내 목소리"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outRecDone", on: { click: function () { outFinishSpeech(); } } }, ["직접 말해봤어요 ✓"])
+    ]));
+    var note = el("p", { class: "out-note", id: "outRecNote", text: outSpeechNote(st.status) });
+    outNodes.recNote = note;
+    panel.appendChild(note);
+    return panel;
+  }
+
+  function outSpeechNote(status) {
+    if (status === "recording") return "듣고 있어요. 내 문장을 천천히 말해 보세요.";
+    if (status === "ready") return "녹음했어요. '내 목소리'로 들어 보고 일기장에 저장해 보세요.";
+    if (status === "denied") return "마이크 권한이 없어요. 타이머로 연습하고 '직접 말해봤어요 ✓'를 눌러 기록해도 돼요.";
+    if (status === "unsupported") return "이 브라우저에서는 녹음이 안 돼요. 타이머로 말한 뒤 '직접 말해봤어요 ✓'를 눌러 주세요.";
+    return "아이폰 홈 화면 앱에서는 마이크가 막힐 수 있어요. 그때는 타이머로 말해 보세요.";
+  }
+
+  function outSpeechReset(len) {
+    UI.output.speech.len = len || UI.output.speech.len;
+    UI.output.speech.sec = 0;
+    UI.output.speech.status = "idle";
+    OutRec.reset();
+  }
+
+  function outStartSpeech() {
+    var st = UI.output.speech;
+    st.sec = 0;
+    st.status = "recording";
+    var started = Date.now();
+    var ok = OutRec.start(st.len, function (sec) {
+      st.sec = sec;
+      var t = outNode("timer");
+      if (t) t.textContent = outFmt(sec);
+      var barHost = outNode("timerBar");
+      if (barHost) { clear(barHost); barHost.appendChild(bar(C.percent(sec, st.len), "green")); }
+    }, function (state) {
+      if (state.status === "recording") {
+        st.status = "recording";
+        render();
+        return;
+      }
+      if (state.status === "ready") {
+        st.status = "ready";
+        st.sec = Math.max(st.sec, Math.round((Date.now() - started) / 1000));
+        S.output.addSpeech(st.sec);
+        st.sec = Math.min(st.len, st.sec);
+        toast("녹음 완료! '내 목소리'로 들어 보세요.");
+      } else if (state.status === "denied") {
+        st.status = "denied";
+      } else {
+        st.status = "unsupported";
+      }
+      render();
+      var note = outNode("recNote");
+      if (note) note.textContent = outSpeechNote(st.status);
+    });
+    if (!ok) { st.status = "unsupported"; render(); }
+  }
+
+  function outFinishSpeech() {
+    var st = UI.output.speech;
+    OutRec.stop();
+    if (st.status === "recording") {
+      st.sec = Math.max(st.sec, 5);
+    }
+    if (!st.sec) st.sec = 5;
+    S.output.addSpeech(st.sec);
+    st.status = st.status === "recording" ? "ready" : st.status;
+    beep("correct");
+    toast("말하기 " + outFmt(st.sec) + " 기록했어요.");
+    render();
+  }
+
+  function outSaveDiary(topic, list) {
+    var O = OUT();
+    var mine = list.filter(function (s) { return s.mine; }).map(function (s) { return s.text; });
+    var sentences = mine.length ? mine : list.map(function (s) { return s.text; });
+    var noteNode = outNode("diaryNote");
+    var note = noteNode ? noteNode.value : (UI.output.diaryNote || "");
+    UI.output.diaryNote = "";
+    S.output.addDiary({
+      date: C.dateKey(),
+      topicId: topic.id,
+      title: topic.emoji + " " + topic.title,
+      sentences: sentences,
+      note: note,
+      seconds: UI.output.speech.sec
+    });
+    O.sipItems(topic).forEach(function (item) { S.sip.add(item); });
+    var first = S.output.finish(topic.id);
+    if (first) S.addXp(12);
+    beep("win");
+    confetti();
+    toast(mine.length ? "영어 일기장에 저장했어요. 모범 예문도 복습에 담았어요." : "모범 예문으로 일기를 저장했어요. 다음엔 내 문장으로 써 봐요.");
+    UI.view = "outputDiary";
+    render();
+  }
+
+  function outSpeakStep(topic, rec) {
+    var O = OUT();
+    var list = O.sentencesOf(topic, rec.patterns);
+    var box = el("div", { class: "out-panel" });
+    outNodes = {};
+    box.appendChild(el("p", { class: "out-lead", text: "③ 내 문장을 듣고, 5초~1분 말해 본 뒤 오늘의 영어 일기로 저장해요." }));
+
+    var sList = el("div", { class: "out-sentences", id: "outSentences" });
+    list.forEach(function (s, i) {
+      sList.appendChild(el("div", { class: "out-sentence" }, [
+        el("div", { class: "out-sentence-copy" }, [
+          el("span", { class: "out-sentence-no", text: String(i + 1) }),
+          el("div", {}, [
+            el("p", { class: "out-sentence-en", lang: "en", text: s.text }),
+            el("p", { class: "out-sentence-ko", text: s.kr }),
+            s.mine ? el("span", { class: "out-sentence-tag", text: "내 문장" }) : el("span", { class: "out-sentence-tag is-model", text: "모범 예문" })
+          ])
+        ]),
+        el("button", {
+          class: "icon-btn", type: "button", "aria-label": "듣기", id: "outSentenceHear-" + s.id,
+          on: { click: function () { playText(s.text, "en-US", 0.95); } }
+        }, [icon("speaker")])
+      ]));
+    });
+    box.appendChild(sList);
+    box.appendChild(el("div", { class: "out-actions" }, [
+      el("button", { class: "btn btn-blue btn-small", type: "button", id: "outListenAll", on: { click: function () { outPlayAll(list, 0.95); } } }, ["🎧 내 문장 이어 듣기"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outListenSlow", on: { click: function () { outPlayAll(list, 0.7); } } }, ["🐢 천천히 듣기"])
+    ]));
+
+    box.appendChild(outSpeechState());
+
+    var mineCount = list.filter(function (s) { return s.mine; }).length;
+    var form = el("section", { class: "card out-diary-form", id: "outDiaryForm" });
+    form.appendChild(el("div", { class: "section-head section-head-tight" }, [
+      el("h2", { text: "📔 오늘의 영어 일기" }),
+      el("span", { class: "section-right", text: C.fmtShortKo(C.dateKey()) })
+    ]));
+    form.appendChild(el("p", { class: "out-note", text: mineCount ? "내가 완성한 문장 " + mineCount + "개가 일기에 들어가요." : "아직 완성한 문장이 없어 모범 예문으로 일기를 만듭니다." }));
+    var noteArea = el("textarea", {
+      class: "out-textarea", rows: "3", id: "outDiaryNote",
+      placeholder: "오늘 배운 점, 말하면서 어려웠던 점을 적어 두세요",
+      on: { input: function (ev) { UI.output.diaryNote = ev.target.value; } }
+    });
+    noteArea.value = UI.output.diaryNote || "";
+    outNodes.diaryNote = noteArea;
+    form.appendChild(noteArea);
+    form.appendChild(el("div", { class: "out-actions" }, [
+      el("button", { class: "btn btn-primary btn-wide", type: "button", id: "outSaveDiary", on: { click: function () { outSaveDiary(topic, list); } } }, ["일기장에 저장 · 복습에 담기"])
+    ]));
+    form.appendChild(el("button", {
+      class: "btn btn-ghost btn-small", type: "button", id: "outPrintToday",
+      on: { click: function () { OutRec.stop(); Speech.stop(); UI.output.printTopic = topic.id; UI.view = "outputPrint"; render(); } }
+    }, ["🖨️ 오늘 학습지 A4로 뽑기"]));
+    box.appendChild(form);
+    return box;
+  }
+
+  /* ---------- 영어 일기장 ---------- */
+  function viewOutputDiary() {
+    var entries = S.output.diary();
+    var wrap = el("div", { class: "view view-output-diary" });
+    wrap.appendChild(el("div", { class: "out-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outBack", on: { click: openOutputHome } }, ["← 아웃풋"]),
+      el("span", { class: "out-nav-topic", text: "📔 영어 일기장" })
+    ]));
+    wrap.appendChild(viewHead("내 영어 일기장", entries.length + "편 · 날짜별로 내 문장과 말한 시간을 모아 둡니다"));
+
+    if (!entries.length) {
+      wrap.appendChild(el("section", { class: "card out-empty" }, [
+        el("p", { class: "out-empty-emoji", text: "📔" }),
+        el("p", { class: "out-empty-text", text: "아직 일기가 없어요. 오늘의 주제로 영작하고 1분 스피치를 하면 여기에 쌓입니다." }),
+        el("button", { class: "btn btn-primary btn-small", type: "button", id: "outEmptyStart", on: { click: function () { openOutput(); } } }, ["오늘의 아웃풋 시작"])
+      ]));
+      return wrap;
+    }
+
+    entries.forEach(function (e) {
+      var card = el("section", { class: "card out-diary", id: "diary-" + e.id });
+      card.appendChild(el("div", { class: "out-diary-head" }, [
+        el("div", {}, [
+          el("p", { class: "out-diary-date", text: C.fmtDateKo(e.date) }),
+          el("b", { class: "out-diary-title", text: e.title || "영어 일기" })
+        ]),
+        el("span", { class: "out-diary-sec", text: e.seconds ? outFmt(e.seconds) + " 말함" : "말하기 전" })
+      ]));
+      var ul = el("ul", { class: "out-diary-sentences" });
+      (e.sentences || []).forEach(function (s) {
+        ul.appendChild(el("li", { lang: "en", text: s }));
+      });
+      card.appendChild(ul);
+      if (e.note) card.appendChild(el("p", { class: "out-diary-note", text: e.note }));
+      card.appendChild(el("div", { class: "out-actions" }, [
+        el("button", { class: "btn btn-ghost btn-small", type: "button", id: "diaryHear-" + e.id, on: { click: function () { outPlayAll((e.sentences || []).map(function (s) { return { text: s }; }), 0.95); } } }, ["🎧 듣기"]),
+        el("button", {
+          class: "btn btn-ghost btn-small", type: "button", id: "diaryPrint-" + e.id,
+          on: { click: function () { UI.output.printDiary = e.id; UI.view = "outputPrint"; render(); } }
+        }, ["🖨️ 인쇄"]),
+        el("button", {
+          class: "btn btn-danger-ghost btn-small", type: "button", id: "diaryDel-" + e.id,
+          on: {
+            click: function () {
+              var close = openSheet("이 일기를 지울까요?", [
+                el("p", { class: "sheet-lead", text: C.fmtDateKo(e.date) + " · " + (e.title || "영어 일기") + " 를 지웁니다. 되돌릴 수 없어요." }),
+                el("div", { class: "sheet-actions" }, [
+                  el("button", {
+                    class: "btn btn-danger btn-wide", type: "button",
+                    on: {
+                      click: function () {
+                        S.output.removeDiary(e.id);
+                        if (close) close();
+                        toast("일기를 지웠어요.");
+                        render();
+                      }
+                    }
+                  }, ["지우기"]),
+                  el("button", { class: "btn btn-ghost", type: "button", on: { click: function () { if (close) close(); } } }, ["닫기"])
+                ])
+              ]);
+            }
+          }
+        }, ["삭제"])
+      ]));
+      wrap.appendChild(card);
+    });
+
+    wrap.appendChild(el("div", { class: "quick-row quick-row-out" }, [
+      el("button", { class: "btn btn-primary btn-small", type: "button", id: "outMore", on: { click: function () { openOutput(); } } }, ["✍️ 새 일기 쓰기"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outPrintAllDiary", on: { click: function () { UI.output.printDiary = "all"; UI.view = "outputPrint"; render(); } } }, ["🖨️ 일기장 A4 인쇄"])
+    ]));
+    return wrap;
+  }
+
+  /* ---------- A4 학습지 · 일기 인쇄 ---------- */
+  function outPrintLine(n) {
+    var box = el("div", { class: "op-lines" });
+    for (var i = 0; i < (n || 2); i++) box.appendChild(el("span", { class: "op-line" }));
+    return box;
+  }
+
+  function outPrintPaper(title, sub, body) {
+    return el("section", { class: "op-paper" }, [
+      el("div", { class: "op-head" }, [
+        el("span", { class: "op-brand", text: "킹링고 · 1일 1아웃풋" }),
+        el("h1", { class: "op-title", text: title }),
+        el("p", { class: "op-sub", text: sub }),
+        el("div", { class: "op-meta" }, [
+          el("span", { text: "이름: " }), el("span", { class: "op-blank" }),
+          el("span", { text: " 날짜: " }), el("span", { class: "op-blank" })
+        ])
+      ]),
+      body
+    ]);
+  }
+
+  function viewOutputPrint() {
+    var O = OUT();
+    var wrap = el("div", { class: "view view-output-print" });
+    var diaryMode = !!UI.output.printDiary;
+    var topicId = UI.output.printTopic || (S.output.diary()[0] && S.output.diary()[0].topicId) || O.topicForDate().id;
+    var topic = O.byId(topicId) || O.topicForDate();
+    var rec = S.output.topic(topic.id);
+
+    wrap.appendChild(el("div", { class: "out-nav no-print" }, [
+      el("button", {
+        class: "btn btn-ghost btn-small", type: "button", id: "outPrintBack",
+        on: { click: function () { UI.output.printDiary = null; UI.view = diaryMode ? "outputDiary" : "output"; render(); } }
+      }, ["← 아웃풋"]),
+      el("button", { class: "btn btn-primary btn-small", type: "button", id: "outDoPrint", on: { click: function () { if (global.print) global.print(); } } }, ["🖨️ 인쇄 / PDF 저장"])
+    ]));
+    wrap.appendChild(el("p", { class: "out-print-lead no-print", text: "A4로 인쇄하거나 PDF로 저장해 사무실 프린터에서 뽑아 쓰세요." }));
+
+    if (diaryMode) {
+      var entries = diaryMode === "all" ? S.output.diary() : S.output.diary().filter(function (e) { return e.id === diaryMode; });
+      if (!entries.length) entries = S.output.diary();
+      var body = el("div", { class: "op-body" });
+      entries.forEach(function (e) {
+        body.appendChild(el("div", { class: "op-block" }, [
+          el("p", { class: "op-block-title", text: C.fmtDateKo(e.date) + " · " + (e.title || "영어 일기") }),
+          (e.sentences || []).map(function (s, i) {
+            return el("p", { class: "op-diary-line", lang: "en", text: (i + 1) + ". " + s });
+          }),
+          el("p", { class: "op-diary-sec", text: "말하기: " + (e.seconds ? outFmt(e.seconds) : "—") + (e.note ? " · 메모: " + e.note : "") })
+        ]));
+      });
+      body.appendChild(el("div", { class: "op-block" }, [
+        el("p", { class: "op-block-title", text: "새 일기 쓰기" }),
+        el("p", { class: "op-diary-line", text: "오늘의 주제: " + topic.emoji + " " + topic.title }),
+        outPrintLine(6)
+      ]));
+      wrap.appendChild(outPrintPaper("내 영어 일기장", entries.length + "편 · 날짜별 내 문장", body));
+      return wrap;
+    }
+
+    var sheetBody = el("div", { class: "op-body" });
+    sheetBody.appendChild(el("div", { class: "op-block" }, [
+      el("p", { class: "op-block-title", text: "① 생각 꺼내기 (한국어로 먼저)" }),
+      topic.questions.map(function (q, i) {
+        return el("div", { class: "op-q" }, [
+          el("p", { class: "op-q-text", text: "Q" + (i + 1) + ". " + q }),
+          outPrintLine(2)
+        ]);
+      })
+    ]));
+    sheetBody.appendChild(el("div", { class: "op-block" }, [
+      el("p", { class: "op-block-title", text: "② 이중 영작 (패턴으로 내 문장 만들기)" }),
+      topic.patterns.map(function (p, i) {
+        return el("div", { class: "op-q" }, [
+          el("p", { class: "op-q-text", text: "P" + (i + 1) + ". " + p.kr }),
+          el("p", { class: "op-frame", lang: "en", text: p.frame }),
+          outPrintLine(2)
+        ]);
+      })
+    ]));
+    wrap.appendChild(outPrintPaper(topic.emoji + " " + topic.title, "1일 1아웃풋 학습지 · 생각 꺼내기 + 이중 영작", sheetBody));
+
+    var keyBody = el("div", { class: "op-body" });
+    keyBody.appendChild(el("div", { class: "op-block" }, [
+      el("p", { class: "op-block-title", text: "모범 예문 · 표현 팁 (정답지)" }),
+      topic.patterns.map(function (p, i) {
+        return el("div", { class: "op-q" }, [
+          el("p", { class: "op-q-text", text: "P" + (i + 1) + ". " + p.kr }),
+          el("p", { class: "op-frame", lang: "en", text: p.exampleEn }),
+          el("p", { class: "op-ko", text: p.exampleKo }),
+          el("p", { class: "op-tip", text: "TIP " + p.tip })
+        ]);
+      })
+    ]));
+    keyBody.appendChild(el("div", { class: "op-block" }, [
+      el("p", { class: "op-block-title", text: "내가 쓴 문장 (앱 기록)" }),
+      topic.patterns.map(function (p) {
+        var r = (rec.patterns && rec.patterns[p.id]) || {};
+        return el("p", { class: "op-diary-line", lang: "en", text: "· " + (r.final || r.mine || "—") });
+      })
+    ]));
+    wrap.appendChild(outPrintPaper(topic.emoji + " " + topic.title, "정답·해설 + 내가 쓴 문장", keyBody));
+    return wrap;
+  }
+
+  /* 오늘 화면의 아웃풋 배너 */
+  function outputBanner() {
+    var O = OUT();
+    var topic = O.topicForDate();
+    var rec = S.output.topic(topic.id);
+    var stats = S.output.stats();
+    var started = Object.keys(rec.patterns || {}).length > 0;
+    return el("button", {
+      class: "out-banner" + (rec.done ? " is-done" : ""),
+      type: "button", id: "outBanner",
+      on: { click: function () { openOutput(topic.id); } }
+    }, [
+      el("span", { class: "out-banner-emoji", text: "✍️" }),
+      el("span", { class: "out-banner-copy" }, [
+        el("b", { class: "out-banner-title", text: "1일 1아웃풋 · " + topic.emoji + " " + topic.title }),
+        el("span", { class: "out-banner-sub", text: rec.done ? "오늘 완성! 일기 " + stats.diary + "편 · 문장 " + stats.sentences + "개" : started ? "쓰던 문장 이어서 하기" : "생각 꺼내기 → 이중 영작 → 1분 스피치" })
+      ]),
+      icon("chevron", "out-banner-chev")
+    ]);
+  }
+
   /* ---------- 탭바 ---------- */
   var TABS = [
     { id: "today", label: "오늘", icon: "home" },
@@ -5829,6 +6771,8 @@
     stopReader();
     stopRecognize();
     Speech.stop();
+    if (typeof OutRec !== "undefined") OutRec.stop();
+    UI.output.diaryNote = "";
     if (id === "exam") UI.view = "exam";
     else if (id === "bank") UI.view = "bank";
     else if (id === "library") UI.view = "library";
@@ -5929,6 +6873,10 @@
     else if (UI.view === "roleplay") node = viewRoleplay();
     else if (UI.view === "roleplayTalk") node = viewRoleplayTalk();
     else if (UI.view === "mate") node = viewMate();
+    else if (UI.view === "output") node = viewOutput();
+    else if (UI.view === "outputTopic") node = viewOutputTopic();
+    else if (UI.view === "outputDiary") node = viewOutputDiary();
+    else if (UI.view === "outputPrint") node = viewOutputPrint();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -5953,6 +6901,8 @@
       if (hash === "sheet") UI.view = "sheet";
       if (hash === "roleplay") { UI.view = "roleplay"; UI.rpFilter = S.get().prefs.track; }
       if (hash === "mate") UI.view = "mate";
+      if (hash === "output") UI.view = "output";
+      if (hash === "outputDiary") UI.view = "outputDiary";
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {

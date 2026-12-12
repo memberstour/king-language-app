@@ -33,6 +33,7 @@
       native: { seen: {} },
       soritune: { listen: {}, block: {}, ear: { best: 0, tries: 0, at: null } },
       roleplay: { runs: {}, corrected: [], last: null },
+      output: { topics: {}, diary: [], speech: { total: 0, last: null } },
       createdAt: C.dateKey()
     };
   }
@@ -79,6 +80,7 @@
     st.native = normalizeNative(st.native);
     st.soritune = normalizeSoritune(st.soritune);
     st.roleplay = normalizeRoleplay(st.roleplay);
+    st.output = normalizeOutput(st.output);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -1142,6 +1144,191 @@
     return { best: cur.best, improved: improved };
   }
 
+  /* ---------- 1일 1아웃풋 (영작 · 스피치 · 영어 일기) ---------- */
+  function normalizeOutput(raw) {
+    var out = { topics: {}, diary: [], speech: { total: 0, last: null } };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.topics)) {
+      Object.keys(raw.topics).forEach(function (k) {
+        var t = raw.topics[k];
+        if (!isObj(t) || !k) return;
+        var pats = {};
+        if (isObj(t.patterns)) {
+          Object.keys(t.patterns).forEach(function (pid) {
+            var r = t.patterns[pid];
+            if (!isObj(r)) return;
+            var mine = str(r.mine);
+            var fin = str(r.final);
+            if (!mine && !fin) return;
+            pats[pid] = {
+              mine: mine.slice(0, 400),
+              final: fin.slice(0, 400),
+              checked: !!r.checked,
+              at: str(r.at) || null
+            };
+          });
+        }
+        out.topics[k] = {
+          done: !!t.done,
+          at: str(t.at) || null,
+          answers: Array.isArray(t.answers) ? t.answers.map(function (a) { return str(a).slice(0, 600); }).slice(0, 4) : [],
+          patterns: pats
+        };
+      });
+    }
+    if (Array.isArray(raw.diary)) {
+      raw.diary.slice(0, 400).forEach(function (e, i) {
+        if (!isObj(e) || !str(e.date)) return;
+        out.diary.push({
+          id: str(e.id) || ("d" + i),
+          date: str(e.date),
+          topicId: str(e.topicId),
+          title: str(e.title),
+          sentences: Array.isArray(e.sentences) ? e.sentences.filter(function (s) { return typeof s === "string" && s; }).slice(0, 12) : [],
+          note: str(e.note).slice(0, 2000),
+          seconds: Math.max(0, Math.floor(Number(e.seconds) || 0)),
+          at: str(e.at) || null
+        });
+      });
+    }
+    if (isObj(raw.speech)) {
+      out.speech.total = Math.max(0, Math.floor(Number(raw.speech.total) || 0));
+      out.speech.last = str(raw.speech.last) || null;
+    }
+    return out;
+  }
+
+  function outputTopic(id) {
+    var t = get().output.topics[id];
+    if (!isObj(t)) return { done: false, at: null, answers: [], patterns: {} };
+    if (!isObj(t.patterns)) t.patterns = {};
+    if (!Array.isArray(t.answers)) t.answers = [];
+    return t;
+  }
+
+  function saveOutputAnswers(topicId, answers) {
+    var st = get();
+    if (!topicId) return null;
+    var t = st.output.topics[topicId];
+    if (!isObj(t)) t = st.output.topics[topicId] = { done: false, at: null, answers: [], patterns: {} };
+    t.answers = Array.isArray(answers) ? answers.map(function (a) { return str(a).slice(0, 600); }).slice(0, 4) : [];
+    save();
+    return t.answers;
+  }
+
+  function saveOutputPattern(topicId, pid, data) {
+    var st = get();
+    if (!topicId || !pid) return null;
+    var t = st.output.topics[topicId];
+    if (!isObj(t)) t = st.output.topics[topicId] = { done: false, at: null, patterns: {} };
+    if (!isObj(t.patterns)) t.patterns = {};
+    var cur = isObj(t.patterns[pid]) ? t.patterns[pid] : { mine: "", final: "", checked: false, at: null };
+    var d = data || {};
+    if (typeof d.mine === "string") cur.mine = d.mine.slice(0, 400);
+    if (typeof d.final === "string") cur.final = d.final.slice(0, 400);
+    if (typeof d.checked === "boolean") cur.checked = d.checked;
+    cur.at = new Date().toISOString();
+    t.patterns[pid] = cur;
+    save();
+    return cur;
+  }
+
+  function finishOutputTopic(topicId) {
+    var st = get();
+    var t = st.output.topics[topicId];
+    if (!isObj(t)) t = st.output.topics[topicId] = { done: false, at: null, patterns: {} };
+    var first = !t.done;
+    t.done = true;
+    t.at = C.dateKey();
+    save();
+    return first;
+  }
+
+  function outputPatterns(topicId) {
+    return outputTopic(topicId).patterns;
+  }
+
+  function outputDoneCount() {
+    var topics = get().output.topics;
+    return Object.keys(topics).filter(function (k) { return topics[k] && topics[k].done; }).length;
+  }
+
+  function outputSentenceCount() {
+    var n = 0;
+    var topics = get().output.topics;
+    Object.keys(topics).forEach(function (k) {
+      var pats = topics[k] && topics[k].patterns ? topics[k].patterns : {};
+      Object.keys(pats).forEach(function (pid) { if (pats[pid].final) n++; });
+    });
+    return n;
+  }
+
+  /** 영어 일기 — 같은 날 같은 주제는 한 칸으로 덮어쓰고, 날짜 내림차순으로 돌려줍니다. */
+  function addDiaryEntry(entry) {
+    var st = get();
+    if (!isObj(entry)) return null;
+    var date = str(entry.date) || C.dateKey();
+    var topicId = str(entry.topicId);
+    var sentences = Array.isArray(entry.sentences) ? entry.sentences.filter(function (s) { return typeof s === "string" && s.trim(); }).slice(0, 12) : [];
+    var doc = {
+      id: "d-" + date + "-" + (topicId || "free"),
+      date: date,
+      topicId: topicId,
+      title: str(entry.title).slice(0, 80),
+      sentences: sentences,
+      note: str(entry.note).slice(0, 2000),
+      seconds: Math.max(0, Math.floor(Number(entry.seconds) || 0)),
+      at: new Date().toISOString()
+    };
+    var idx = -1;
+    for (var i = 0; i < st.output.diary.length; i++) {
+      if (st.output.diary[i].id === doc.id) { idx = i; break; }
+    }
+    if (idx >= 0) st.output.diary[idx] = doc;
+    else st.output.diary.push(doc);
+    st.output.diary.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    if (st.output.diary.length > 400) st.output.diary = st.output.diary.slice(0, 400);
+    save();
+    return doc;
+  }
+
+  function diaryEntries() {
+    return get().output.diary.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  }
+
+  function diaryByDate(date) {
+    return get().output.diary.filter(function (e) { return e.date === date; });
+  }
+
+  function deleteDiaryEntry(id) {
+    var st = get();
+    var before = st.output.diary.length;
+    st.output.diary = st.output.diary.filter(function (e) { return e.id !== id; });
+    save();
+    return st.output.diary.length < before;
+  }
+
+  function addSpeechSeconds(sec) {
+    var st = get();
+    var s = Math.max(0, Math.floor(Number(sec) || 0));
+    if (!s) return st.output.speech;
+    st.output.speech.total = Math.max(0, Math.floor(Number(st.output.speech.total) || 0)) + s;
+    st.output.speech.last = C.dateKey();
+    save();
+    return st.output.speech;
+  }
+
+  function outputStats() {
+    var o = get().output;
+    return {
+      topicsDone: outputDoneCount(),
+      topics: Object.keys(o.topics).length,
+      sentences: outputSentenceCount(),
+      diary: o.diary.length,
+      speech: Math.max(0, Math.floor(Number(o.speech.total) || 0))
+    };
+  }
+
   function resetAll() {
     var track = get().prefs.track;
     state = defaults();
@@ -1246,6 +1433,21 @@
       doneCount: rpDoneCount,
       totalCount: rpTotalCount,
       doneList: rpDoneList
+    },
+    output: {
+      topic: outputTopic,
+      patterns: outputPatterns,
+      savePattern: saveOutputPattern,
+      finish: finishOutputTopic,
+      saveAnswers: saveOutputAnswers,
+      doneCount: outputDoneCount,
+      sentenceCount: outputSentenceCount,
+      addDiary: addDiaryEntry,
+      diary: diaryEntries,
+      diaryByDate: diaryByDate,
+      removeDiary: deleteDiaryEntry,
+      addSpeech: addSpeechSeconds,
+      stats: outputStats
     },
     streakInfo: streakInfo,
     weekendGap: weekendGap,
