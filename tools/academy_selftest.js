@@ -470,6 +470,23 @@
     check("D-Day 진행률 표시", txt(first("ac-dhero")).indexOf("진행률") >= 0, txt(first("ac-dhero")).slice(0, 40));
     check("3단계 행 3개", byClass("ac-stage-row").length === 3, byClass("ac-stage-row").length);
 
+    /* 미션 전부 완료 → 별 +3·연속 학습 */
+    var mAll = KA.todayMission();
+    mAll.cards.forEach(function (c) { S.missionMarkCard(c.id); });
+    var mDone = KA.todayMission();
+    check("미션 전부 완료 표시", !!mDone.doneAt && mDone.cards.every(function (c) { return c.done; }), mDone.doneAt);
+    check("완료 보너스 별", S.starsTotal() >= 8, S.starsTotal());
+    check("연속 학습 기록", S.missionStreak().count >= 1, S.missionStreak().count);
+    check("배지 열림", g.KingAcademy.spots().length > 0 && S.starsTotal() > 0);
+
+    /* D-Day 클리닉 단계: 단원 스팟 모두 극복하면 완료 */
+    KA.spots().forEach(function (sp) {
+      if (sp.subject === "sci" && sp.unit === "sci-u1") S.markClinic(sp.id, true);
+    });
+    var prog3 = KA.ddayProgress(S.challengeGet());
+    check("D-Day 클리닉 단계 완료", prog3.stages[0].clinic === true);
+    check("D-Day 100%", prog3.pct === 100, prog3.pct);
+
     /* 리포트에도 TOP3·D-Day */
     ui.view = "report";
     g.KingAcademy.render();

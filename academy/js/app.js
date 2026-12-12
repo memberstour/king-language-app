@@ -1372,7 +1372,13 @@
       el("span", { class: "ac-sec-right", text: "점수 기준" })
     ]));
     sum.appendChild(radarChart());
-    sum.appendChild(el("p", { class: "ac-note", text: "바깥으로 갈수록 점수가 높습니다. 고르게 퍼질수록 전과목이 탄탄해요." }));
+    var triedCount = mainSubjects().filter(function (x) { return (STATS[x.id] || { tries: 0 }).tries > 0; }).length;
+    sum.appendChild(el("p", {
+      class: "ac-note",
+      text: triedCount < 3
+        ? "아직 " + triedCount + "과목만 점수가 있어요. 풀지 않은 과목은 0으로 그려집니다. 평가를 풀면 밸런스가 채워져요."
+        : "바깥으로 갈수록 점수가 높습니다. 고르게 퍼질수록 전과목이 탄탄해요."
+    }));
     wrap.appendChild(sum);
 
     var bars = el("section", { class: "card ac-bars", id: "acSubjectBars" });

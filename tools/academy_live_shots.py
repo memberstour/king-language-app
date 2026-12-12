@@ -93,17 +93,57 @@ with sync_playwright() as pw:
     page.wait_for_timeout(500)
     shot(page, "06-dday.png")
 
+    # 리포트에 점수가 보이도록 국어·과학 문제를 실제로 풀어 둡니다.
+    def answer_all():
+        for _ in range(12):
+            if page.evaluate("() => window.KingAcademy.__ui.view") != "quiz":
+                break
+            ans = page.evaluate("() => { const r = window.KingAcademy.run(); return r ? r.items[r.idx].answer : null; }")
+            if ans is None:
+                break
+            page.click("#acOpt%d" % ans)
+            page.wait_for_timeout(90)
+            page.click("#acQuizNext")
+            page.wait_for_timeout(120)
+
+    page.evaluate("() => { window.KingAcademy.__ui.view = 'reading'; window.KingAcademy.render(); }")
+    page.wait_for_timeout(300)
+    page.click("#acReading-rd-kor-1")
+    page.wait_for_timeout(300)
+    page.click("#acReadingQuiz")
+    page.wait_for_timeout(300)
+    answer_all()
+    page.evaluate("() => { window.KingAcademy.__ui.view = 'home'; window.KingAcademy.render(); }")
+    page.wait_for_timeout(300)
+    page.evaluate("""() => {
+      const items = window.KingAcademy.pool().filter(function (i) { return i.subject === 'sci'; }).slice(0, 6);
+      window.KingAcademy.startQuiz(items, '과학 6문항', 'practice');
+    }""")
+    page.wait_for_timeout(300)
+    answer_all()
     page.evaluate("() => { window.KingAcademy.__ui.view = 'report'; window.KingAcademy.render(); }")
-    page.wait_for_timeout(600)
+    page.wait_for_timeout(800)
     shot(page, "07-report.png")
 
-    page.evaluate("() => { window.KingAcademy.makeSheet(15); window.KingAcademy.__ui.view = 'print'; window.KingAcademy.render(); }")
-    page.wait_for_timeout(500)
-    page.emulate_media(media="print")
-    page.wait_for_timeout(300)
-    page.evaluate("() => { window.scrollTo(0, 0); const m = document.getElementById('main'); if (m) m.scrollTop = 0; }")
-    shot(page, "08-print.png", full=True)
-    page.emulate_media(media="screen")
+    # A4 인쇄 뷰는 A4 폭(794px) 화면에서 찍습니다.
+    ctx2 = b.new_context(viewport={"width": 794, "height": 1123}, device_scale_factor=2, locale="ko-KR")
+    p2 = ctx2.new_page()
+    p2.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    p2.on("pageerror", lambda e: errors.append(str(e)))
+    p2.goto(BASE, wait_until="load")
+    p2.wait_for_function("window.KingAcademy && document.querySelector('#main .view')")
+    p2.wait_for_timeout(500)
+    p2.evaluate("() => { window.KingAcademy.makeSheet(15); window.KingAcademy.__ui.view = 'print'; window.KingAcademy.render(); }")
+    p2.wait_for_timeout(400)
+    p2.emulate_media(media="print")
+    p2.wait_for_timeout(400)
+    # 화면 캡처에서는 @page 여백 대신 본문 여백을 줘 종이처럼 보이게 합니다.
+    p2.add_style_tag(content="@media print { body { padding: 40px 38px !important; } }")
+    p2.wait_for_timeout(200)
+    p2.evaluate("() => { window.scrollTo(0, 0); const m = document.getElementById('main'); if (m) m.scrollTop = 0; }")
+    p2.wait_for_timeout(2200)
+    p2.screenshot(path=os.path.join(OUT, "08-print.png"), full_page=True)
+    ctx2.close()
 
     # 미션 카드 4개 · 스팟 수 확인
     print("mission cards:", page.evaluate("() => window.KingAcademy.todayMission().cards.length"),
