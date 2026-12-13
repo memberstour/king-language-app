@@ -39,7 +39,7 @@ def start_server():
 
 
 def shot(page, name):
-    page.wait_for_timeout(500)
+    page.wait_for_timeout(2600)  # 안내 토스트가 사라진 뒤에 찍습니다.
     path = os.path.join(OUT, name)
     page.screenshot(path=path)
     print("saved", path)
