@@ -3629,7 +3629,10 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 .two-expr-wrong { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 700; color: #9aa3b0; text-decoration: line-through; overflow-wrap: anywhere; }
 .two-expr-right { flex: 1 1 auto; min-width: 0; font-size: 12.5px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
 .two-expr-why { margin: 5px 0 0; font-size: 10px; font-weight: 700; color: var(--muted); line-height: 1.45; word-break: keep-all; }
-.two-expr-src { display: inline-block; margin-top: 5px; font-size: 9px; font-weight: 900; color: var(--muted-2); }
+.two-expr-src {
+  flex: 0 0 auto; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line);
+  background: #fff; font-size: 9px; font-weight: 900; color: var(--muted-2); white-space: nowrap;
+}
 .two-mentor { margin-top: 9px; padding: 11px 12px; border-radius: 14px; background: #fff; border: 1.5px solid var(--line); }
 .two-mentor-tag { display: inline-block; padding: 2px 7px; border-radius: 7px; font-size: 9px; font-weight: 900; }
 .two-mentor-tag.is-kr { background: #fff2e6; color: #b35c00; }
@@ -8739,17 +8742,11 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 
     (sipItems || []).forEach(function (it) {
       if (!it || !it.answer) return;
+      // ✕ 자리에 놓을 '내가 틀린 영어'가 있는 항목만 씁니다. (한국어 문제 문장은 ✕/✓ 비교에 맞지 않아요)
+      if (/[가-힣]/.test(String(it.prompt || ""))) return;
       if (it.source === "kessam" || it.source === "grammar" || it.source === "tutor" || it.source === "baegot") {
         add(it.prompt, it.answer, it.note, it.source === "kessam" ? "5형식 영작" : it.source === "grammar" ? "서술형 문법" : it.source === "tutor" ? "프리토크" : "배곳");
       }
-    });
-
-    (state && state.grammar && state.grammar.structures ? Object.keys(state.grammar.structures) : []).forEach(function (id) {
-      var s = state.grammar.structures[id];
-      if (!s || !s.wrongChips) return;
-      Object.keys(s.wrongChips).forEach(function (chip) {
-        add(chip, "", "", "서술형 문법");
-      });
     });
 
     if (out.length < 3) {
@@ -14956,12 +14953,12 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 
     wrap.appendChild(plannerRxCard());
     wrap.appendChild(outputBanner());
-    wrap.appendChild(twoBodyBanner());
+    if (L() === "en") wrap.appendChild(twoBodyBanner());
 
     var sipCard = reviewHomeCard();
     if (sipCard) wrap.appendChild(sipCard);
     wrap.appendChild(printBanner());
-    wrap.appendChild(twoMentorCard({ id: "twoNoteHome" }));
+    if (L() === "en") wrap.appendChild(twoMentorCard({ id: "twoNoteHome" }));
 
     wrap.appendChild(dailyTaskCard());
 
@@ -23652,7 +23649,8 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       list.appendChild(el("div", { class: "two-expr" }, [
         el("div", { class: "two-expr-line" }, [
           el("span", { class: "two-expr-x", text: "✕" }),
-          el("span", { class: "two-expr-wrong", lang: "en", text: ex.wrong || "—" })
+          el("span", { class: "two-expr-wrong", lang: "en", text: ex.wrong || "—" }),
+          el("span", { class: "two-expr-src", text: ex.source })
         ]),
         el("div", { class: "two-expr-line is-right" }, [
           el("span", { class: "two-expr-o", text: "✓" }),
@@ -23673,8 +23671,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
             }
           }, ["복습 담기"])
         ]),
-        ex.why ? el("p", { class: "two-expr-why", text: ex.why }) : null,
-        el("span", { class: "two-expr-src", text: ex.source })
+        ex.why ? el("p", { class: "two-expr-why", text: ex.why }) : null
       ]));
     });
     box.appendChild(list);

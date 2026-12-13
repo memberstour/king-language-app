@@ -550,12 +550,12 @@
 
     wrap.appendChild(plannerRxCard());
     wrap.appendChild(outputBanner());
-    wrap.appendChild(twoBodyBanner());
+    if (L() === "en") wrap.appendChild(twoBodyBanner());
 
     var sipCard = reviewHomeCard();
     if (sipCard) wrap.appendChild(sipCard);
     wrap.appendChild(printBanner());
-    wrap.appendChild(twoMentorCard({ id: "twoNoteHome" }));
+    if (L() === "en") wrap.appendChild(twoMentorCard({ id: "twoNoteHome" }));
 
     wrap.appendChild(dailyTaskCard());
 
@@ -9246,7 +9246,8 @@
       list.appendChild(el("div", { class: "two-expr" }, [
         el("div", { class: "two-expr-line" }, [
           el("span", { class: "two-expr-x", text: "✕" }),
-          el("span", { class: "two-expr-wrong", lang: "en", text: ex.wrong || "—" })
+          el("span", { class: "two-expr-wrong", lang: "en", text: ex.wrong || "—" }),
+          el("span", { class: "two-expr-src", text: ex.source })
         ]),
         el("div", { class: "two-expr-line is-right" }, [
           el("span", { class: "two-expr-o", text: "✓" }),
@@ -9267,8 +9268,7 @@
             }
           }, ["복습 담기"])
         ]),
-        ex.why ? el("p", { class: "two-expr-why", text: ex.why }) : null,
-        el("span", { class: "two-expr-src", text: ex.source })
+        ex.why ? el("p", { class: "two-expr-why", text: ex.why }) : null
       ]));
     });
     box.appendChild(list);

@@ -399,17 +399,11 @@
 
     (sipItems || []).forEach(function (it) {
       if (!it || !it.answer) return;
+      // ✕ 자리에 놓을 '내가 틀린 영어'가 있는 항목만 씁니다. (한국어 문제 문장은 ✕/✓ 비교에 맞지 않아요)
+      if (/[가-힣]/.test(String(it.prompt || ""))) return;
       if (it.source === "kessam" || it.source === "grammar" || it.source === "tutor" || it.source === "baegot") {
         add(it.prompt, it.answer, it.note, it.source === "kessam" ? "5형식 영작" : it.source === "grammar" ? "서술형 문법" : it.source === "tutor" ? "프리토크" : "배곳");
       }
-    });
-
-    (state && state.grammar && state.grammar.structures ? Object.keys(state.grammar.structures) : []).forEach(function (id) {
-      var s = state.grammar.structures[id];
-      if (!s || !s.wrongChips) return;
-      Object.keys(s.wrongChips).forEach(function (chip) {
-        add(chip, "", "", "서술형 문법");
-      });
     });
 
     if (out.length < 3) {
