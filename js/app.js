@@ -7784,10 +7784,10 @@
             class: "btn btn-ghost btn-small", type: "button", id: "bgDubAgain-" + i,
             on: { click: function () { baegotDubStart(i); } }
           }, ["다시 더빙"]),
-          el("button", {
+          d.recordedLine === i ? el("button", {
             class: "btn btn-ghost btn-small", type: "button", id: "bgDubPlay-" + i,
-            on: { click: function () { if (!OutRec.play()) toast("녹음은 이 화면에서 방금 한 것만 들을 수 있어요. 다시 더빙해 보세요."); } }
-          }, ["▶ 내 목소리"]),
+            on: { click: function () { if (!OutRec.play()) toast("녹음을 재생하지 못했어요. 다시 더빙해 보세요."); } }
+          }, ["▶ 내 목소리"]) : null,
           el("button", {
             class: "btn btn-blue btn-small", type: "button", id: "bgDubNative-" + i,
             on: { click: function () { baegotDubPlay(line, 1); } }
@@ -7899,7 +7899,7 @@
     S.baegot.saveSpeak(sc.id, index, res);
     d.result = res;
     d.line = index;
-    d.recordedLine = mic ? index : d.recordedLine;
+    if (mic) d.recordedLine = index;
     d.status = "done";
     beep(res.total >= 70 ? "correct" : "wrong");
     render();

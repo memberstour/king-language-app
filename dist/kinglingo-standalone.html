@@ -20220,10 +20220,10 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
             class: "btn btn-ghost btn-small", type: "button", id: "bgDubAgain-" + i,
             on: { click: function () { baegotDubStart(i); } }
           }, ["다시 더빙"]),
-          el("button", {
+          d.recordedLine === i ? el("button", {
             class: "btn btn-ghost btn-small", type: "button", id: "bgDubPlay-" + i,
-            on: { click: function () { if (!OutRec.play()) toast("녹음은 이 화면에서 방금 한 것만 들을 수 있어요. 다시 더빙해 보세요."); } }
-          }, ["▶ 내 목소리"]),
+            on: { click: function () { if (!OutRec.play()) toast("녹음을 재생하지 못했어요. 다시 더빙해 보세요."); } }
+          }, ["▶ 내 목소리"]) : null,
           el("button", {
             class: "btn btn-blue btn-small", type: "button", id: "bgDubNative-" + i,
             on: { click: function () { baegotDubPlay(line, 1); } }
@@ -20335,7 +20335,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     S.baegot.saveSpeak(sc.id, index, res);
     d.result = res;
     d.line = index;
-    d.recordedLine = mic ? index : d.recordedLine;
+    if (mic) d.recordedLine = index;
     d.status = "done";
     beep(res.total >= 70 ? "correct" : "wrong");
     render();
@@ -21069,7 +21069,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
         micRow.appendChild(el("button", {
           class: "btn btn-rose btn-wide is-live", type: "button", id: "ttMicStop",
           on: { click: function () { OutRec.stop(); v20StopRecog(); if (run.rec.status === "timer") { if (run.rec.timer && typeof clearInterval === "function") clearInterval(run.rec.timer); run.rec.status = "ready"; render(); } } }
-        }, ["● 녹음 중 " + Math.max(5, rec.sec) + "초 / 15초 · 눌러서 끝내기"]));
+        }, ["● 녹음 중 " + Math.max(0, rec.sec || 0) + "초 / 15초 · 눌러서 끝내기"]));
         micRow.appendChild(el("p", { class: "tt-mic-note", id: "ttTimer", text: rec.status === "timer" ? "⏱ 5~15초 동안 대답해 보세요." : "대답이 끝나면 눌러 주세요. 15초에서 자동으로 멈춰요." }));
       } else {
         micRow.appendChild(el("button", {
