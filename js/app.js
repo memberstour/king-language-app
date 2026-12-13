@@ -156,7 +156,12 @@
       printTopic: null,
       printDiary: null,
       diaryNote: ""
-    }
+    },
+    baegot: null,
+    grammar: null,
+    tutor: null,
+    tutorCfg: { tutorId: "jade", topicId: "today" },
+    v20Recog: null
   };
   var roots = { top: null, main: null, tab: null };
 
@@ -480,28 +485,38 @@
       ])
     ]));
     top.appendChild(el("div", { class: "top-row top-row-2" }, [seg]));
+    var inOutput = isOutputView();
+    var inTutor = isTutorView();
     top.appendChild(el("div", { class: "mode-row", id: "modeRow" }, [
       el("button", {
-        class: "mode-tab" + (isOutputView() ? "" : " is-active"),
+        class: "mode-tab" + (!inOutput && !inTutor ? " is-active" : ""),
         type: "button", id: "modeLearn",
-        "aria-pressed": isOutputView() ? "false" : "true",
+        "aria-pressed": !inOutput && !inTutor ? "true" : "false",
         on: {
           click: function () {
-            if (!isOutputView()) return;
+            if (!inOutput && !inTutor) return;
             Speech.stop();
             VoiceRec.stop();
             OutRec.stop();
+            v20StopRecog();
+            v20ClearTimers();
             UI.output.diaryNote = "";
             goTab("today");
           }
         }
       }, [el("span", { text: "📘 학습" })]),
       el("button", {
-        class: "mode-tab" + (isOutputView() ? " is-active" : ""),
+        class: "mode-tab" + (inOutput ? " is-active" : ""),
         type: "button", id: "modeOutput",
-        "aria-pressed": isOutputView() ? "true" : "false",
+        "aria-pressed": inOutput ? "true" : "false",
         on: { click: openOutputHome }
-      }, [el("span", { text: "✍️ 1일 1아웃풋" })])
+      }, [el("span", { text: "✍️ 1일 1아웃풋" })]),
+      el("button", {
+        class: "mode-tab" + (inTutor ? " is-active" : ""),
+        type: "button", id: "modeTutor",
+        "aria-pressed": inTutor ? "true" : "false",
+        on: { click: openTutor }
+      }, [el("span", { text: "🤖 프리토크" })])
     ]));
   }
 
@@ -633,6 +648,9 @@
       el("span", { class: "section-right", text: course().name + " 14단원" })
     ]));
     var featureGrid = el("div", { class: "feature-grid" });
+    featureGrid.appendChild(featureTile("mic", "배곳 10분 코스", "완료 " + S.baegot.doneCount() + " / " + BG().scenes.length + "장면", "orange", openBaegot));
+    featureGrid.appendChild(featureTile("pencil", "서술형 문법", "완료 " + S.grammar.doneCount() + " / " + GR().items.length + "문장", "green", openGrammar));
+    featureGrid.appendChild(featureTile("headphones", "베더스피크 프리토크", "3인 튜터 · " + S.get().tutor.turns + "턴", "blue", openTutor));
     featureGrid.appendChild(featureTile("pencil", "1일 1아웃풋", "완료 " + S.output.doneCount() + " / " + OUT().topics.length, "purple", function () {
       openOutput();
     }));
@@ -2399,6 +2417,28 @@
       ]),
       el("span", { class: "biz-entry-go", text: "열기" })
     ]));
+    wrap.appendChild(el("button", {
+      class: "biz-entry is-baegot", type: "button", id: "baegotEntry",
+      on: { click: openBaegot }
+    }, [
+      el("span", { class: "biz-entry-emoji", text: "🎬" }),
+      el("span", { class: "biz-entry-copy" }, [
+        el("span", { class: "biz-entry-title", text: "배곳 10분 더빙 코스" }),
+        el("span", { class: "biz-entry-sub", text: "장면 " + BG().scenes.length + "개 · 완료 " + S.baegot.doneCount() + " · 단어 → 더빙 → 4항목 영작" })
+      ]),
+      el("span", { class: "biz-entry-go", text: "열기" })
+    ]));
+    wrap.appendChild(el("button", {
+      class: "biz-entry is-tutor", type: "button", id: "tutorEntry",
+      on: { click: openTutor }
+    }, [
+      el("span", { class: "biz-entry-emoji", text: "🤖" }),
+      el("span", { class: "biz-entry-copy" }, [
+        el("span", { class: "biz-entry-title", text: "3인 AI 튜터 프리토크" }),
+        el("span", { class: "biz-entry-sub", text: "Clara · Jade · Beak · 주제 " + TU().topics.length + "개 · " + S.get().tutor.turns + "턴" })
+      ]),
+      el("span", { class: "biz-entry-go", text: "열기" })
+    ]));
 
     var grid = el("div", { class: "book-grid" });
     lib.books.forEach(function (b) {
@@ -3748,6 +3788,17 @@
       el("span", { class: "biz-entry-copy" }, [
         el("span", { class: "biz-entry-title", text: "실전 비즈니스 사슬" }),
         el("span", { class: "biz-entry-sub", text: "회의·협상·이메일 문장을 3~4단계로 이어 말하기" })
+      ]),
+      el("span", { class: "biz-entry-go", text: "열기" })
+    ]));
+    wrap.appendChild(el("button", {
+      class: "biz-entry is-baegot", type: "button", id: "baegotEntryMission",
+      on: { click: openBaegot }
+    }, [
+      el("span", { class: "biz-entry-emoji", text: "🎬" }),
+      el("span", { class: "biz-entry-copy" }, [
+        el("span", { class: "biz-entry-title", text: "배곳 10분 더빙 코스" }),
+        el("span", { class: "biz-entry-sub", text: "장면 더빙 + 4항목 영작 · 완료 " + S.baegot.doneCount() + " / " + BG().scenes.length })
       ]),
       el("span", { class: "biz-entry-go", text: "열기" })
     ]));
@@ -5873,7 +5924,13 @@
   function OUT() { return global.KING_OUTPUT; }
 
   function isOutputView() {
-    return String(UI.view || "").indexOf("output") === 0;
+    var v = String(UI.view || "");
+    return v.indexOf("output") === 0 || v === "grammar" || v === "grammarItem";
+  }
+
+  function isTutorView() {
+    var v = String(UI.view || "");
+    return v === "tutor" || v === "tutorTalk";
   }
 
   function openOutput(topicId) {
@@ -6185,6 +6242,7 @@
     wrap.appendChild(grid);
 
     wrap.appendChild(el("div", { class: "quick-row quick-row-out" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outGrammarBtn", on: { click: openGrammar } }, ["✍️ 서술형 문법"]),
       el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outDiaryBtn", on: { click: function () { Speech.stop(); OutRec.stop(); UI.view = "outputDiary"; render(); } } }, ["📔 내 영어 일기장"]),
       el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outPrintBtn", on: { click: function () { Speech.stop(); OutRec.stop(); UI.view = "outputPrint"; render(); } } }, ["🖨️ A4 학습지 · 일기"])
     ]));
@@ -7385,6 +7443,1414 @@
     return wrap;
   }
 
+  /* ============================================================
+   * v20 — 배곳 10분 더빙 코스 · 마이티쳐 서술형 문법 · 3인 AI 튜터 프리토크
+   * ============================================================ */
+
+  function BG() { return global.KING_BAEGOT; }
+  function GR() { return global.KING_GRAMMAR; }
+  function TU() { return global.KING_TUTOR; }
+
+  var v20Nodes = {};
+
+  function v20Tone(score) {
+    return score >= 85 ? "great" : score >= 65 ? "good" : "again";
+  }
+
+  function v20Axis(label, score, max, desc) {
+    var pct = max ? C.percent(score, max) : score;
+    return el("div", { class: "v20-axis is-" + v20Tone(pct) }, [
+      el("div", { class: "v20-axis-top" }, [
+        el("b", { class: "v20-axis-label", text: label }),
+        el("span", { class: "v20-axis-num", text: max ? score + " / " + max : String(score) })
+      ]),
+      bar(pct, pct >= 85 ? "green" : pct >= 65 ? "blue" : "orange"),
+      desc ? el("span", { class: "v20-axis-desc", text: desc }) : null
+    ]);
+  }
+
+  function v20StopRecog() {
+    if (UI.v20Recog) {
+      try { UI.v20Recog.abort(); } catch (e) { /* noop */ }
+      UI.v20Recog = null;
+    }
+  }
+
+  /** 영어 음성 인식 — 되는 브라우저에서는 들린 말을 받아 점수에 씁니다. */
+  function v20Listen(loc, onText) {
+    var Ctor = global.SpeechRecognition || global.webkitSpeechRecognition;
+    if (!Ctor) return false;
+    try {
+      v20StopRecog();
+      var rec = new Ctor();
+      rec.lang = loc || "en-US";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.continuous = false;
+      rec.onresult = function (ev) {
+        var t = "";
+        try { t = ev.results[0][0].transcript || ""; } catch (e) { t = ""; }
+        onText(t);
+      };
+      rec.onerror = function () { /* 인식이 안 돼도 자기 점검으로 남아요 */ };
+      rec.onend = function () { if (UI.v20Recog === rec) UI.v20Recog = null; };
+      UI.v20Recog = rec;
+      rec.start();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function v20ClearTimers() {
+    var d = UI.baegot && UI.baegot.dub;
+    if (d && d.timer && typeof clearInterval === "function") clearInterval(d.timer);
+    if (d) d.timer = null;
+    var t = UI.tutor && UI.tutor.rec;
+    if (t && t.timer && typeof clearInterval === "function") clearInterval(t.timer);
+    if (t) t.timer = null;
+  }
+
+  /* ------------------------------------------------------------
+   * 배곳 10분 코스
+   * ------------------------------------------------------------ */
+
+  function openBaegot() {
+    Speech.stop();
+    VoiceRec.stop();
+    OutRec.stop();
+    v20StopRecog();
+    v20ClearTimers();
+    UI.view = "baegot";
+    render();
+  }
+
+  function viewBaegot() {
+    var wrap = el("div", { class: "view view-baegot" });
+    var done = 0;
+    BG().scenes.forEach(function (sc) { if (S.baegot.record(sc.id).done) done += 1; });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("🎬 배곳 10분 코스", "단어 → 장면 더빙 → 4항목 영작 → 활동 리포트. 한 장면이면 10분이에요."));
+    wrap.appendChild(el("div", { class: "v20-summary" }, [
+      el("span", { class: "v20-summary-num", text: done + " / " + BG().scenes.length }),
+      el("span", { class: "v20-summary-label", text: "코스 완료 · 처음 완주 +" + BG().finishXp + " XP" })
+    ]));
+
+    var list = el("div", { class: "v20-scenes" });
+    BG().scenes.forEach(function (sc) {
+      var rec = S.baegot.record(sc.id);
+      var bits = [];
+      if (rec.words.at) bits.push("단어 " + rec.words.pct + "%");
+      if (rec.speak.total) bits.push("더빙 " + rec.speak.total + "점");
+      if (rec.write.total) bits.push("영작 " + rec.write.total + "점");
+      list.appendChild(el("button", {
+        class: "v20-scene" + (rec.done ? " is-done" : ""),
+        type: "button",
+        id: "bgScene-" + sc.id,
+        on: { click: function () { startBaegot(sc.id); } }
+      }, [
+        el("span", { class: "v20-scene-emoji", text: sc.emoji }),
+        el("span", { class: "v20-scene-copy" }, [
+          el("span", { class: "v20-scene-title", text: sc.title }),
+          el("span", { class: "v20-scene-sub", text: sc.sub }),
+          el("span", { class: "v20-scene-meta", text: bits.length ? bits.join(" · ") : sc.minutes + "분 · 4단계" })
+        ]),
+        el("span", { class: "v20-scene-state", text: rec.done ? "완료 ✓" : "시작" })
+      ]));
+    });
+    wrap.appendChild(list);
+    wrap.appendChild(el("p", { class: "footnote", text: "단어 정답률·말하기 4항목·영작 4항목 점수는 장면별로 저장돼요. 틀린 단어와 영작은 간격 반복 복습에도 들어갑니다." }));
+    return wrap;
+  }
+
+  function startBaegot(sceneId) {
+    var b = BG();
+    var sc = b.byId(sceneId) || b.scenes[0];
+    Speech.stop();
+    OutRec.stop();
+    v20StopRecog();
+    v20ClearTimers();
+    UI.baegot = {
+      sceneId: sc.id,
+      step: "words",
+      quiz: null,
+      dub: { line: -1, recordedLine: -1, rate: 1, status: "idle", seconds: 0, transcript: "", result: null, timer: null },
+      write: { texts: {}, results: {} },
+      report: null
+    };
+    UI.view = "baegotScene";
+    render();
+  }
+
+  function baegotSteps(sc) {
+    var row = el("div", { class: "v20-steps", role: "tablist", "aria-label": "코스 단계" });
+    BG().steps.forEach(function (st) {
+      var on = UI.baegot.step === st.id;
+      row.appendChild(el("button", {
+        class: "v20-step" + (on ? " is-active" : ""),
+        type: "button", role: "tab",
+        id: "bgStep-" + st.id,
+        "aria-selected": on ? "true" : "false",
+        on: {
+          click: function () {
+            Speech.stop();
+            OutRec.stop();
+            v20StopRecog();
+            v20ClearTimers();
+            UI.baegot.step = st.id;
+            render();
+          }
+        }
+      }, [
+        el("span", { class: "v20-step-emoji", text: st.emoji }),
+        el("span", { class: "v20-step-label", text: st.short || st.title })
+      ]));
+    });
+    return row;
+  }
+
+  function viewBaegotScene() {
+    var sc = BG().byId(UI.baegot.sceneId) || BG().scenes[0];
+    var wrap = el("div", { class: "view view-baegot-scene" });
+    wrap.appendChild(el("div", { class: "out-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "bgBack", on: { click: openBaegot } }, ["← 코스"]),
+      el("span", { class: "out-nav-topic", text: sc.emoji + " " + sc.title })
+    ]));
+    wrap.appendChild(baegotSteps(sc));
+    if (UI.baegot.step === "words") wrap.appendChild(baegotWordsStep(sc));
+    else if (UI.baegot.step === "dub") wrap.appendChild(baegotDubStep(sc));
+    else if (UI.baegot.step === "write") wrap.appendChild(baegotWriteStep(sc));
+    else wrap.appendChild(baegotReportStep(sc));
+    return wrap;
+  }
+
+  /* --- 1) 단어 풀기 --- */
+  function ensureBaegotQuiz(sc) {
+    var st = UI.baegot;
+    if (st.quiz && st.quiz.sceneId === sc.id) return st.quiz;
+    st.quiz = { sceneId: sc.id, qs: BG().wordQuiz(sc), picked: {}, done: false, pct: 0, wrong: [], wrongEn: [] };
+    return st.quiz;
+  }
+
+  function baegotPickWord(qIndex, value) {
+    var sc = BG().byId(UI.baegot.sceneId);
+    var q = ensureBaegotQuiz(sc);
+    if (q.done || q.picked[qIndex] !== undefined) return;
+    q.picked[qIndex] = value;
+    var answered = Object.keys(q.picked).length;
+    if (answered >= q.qs.length) {
+      var correct = 0;
+      var wrong = [];
+      var wrongEn = [];
+      q.qs.forEach(function (x, i) {
+        if (q.picked[i] === x.answer) correct += 1;
+        else { wrong.push(x.ko); wrongEn.push(x.en); }
+      });
+      q.pct = C.percent(correct, q.qs.length);
+      q.done = true;
+      q.wrong = wrong;
+      q.wrongEn = wrongEn;
+      S.baegot.saveWords(sc.id, q.pct, wrong);
+      if (wrongEn.length) {
+        BG().sipItems(sc, { words: wrongEn }).forEach(function (item) { S.sip.add(item); });
+      }
+      if (q.pct >= 80) beep("correct");
+      else beep("wrong");
+    }
+    render();
+  }
+
+  function baegotWordsStep(sc) {
+    var q = ensureBaegotQuiz(sc);
+    var box = el("div", { class: "v20-panel" });
+    box.appendChild(el("p", { class: "v20-lead", text: "① 장면 핵심 단어 5문항 — 뜻에 맞는 영어를 고르세요. 고르면 바로 정답과 이유를 보여 줘요." }));
+
+    q.qs.forEach(function (x, qi) {
+      var picked = q.picked[qi];
+      var card = el("div", { class: "bg-q" + (picked !== undefined ? " is-answered" : "") });
+      card.appendChild(el("p", { class: "bg-q-ko", text: (qi + 1) + ". " + x.ko }));
+      var opts = el("div", { class: "bg-opts" });
+      x.choices.forEach(function (c, ci) {
+        var state = "";
+        if (picked !== undefined) {
+          if (c === x.answer) state = " is-correct";
+          else if (c === picked) state = " is-wrong";
+          state += " is-locked";
+        }
+        opts.appendChild(el("button", {
+          class: "bg-opt" + state,
+          type: "button",
+          id: "bgOpt-" + qi + "-" + ci,
+          on: { click: function () { baegotPickWord(qi, c); } }
+        }, [el("span", { class: "bg-opt-text", lang: "en", text: c })]));
+      });
+      card.appendChild(opts);
+      if (picked !== undefined) {
+        var good = picked === x.answer;
+        card.appendChild(el("p", { class: "bg-q-note" + (good ? " is-good" : " is-bad") }, [
+          el("b", { text: good ? "정답! " : "아쉬워요. 정답은 " + x.answer + ". " }),
+          el("span", { text: x.tip || "" })
+        ]));
+      }
+      box.appendChild(card);
+    });
+
+    if (q.done) {
+      var panel = el("div", { class: "bg-result" + (q.pct >= 80 ? " is-good" : "") });
+      panel.appendChild(el("div", { class: "bg-result-top" }, [
+        el("span", { class: "bg-result-pct", text: q.pct + "%" }),
+        el("span", { class: "bg-result-copy", text: "단어 정답률 · " + (q.qs.length - q.wrong.length) + " / " + q.qs.length })
+      ]));
+      if (q.wrong.length) panel.appendChild(el("p", { class: "bg-result-wrong", text: "틀린 단어: " + q.wrong.join(" · ") + " — 복습 큐에 담았어요." }));
+      panel.appendChild(el("button", {
+        class: "btn btn-primary btn-wide", type: "button", id: "bgToDub",
+        on: { click: function () { UI.baegot.step = "dub"; render(); } }
+      }, ["장면 더빙 챌린지로 →"]));
+      box.appendChild(panel);
+    } else {
+      box.appendChild(el("p", { class: "foot-hint", text: "5문항을 모두 고르면 정답률이 저장되고 더빙으로 넘어갈 수 있어요." }));
+    }
+    return box;
+  }
+
+  /* --- 2) 장면 더빙 챌린지 --- */
+  function baegotDubStep(sc) {
+    var rec = S.baegot.record(sc.id);
+    var d = UI.baegot.dub;
+    var panel = el("div", { class: "bg-dub" });
+
+    var speed = el("div", { class: "bg-speed" }, [
+      el("span", { class: "bg-speed-label", text: "속도" }),
+      el("button", {
+        class: "bg-speed-btn" + (d.rate === 1 ? " is-active" : ""), type: "button", id: "bgRate1",
+        on: { click: function () { UI.baegot.dub.rate = 1; render(); } }
+      }, ["1.0×"]),
+      el("button", {
+        class: "bg-speed-btn" + (d.rate === 0.8 ? " is-active" : ""), type: "button", id: "bgRate08",
+        on: { click: function () { UI.baegot.dub.rate = 0.8; render(); } }
+      }, ["0.8×"])
+    ]);
+    panel.appendChild(speed);
+    panel.appendChild(el("p", { class: "v20-lead", text: "② 대사를 듣고 5초 동안 내 목소리로 더빙해요. 녹음과 원어민을 번갈아 들으며 비교해 보세요." }));
+
+    sc.dub.forEach(function (line, i) {
+      var saved = rec.speak.lines[String(i)];
+      var active = d.line === i && (d.status === "recording" || d.status === "timer");
+      var card = el("div", { class: "bg-line" + (saved ? " is-scored" : "") });
+      card.appendChild(el("div", { class: "bg-line-top" }, [
+        el("span", { class: "bg-who" + (line.who === "나" ? " is-me" : ""), text: line.who }),
+        el("div", { class: "bg-line-audio" }, [
+          el("button", {
+            class: "btn btn-ghost btn-small", type: "button", id: "bgListen-" + i,
+            on: { click: function () { baegotDubPlay(line, d.rate); } }
+          }, [icon("speaker", "btn-ico"), "듣기 " + (d.rate === 1 ? "1.0" : String(d.rate)) + "×"])
+        ])
+      ]));
+      card.appendChild(el("p", { class: "bg-line-en", lang: "en", text: line.en }));
+      card.appendChild(el("p", { class: "bg-line-ko", text: line.ko }));
+
+      if (active) {
+        card.appendChild(el("p", {
+          class: "bg-rec-status is-live", id: "bgDubTimer",
+          text: d.status === "recording" ? "● 녹음 중 " + d.seconds + "초 / 5초" : "⏱ " + d.seconds + "초 / 5초 · 끝나면 '직접 더빙했어요'"
+        }));
+        card.appendChild(el("div", { class: "bg-line-actions" }, [
+          el("button", {
+            class: "btn btn-ghost btn-small", type: "button", id: "bgDubStop-" + i,
+            on: { click: function () { OutRec.stop(); v20StopRecog(); } }
+          }, ["그만"])
+        ]));
+      } else if (d.status === "tap" && d.line === i) {
+        card.appendChild(el("p", { class: "bg-rec-status", text: "⏱ 5초 타이머가 끝났어요. 방금 대사를 직접 더빙했다면 아래를 눌러 점수를 남겨요." }));
+        card.appendChild(el("div", { class: "bg-line-actions" }, [
+          el("button", {
+            class: "btn btn-primary btn-small", type: "button", id: "bgDubSelf-" + i,
+            on: { click: function () { baegotDubSelf(i); } }
+          }, ["직접 더빙했어요 ✓"])
+        ]));
+      } else if (saved) {
+        var minis = [
+          { label: "정확성", score: saved.acc }, { label: "유창성", score: saved.flu },
+          { label: "완성도", score: saved.comp }, { label: "억양", score: saved.into }
+        ];
+        card.appendChild(el("div", { class: "bg-line-scores" }, minis.map(function (x) {
+          return el("span", { class: "bg-mini" + (x.score >= 80 ? " is-good" : x.score >= 60 ? " is-ok" : " is-low") }, [
+            el("b", { text: String(x.score) }),
+            el("span", { text: x.label })
+          ]);
+        })));
+        card.appendChild(el("div", { class: "bg-line-actions" }, [
+          el("button", {
+            class: "btn btn-ghost btn-small", type: "button", id: "bgDubAgain-" + i,
+            on: { click: function () { baegotDubStart(i); } }
+          }, ["다시 더빙"]),
+          el("button", {
+            class: "btn btn-ghost btn-small", type: "button", id: "bgDubPlay-" + i,
+            on: { click: function () { if (!OutRec.play()) toast("녹음은 이 화면에서 방금 한 것만 들을 수 있어요. 다시 더빙해 보세요."); } }
+          }, ["▶ 내 목소리"]),
+          el("button", {
+            class: "btn btn-blue btn-small", type: "button", id: "bgDubNative-" + i,
+            on: { click: function () { baegotDubPlay(line, 1); } }
+          }, ["원어민 비교"])
+        ]));
+        if (saved.heard) card.appendChild(el("p", { class: "bg-heard", text: "들린 말: “" + saved.heard + "”" }));
+        if (!saved.mic) card.appendChild(el("p", { class: "bg-heard-note", text: "이 점수는 말한 길이와 자기 점검으로 계산했어요 (마이크 인식 없음)." }));
+      } else {
+        card.appendChild(el("div", { class: "bg-line-actions" }, [
+          el("button", {
+            class: "btn btn-primary btn-small", type: "button", id: "bgDubStart-" + i,
+            on: { click: function () { baegotDubStart(i); } }
+          }, [icon("mic", "btn-ico"), "5초 더빙"])
+        ]));
+      }
+      panel.appendChild(card);
+    });
+
+    var scored = Object.keys(rec.speak.lines).length;
+    panel.appendChild(el("div", { class: "bg-dub-foot" }, [
+      el("span", { class: "bg-dub-count", text: "더빙한 대사 " + scored + " / " + sc.dub.length }),
+      el("button", {
+        class: "btn btn-primary btn-small", type: "button", id: "bgToWrite",
+        on: { click: function () { Speech.stop(); OutRec.stop(); UI.baegot.step = "write"; render(); } }
+      }, ["영작으로 →"])
+    ]));
+    return panel;
+  }
+
+  function baegotDubPlay(line, rate) {
+    Speech.stop();
+    playText(line.en, "en-US", rate || 1);
+  }
+
+  function baegotDubStart(index) {
+    var sc = BG().byId(UI.baegot.sceneId);
+    var d = UI.baegot.dub;
+    Speech.stop();
+    OutRec.stop();
+    v20StopRecog();
+    v20ClearTimers();
+    d.line = index;
+    d.status = "recording";
+    d.seconds = 0;
+    d.transcript = "";
+    d.result = null;
+    var mic = OutRec.supported();
+    if (mic) {
+      v20Listen("en-US", function (t) {
+        d.transcript = t;
+        if (d.status === "ready" && d.line === index) baegotScoreDub(sc, index, true, d.seconds);
+      });
+      OutRec.start(5, function (sec) {
+        d.seconds = sec;
+        var node = v20Nodes["dubTimer"];
+        if (node) node.textContent = "● 녹음 중 " + sec + "초 / 5초";
+      }, function (state) {
+        if (state.status === "recording") return;
+        if (state.status === "ready") {
+          d.status = "ready";
+          d.seconds = 5;
+          baegotScoreDub(sc, index, true, 5);
+        } else {
+          d.status = "timer";
+          baegotDubTimer(index);
+          render();
+        }
+      });
+    } else {
+      d.status = "timer";
+      baegotDubTimer(index);
+    }
+    render();
+  }
+
+  function baegotDubTimer(index) {
+    var d = UI.baegot.dub;
+    d.seconds = 0;
+    if (typeof setInterval !== "function") {
+      d.status = "tap";
+      d.seconds = 5;
+      return;
+    }
+    d.timer = setInterval(function () {
+      d.seconds = Math.min(5, d.seconds + 1);
+      var node = v20Nodes["dubTimer"];
+      if (node) node.textContent = "⏱ " + d.seconds + "초 / 5초 · 끝나면 '직접 더빙했어요'";
+      if (d.seconds >= 5) {
+        clearInterval(d.timer);
+        d.timer = null;
+        d.status = "tap";
+        render();
+      }
+    }, 1000);
+  }
+
+  function baegotDubSelf(index) {
+    var sc = BG().byId(UI.baegot.sceneId);
+    UI.baegot.dub.transcript = "";
+    baegotScoreDub(sc, index, false, 5);
+  }
+
+  function baegotScoreDub(sc, index, mic, seconds) {
+    var d = UI.baegot.dub;
+    var line = sc.dub[index];
+    var res = BG().scoreDubbing({
+      line: line, transcript: d.transcript, seconds: seconds || d.seconds || 5, mic: !!mic
+    });
+    S.baegot.saveSpeak(sc.id, index, res);
+    d.result = res;
+    d.line = index;
+    d.recordedLine = mic ? index : d.recordedLine;
+    d.status = "done";
+    beep(res.total >= 70 ? "correct" : "wrong");
+    render();
+  }
+
+  /* --- 3) 영작 · 4항목 세부 채점 --- */
+  function baegotWriteStep(sc) {
+    var box = el("div", { class: "v20-panel" });
+    box.appendChild(el("p", { class: "v20-lead", text: "③ 한국어 상황을 영어로 써 보세요. 채점하면 표현 활용 30 · 뜻 전달 30 · 문법 25 · 어휘·철자 15로 나눠 점수와 이유를 알려 드려요." }));
+
+    sc.write.forEach(function (item, i) {
+      var st = UI.baegot.write;
+      var saved = S.baegot.record(sc.id).write.items[String(i)];
+      var res = st.results[i] || null;
+      var card = el("div", { class: "bg-write" });
+      card.appendChild(el("p", { class: "bg-write-ko", text: (i + 1) + ". " + item.ko }));
+      card.appendChild(el("p", { class: "bg-write-hint", text: "힌트: " + item.hint }));
+
+      var chips = el("div", { class: "bg-wordchips" });
+      (item.words || []).forEach(function (w) {
+        chips.appendChild(el("button", {
+          class: "bg-wordchip", type: "button",
+          on: { click: function () { baegotInsertWord(i, w); } }
+        }, [el("span", { lang: "en", text: w })]));
+      });
+      card.appendChild(chips);
+
+      var ta = el("textarea", {
+        class: "bg-textarea", rows: "3", id: "bgWrite" + i,
+        placeholder: "영어로 한 문장 써 보세요",
+        on: {
+          input: function (ev) { UI.baegot.write.texts[i] = ev.target.value; }
+        }
+      });
+      ta.value = st.texts[i] || (saved && st.texts[i] === undefined ? saved.text : "") || "";
+      v20Nodes["w:" + i] = ta;
+      card.appendChild(ta);
+
+      card.appendChild(el("button", {
+        class: "btn btn-primary btn-wide", type: "button", id: "bgGrade" + i,
+        on: { click: function () { baegotGradeWrite(i); } }
+      }, [res && res.ok ? "다시 채점하기" : "채점하기"]));
+
+      if (res) {
+        var fb = el("div", { class: "bg-fb is-" + res.tone });
+        fb.appendChild(el("div", { class: "bg-fb-top" }, [
+          el("span", { class: "bg-fb-total", text: res.total + "점" }),
+          el("b", { class: "bg-fb-head", text: res.headline })
+        ]));
+        var axes = el("div", { class: "bg-axes" });
+        (res.items || []).forEach(function (x) {
+          axes.appendChild(v20Axis(x.label, x.score, x.max, x.reason));
+        });
+        fb.appendChild(axes);
+        if (res.fixed) fb.appendChild(el("p", { class: "bg-fb-fixed" }, [el("span", { text: "고쳐 쓴 문장: " }), el("b", { lang: "en", text: res.fixed })]));
+        fb.appendChild(el("p", { class: "bg-fb-model" }, [el("span", { text: "모범 문장: " }), el("b", { lang: "en", text: item.target })]));
+        fb.appendChild(el("div", { class: "bg-fb-actions" }, [
+          el("button", {
+            class: "btn btn-ghost btn-small", type: "button", id: "bgWriteAgain" + i,
+            on: { click: function () { baegotWriteAgain(i); } }
+          }, ["다시 영작하기"]),
+          el("button", {
+            class: "btn btn-blue btn-small", type: "button",
+            on: { click: function () { playText(item.target, "en-US", 0.9); } }
+          }, [icon("speaker", "btn-ico"), "모범 문장 듣기"])
+        ]));
+        card.appendChild(fb);
+      }
+      box.appendChild(card);
+    });
+
+    var graded = Object.keys(UI.baegot.write.results).length;
+    box.appendChild(el("div", { class: "bg-dub-foot" }, [
+      el("span", { class: "bg-dub-count", text: "채점한 영작 " + graded + " / " + sc.write.length }),
+      el("button", {
+        class: "btn btn-primary btn-small", type: "button", id: "bgToReport",
+        on: { click: function () { UI.baegot.step = "report"; render(); } }
+      }, ["활동 리포트 →"])
+    ]));
+    return box;
+  }
+
+  function baegotInsertWord(index, word) {
+    var node = v20Nodes["w:" + index];
+    var cur = node ? node.value : (UI.baegot.write.texts[index] || "");
+    var next = (cur.replace(/\s+$/, "") ? cur.replace(/\s+$/, "") + " " : "") + word;
+    UI.baegot.write.texts[index] = next;
+    if (node) node.value = next;
+  }
+
+  function baegotWriteAgain(index) {
+    UI.baegot.write.texts[index] = "";
+    var node = v20Nodes["w:" + index];
+    if (node) node.value = "";
+    toast("빈칸에서 다시 써 보세요. 바로 위 점수와 모범 문장을 보면서 고쳐 써요.");
+  }
+
+  function baegotGradeWrite(index) {
+    var sc = BG().byId(UI.baegot.sceneId);
+    var item = sc.write[index];
+    var node = v20Nodes["w:" + index];
+    var text = node ? node.value : (UI.baegot.write.texts[index] || "");
+    UI.baegot.write.texts[index] = text;
+    var res = BG().scoreWriting(text, item);
+    if (res.ok) {
+      var flat = { text: text, total: res.total };
+      (res.items || []).forEach(function (x) {
+        if (x.key === "exp") flat.exp = x.score;
+        else if (x.key === "meaning") flat.meaning = x.score;
+        else if (x.key === "grammar") flat.grammar = x.score;
+        else if (x.key === "spelling") flat.spelling = x.score;
+      });
+      S.baegot.saveWrite(sc.id, index, flat);
+      UI.baegot.write.results[index] = res;
+      var short = res.items.some(function (x) { return x.score < x.max; });
+      if (short) {
+        var sip = BG().sipWriting(sc, index)[0];
+        if (sip) S.sip.add(sip);
+      }
+      beep(res.total >= 80 ? "correct" : "wrong");
+    }
+    render();
+  }
+
+  /* --- 4) 활동 리포트 --- */
+  function baegotSpeakAvg(rec) {
+    var lines = Object.keys(rec.speak.lines || {}).map(function (k) { return rec.speak.lines[k]; });
+    if (!lines.length) return null;
+    var keys = ["acc", "flu", "comp", "into"];
+    var out = { count: lines.length };
+    keys.forEach(function (k) {
+      out[k] = Math.round(lines.reduce(function (a, l) { return a + (Number(l[k]) || 0); }, 0) / lines.length);
+    });
+    out.total = Math.round((out.acc + out.flu + out.comp + out.into) / 4);
+    return out;
+  }
+
+  function baegotWriteAvg(rec) {
+    var items = Object.keys(rec.write.items || {}).map(function (k) { return rec.write.items[k]; });
+    if (!items.length) return null;
+    var keys = ["exp", "meaning", "grammar", "spelling"];
+    var out = { count: items.length };
+    keys.forEach(function (k) {
+      out[k] = Math.round(items.reduce(function (a, w) { return a + (Number(w[k]) || 0); }, 0) / items.length);
+    });
+    out.total = Math.round(items.reduce(function (a, w) { return a + (Number(w.total) || 0); }, 0) / items.length);
+    return out;
+  }
+
+  function baegotReportStep(sc) {
+    var rec = S.baegot.record(sc.id);
+    var box = el("div", { class: "v20-panel", id: "bgReport" });
+    var speak = baegotSpeakAvg(rec);
+    var write = baegotWriteAvg(rec);
+    var ready = !!rec.words.at && Object.keys(rec.speak.lines).length >= 2 && Object.keys(rec.write.items).length >= sc.write.length;
+
+    var xpInfo = UI.baegot.report;
+    if (!xpInfo && ready) {
+      xpInfo = S.baegot.finish(sc.id, BG().finishXp);
+      UI.baegot.report = xpInfo;
+      if (xpInfo.first) {
+        beep("correct");
+        if (typeof confetti === "function") confetti();
+      }
+    }
+
+    box.appendChild(el("p", { class: "v20-lead", text: "④ 오늘 장면의 활동 기록이에요. 점수가 낮은 항목은 다음에 같은 장면으로 다시 연습해 보세요." }));
+    box.appendChild(el("div", { class: "bg-report-head" }, [
+      el("span", { class: "bg-report-emoji", text: sc.emoji }),
+      el("div", { class: "bg-report-copy" }, [
+        el("b", { class: "bg-report-title", text: sc.title }),
+        el("span", { class: "bg-report-sub", text: rec.done ? "완료 · " + (xpInfo && xpInfo.first ? "+" + xpInfo.xp + " XP" : "이미 완료한 코스") : "4단계를 모두 채우면 +25 XP" })
+      ])
+    ]));
+
+    box.appendChild(el("section", { class: "card bg-rep-card" }, [
+      el("div", { class: "section-head section-head-tight" }, [
+        el("h2", { text: "단어 정답률" }),
+        el("span", { class: "section-right", text: rec.words.at ? rec.words.pct + "%" : "아직" })
+      ]),
+      bar(rec.words.pct, rec.words.pct >= 80 ? "green" : "orange"),
+      rec.words.wrong && rec.words.wrong.length
+        ? el("p", { class: "bg-rep-wrong", text: "틀린 단어: " + rec.words.wrong.join(" · ") })
+        : el("p", { class: "bg-rep-good", text: rec.words.at ? "모든 단어를 맞혔어요!" : "단어 단계를 먼저 풀어 보세요." })
+    ]));
+
+    var speakCard = el("section", { class: "card bg-rep-card" }, [
+      el("div", { class: "section-head section-head-tight" }, [
+        el("h2", { text: "말하기 점수" }),
+        el("span", { class: "section-right", text: speak ? speak.total + "점 · " + speak.count + "줄" : "아직" })
+      ])
+    ]);
+    if (speak) {
+      speakCard.appendChild(v20Axis("정확성", speak.acc, 100, "대사와 같은 말을 했는지"));
+      speakCard.appendChild(v20Axis("유창성", speak.flu, 100, "끊김 없이 말한 속도"));
+      speakCard.appendChild(v20Axis("완성도", speak.comp, 100, "대사를 끝까지 말했는지"));
+      speakCard.appendChild(v20Axis("억양", speak.into, 100, "문장 흐름과 강세"));
+      if (!rec.speak.mic) speakCard.appendChild(el("p", { class: "bg-heard-note", text: "마이크 인식 없이 5초 타이머와 자기 점검으로 남긴 점수예요." }));
+    } else {
+      speakCard.appendChild(el("p", { class: "bg-rep-good", text: "더빙 단계에서 대사를 2줄 이상 녹음해 보세요." }));
+    }
+    box.appendChild(speakCard);
+
+    var writeCard = el("section", { class: "card bg-rep-card" }, [
+      el("div", { class: "section-head section-head-tight" }, [
+        el("h2", { text: "영작 4항목 점수" }),
+        el("span", { class: "section-right", text: write ? write.total + "점 · " + write.count + "문장" : "아직" })
+      ])
+    ]);
+    if (write) {
+      writeCard.appendChild(v20Axis("표현 활용", write.exp, 30, "장면 핵심 표현을 넣었는지"));
+      writeCard.appendChild(v20Axis("뜻 전달", write.meaning, 30, "상황의 뜻이 전달되는지"));
+      writeCard.appendChild(v20Axis("문법", write.grammar, 25, "어순·시제·부정문"));
+      writeCard.appendChild(v20Axis("어휘·철자", write.spelling, 15, "낱말 선택과 철자"));
+      var rows = el("div", { class: "bg-rep-rows" });
+      Object.keys(rec.write.items).forEach(function (k, i) {
+        var w = rec.write.items[k];
+        rows.appendChild(el("div", { class: "bg-rep-row" }, [
+          el("span", { class: "bg-rep-row-no", text: "문장 " + (Number(k) + 1) }),
+          el("span", { class: "bg-rep-row-text", lang: "en", text: w.text || "(빈칸)" }),
+          el("b", { class: "bg-rep-row-score", text: w.total + "점" })
+        ]));
+      });
+      writeCard.appendChild(rows);
+    } else {
+      writeCard.appendChild(el("p", { class: "bg-rep-good", text: "영작 단계에서 두 문장을 모두 채점해 보세요." }));
+    }
+    box.appendChild(writeCard);
+
+    var next = el("div", { class: "biz-actions" });
+    if (!ready) {
+      next.appendChild(el("p", { class: "foot-hint", text: "아직 비어 있는 단계가 있어요. 단어 5문항 · 더빙 2줄 · 영작 2문장을 채우면 완주로 기록되고 +25 XP를 받아요." }));
+      next.appendChild(el("button", {
+        class: "btn btn-primary btn-wide", type: "button",
+        on: { click: function () { UI.baegot.step = "words"; render(); } }
+      }, ["이어서 하기"]));
+    }
+    next.appendChild(el("button", {
+      class: "btn btn-ghost btn-wide", type: "button", id: "bgAgain",
+      on: { click: function () { startBaegot(sc.id); } }
+    }, ["이 장면 다시 하기"]));
+    next.appendChild(el("button", {
+      class: "btn btn-ghost btn-wide", type: "button", id: "bgOther",
+      on: { click: openBaegot }
+    }, ["다른 장면 고르기"]));
+    box.appendChild(next);
+    return box;
+  }
+
+  /* ------------------------------------------------------------
+   * 마이티쳐식 서술형 문법 교정
+   * ------------------------------------------------------------ */
+
+  function openGrammar() {
+    Speech.stop();
+    OutRec.stop();
+    v20StopRecog();
+    UI.view = "grammar";
+    render();
+  }
+
+  function grammarStats() {
+    var done = 0;
+    GR().items.forEach(function (it) { if (S.grammar.record(it.id).done) done += 1; });
+    return { done: done, total: GR().items.length, structures: S.grammar.structures() };
+  }
+
+  function viewGrammar() {
+    var wrap = el("div", { class: "view view-grammar" });
+    var st = grammarStats();
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("✍️ 서술형 문법 교정", "함정 칩을 피해 문장을 조립하고, 틀린 이유를 1:1로 배우는 3단계 문법"));
+
+    var summary = el("section", { class: "card gm-summary", id: "gmSummary" });
+    summary.appendChild(el("div", { class: "section-head section-head-tight" }, [
+      el("h2", { text: "내 문법 진단" }),
+      el("span", { class: "section-right", text: "완료 " + st.done + " / " + st.total })
+    ]));
+    summary.appendChild(bar(C.percent(st.done, st.total), "green"));
+
+    var weak = GR().weak(st.structures, 3);
+    if (weak.length) {
+      var wl = el("div", { class: "gm-weak" });
+      weak.forEach(function (w) {
+        var chips = Object.keys(w.wrongChips || {}).sort(function (a, b) { return w.wrongChips[b] - w.wrongChips[a]; }).slice(0, 3);
+        wl.appendChild(el("div", { class: "gm-weak-row" }, [
+          el("span", { class: "gm-weak-name", text: GR().structureName(w.id) }),
+          el("span", { class: "gm-weak-pct" + (w.accuracy < 60 ? " is-low" : ""), text: w.accuracy + "%" }),
+          el("span", { class: "gm-weak-chips", text: chips.length ? "자주 틀린 칩: " + chips.join(" · ") : "" })
+        ]));
+      });
+      summary.appendChild(wl);
+      summary.appendChild(el("button", {
+        class: "btn btn-ghost btn-small", type: "button", id: "gmWeak",
+        on: { click: openGrammarWeak }
+      }, ["약점 구조만 다시 풀기"]));
+    } else {
+      summary.appendChild(el("p", { class: "bg-rep-good", text: "아직 기록이 없어요. 문장을 하나 풀면 구조별 정답률이 쌓여 취약 영역을 알려 드려요." }));
+    }
+    wrap.appendChild(summary);
+
+    GR().stages.forEach(function (stage) {
+      var items = GR().itemsOf(stage.id);
+      var done = items.filter(function (it) { return S.grammar.record(it.id).done; }).length;
+      wrap.appendChild(el("div", { class: "section-head" }, [
+        el("h2", { text: stage.emoji + " " + stage.name }),
+        el("span", { class: "section-right", text: done + " / " + items.length })
+      ]));
+      var rows = el("div", { class: "gm-list" });
+      items.forEach(function (it) {
+        var rec = S.grammar.record(it.id);
+        rows.appendChild(el("button", {
+          class: "gm-row" + (rec.done ? " is-done" : ""),
+          type: "button", id: "gmItem-" + it.id,
+          on: { click: function () { startGrammarItem(it.id); } }
+        }, [
+          el("span", { class: "gm-row-emoji", text: it.emoji }),
+          el("span", { class: "gm-row-copy" }, [
+            el("span", { class: "gm-row-ko", text: it.ko }),
+            el("span", { class: "gm-row-struct", text: GR().structureName(it.structure) + (rec.tries > 1 ? " · " + rec.tries + "번 시도" : "") })
+          ]),
+          el("span", { class: "gm-row-state", text: rec.firstTry ? "한 번에 ✓" : rec.done ? "완료 ✓" : "시작" })
+        ]));
+      });
+      wrap.appendChild(rows);
+    });
+    wrap.appendChild(el("p", { class: "footnote", text: "틀리면 정답으로 고칠 때까지 다음 문장으로 넘어가지 않아요. 맞힌 문장은 구조별 정답률에 쌓이고 간격 반복 복습에도 들어갑니다." }));
+    return wrap;
+  }
+
+  function openGrammarWeak() {
+    var weak = GR().weak(S.grammar.structures(), 5);
+    var ids = {};
+    weak.forEach(function (w) { ids[w.id] = true; });
+    var item = GR().items.filter(function (it) {
+      return ids[it.structure] && !S.grammar.record(it.id).firstTry || (ids[it.structure] && S.grammar.record(it.id).tries > 1);
+    })[0] || GR().items.filter(function (it) { return ids[it.structure]; })[0];
+    if (!item) { toast("아직 약점 기록이 없어요. 문장을 먼저 풀어 보세요."); return; }
+    startGrammarItem(item.id);
+  }
+
+  function startGrammarItem(id) {
+    var it = GR().byId(id);
+    if (!it) { UI.view = "grammar"; render(); return; }
+    Speech.stop();
+    OutRec.stop();
+    v20StopRecog();
+    UI.grammar = { itemId: it.id, slots: new Array(it.answer.length).fill(null), chips: GR().chipsFor(it), result: null, stage: it.stage };
+    UI.view = "grammarItem";
+    render();
+  }
+
+  function grammarChipMap() {
+    var g = UI.grammar;
+    var map = {};
+    (g.chips || []).forEach(function (c) { map[c.uid] = c; });
+    return map;
+  }
+
+  function viewGrammarItem() {
+    var g = UI.grammar;
+    var it = GR().byId(g.itemId);
+    if (!it) { UI.view = "grammar"; return el("div", { class: "view" }); }
+    var list = GR().itemsOf(it.stage);
+    var idx = list.indexOf(it);
+    var map = grammarChipMap();
+    var res = g.result;
+    var wrap = el("div", { class: "view view-grammar-item" });
+
+    wrap.appendChild(el("div", { class: "out-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "gmBack", on: { click: openGrammar } }, ["← 문법"]),
+      el("span", { class: "out-nav-topic", text: it.emoji + " " + GR().structureName(it.structure) + " · " + (idx + 1) + " / " + list.length })
+    ]));
+
+    var card = el("section", { class: "card gm-card" });
+    card.appendChild(el("p", { class: "gm-stage", text: (GR().stageById(it.stage) || {}).name || "" }));
+    card.appendChild(el("p", { class: "gm-ko", text: it.ko }));
+    card.appendChild(el("p", { class: "gm-hint", text: "💡 " + it.hint }));
+
+    var slots = el("div", { class: "gm-slots" + (res && res.ok ? " is-ok" : res ? " is-bad" : "") });
+    it.answer.forEach(function (expect, i) {
+      var uid = g.slots[i];
+      var chip = uid ? map[uid] : null;
+      var slot = el("button", {
+        class: grammarSlotClass(chip, expect, res, i),
+        type: "button",
+        on: { click: function () { if (chip) grammarUnpickAt(i); } },
+        "aria-label": (chip ? chip.text : "빈칸") + " 지우기"
+      }, [el("span", { class: "gm-slot-text", lang: "en", text: chip ? chip.text : "＿＿" })]);
+      slots.appendChild(el("div", { class: "gm-slot-wrap" }, [
+        slot,
+        res && !res.ok && !(res.slots[i] && res.slots[i].ok)
+          ? el("span", { class: "gm-slot-fix", text: "→ " + expect })
+          : null
+      ]));
+    });
+    card.appendChild(slots);
+    if (res && !res.ok) card.appendChild(el("p", { class: "gm-slot-note", text: "빨간 칸을 눌러 지우고, 아래 칩에서 맞는 말을 골라 다시 놓아 보세요." }));
+
+    var tray = el("div", { class: "gm-chips" });
+    (g.chips || []).forEach(function (c) {
+      var used = g.slots.indexOf(c.uid) >= 0;
+      if (used) return;
+      tray.appendChild(el("button", {
+        class: "gm-chip" + (res && !res.ok && !c.ok ? " is-trap" : ""),
+        type: "button",
+        dataset: { uid: c.uid },
+        on: { click: function () { grammarPick(c.uid); } }
+      }, [el("span", { lang: "en", text: c.text })]));
+    });
+    if (!tray.children.length) tray.appendChild(el("p", { class: "gm-empty", text: "칩을 모두 놓았어요. 확인을 눌러 채점해 보세요." }));
+    card.appendChild(tray);
+
+    var acts = el("div", { class: "gm-actions" });
+    if (!(res && res.ok)) {
+      acts.appendChild(el("button", {
+        class: "btn btn-primary btn-wide", type: "button", id: "gmCheck",
+        on: { click: grammarCheck }
+      }, ["확인"]));
+      acts.appendChild(el("button", {
+        class: "btn btn-ghost btn-small", type: "button", id: "gmReset",
+        on: { click: grammarReset }
+      }, ["다시 놓기"]));
+    }
+    card.appendChild(acts);
+    wrap.appendChild(card);
+
+    if (res) {
+      var fb = el("div", { class: "gm-fb" + (res.ok ? " is-ok" : " is-bad"), id: "gmFeedback" });
+      if (res.ok) {
+        fb.appendChild(el("p", { class: "gm-fb-head", text: "정답이에요! 🎉" }));
+        fb.appendChild(el("p", { class: "gm-fb-model" }, [el("b", { lang: "en", text: it.model })]));
+        fb.appendChild(el("p", { class: "gm-fb-rule", text: "규칙: " + it.rule }));
+        fb.appendChild(el("p", { class: "gm-fb-note", text: "이 문장은 간격 반복 복습(1·3·7·14·30일)에도 들어갔어요." }));
+        fb.appendChild(el("button", {
+          class: "btn btn-primary btn-wide", type: "button", id: "gmNext",
+          on: { click: grammarNext }
+        }, [idx >= list.length - 1 ? "이 단계 마치기" : "다음 문장 →"]));
+      } else {
+        fb.appendChild(el("p", { class: "gm-fb-head", text: "아직 안 맞아요. 이유를 보면서 고쳐 보세요." }));
+        var listNode = el("ul", { class: "gm-reasons" });
+        (res.reasons || []).forEach(function (r) {
+          listNode.appendChild(el("li", { class: "gm-reason", text: r }));
+        });
+        if (!(res.reasons || []).length) listNode.appendChild(el("li", { class: "gm-reason", text: "어순을 다시 확인해 보세요." }));
+        fb.appendChild(listNode);
+        fb.appendChild(el("p", { class: "gm-fb-wait", text: "정답으로 고칠 때까지 다음 문장으로 넘어가지 않아요." }));
+      }
+      wrap.appendChild(fb);
+    }
+    return wrap;
+  }
+
+  /* 슬롯 한 칸의 표시 상태: 비었는지, 틀렸는지(빨강), 맞았는지 */
+  function grammarSlotClass(chip, expect, res, i) {
+    var cls = "gm-slot";
+    if (!chip) return cls + " is-empty";
+    if (!res) return cls + (chip.ok ? "" : " is-trap");
+    var slot = res.slots[i];
+    if (slot && slot.ok) return cls + " is-ok";
+    return cls + " is-wrong";
+  }
+
+  function grammarPick(uid) {
+    var g = UI.grammar;
+    if (!g) return;
+    if (g.result && g.result.ok) return;
+    if (g.slots.indexOf(uid) >= 0) return;
+    var hole = g.slots.indexOf(null);
+    if (hole < 0) { toast("자리가 다 찼어요. 빨간 칸을 눌러 지우고 다시 놓아 보세요."); return; }
+    g.slots[hole] = uid;
+    g.result = null;
+    render();
+  }
+
+  function grammarUnpickAt(index) {
+    var g = UI.grammar;
+    if (!g) return;
+    if (g.result && g.result.ok) return;
+    if (index < 0 || index >= g.slots.length) return;
+    g.slots[index] = null;
+    g.result = null;
+    render();
+  }
+
+  function grammarUnpick(uid) {
+    var g = UI.grammar;
+    if (!g) return;
+    grammarUnpickAt(g.slots.indexOf(uid));
+  }
+
+  function grammarReset() {
+    var g = UI.grammar;
+    if (!g) return;
+    if (g.result && g.result.ok) return;
+    g.slots = new Array(g.slots.length).fill(null);
+    g.result = null;
+    render();
+  }
+
+  function grammarCheck() {
+    var g = UI.grammar;
+    if (!g) return;
+    var it = GR().byId(g.itemId);
+    if (!it) return;
+    var map = grammarChipMap();
+    var picked = g.slots.map(function (uid) { return uid ? map[uid] : null; });
+    var wasDone = S.grammar.record(it.id).done;
+    var res = GR().check(it, picked);
+    S.grammar.attempt(it.id, it.structure, res.ok, res.wrongChips.map(function (w) { return w.chip; }));
+    g.result = res;
+    if (res.ok) {
+      if (!wasDone) {
+        S.addXp(2);
+        var sip = GR().sipItem(it);
+        if (sip) S.sip.add(sip);
+      }
+      beep("correct");
+    } else {
+      beep("wrong");
+    }
+    render();
+  }
+
+  function grammarNext() {
+    var g = UI.grammar;
+    if (!g) return;
+    var it = GR().byId(g.itemId);
+    var list = GR().itemsOf(it.stage);
+    var idx = list.indexOf(it);
+    var next = list[idx + 1];
+    if (next) { startGrammarItem(next.id); return; }
+    toast((GR().stageById(it.stage) || {}).name + " 문장을 모두 풀었어요!");
+    UI.view = "grammar";
+    render();
+  }
+
+  /* ------------------------------------------------------------
+   * 3인 AI 튜터 프리토크 (베더스피크식)
+   * ------------------------------------------------------------ */
+
+  function openTutor() {
+    Speech.stop();
+    OutRec.stop();
+    v20StopRecog();
+    v20ClearTimers();
+    UI.view = "tutor";
+    render();
+  }
+
+  function viewTutor() {
+    var wrap = el("div", { class: "view view-tutor" });
+    var cfg = UI.tutorCfg;
+    var log = S.tutor.log();
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("🤖 AI 튜터 프리토크", "3명의 튜터와 3턴씩 자유롭게 말해요. 매 턴 발음·문법·유창성 점수와 더 자연스러운 표현을 받아요."));
+
+    var cards = el("div", { class: "tt-tutors" });
+    TU().tutors.forEach(function (t) {
+      var on = cfg.tutorId === t.id;
+      var rec = S.get().tutor.tutors[t.id];
+      cards.appendChild(el("button", {
+        class: "tt-tutor is-" + t.tone + (on ? " is-active" : ""),
+        type: "button", id: "ttTutor-" + t.id,
+        "aria-pressed": on ? "true" : "false",
+        on: { click: function () { UI.tutorCfg.tutorId = t.id; render(); } }
+      }, [
+        el("span", { class: "tt-avatar", text: t.emoji }),
+        el("span", { class: "tt-tutor-copy" }, [
+          el("b", { class: "tt-tutor-name", text: t.ko + " (" + t.name + ")" }),
+          el("span", { class: "tt-tutor-role", text: t.role }),
+          el("span", { class: "tt-tutor-desc", text: t.desc }),
+          rec && rec.turns
+            ? el("span", { class: "tt-tutor-stats", text: "말한 턴 " + rec.turns + " · 발음 " + rec.pron + " · 문법 " + rec.grammar + " · 유창성 " + rec.fluency })
+            : null
+        ])
+      ]));
+    });
+    wrap.appendChild(cards);
+
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "오늘의 주제" }),
+      el("span", { class: "section-right", text: "3턴이면 충분해요" })
+    ]));
+    var chips = el("div", { class: "chips" });
+    TU().topics.forEach(function (t) {
+      var on = cfg.topicId === t.id;
+      chips.appendChild(el("button", {
+        class: "filter-chip" + (on ? " is-active" : ""), type: "button",
+        "aria-pressed": on ? "true" : "false",
+        on: { click: function () { UI.tutorCfg.topicId = t.id; render(); } }
+      }, [el("span", { text: t.emoji + " " + t.title })]));
+    });
+    wrap.appendChild(chips);
+
+    var tutor = TU().tutorById(cfg.tutorId) || TU().tutors[0];
+    var topic = TU().topicById(cfg.topicId) || TU().topics[0];
+    wrap.appendChild(el("button", {
+      class: "btn btn-primary btn-wide", type: "button", id: "ttStart",
+      on: { click: function () { startTutor(tutor.id, topic.id); } }
+    }, ["「" + tutor.ko + "」와 '" + topic.title + "' 이야기 시작"]));
+
+    if (log.length) {
+      wrap.appendChild(el("div", { class: "section-head" }, [
+        el("h2", { text: "최근 대화" }),
+        el("span", { class: "section-right", text: "총 " + S.get().tutor.turns + "턴" })
+      ]));
+      var rows = el("div", { class: "tt-log" });
+      log.slice(0, 3).forEach(function (e) {
+        var t = TU().tutorById(e.tutor) || { ko: e.tutor };
+        rows.appendChild(el("div", { class: "tt-log-row" }, [
+          el("span", { class: "tt-log-who", text: t.ko }),
+          el("span", { class: "tt-log-text", lang: "en", text: e.text }),
+          el("span", { class: "tt-log-score", text: Math.round((e.pron + e.grammar + e.fluency) / 3) + "점" })
+        ]));
+      });
+      wrap.appendChild(rows);
+    }
+    wrap.appendChild(el("p", { class: "speech-note", text: "🔊 아이폰 사파리·홈 화면 앱에서 소리가 나요. 마이크 인식이 안 되는 기기에서는 추천 답변 칩이나 직접 입력으로도 점수를 받을 수 있어요." }));
+    return wrap;
+  }
+
+  function startTutor(tutorId, topicId) {
+    var tutor = TU().tutorById(tutorId || (UI.tutorCfg && UI.tutorCfg.tutorId)) || TU().tutors[0];
+    var topic = TU().topicById(topicId || (UI.tutorCfg && UI.tutorCfg.topicId)) || TU().topics[0];
+    Speech.stop();
+    OutRec.stop();
+    v20StopRecog();
+    v20ClearTimers();
+    UI.tutorCfg = { tutorId: tutor.id, topicId: topic.id };
+    UI.tutor = {
+      tutorId: tutor.id,
+      topicId: topic.id,
+      turn: 0,
+      phase: "ask",
+      log: [{ who: "tutor", text: tutor.greet.en, ko: tutor.greet.ko }],
+      result: null,
+      scores: [],
+      rec: { status: "idle", sec: 0, transcript: "", mic: false, timer: null },
+      input: ""
+    };
+    S.tutor.session(tutor.id);
+    UI.view = "tutorTalk";
+    render();
+  }
+
+  function tutorAvg(scores) {
+    if (!scores || !scores.length) return null;
+    var sum = { pron: 0, grammar: 0, fluency: 0 };
+    scores.forEach(function (s) { sum.pron += s.pron; sum.grammar += s.grammar; sum.fluency += s.fluency; });
+    return {
+      pron: Math.round(sum.pron / scores.length),
+      grammar: Math.round(sum.grammar / scores.length),
+      fluency: Math.round(sum.fluency / scores.length),
+      total: Math.round((sum.pron + sum.grammar + sum.fluency) / (scores.length * 3))
+    };
+  }
+
+  function viewTutorTalk() {
+    var run = UI.tutor;
+    var tutor = TU().tutorById(run.tutorId);
+    var topic = TU().topicById(run.topicId);
+    var wrap = el("div", { class: "view view-tutor-talk is-" + tutor.tone });
+
+    wrap.appendChild(el("div", { class: "out-nav" }, [
+      el("button", {
+        class: "btn btn-ghost btn-small", type: "button", id: "ttBack",
+        on: { click: function () { Speech.stop(); OutRec.stop(); v20StopRecog(); v20ClearTimers(); openTutor(); } }
+      }, ["← 프리토크"]),
+      el("span", { class: "out-nav-topic", text: tutor.emoji + " " + tutor.ko + " · " + topic.title })
+    ]));
+
+    wrap.appendChild(el("div", { class: "tt-head" }, [
+      el("span", { class: "tt-head-avatar", text: tutor.emoji }),
+      el("div", { class: "tt-head-copy" }, [
+        el("b", { class: "tt-head-name", text: tutor.name + " · " + tutor.ko }),
+        el("span", { class: "tt-head-role", text: tutor.role + " · " + Math.min(run.turn + 1, topic.turns.length) + " / " + topic.turns.length + "턴" })
+      ]),
+      el("button", {
+        class: "btn btn-ghost btn-small", type: "button", id: "ttGreet",
+        on: { click: function () { Speech.speak(tutor.greet.en, "en-US", tutor.rate); } }
+      }, [icon("speaker", "btn-ico"), "인사"])
+    ]));
+
+    if (run.phase === "done") {
+      wrap.appendChild(tutorReport(run, tutor, topic));
+      return wrap;
+    }
+
+    var chat = el("div", { class: "tt-chat", id: "ttChat" });
+    run.log.slice(-6).forEach(function (m) {
+      chat.appendChild(el("div", { class: "tt-bubble is-" + m.who }, [
+        m.who === "tutor" ? el("span", { class: "tt-bubble-avatar", text: tutor.emoji }) : null,
+        el("div", { class: "tt-bubble-body" }, [
+          el("p", { class: "tt-bubble-text", lang: "en", text: m.text }),
+          m.ko ? el("p", { class: "tt-bubble-ko", text: m.ko }) : null
+        ])
+      ]));
+    });
+    wrap.appendChild(chat);
+
+    var turn = topic.turns[run.turn];
+    if (!turn) return wrap;
+
+    if (run.phase === "ask") {
+      wrap.appendChild(el("div", { class: "tt-question" }, [
+        el("div", { class: "tt-q-top" }, [
+          el("span", { class: "tt-q-label", text: "Q" + (run.turn + 1) + ". " + tutor.ko + "의 질문" }),
+          el("button", {
+            class: "btn btn-blue btn-small", type: "button", id: "ttAsk",
+            on: { click: function () { Speech.speak(turn.q, "en-US", tutor.rate); } }
+          }, [icon("speaker", "btn-ico"), "듣기"])
+        ]),
+        el("p", { class: "tt-q-en", lang: "en", text: turn.q }),
+        el("p", { class: "tt-q-ko", text: turn.ko })
+      ]));
+
+      var chipsRow = el("div", { class: "tt-chips", role: "group", "aria-label": "추천 답변" });
+      turn.chips.forEach(function (c, ci) {
+        chipsRow.appendChild(el("button", {
+          class: "tt-chip", type: "button", id: "ttChip-" + ci,
+          on: { click: function () { tutorSend(c, "chip"); } }
+        }, [el("span", { lang: "en", text: c })]));
+      });
+      wrap.appendChild(chipsRow);
+      wrap.appendChild(el("p", { class: "tt-chips-label", text: "추천 답변을 골라도 되고, 아래에 직접 써도 돼요." }));
+
+      var rec = run.rec;
+      var micRow = el("div", { class: "tt-mic-row" });
+      if (rec.status === "recording" || rec.status === "timer") {
+        micRow.appendChild(el("button", {
+          class: "btn btn-rose btn-wide is-live", type: "button", id: "ttMicStop",
+          on: { click: function () { OutRec.stop(); v20StopRecog(); if (run.rec.status === "timer") { if (run.rec.timer && typeof clearInterval === "function") clearInterval(run.rec.timer); run.rec.status = "ready"; render(); } } }
+        }, ["● 녹음 중 " + Math.max(0, rec.sec || 0) + "초 / 15초 · 눌러서 끝내기"]));
+        micRow.appendChild(el("p", { class: "tt-mic-note", id: "ttTimer", text: rec.status === "timer" ? "⏱ 5~15초 동안 대답해 보세요." : "대답이 끝나면 눌러 주세요. 15초에서 자동으로 멈춰요." }));
+      } else {
+        micRow.appendChild(el("button", {
+          class: "btn btn-rose btn-wide", type: "button", id: "ttMic",
+          on: { click: tutorMicStart }
+        }, [icon("mic", "btn-ico"), "마이크로 5~15초 말하기"]));
+        if (rec.status === "ready") {
+          micRow.appendChild(el("p", { class: "tt-mic-note", text: rec.transcript ? "들린 말: “" + rec.transcript + "” — 아래 보내기를 누르면 채점해요." : "녹음은 됐지만 들린 말이 없어요. 직접 입력하거나 추천 답변을 골라 주세요." }));
+        }
+      }
+      wrap.appendChild(micRow);
+
+      var inputRow = el("div", { class: "tt-input-row" }, [
+        el("input", {
+          class: "tt-input", type: "text", id: "ttInput",
+          placeholder: "영어로 직접 써 보기 (예: I went to the park.)",
+          value: run.input || "",
+          on: {
+            input: function (ev) { run.input = ev.target.value; },
+            keydown: function (ev) { if (ev && ev.key === "Enter") tutorSend(run.input, "type"); }
+          }
+        }),
+        el("button", {
+          class: "btn btn-primary btn-small", type: "button", id: "ttSend",
+          on: { click: function () { tutorSend(run.input, "type"); } }
+        }, ["보내기"])
+      ]);
+      wrap.appendChild(inputRow);
+      return wrap;
+    }
+
+    var res = run.result;
+    if (res) {
+      var panel = el("div", { class: "tt-result" + (res.total >= 70 ? " is-good" : "") });
+      panel.appendChild(el("div", { class: "tt-result-top" }, [
+        el("b", { class: "tt-result-title", text: "이번 턴 점수" }),
+        el("span", { class: "tt-result-total", text: res.total + "점" })
+      ]));
+      panel.appendChild(el("div", { class: "tt-axes" }, [
+        v20Axis("발음", res.pron, 100, "들린 말이 또렷했는지"),
+        v20Axis("문법", res.grammar, 100, "문장이 바른지"),
+        v20Axis("유창성", res.fluency, 100, "끊기지 않고 이어졌는지")
+      ]));
+      if (res.way) {
+        panel.appendChild(el("div", { class: "tt-way" }, [
+          el("p", { class: "tt-way-label", text: "💡 Better Way to Say · 이 질문에 더 자연스러운 답" }),
+          el("p", { class: "tt-way-mine" }, [el("span", { text: "내 답: " }), el("span", { lang: "en", text: res.way.mine })]),
+          el("p", { class: "tt-way-better" }, [el("span", { text: "추천 표현: " }), el("b", { lang: "en", text: res.way.better })]),
+          el("p", { class: "tt-way-why", text: res.way.why }),
+          el("button", {
+            class: "btn btn-blue btn-small", type: "button", id: "ttWayPlay",
+            on: { click: function () { playText(res.way.better, "en-US", 0.95); } }
+          }, [icon("speaker", "btn-ico"), "듣고 따라 말하기"])
+        ]));
+      }
+      if (res.notes && res.notes.length) {
+        var notes = el("ul", { class: "tt-notes" });
+        res.notes.slice(0, 3).forEach(function (n) {
+          notes.appendChild(el("li", { class: "tt-note", text: n.text }));
+        });
+        panel.appendChild(notes);
+      }
+      panel.appendChild(el("button", {
+        class: "btn btn-primary btn-wide", type: "button", id: "ttNext",
+        on: { click: tutorNext }
+      }, [run.turn >= topic.turns.length - 1 ? "대화 마치고 리포트 보기" : "다음 턴 →"]));
+      wrap.appendChild(panel);
+    }
+    return wrap;
+  }
+
+  function tutorMicStart() {
+    var run = UI.tutor;
+    if (!run || run.phase !== "ask") return;
+    Speech.stop();
+    OutRec.stop();
+    v20StopRecog();
+    run.rec = { status: "recording", sec: 0, transcript: "", mic: OutRec.supported(), timer: null };
+    if (!OutRec.supported()) {
+      run.rec.status = "timer";
+      if (typeof setInterval === "function") {
+        run.rec.timer = setInterval(function () {
+          run.rec.sec = Math.min(15, run.rec.sec + 1);
+          var node = v20Nodes["ttTimer"];
+          if (node) node.textContent = "⏱ " + run.rec.sec + "초 / 15초 · 끝나면 눌러서 끝내기";
+          if (run.rec.sec >= 15) {
+            clearInterval(run.rec.timer);
+            run.rec.timer = null;
+            run.rec.status = "ready";
+            render();
+          }
+        }, 1000);
+      }
+      render();
+      toast("이 브라우저는 녹음을 지원하지 않아요. 추천 답변을 고르거나 직접 입력해 주세요.");
+      return;
+    }
+    v20Listen("en-US", function (t) { run.rec.transcript = t; });
+    OutRec.start(15, function (sec) {
+      run.rec.sec = sec;
+      var node = v20Nodes["ttTimer"];
+      if (node) node.textContent = "● 녹음 중 " + sec + "초 / 15초";
+    }, function (state) {
+      if (state.status === "recording") return;
+      run.rec.status = "ready";
+      if (state.status === "ready") {
+        run.rec.mic = true;
+        run.rec.sec = Math.max(run.rec.sec, 5);
+      }
+      render();
+      if (state.status === "ready" && run.rec.transcript) tutorSend(run.rec.transcript, "mic");
+    });
+    render();
+  }
+
+  function tutorSend(text, source) {
+    var run = UI.tutor;
+    if (!run || run.phase !== "ask") return;
+    var topic = TU().topicById(run.topicId);
+    var turn = topic.turns[run.turn];
+    var tutor = TU().tutorById(run.tutorId);
+    var value = String(text || "").trim();
+    if (!value) {
+      toast("한 문장 말하거나 추천 답변을 골라 주세요.");
+      return;
+    }
+    var res = TU().scoreTurn({
+      text: value,
+      transcript: source === "mic" ? (run.rec.transcript || value) : "",
+      seconds: run.rec.sec || 0,
+      mic: source === "mic" && !!run.rec.mic,
+      model: turn.better.en,
+      better: turn.better
+    });
+    S.tutor.record(tutor.id, topic.id, res);
+    run.scores.push({ pron: res.pron, grammar: res.grammar, fluency: res.fluency, text: value, better: turn.better });
+    run.log.push({ who: "me", text: value });
+    var isLast = run.turn >= topic.turns.length - 1;
+    if (isLast) {
+      run.log.push({ who: "tutor", text: tutor.bye.en, ko: tutor.bye.ko });
+    } else {
+      var reply = TU().reaction(tutor, run.turn, res.total >= 70 ? "praise" : "nudge");
+      run.log.push({ who: "tutor", text: reply });
+    }
+    run.result = res;
+    run.phase = "result";
+    run.input = "";
+    run.rec = { status: "idle", sec: 0, transcript: "", mic: false, timer: null };
+    var sip = TU().sipItem(tutor, topic, run.turn, turn);
+    if (sip) S.sip.add(sip);
+    beep(res.total >= 70 ? "correct" : "wrong");
+    Speech.speak(isLast ? tutor.bye.en : run.log[run.log.length - 1].text, "en-US", tutor.rate);
+    render();
+  }
+
+  function tutorNext() {
+    var run = UI.tutor;
+    if (!run) return;
+    var topic = TU().topicById(run.topicId);
+    var tutor = TU().tutorById(run.tutorId);
+    if (run.turn >= topic.turns.length - 1) {
+      run.phase = "done";
+      run.avg = tutorAvg(run.scores);
+      S.addXp(10);
+      render();
+      return;
+    }
+    run.turn += 1;
+    run.phase = "ask";
+    run.result = null;
+    run.input = "";
+    render();
+  }
+
+  function tutorReport(run, tutor, topic) {
+    var box = el("div", { class: "tt-report", id: "ttReport" });
+    var avg = run.avg || tutorAvg(run.scores) || { pron: 0, grammar: 0, fluency: 0, total: 0 };
+    box.appendChild(el("div", { class: "tt-report-head" }, [
+      el("span", { class: "tt-report-avatar", text: tutor.emoji }),
+      el("div", {}, [
+        el("b", { class: "tt-report-title", text: tutor.ko + "와의 대화 완료" }),
+        el("span", { class: "tt-report-sub", text: "3턴 · 평균 " + avg.total + "점 · +10 XP · 표현은 복습 큐에 담았어요" })
+      ])
+    ]));
+    box.appendChild(el("div", { class: "tt-axes" }, [
+      v20Axis("발음", avg.pron, 100, "3턴 평균"),
+      v20Axis("문법", avg.grammar, 100, "3턴 평균"),
+      v20Axis("유창성", avg.fluency, 100, "3턴 평균")
+    ]));
+
+    var list = el("div", { class: "tt-report-ways" });
+    run.scores.forEach(function (s, i) {
+      list.appendChild(el("div", { class: "tt-report-way" }, [
+        el("p", { class: "tt-report-mine" }, [el("span", { text: (i + 1) + "턴 내 답: " }), el("span", { lang: "en", text: s.text })]),
+        el("p", { class: "tt-report-better" }, [el("span", { text: "추천 표현: " }), el("b", { lang: "en", text: s.better.en })]),
+        el("p", { class: "tt-report-why", text: s.better.why })
+      ]));
+    });
+    box.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "오늘 배운 표현" }),
+      el("span", { class: "section-right", text: run.scores.length + "개" })
+    ]));
+    box.appendChild(list);
+
+    box.appendChild(el("div", { class: "biz-actions" }, [
+      el("button", {
+        class: "btn btn-primary btn-wide", type: "button", id: "ttAgain",
+        on: { click: function () { startTutor(tutor.id, topic.id); } }
+      }, ["같은 튜터와 다시 말하기"]),
+      el("button", {
+        class: "btn btn-ghost btn-wide", type: "button", id: "ttOther",
+        on: { click: openTutor }
+      }, ["다른 튜터·주제 고르기"])
+    ]));
+    return box;
+  }
+
   /* ---------- 탭바 ---------- */
   var TABS = [
     { id: "today", label: "오늘", icon: "home" },
@@ -7428,6 +8894,7 @@
     stopRecognize();
     Speech.stop();
     if (typeof OutRec !== "undefined") OutRec.stop();
+    if (typeof v20StopRecog === "function") v20StopRecog();
     UI.output.diaryNote = "";
     if (id === "exam") UI.view = "exam";
     else if (id === "bank") UI.view = "bank";
@@ -7539,6 +9006,12 @@
     else if (UI.view === "bizDrill") node = viewBizDrill();
     else if (UI.view === "bible") node = viewBible();
     else if (UI.view === "bibleLearn") node = viewBibleLearn();
+    else if (UI.view === "baegot") node = viewBaegot();
+    else if (UI.view === "baegotScene") node = viewBaegotScene();
+    else if (UI.view === "grammar") node = viewGrammar();
+    else if (UI.view === "grammarItem") node = viewGrammarItem();
+    else if (UI.view === "tutor") node = viewTutor();
+    else if (UI.view === "tutorTalk") node = viewTutorTalk();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -7566,6 +9039,9 @@
       if (hash === "mate") UI.view = "mate";
       if (hash === "output") UI.view = "output";
       if (hash === "outputDiary") UI.view = "outputDiary";
+      if (hash === "baegot") UI.view = "baegot";
+      if (hash === "grammar") UI.view = "grammar";
+      if (hash === "tutor") UI.view = "tutor";
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {
@@ -7641,6 +9117,26 @@
     bibleRun: function () { return UI.bibleRun; },
     bibleCheck: bibleCheckTest,
     bibleCertify: bibleCertify,
+    openBaegot: openBaegot,
+    startBaegot: startBaegot,
+    baegotRun: function () { return UI.baegot; },
+    baegotPickWord: baegotPickWord,
+    baegotDubStart: baegotDubStart,
+    baegotDubSelf: baegotDubSelf,
+    baegotGradeWrite: baegotGradeWrite,
+    openGrammar: openGrammar,
+    startGrammarItem: startGrammarItem,
+    grammarPick: grammarPick,
+    grammarUnpick: grammarUnpick,
+    grammarCheck: grammarCheck,
+    grammarNext: grammarNext,
+    grammarRun: function () { return UI.grammar; },
+    openTutor: openTutor,
+    startTutor: startTutor,
+    tutorSend: tutorSend,
+    tutorNext: tutorNext,
+    tutorRun: function () { return UI.tutor; },
+    tutorCfg: function () { return UI.tutorCfg; },
     prescription: function () { return PL().prescribe(S.get(), L(), S.sip.now()); },
     runPrescription: runPrescription,
     __ui: UI

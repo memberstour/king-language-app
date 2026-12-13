@@ -114,13 +114,18 @@ def main():
     total = 0
 
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = pw.chromium.launch(args=[
+            "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
         ctx = browser.new_context(
             viewport={"width": 390, "height": 844}, device_scale_factor=2,
             is_mobile=True, has_touch=True, locale="ko-KR",
             user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
                        "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
         )
+        try:
+            ctx.grant_permissions(["microphone"])
+        except Exception:  # noqa: BLE001
+            pass
         page = ctx.new_page()
         console_errors, page_errors = [], []
         page.on("console", lambda m: console_errors.append("%s @ %s" % (m.text, m.location.get("url")))
@@ -713,6 +718,186 @@ def main():
         page.evaluate("() => { window.KingApp.__ui.view='today'; window.KingApp.render(); }")
         page.wait_for_timeout(200)
         r.check("홈 암송 타일 진행 반영", "암송 1 /" in page.inner_text("#main"), page.locator(".feature-tile", has_text="영어성경 암송").inner_text())
+
+
+        # ---------------- v20: 배곳 10분 더빙 코스 ----------------
+        page.evaluate("() => { window.KingApp.__ui.view='today'; window.KingApp.render(); }")
+        page.wait_for_timeout(200)
+        page.locator(".feature-tile", has_text="배곳 10분 코스").click()
+        page.wait_for_timeout(300)
+        r.check("배곳 홈", page.evaluate("() => window.KingApp.__ui.view") == "baegot")
+        r.check("배곳 장면 6개", page.locator(".v20-scene").count() == 6, page.locator(".v20-scene").count())
+        r.overflow("배곳 홈")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "20-baegot-home.png"))
+
+        page.click("#bgScene-cafe")
+        page.wait_for_timeout(300)
+        r.check("배곳 코스 열림", page.evaluate("() => window.KingApp.__ui.view") == "baegotScene")
+        r.check("배곳 4단계 탭", page.locator(".v20-step").count() == 4)
+        r.check("단어 5문항", page.locator(".bg-q").count() == 5, page.locator(".bg-q").count())
+        r.overflow("배곳 단어")
+
+        quiz = page.evaluate("() => window.KingApp.__ui.baegot.quiz.qs")
+        for i, q in enumerate(quiz):
+            ci = q["choices"].index(q["answer"])
+            page.click("#bgOpt-%d-%d" % (i, ci))
+            page.wait_for_timeout(120)
+        r.check("단어 정답률 100%", page.evaluate("() => window.KingStore.baegot.record('cafe').words.pct") == 100)
+        r.check("단어 결과 카드", page.locator(".bg-result").count() == 1)
+        r.overflow("배곳 단어 결과")
+
+        page.click("#bgToDub")
+        page.wait_for_timeout(300)
+        r.check("더빙 단계", page.evaluate("() => window.KingApp.__ui.baegot.step") == "dub")
+        r.check("속도 버튼", page.locator("#bgRate1").count() == 1 and page.locator("#bgRate08").count() == 1)
+        page.click("#bgRate08")
+        page.wait_for_timeout(150)
+        r.check("0.8배속", page.evaluate("() => window.KingApp.__ui.baegot.dub.rate") == 0.8)
+        page.click("#bgRate1")
+        page.wait_for_timeout(150)
+        page.click("#bgDubStart-0")
+        page.wait_for_timeout(1200)
+        if page.locator("#bgDubSelf-0").count():
+            page.click("#bgDubSelf-0")
+        page.wait_for_function("() => window.KingStore.baegot.record('cafe').speak.lines['0']", timeout=12000)
+        page.wait_for_timeout(200)
+        r.check("더빙 4항목 점수", page.locator(".bg-mini").count() == 4, page.locator(".bg-mini").count())
+        r.check("더빙 기록", page.evaluate("() => window.KingStore.baegot.record('cafe').speak.total") > 0)
+        r.overflow("배곳 더빙")
+        page.click("#bgDubStart-1")
+        page.wait_for_timeout(1200)
+        if page.locator("#bgDubSelf-1").count():
+            page.click("#bgDubSelf-1")
+        page.wait_for_function("() => window.KingStore.baegot.record('cafe').speak.lines['1']", timeout=12000)
+        page.wait_for_timeout(200)
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "21-baegot-dubbing.png"), full_page=True)
+
+        page.click("#bgToWrite")
+        page.wait_for_timeout(300)
+        r.check("영작 단계", page.evaluate("() => window.KingApp.__ui.baegot.step") == "write")
+        words = page.evaluate("() => window.KING_BAEGOT.byId('cafe').write")
+        page.fill("#bgWrite0", words[0]["target"])
+        page.click("#bgGrade0")
+        page.wait_for_timeout(300)
+        r.check("영작 4항목 축", page.locator(".bg-fb .v20-axis").count() == 4, page.locator(".bg-fb .v20-axis").count())
+        r.check("영작 85점 이상", page.evaluate("() => window.KingStore.baegot.record('cafe').write.items['0'].total") >= 85,
+                page.evaluate("() => window.KingStore.baegot.record('cafe').write.items['0'].total"))
+        r.check("고쳐 쓴 문장·모범 문장", page.locator(".bg-fb-fixed").count() == 1 and page.locator(".bg-fb-model").count() == 1)
+        r.overflow("배곳 영작")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "22-baegot-writing.png"), full_page=True)
+
+        page.fill("#bgWrite1", words[1]["target"])
+        page.click("#bgGrade1")
+        page.wait_for_timeout(300)
+        xp_before = page.evaluate("() => window.KingStore.totalXp()")
+        page.locator(".v20-step", has_text="리포트").click()
+        page.wait_for_timeout(400)
+        r.check("활동 리포트", page.evaluate("() => window.KingApp.__ui.baegot.step") == "report")
+        r.check("리포트 3카드", page.locator(".bg-rep-card").count() == 3, page.locator(".bg-rep-card").count())
+        r.check("코스 완료 +25 XP", page.evaluate("() => window.KingStore.totalXp()") == xp_before + 25,
+                page.evaluate("() => window.KingStore.totalXp()") - xp_before)
+        r.overflow("배곳 리포트")
+        if shots:
+            page.wait_for_timeout(1200)
+            page.screenshot(path=os.path.join(SHOT_DIR, "23-baegot-report.png"))
+
+        # ---------------- v20: 마이티쳐식 서술형 문법 ----------------
+        page.evaluate("() => { window.KingApp.__ui.view='today'; window.KingApp.render(); }")
+        page.wait_for_timeout(200)
+        page.locator(".feature-tile", has_text="서술형 문법").click()
+        page.wait_for_timeout(300)
+        r.check("문법 홈", page.evaluate("() => window.KingApp.__ui.view") == "grammar")
+        r.check("문법 문항 25개", page.locator(".gm-row").count() == 25, page.locator(".gm-row").count())
+        r.overflow("문법 홈")
+        page.click("#gmItem-g-f6")
+        page.wait_for_timeout(300)
+        item = page.evaluate("() => window.KING_GRAMMAR.byId('g-f6')")
+        r.check("함정 칩 포함", page.locator(".gm-chip").count() == len(item["answer"]) + len(item["traps"]),
+                page.locator(".gm-chip").count())
+
+        def tap_chip(text):
+            page.evaluate("""(t) => { const n=[...document.querySelectorAll('.gm-chip')]
+              .find(x=>x.textContent.trim()===t); if(!n) throw new Error('칩 없음 '+t); n.click(); }""", text)
+            page.wait_for_timeout(90)
+
+        for w in ["I", "didn't", "watched", "the", "movie", "yesterday"]:
+            tap_chip(w)
+        page.click("#gmCheck")
+        page.wait_for_timeout(300)
+        r.check("오답이면 다음 없음", page.locator("#gmNext").count() == 0)
+        r.check("틀린 칸 빨강", page.locator(".gm-slot.is-wrong").count() >= 1, page.locator(".gm-slot.is-wrong").count())
+        r.check("한국어 이유", "didn't 뒤에는" in page.inner_text("#gmFeedback"), page.inner_text("#gmFeedback")[:60])
+        r.overflow("문법 오답")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "24-grammar-wrong.png"), full_page=True)
+
+        page.evaluate("() => { const n=[...document.querySelectorAll('.gm-slot.is-wrong')].find(x=>x.textContent.trim()==='watched'); n.click(); }")
+        page.wait_for_timeout(150)
+        tap_chip("watch")
+        page.click("#gmCheck")
+        page.wait_for_timeout(300)
+        r.check("정답 판정", page.evaluate("() => window.KingStore.grammar.record('g-f6').done") is True)
+        r.check("정답 안내·다음", page.locator(".gm-fb.is-ok").count() == 1 and page.locator("#gmNext").count() == 1)
+        r.check("복습 큐에 문법", page.evaluate("() => window.KingStore.sip.all().some(i => i.source === 'grammar')") is True)
+        r.overflow("문법 정답")
+
+        # ---------------- v20: 3인 AI 튜터 프리토크 ----------------
+        page.evaluate("() => { window.KingApp.__ui.view='today'; window.KingApp.render(); }")
+        page.wait_for_timeout(200)
+        page.locator(".feature-tile", has_text="베더스피크 프리토크").click()
+        page.wait_for_timeout(300)
+        r.check("튜터 홈", page.evaluate("() => window.KingApp.__ui.view") == "tutor")
+        r.check("튜터 3명 카드", page.locator(".tt-tutor").count() == 3)
+        r.check("상단 프리토크 탭", page.locator("#modeTutor").count() == 1)
+        r.overflow("튜터 홈")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "25-tutor-home.png"))
+
+        page.click("#ttTutor-clara")
+        page.wait_for_timeout(150)
+        page.locator(".filter-chip", has_text="여행").click()
+        page.wait_for_timeout(150)
+        page.click("#ttStart")
+        page.wait_for_timeout(300)
+        r.check("프리토크 대화", page.evaluate("() => window.KingApp.__ui.view") == "tutorTalk")
+        r.check("질문·추천 답변", page.locator(".tt-q-en").count() == 1 and page.locator(".tt-chip").count() == 3)
+        r.overflow("프리토크 질문")
+        page.click("#ttChip-0")
+        page.wait_for_timeout(400)
+        r.check("발음·문법·유창성 3점수", page.locator(".tt-result .v20-axis").count() == 3)
+        r.check("Better Way to Say", page.locator(".tt-way").count() == 1 and
+                "I'd love to visit Japan" in page.inner_text(".tt-way"), page.inner_text(".tt-way")[:60])
+        r.check("복습 큐에 표현", page.evaluate("() => window.KingStore.sip.all().some(i => i.source === 'tutor')") is True)
+        r.overflow("프리토크 채점")
+        if shots:
+            page.wait_for_timeout(1000)
+            page.screenshot(path=os.path.join(SHOT_DIR, "26-tutor-betterway.png"))
+
+        page.click("#ttNext")
+        page.wait_for_timeout(250)
+        page.fill("#ttInput", "I want to eat food and see temples.")
+        page.click("#ttSend")
+        page.wait_for_timeout(300)
+        r.check("직접 입력 채점", page.locator(".tt-result").count() == 1)
+        page.click("#ttNext")
+        page.wait_for_timeout(250)
+        page.click("#ttChip-1")
+        page.wait_for_timeout(300)
+        page.click("#ttNext")
+        page.wait_for_timeout(400)
+        r.check("대화 리포트", page.evaluate("() => window.KingApp.__ui.tutor.phase") == "done" and page.locator("#ttReport").count() == 1)
+        r.check("3턴 평균 축", page.locator("#ttReport .v20-axis").count() == 3, page.locator("#ttReport .v20-axis").count())
+        r.check("튜터 세션 저장", page.evaluate("() => window.KingStore.get().tutor.turns") >= 3)
+        r.overflow("프리토크 리포트")
+        if shots:
+            page.wait_for_timeout(1200)
+            page.screenshot(path=os.path.join(SHOT_DIR, "27-tutor-report.png"))
+
+        page.evaluate("() => { window.KingApp.__ui.view='today'; window.KingApp.render(); }")
+        page.wait_for_timeout(200)
 
         page.wait_for_timeout(200)
         r.check("콘솔 에러 없음", not console_errors, console_errors[:3])

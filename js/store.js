@@ -36,6 +36,9 @@
       output: { topics: {}, diary: [], speech: { total: 0, last: null } },
       bible: { verses: {}, stones: 0 },
       biz: {},
+      baegot: { scenes: {} },
+      grammar: { items: {}, structures: {} },
+      tutor: { turns: 0, sessions: 0, log: [], tutors: {} },
       createdAt: C.dateKey()
     };
   }
@@ -85,6 +88,9 @@
     st.output = normalizeOutput(st.output);
     st.bible = normalizeBible(st.bible);
     st.biz = normalizeBiz(st.biz);
+    st.baegot = normalizeBaegot(st.baegot);
+    st.grammar = normalizeGrammar(st.grammar);
+    st.tutor = normalizeTutor(st.tutor);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -1438,6 +1444,376 @@
     return Object.keys(b).filter(function (k) { return b[k] && b[k].done; }).length;
   }
 
+  /* ---------- 배곳 10분 코스 (단어 · 더빙 · 영작) ---------- */
+  function normalizeBaegot(raw) {
+    var out = { scenes: {} };
+    if (!isObj(raw) || !isObj(raw.scenes)) return out;
+    Object.keys(raw.scenes).forEach(function (k) {
+      var r = raw.scenes[k];
+      if (!isObj(r) || !k) return;
+      var words = isObj(r.words) ? r.words : {};
+      var speak = isObj(r.speak) ? r.speak : {};
+      var write = isObj(r.write) ? r.write : {};
+      var lines = isObj(speak.lines) ? speak.lines : {};
+      var items = isObj(write.items) ? write.items : {};
+      var cleanLines = {};
+      Object.keys(lines).forEach(function (i) {
+        var l = lines[i];
+        if (!isObj(l)) return;
+        cleanLines[i] = {
+          acc: C.clamp(Math.floor(Number(l.acc) || 0), 0, 100),
+          flu: C.clamp(Math.floor(Number(l.flu) || 0), 0, 100),
+          comp: C.clamp(Math.floor(Number(l.comp) || 0), 0, 100),
+          into: C.clamp(Math.floor(Number(l.into) || 0), 0, 100),
+          total: C.clamp(Math.floor(Number(l.total) || 0), 0, 100),
+          heard: str(l.heard).slice(0, 200),
+          mic: !!l.mic,
+          at: str(l.at) || null
+        };
+      });
+      var cleanItems = {};
+      Object.keys(items).forEach(function (i) {
+        var w = items[i];
+        if (!isObj(w)) return;
+        cleanItems[i] = {
+          text: str(w.text).slice(0, 400),
+          exp: C.clamp(Math.floor(Number(w.exp) || 0), 0, 30),
+          meaning: C.clamp(Math.floor(Number(w.meaning) || 0), 0, 30),
+          grammar: C.clamp(Math.floor(Number(w.grammar) || 0), 0, 25),
+          spelling: C.clamp(Math.floor(Number(w.spelling) || 0), 0, 15),
+          total: C.clamp(Math.floor(Number(w.total) || 0), 0, 100),
+          at: str(w.at) || null
+        };
+      });
+      out.scenes[k] = {
+        words: {
+          pct: C.clamp(Math.floor(Number(words.pct) || 0), 0, 100),
+          wrong: Array.isArray(words.wrong) ? words.wrong.filter(function (x) { return typeof x === "string"; }).slice(0, 8) : [],
+          at: str(words.at) || null
+        },
+        speak: {
+          lines: cleanLines,
+          total: C.clamp(Math.floor(Number(speak.total) || 0), 0, 100),
+          mic: !!speak.mic,
+          at: str(speak.at) || null
+        },
+        write: { items: cleanItems, total: C.clamp(Math.floor(Number(write.total) || 0), 0, 100), at: str(write.at) || null },
+        done: !!r.done,
+        at: str(r.at) || null,
+        xp: Math.max(0, Math.floor(Number(r.xp) || 0))
+      };
+    });
+    return out;
+  }
+
+  function baegotRecord(id) {
+    var r = get().baegot && get().baegot.scenes ? get().baegot.scenes[id] : null;
+    if (!isObj(r)) {
+      return {
+        words: { pct: 0, wrong: [], at: null },
+        speak: { lines: {}, total: 0, mic: false, at: null },
+        write: { items: {}, total: 0, at: null },
+        done: false, at: null, xp: 0
+      };
+    }
+    if (!isObj(r.speak.lines)) r.speak.lines = {};
+    if (!isObj(r.write.items)) r.write.items = {};
+    if (!Array.isArray(r.words.wrong)) r.words.wrong = [];
+    return r;
+  }
+
+  function baegotScene(id) {
+    var st = get();
+    if (!isObj(st.baegot)) st.baegot = { scenes: {} };
+    if (!isObj(st.baegot.scenes)) st.baegot.scenes = {};
+    if (!isObj(st.baegot.scenes[id])) {
+      st.baegot.scenes[id] = {
+        words: { pct: 0, wrong: [], at: null },
+        speak: { lines: {}, total: 0, mic: false, at: null },
+        write: { items: {}, total: 0, at: null },
+        done: false, at: null, xp: 0
+      };
+    }
+    return st.baegot.scenes[id];
+  }
+
+  function baegotSaveWords(id, pct, wrong) {
+    if (!id) return null;
+    var sc = baegotScene(id);
+    sc.words = {
+      pct: C.clamp(Math.floor(Number(pct) || 0), 0, 100),
+      wrong: Array.isArray(wrong) ? wrong.filter(function (x) { return typeof x === "string"; }).slice(0, 8) : [],
+      at: new Date().toISOString()
+    };
+    save();
+    return sc.words;
+  }
+
+  function baegotSaveSpeak(id, lineIndex, s) {
+    if (!id) return null;
+    var sc = baegotScene(id);
+    var d = s || {};
+    sc.speak.lines[String(lineIndex)] = {
+      acc: C.clamp(Math.floor(Number(d.acc) || 0), 0, 100),
+      flu: C.clamp(Math.floor(Number(d.flu) || 0), 0, 100),
+      comp: C.clamp(Math.floor(Number(d.comp) || 0), 0, 100),
+      into: C.clamp(Math.floor(Number(d.into) || 0), 0, 100),
+      total: C.clamp(Math.floor(Number(d.total) || 0), 0, 100),
+      heard: str(d.heard).slice(0, 200),
+      mic: !!d.mic,
+      at: new Date().toISOString()
+    };
+    var lines = sc.speak.lines;
+    var sums = Object.keys(lines).map(function (k) { return lines[k]; });
+    sc.speak.total = sums.length ? Math.round(sums.reduce(function (a, l) { return a + l.total; }, 0) / sums.length) : 0;
+    sc.speak.mic = sums.some(function (l) { return l.mic; });
+    sc.speak.at = new Date().toISOString();
+    save();
+    return sc.speak;
+  }
+
+  function baegotSaveWrite(id, itemIndex, r) {
+    if (!id) return null;
+    var sc = baegotScene(id);
+    var d = r || {};
+    sc.write.items[String(itemIndex)] = {
+      text: str(d.text).slice(0, 400),
+      exp: C.clamp(Math.floor(Number(d.exp) || 0), 0, 30),
+      meaning: C.clamp(Math.floor(Number(d.meaning) || 0), 0, 30),
+      grammar: C.clamp(Math.floor(Number(d.grammar) || 0), 0, 25),
+      spelling: C.clamp(Math.floor(Number(d.spelling) || 0), 0, 15),
+      total: C.clamp(Math.floor(Number(d.total) || 0), 0, 100),
+      at: new Date().toISOString()
+    };
+    var items = sc.write.items;
+    var list = Object.keys(items).map(function (k) { return items[k]; });
+    sc.write.total = list.length ? Math.round(list.reduce(function (a, w) { return a + w.total; }, 0) / list.length) : 0;
+    sc.write.at = new Date().toISOString();
+    save();
+    return sc.write;
+  }
+
+  /** 코스를 끝까지 마쳤을 때 한 번만 XP를 줍니다. */
+  function baegotFinish(id, xp) {
+    if (!id) return { first: false, xp: 0 };
+    var sc = baegotScene(id);
+    var first = !sc.done;
+    var got = 0;
+    if (first) {
+      got = Math.max(0, Math.floor(Number(xp) || 0));
+      sc.xp = got;
+    }
+    sc.done = true;
+    sc.at = new Date().toISOString();
+    save();
+    if (got) addXp(got);
+    return { first: first, xp: got };
+  }
+
+  function baegotDoneCount() {
+    var s = (get().baegot && get().baegot.scenes) || {};
+    return Object.keys(s).filter(function (k) { return s[k] && s[k].done; }).length;
+  }
+
+  /* ---------- 서술형 문법 (함정 칩 · 구조별 진단) ---------- */
+  function normalizeGrammar(raw) {
+    var out = { items: {}, structures: {} };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.items)) {
+      Object.keys(raw.items).forEach(function (k) {
+        var r = raw.items[k];
+        if (!isObj(r) || !k) return;
+        out.items[k] = {
+          done: !!r.done,
+          tries: Math.max(0, Math.floor(Number(r.tries) || 0)),
+          firstTry: !!r.firstTry,
+          wrong: Array.isArray(r.wrong) ? r.wrong.filter(function (x) { return typeof x === "string"; }).slice(0, 10) : [],
+          at: str(r.at) || null
+        };
+      });
+    }
+    if (isObj(raw.structures)) {
+      Object.keys(raw.structures).forEach(function (k) {
+        var r = raw.structures[k];
+        if (!isObj(r) || !k) return;
+        var chips = {};
+        if (isObj(r.wrongChips)) {
+          Object.keys(r.wrongChips).forEach(function (c) {
+            var n = Math.floor(Number(r.wrongChips[c]) || 0);
+            if (n > 0) chips[c.slice(0, 40)] = Math.min(99, n);
+          });
+        }
+        out.structures[k] = {
+          tries: Math.max(0, Math.floor(Number(r.tries) || 0)),
+          correct: Math.max(0, Math.floor(Number(r.correct) || 0)),
+          firstTry: Math.max(0, Math.floor(Number(r.firstTry) || 0)),
+          wrongChips: chips,
+          at: str(r.at) || null
+        };
+      });
+    }
+    return out;
+  }
+
+  function grammarRecord(id) {
+    var r = get().grammar && get().grammar.items ? get().grammar.items[id] : null;
+    return isObj(r) ? r : { done: false, tries: 0, firstTry: false, wrong: [], at: null };
+  }
+
+  /**
+   * 문항 시도를 저장합니다. ok=false면 고른 함정 칩과 문법 구조의 오답 수를 쌓습니다.
+   * 취약 영역 진단은 구조별 tries/correct로 계산합니다.
+   */
+  function grammarAttempt(id, structure, ok, wrongChips) {
+    if (!id) return null;
+    var st = get();
+    if (!isObj(st.grammar)) st.grammar = { items: {}, structures: {} };
+    if (!isObj(st.grammar.items)) st.grammar.items = {};
+    if (!isObj(st.grammar.structures)) st.grammar.structures = {};
+    var cur = isObj(st.grammar.items[id]) ? st.grammar.items[id] : { done: false, tries: 0, firstTry: false, wrong: [], at: null };
+    cur.tries += 1;
+    if (ok) {
+      cur.done = true;
+      if (cur.tries === 1) cur.firstTry = true;
+    }
+    if (Array.isArray(wrongChips)) {
+      wrongChips.forEach(function (c) {
+        var t = str(c).slice(0, 40);
+        if (t && cur.wrong.indexOf(t) < 0) cur.wrong.push(t);
+      });
+      cur.wrong = cur.wrong.slice(0, 10);
+    }
+    cur.at = new Date().toISOString();
+    st.grammar.items[id] = cur;
+
+    var sid = str(structure) || "etc";
+    var s = isObj(st.grammar.structures[sid]) ? st.grammar.structures[sid]
+      : { tries: 0, correct: 0, firstTry: 0, wrongChips: {}, at: null };
+    s.tries += 1;
+    if (ok) {
+      s.correct += 1;
+      if (cur.tries === 1) s.firstTry += 1;
+    } else if (Array.isArray(wrongChips)) {
+      wrongChips.forEach(function (c) {
+        var t = str(c).slice(0, 40);
+        if (!t) return;
+        s.wrongChips[t] = Math.min(99, (Number(s.wrongChips[t]) || 0) + 1);
+      });
+    }
+    s.at = new Date().toISOString();
+    st.grammar.structures[sid] = s;
+    save();
+    return { item: cur, structure: s };
+  }
+
+  /** 구조별 정답률·취약 순위 */
+  function grammarStructures() {
+    var s = (get().grammar && get().grammar.structures) || {};
+    return Object.keys(s).map(function (k) {
+      var r = s[k];
+      return {
+        id: k,
+        tries: r.tries,
+        correct: r.correct,
+        firstTry: r.firstTry,
+        accuracy: r.tries ? Math.round((r.correct / r.tries) * 100) : 0,
+        wrongChips: r.wrongChips,
+        at: r.at
+      };
+    }).sort(function (a, b) { return a.accuracy - b.accuracy || b.tries - a.tries; });
+  }
+
+  function grammarDoneCount() {
+    var i = (get().grammar && get().grammar.items) || {};
+    return Object.keys(i).filter(function (k) { return i[k] && i[k].done; }).length;
+  }
+
+  /* ---------- 3인 AI 튜터 프리토크 ---------- */
+  function normalizeTutor(raw) {
+    var out = { turns: 0, sessions: 0, log: [], tutors: {} };
+    if (!isObj(raw)) return out;
+    out.turns = Math.max(0, Math.floor(Number(raw.turns) || 0));
+    out.sessions = Math.max(0, Math.floor(Number(raw.sessions) || 0));
+    if (Array.isArray(raw.log)) {
+      raw.log.slice(-60).forEach(function (e) {
+        if (!isObj(e)) return;
+        out.log.push({
+          tutor: str(e.tutor).slice(0, 20),
+          topic: str(e.topic).slice(0, 20),
+          pron: C.clamp(Math.floor(Number(e.pron) || 0), 0, 100),
+          grammar: C.clamp(Math.floor(Number(e.grammar) || 0), 0, 100),
+          fluency: C.clamp(Math.floor(Number(e.fluency) || 0), 0, 100),
+          text: str(e.text).slice(0, 200),
+          at: str(e.at) || null
+        });
+      });
+    }
+    if (isObj(raw.tutors)) {
+      Object.keys(raw.tutors).forEach(function (k) {
+        var r = raw.tutors[k];
+        if (!isObj(r) || !k) return;
+        out.tutors[k] = {
+          turns: Math.max(0, Math.floor(Number(r.turns) || 0)),
+          sessions: Math.max(0, Math.floor(Number(r.sessions) || 0)),
+          pron: C.clamp(Math.floor(Number(r.pron) || 0), 0, 100),
+          grammar: C.clamp(Math.floor(Number(r.grammar) || 0), 0, 100),
+          fluency: C.clamp(Math.floor(Number(r.fluency) || 0), 0, 100),
+          at: str(r.at) || null
+        };
+      });
+    }
+    return out;
+  }
+
+  function tutorRecord(tutorId, topicId, sc) {
+    var st = get();
+    if (!isObj(st.tutor)) st.tutor = { turns: 0, sessions: 0, log: [], tutors: {} };
+    if (!isObj(st.tutor.log)) st.tutor.log = [];
+    if (!isObj(st.tutor.tutors)) st.tutor.tutors = {};
+    var d = sc || {};
+    var e = {
+      tutor: str(tutorId).slice(0, 20),
+      topic: str(topicId).slice(0, 20),
+      pron: C.clamp(Math.floor(Number(d.pron) || 0), 0, 100),
+      grammar: C.clamp(Math.floor(Number(d.grammar) || 0), 0, 100),
+      fluency: C.clamp(Math.floor(Number(d.fluency) || 0), 0, 100),
+      text: str(d.text).slice(0, 200),
+      at: new Date().toISOString()
+    };
+    st.tutor.log.push(e);
+    st.tutor.log = st.tutor.log.slice(-60);
+    st.tutor.turns += 1;
+    var t = isObj(st.tutor.tutors[e.tutor]) ? st.tutor.tutors[e.tutor]
+      : { turns: 0, sessions: 0, pron: 0, grammar: 0, fluency: 0, at: null };
+    var n = t.turns;
+    t.pron = Math.round((t.pron * n + e.pron) / (n + 1));
+    t.grammar = Math.round((t.grammar * n + e.grammar) / (n + 1));
+    t.fluency = Math.round((t.fluency * n + e.fluency) / (n + 1));
+    t.turns = n + 1;
+    t.at = e.at;
+    st.tutor.tutors[e.tutor] = t;
+    save();
+    return e;
+  }
+
+  function tutorSession(tutorId) {
+    var st = get();
+    if (!isObj(st.tutor)) st.tutor = { turns: 0, sessions: 0, log: [], tutors: {} };
+    st.tutor.sessions += 1;
+    if (!isObj(st.tutor.tutors)) st.tutor.tutors = {};
+    var t = isObj(st.tutor.tutors[tutorId]) ? st.tutor.tutors[tutorId]
+      : { turns: 0, sessions: 0, pron: 0, grammar: 0, fluency: 0, at: null };
+    t.sessions += 1;
+    st.tutor.tutors[tutorId] = t;
+    save();
+    return st.tutor.sessions;
+  }
+
+  function tutorLog(tutorId) {
+    var log = (get().tutor && get().tutor.log) || [];
+    return tutorId ? log.filter(function (e) { return e.tutor === tutorId; }) : log.slice();
+  }
+
   function resetAll() {
     var track = get().prefs.track;
     state = defaults();
@@ -1554,6 +1930,25 @@
       record: bizRecord,
       recordRun: recordBiz,
       doneCount: bizDoneCount
+    },
+    baegot: {
+      record: baegotRecord,
+      saveWords: baegotSaveWords,
+      saveSpeak: baegotSaveSpeak,
+      saveWrite: baegotSaveWrite,
+      finish: baegotFinish,
+      doneCount: baegotDoneCount
+    },
+    grammar: {
+      record: grammarRecord,
+      attempt: grammarAttempt,
+      structures: grammarStructures,
+      doneCount: grammarDoneCount
+    },
+    tutor: {
+      record: tutorRecord,
+      session: tutorSession,
+      log: tutorLog
     },
     output: {
       topic: outputTopic,

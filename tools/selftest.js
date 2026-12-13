@@ -2083,6 +2083,263 @@
     check("오늘 더 배우기에 암송 타일", byClass("feature-tile").some(function (n) { return txt(n).indexOf("영어성경 암송") >= 0; }));
   }
 
+  /* ---------- v20: 배곳 10분 코스 · 서술형 문법 · AI 튜터 프리토크 ---------- */
+  function v20BaegotChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var B = g.KING_BAEGOT;
+
+    goTabId("오늘");
+    check("배곳 타일", byClass("feature-tile").some(function (n) { return txt(n).indexOf("배곳 10분 코스") >= 0; }));
+    tapText("배곳 10분 코스");
+    check("배곳 홈", ui.view === "baegot");
+    check("장면 6개", byClass("v20-scene").length === B.scenes.length, byClass("v20-scene").length);
+    check("장면 데이터 6개 이상", B.scenes.length >= 6, B.scenes.length);
+
+    B.scenes.forEach(function (sc) {
+      if (sc.words.length !== 5) check("장면 단어 5개 " + sc.id, false, sc.words.length);
+      if (sc.dub.length < 3 || sc.dub.length > 4) check("더빙 대사 3~4줄 " + sc.id, false, sc.dub.length);
+      if (sc.write.length < 2) check("영작 2문장 이상 " + sc.id, false, sc.write.length);
+    });
+    check("모든 장면 구성 점검", true);
+
+    clickNode(byId("bgScene-cafe"), "카페 장면");
+    check("코스 화면 열림", ui.view === "baegotScene" && ui.baegot.step === "words");
+    check("단계 4개", byClass("v20-step").length === 4, byClass("v20-step").length);
+
+    var q = g.KING_BAEGOT.wordQuiz(B.byId("cafe"));
+    for (var qi = 0; qi < q.length; qi++) {
+      var opts = byClass("bg-opt");
+      var hit = null;
+      for (var oi = qi * 4; oi < opts.length && !hit; oi++) {
+        if (txt(opts[oi]).trim() === q[qi].answer) hit = opts[oi];
+      }
+      if (!hit) { check("단어 보기 찾기 " + qi, false); break; }
+      hit.click();
+    }
+    var quiz = ui.baegot.quiz;
+    check("단어 5문항 모두 답", quiz && quiz.done === true);
+    check("단어 정답률 100%", quiz && quiz.pct === 100, quiz && quiz.pct);
+    check("단어 기록 저장", store.baegot.record("cafe").words.pct === 100, store.baegot.record("cafe").words.pct);
+    check("틀린 단어 없음", store.baegot.record("cafe").words.wrong.length === 0);
+
+    clickNode(byId("bgToDub"), "더빙으로");
+    check("더빙 단계", ui.baegot.step === "dub");
+    check("속도 1.0x·0.8x 버튼", !!byId("bgRate1") && !!byId("bgRate08"));
+    clickNode(byId("bgRate08"), "0.8배속");
+    check("0.8배속 선택", ui.baegot.dub.rate === 0.8, ui.baegot.dub.rate);
+    clickNode(byId("bgRate1"), "1.0배속");
+
+    clickNode(byId("bgDubStart-0"), "5초 더빙");
+    check("마이크 없으면 타이머", ui.baegot.dub.status === "tap" || ui.baegot.dub.status === "recording", ui.baegot.dub.status);
+    if (ui.baegot.dub.status === "tap") {
+      clickNode(byId("bgDubSelf-0"), "직접 더빙했어요");
+      var line0 = store.baegot.record("cafe").speak.lines["0"];
+      check("더빙 점수 저장", !!line0 && line0.total > 0, line0 && line0.total);
+      check("말하기 4항목", !!line0 && [line0.acc, line0.flu, line0.comp, line0.into].every(function (v) { return typeof v === "number" && v >= 0 && v <= 100; }));
+    }
+    clickNode(byId("bgDubStart-1"), "2번째 대사 더빙");
+    if (ui.baegot.dub.status === "tap") clickNode(byId("bgDubSelf-1"), "직접 더빙했어요");
+    check("더빙 2줄 기록", Object.keys(store.baegot.record("cafe").speak.lines).length >= 2, Object.keys(store.baegot.record("cafe").speak.lines).length);
+
+    clickNode(byId("bgToWrite"), "영작으로");
+    check("영작 단계", ui.baegot.step === "write");
+    clickNode(byId("bgGrade0"), "채점(빈칸)");
+    check("빈칸 채점 0점", store.baegot.record("cafe").write.items["0"] === undefined);
+
+    var cards = B.byId("cafe").write;
+    for (var wi = 0; wi < cards.length; wi++) {
+      var ta = byId("bgWrite" + wi);
+      if (!ta) { check("영작 칸 " + wi, false); break; }
+      ta.value = cards[wi].target;
+      ta.dispatch("input");
+      clickNode(byId("bgGrade" + wi), "채점 " + wi);
+    }
+    var w0 = store.baegot.record("cafe").write.items["0"];
+    check("영작 4항목 저장", !!w0 && typeof w0.exp === "number" && typeof w0.meaning === "number" && typeof w0.grammar === "number" && typeof w0.spelling === "number");
+    check("영작 만점 합계", w0 && w0.total === w0.exp + w0.meaning + w0.grammar + w0.spelling, w0 && w0.total);
+    check("모범 문장이면 85점 이상", w0 && w0.total >= 85, w0 && w0.total);
+    check("표현 활용 30점 만점", w0 && w0.exp === 30, w0 && w0.exp);
+
+    var xp0 = store.totalXp();
+    tapText("활동 리포트");
+    check("리포트 단계", ui.baegot.step === "report");
+    check("코스 완료 저장", store.baegot.record("cafe").done === true);
+    check("코스 완료 +25 XP", store.totalXp() === xp0 + 25, store.totalXp() - xp0);
+    check("리포트 카드", byClass("bg-rep-card").length === 3, byClass("bg-rep-card").length);
+
+    clickNode(byId("bgAgain"), "장면 다시 하기");
+    var xp1 = store.totalXp();
+    ui.baegot.step = "report";
+    g.KingApp.render();
+    check("재완주는 XP 그대로", store.totalXp() === xp1, store.totalXp() - xp1);
+
+    ui.view = "today";
+    g.KingApp.render();
+    check("도서관 배곳 카드", (function () {
+      goTabId("도서관");
+      var ok = !!byId("baegotEntry");
+      goTabId("오늘");
+      return ok;
+    })());
+    ui.view = "mission";
+    g.KingApp.render();
+    check("실전미션 배곳 카드", !!byId("baegotEntryMission"));
+    ui.view = "today";
+    g.KingApp.render();
+  }
+
+  function v20GrammarChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var Gm = g.KING_GRAMMAR;
+
+    check("문법 3단계", Gm.stages.length === 3, Gm.stages.length);
+    check("문법 20문항 이상", Gm.items.length >= 20, Gm.items.length);
+    Gm.stages.forEach(function (st) {
+      var n = Gm.itemsOf(st.id).length;
+      if (n < 6) check("단계 문항 6개 이상 " + st.id, false, n);
+    });
+
+    goTabId("오늘");
+    tapText("서술형 문법");
+    check("문법 홈", ui.view === "grammar");
+    check("문법 홈 문항 25개", byClass("gm-row").length === Gm.items.length, byClass("gm-row").length);
+
+    var item = Gm.byId("g-f6");
+    clickNode(byId("gmItem-g-f6"), "일반동사 과거 부정");
+    check("문법 문항 열림", ui.view === "grammarItem" && ui.grammar.itemId === "g-f6");
+    check("함정 칩 포함", ui.grammar.chips.length === item.answer.length + item.traps.length, ui.grammar.chips.length);
+
+    function chip(text) {
+      return byClass("gm-chip").filter(function (n) { return txt(n).trim() === text; })[0] || null;
+    }
+    // "I didn't [watched] the movie yesterday" — 함정 칩을 일부러 고릅니다.
+    ["I", "didn't", "watched", "the", "movie", "yesterday"].forEach(function (w) {
+      var c = chip(w);
+      if (c) c.click();
+    });
+    check("칩 6개 놓음", ui.grammar.slots.filter(function (x) { return !!x; }).length === 6, ui.grammar.slots.filter(function (x) { return !!x; }).length);
+    clickNode(byId("gmCheck"), "확인(오답)");
+    check("오답 판정", ui.grammar.result && ui.grammar.result.ok === false);
+    check("틀린 칸 빨강", byClass("gm-slot").some(function (n) { return n.className.indexOf("is-wrong") >= 0; }));
+    var reasons = byClass("gm-reason").map(txt).join(" ");
+    check("1:1 한국어 이유", reasons.indexOf("didn't 뒤에는") >= 0, reasons.slice(0, 60));
+    check("다음으로 못 넘어감", !byId("gmNext"));
+    check("구조 오답 저장", (function () {
+      var s = store.grammar.structures().filter(function (x) { return x.id === "verb-negative"; })[0];
+      return !!s && s.tries >= 1 && s.correct === 0 && (s.wrongChips.watched || 0) >= 1;
+    })());
+
+    // 함정 칩을 눌러 지우고 동사원형 watch로 고쳐 씁니다.
+    var wrongSlot = byClass("gm-slot").filter(function (n) { return txt(n).trim() === "watched"; })[0];
+    if (wrongSlot) wrongSlot.click();
+    var watch = chip("watch");
+    if (watch) watch.click();
+    clickNode(byId("gmCheck"), "확인(정답)");
+    check("정답 판정", ui.grammar.result && ui.grammar.result.ok === true);
+    check("정답 안내", byClass("gm-fb").some(function (n) { return n.className.indexOf("is-ok") >= 0; }));
+    check("모범 문장 보임", txt(first("gm-fb")).indexOf("didn't watch") >= 0, txt(first("gm-fb")).slice(0, 60));
+    check("정답 구조 기록", (function () {
+      var s = store.grammar.structures().filter(function (x) { return x.id === "verb-negative"; })[0];
+      return !!s && s.correct === 1 && s.accuracy === 50;
+    })(), (function () {
+      var s = store.grammar.structures().filter(function (x) { return x.id === "verb-negative"; })[0];
+      return s ? s.accuracy : "none";
+    })());
+    check("복습 큐에 문법", store.sip.all().some(function (it) { return it.source === "grammar"; }));
+    check("다음 문장 버튼", !!byId("gmNext"));
+
+    clickNode(byId("gmNext"), "다음 문장");
+    check("다음 문항 이동", ui.grammar.itemId === "g-f7", ui.grammar.itemId);
+
+    clickNode(byId("gmBack"), "문법 목록");
+    check("문법 홈 복귀", ui.view === "grammar");
+    check("취약 영역 표시", byClass("gm-weak-row").length >= 1, byClass("gm-weak-row").length);
+
+    // 한 번에 맞힌 문장은 firstTry로 남습니다.
+    clickNode(byId("gmItem-g-f1"), "be동사 문장");
+    ["I", "am", "a", "teacher"].forEach(function (w) {
+      var c = byClass("gm-chip").filter(function (n) { return txt(n).trim() === w; })[0];
+      if (c) c.click();
+    });
+    clickNode(byId("gmCheck"), "확인(정답)");
+    check("한 번에 통과 기록", store.grammar.record("g-f1").firstTry === true);
+    clickNode(byId("gmBack"), "문법 목록");
+    check("완료 2문항", store.grammar.doneCount() === 2, store.grammar.doneCount());
+
+    ui.view = "output";
+    g.KingApp.render();
+    check("아웃풋에서 문법 진입", !!byId("outGrammarBtn"));
+    ui.view = "today";
+    g.KingApp.render();
+  }
+
+  function v20TutorChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var T = g.KING_TUTOR;
+
+    check("튜터 3명", T.tutors.length === 3);
+    check("튜터 이름", T.tutors.map(function (t) { return t.name; }).join(",") === "Clara,Jade,Beak");
+    check("주제 5개", T.topics.length >= 5, T.topics.length);
+    T.topics.forEach(function (tp) {
+      if (tp.turns.length !== 3) check("주제 3턴 " + tp.id, false, tp.turns.length);
+    });
+
+    goTabId("오늘");
+    tapText("베더스피크 프리토크");
+    check("튜터 홈", ui.view === "tutor");
+    check("튜터 카드 3개", byClass("tt-tutor").length === 3, byClass("tt-tutor").length);
+    check("상단 프리토크 탭", !!byId("modeTutor", ids.topbar));
+
+    clickNode(byId("ttTutor-clara"), "클라라 선택");
+    check("클라라 선택됨", ui.tutorCfg.tutorId === "clara");
+    tapText("여행");
+    check("여행 주제 선택", ui.tutorCfg.topicId === "travel", ui.tutorCfg.topicId);
+    clickNode(byId("ttStart"), "대화 시작");
+    check("대화 화면", ui.view === "tutorTalk");
+    check("인사 + 첫 질문", ui.tutor.log.length === 1 && ui.tutor.turn === 0);
+    check("주제 질문 표시", txt(first("tt-q-en")).indexOf("Where do you want to travel") >= 0, txt(first("tt-q-en")));
+    check("추천 답변 3개", byClass("tt-chip").length === 3, byClass("tt-chip").length);
+
+    var sip0 = store.sip.all().length;
+    clickNode(byId("ttChip-0"), "추천 답변 1");
+    check("채점 결과", ui.tutor.phase === "result" && !!ui.tutor.result);
+    var r = ui.tutor.result;
+    check("3개 점수", typeof r.pron === "number" && typeof r.grammar === "number" && typeof r.fluency === "number");
+    check("Better Way 비교", !!r.way && r.way.better === T.topicById("travel").turns[0].better.en);
+    check("더 자연스러운 표현 보임", txt(first("tt-way")).indexOf("I'd love to visit Japan") >= 0, txt(first("tt-way")).slice(0, 60));
+    check("튜터 기록 저장", store.get().tutor.turns >= 1 && store.get().tutor.log.length >= 1);
+    check("복습 큐에 표현", store.sip.all().length === sip0 + 1);
+    check("튜터 평균 기록", store.get().tutor.tutors.clara.turns === 1);
+
+    clickNode(byId("ttNext"), "다음 턴");
+    check("2턴째 질문", ui.tutor.turn === 1 && ui.tutor.phase === "ask");
+
+    var input = byId("ttInput");
+    input.value = "I want to eat food and see temples.";
+    input.dispatch("input");
+    clickNode(byId("ttSend"), "직접 입력 보내기");
+    check("직접 입력 채점", ui.tutor.phase === "result");
+    check("내 말이 대화에 남음", ui.tutor.log.some(function (m) { return m.who === "me"; }));
+    clickNode(byId("ttNext"), "다음 턴");
+    clickNode(byId("ttChip-1"), "추천 답변 2");
+
+    var xp0 = store.totalXp();
+    clickNode(byId("ttNext"), "대화 마치기");
+    check("대화 리포트", ui.tutor.phase === "done" && !!byId("ttReport"));
+    check("리포트 3턴 평균", byClass("v20-axis").length === 3, byClass("v20-axis").length);
+    check("대화 +10 XP", store.totalXp() === xp0 + 10, store.totalXp() - xp0);
+    check("세션 기록", store.get().tutor.sessions >= 1);
+
+    clickNode(byId("ttOther"), "다른 튜터");
+    check("튜터 홈 복귀", ui.view === "tutor");
+    check("최근 대화 표시", byClass("tt-log-row").length >= 1);
+    ui.view = "today";
+    g.KingApp.render();
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -2126,6 +2383,9 @@
       outputChecks();
       bizChecks();
       bibleChecks();
+      v20BaegotChecks();
+      v20GrammarChecks();
+      v20TutorChecks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }
