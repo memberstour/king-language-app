@@ -2340,6 +2340,275 @@
     g.KingApp.render();
   }
 
+
+  /* ---------- v21: 케쌤 5형식 영작 · 영어인바디 진단 · 한 장 중국어 지도 ---------- */
+  function v21KessamChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var K = g.KING_KESSAM;
+
+    check("케쌤 구조 10개 이상", K.structures.length >= 10, K.structures.length);
+    check("케쌤 영작 10문장 이상", K.items.length >= 10, K.items.length);
+    check("케쌤 방 5종", K.rooms.join(",") === "주어방,동사방,목적어방,보어방,수식어방", K.rooms.join(","));
+    var bad = [];
+    K.items.forEach(function (it) {
+      if (!it.ko || !it.slots.length || !it.hint || !it.note) bad.push(it.id);
+      it.slots.forEach(function (s) {
+        if (K.rooms.indexOf(s.room) < 0) bad.push(it.id + ":" + s.room);
+      });
+      if (!(it.extras || []).length) bad.push(it.id + ":함정없음");
+      if (K.answerOf(it).slice(-1) !== ".") bad.push(it.id + ":마침표");
+    });
+    check("케쌤 문장 구성 점검", bad.length === 0, bad.slice(0, 4).join(","));
+    check("케쌤 칩 = 방 + 함정", K.items.every(function (it) {
+      return K.poolOf(it).length === it.slots.length + it.extras.length;
+    }));
+    check("케쌤 직역vs의역 10쌍 이상", K.pairs.length >= 10, K.pairs.length);
+    check("케쌤 의역 쌍 필수 필드", K.pairs.every(function (p) {
+      return p.ko && p.straight && p.native && p.why && p.straight !== p.native;
+    }));
+
+    goTabId("오늘");
+    check("오늘 더 배우기에 케쌤 타일", byClass("feature-tile").some(function (n) { return txt(n).indexOf("케쌤 5형식 영작") >= 0; }));
+    tapText("케쌤 5형식 영작");
+    check("케쌤 홈", ui.view === "kessam");
+    check("케쌤 구조 행 12개", byClass("ks-row").length === K.structures.length, byClass("ks-row").length);
+    check("케쌤 의역 카드", byClass("ks-pair").length === K.pairs.length, byClass("ks-pair").length);
+
+    // 1부: 주어방부터 차례로 놓으면 정답
+    clickNode(byId("ksSt-s1"), "1형식 열기");
+    check("케쌤 문장 열림", ui.view === "kessamItem" && ui.kessam.itemId === "ks-s1-1", ui.kessam && ui.kessam.itemId);
+    var item = K.byId(ui.kessam.itemId);
+    check("방 3개", byClass("ks-room").length === item.slots.length, byClass("ks-room").length);
+    check("단어 칩 4개(함정 포함)", byClass("ks-chip").length === item.slots.length + item.extras.length, byClass("ks-chip").length);
+    check("확인 버튼 잠김", !!byId("ksCheck") && byId("ksCheck").getAttribute("disabled") !== null);
+
+    var xp0 = store.totalXp();
+    item.slots.forEach(function (slot) {
+      var run = ui.kessam;
+      var hit = -1;
+      run.pool.forEach(function (w, i) {
+        if (hit < 0 && w === slot.word && run.rooms.indexOf(i) < 0) hit = i;
+      });
+      if (hit < 0) { check("칩 찾기 " + slot.word, false); return; }
+      clickNode(byId("ksChip-" + hit), "칩 " + slot.word);
+    });
+    check("방 모두 채움", ui.kessam.rooms.filter(function (x) { return x !== null; }).length === item.slots.length);
+    clickNode(byId("ksCheck"), "확인");
+    check("정답 판정", ui.kessam.result && ui.kessam.result.ok === true);
+    check("정답 안내", byClass("ks-fb").some(function (n) { return n.className.indexOf("is-ok") >= 0; }));
+    check("정답 문장 표시", txt(first("ks-fb")).indexOf("Birds fly in the sky") >= 0, txt(first("ks-fb")).slice(0, 50));
+    check("케쌤 기록 저장", store.kessam.record("ks-s1-1").done === true);
+    check("첫 정답 표시", store.kessam.record("ks-s1-1").firstTry === true);
+    check("영작 +6 XP", store.totalXp() === xp0 + 6, store.totalXp() - xp0);
+
+    clickNode(byId("ksNext"), "다음 문장");
+    check("다음 문장 이동", ui.kessam.itemId === "ks-s1-2", ui.kessam.itemId);
+
+    // 틀린 순서로 놓으면 오답 + 복습 큐
+    var item2 = K.byId("ks-s1-2");
+    for (var si = item2.slots.length - 1; si >= 0; si--) {
+      var run2 = ui.kessam;
+      var hit2 = -1;
+      run2.pool.forEach(function (w, i) {
+        if (hit2 < 0 && w === item2.slots[si].word && run2.rooms.indexOf(i) < 0) hit2 = i;
+      });
+      if (hit2 >= 0) clickNode(byId("ksChip-" + hit2), "칩 " + item2.slots[si].word);
+    }
+    clickNode(byId("ksCheck"), "확인(오답)");
+    check("오답 판정", ui.kessam.result && ui.kessam.result.ok === false);
+    check("틀린 방 표시", byClass("ks-room").some(function (n) { return n.className.indexOf("is-wrong") >= 0; }));
+    check("복습 큐에 케쌤", store.sip.all().some(function (it) { return it.source === "kessam"; }));
+    check("오답 문장은 미완료", store.kessam.record("ks-s1-2").done === false);
+    clickNode(byId("ksReset"), "다시 놓기");
+    check("다시 놓기 후 빈 방", ui.kessam.rooms.every(function (x) { return x === null; }));
+    check("확인 버튼 다시 잠김", byId("ksCheck").getAttribute("disabled") !== null);
+
+    clickNode(byId("ksBack"), "케쌤 목록");
+    check("케쌤 홈 복귀", ui.view === "kessam");
+    check("구조 진행 1/2", txt(byId("ksSt-s1")).indexOf("1/2") >= 0, txt(byId("ksSt-s1")));
+    clickNode(byId("ksPlayS-kp-1"), "정석 듣기");
+    check("의역 카드 들음 표시", byId("ksPair-kp-1").className.indexOf("is-heard") >= 0);
+    check("들은 의역 기록", store.kessam.pairsHeard() >= 1, store.kessam.pairsHeard());
+
+    ui.view = "output";
+    g.KingApp.render();
+    check("아웃풋에서 케쌤 진입", !!byId("outKessamBtn"));
+    ui.view = "today";
+    g.KingApp.render();
+  }
+
+  function v21TwoBodyChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var T = g.KING_TWOMENTOR;
+
+    check("영어인바디 5항목", T.axes.length === 5, T.axes.length);
+    check("영어인바디 10문항", T.questions.length === 10, T.questions.length);
+    check("항목마다 2문항", T.axes.every(function (a) {
+      return T.questions.filter(function (q) { return q.axis === a.id; }).length === 2;
+    }));
+    check("9단계 레벨", T.levels.length === 9 && T.levels[8].step === 9);
+    check("추천 코스 5개 이상", T.courses.length >= 5, T.courses.length);
+
+    var low = T.diagnose([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    check("올 0점 = 1단계", low.step === 1, low.step);
+    check("올 0점 = 0점", low.pct === 0, low.pct);
+    check("1단계는 왕초보 코스", low.course.id === "starter", low.course.id);
+    var high = T.diagnose([2, 2, 2, 2, 2, 2, 2, 2, 2, 2]);
+    check("올 만점 = 9단계", high.step === 9, high.step);
+    check("올 만점 = 100점", high.pct === 100, high.pct);
+    var mixed = T.diagnose([0, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    check("발음 약하면 발음 코스", mixed.prescription.courseId === "pron", mixed.prescription.courseId);
+    check("처방에 약점 표시", mixed.prescription.weakest.id === "pron", mixed.prescription.weakest.id);
+    check("처방 3단계 계획", mixed.prescription.plan.length === 3);
+
+    var note = T.mentorNote({}, [], "2026-12-13");
+    check("멘토 노트 표현 3개", note.expressions.length === 3, note.expressions.length);
+    check("주간 범위 표시", note.week === "12/7 ~ 12/13", note.week);
+    check("한국인 멘토 꿀팁", !!note.krMentor.title && !!note.krMentor.body);
+    check("원어민 멘토 꿀팁", !!note.nativeMentor.title && !!note.nativeMentor.body);
+    check("이번 주 과제", !!note.assignment.title && !!note.assignment.body);
+
+    goTabId("오늘");
+    check("홈 상단 배너", !!byId("twoBodyBanner", ids.topbar) || !!byId("twoBodyBanner"));
+    check("오늘 듀얼 멘토 카드", !!byId("twoNoteHome"));
+    check("멘토 카드 표현 3개", byClass("two-expr", byId("twoNoteHome")).length === 3, byClass("two-expr", byId("twoNoteHome")).length);
+    check("오늘 영어인바디 타일", byClass("feature-tile").some(function (n) { return txt(n).indexOf("영어인바디 진단") >= 0; }));
+    tapText("영어인바디 진단");
+    check("영어인바디 홈", ui.view === "twobody" && ui.two.phase === "intro");
+    check("5항목 카드", byClass("two-axis-card").length === 5, byClass("two-axis-card").length);
+
+    var xp0 = store.totalXp();
+    clickNode(byId("twoStart"), "진단 시작");
+    check("진단 시작", ui.two.phase === "quiz" && ui.two.idx === 0);
+    check("첫 문항", txt(byId("twoQ")).indexOf("긴 영어 문장") >= 0, txt(byId("twoQ")).slice(0, 40));
+    check("보기 3개", byClass("two-opt").length === 3, byClass("two-opt").length);
+
+    for (var qi = 0; qi < T.questions.length; qi++) {
+      var opt = byId("twoOpt-0");
+      if (!opt) { check("문항 보기 " + qi, false); break; }
+      opt.click();
+    }
+    check("진단 결과 화면", ui.two.phase === "result" && !!ui.two.result);
+    check("1단계 결과", ui.two.result.step === 1, ui.two.result.step);
+    check("9단계 게이지", byClass("two-step").length === 9, byClass("two-step").length);
+    check("현재 단계 표시", byClass("two-step").filter(function (n) { return n.className.indexOf("is-on") >= 0; }).length === 1);
+    check("5축 점수 막대", byClass("v20-axis").length >= 5, byClass("v20-axis").length);
+    check("추천 코스 카드", !!byId("twoRx") && txt(byId("twoRx")).indexOf("추천 코스") >= 0);
+    check("결과 듀얼 멘토 카드", !!byId("twoNoteResult"));
+    check("진단 저장", !!store.two.last() && store.two.last().step === 1);
+    check("진단 +10 XP", store.totalXp() === xp0 + 10, store.totalXp() - xp0);
+
+    var sip0 = store.sip.all().filter(function (it) { return it.source === "twomentor"; }).length;
+    clickNode(byId("twoNoteResult-sip-0"), "복습 담기");
+    check("멘토 표현 복습 담기", store.sip.all().filter(function (it) { return it.source === "twomentor"; }).length === sip0 + 1);
+
+    clickNode(byId("twoRedo"), "다시 진단");
+    check("다시 진단 시작", ui.two.phase === "quiz" && ui.two.idx === 0);
+    ui.two.phase = "intro";
+    g.KingApp.render();
+    check("지난 진단 카드", !!byId("twoLastCard") && txt(byId("twoLastCard")).indexOf("1단계") >= 0);
+    clickNode(byId("twoLastCard"), "지난 결과");
+    check("지난 결과 다시 보기", ui.two.phase === "result" && !!ui.two.result);
+    clickNode(byId("twoHome"), "오늘로");
+    check("오늘 복귀", ui.view === "today");
+  }
+
+  function v21NodetourChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var NT = g.KING_NODETOUR;
+
+    check("중국어 지도 20장 이상", NT.maps.length >= 20, NT.maps.length);
+    check("성조·발음 4장", NT.byLevel("tone").length === 4, NT.byLevel("tone").length);
+    check("1급 8장", NT.byLevel("1").length === 8, NT.byLevel("1").length);
+    check("2급 8장 이상", NT.byLevel("2").length >= 8, NT.byLevel("2").length);
+    var bad = [];
+    NT.maps.forEach(function (m) {
+      if (!m.title || !m.sub || m.lines.length < 4) bad.push(m.id + ":문장");
+      if (!(m.mistakes || []).length) bad.push(m.id + ":실수");
+      m.lines.forEach(function (l) {
+        if (!l.zh || !l.pinyin || !l.ko || !l.note) bad.push(m.id + ":필드");
+      });
+      m.mistakes.forEach(function (k) {
+        if (!k.wrong || !k.right || !k.why) bad.push(m.id + ":실수필드");
+      });
+    });
+    check("지도 구성 점검", bad.length === 0, bad.slice(0, 4).join(","));
+    check("지도 번호 중복 없음", (function () {
+      var seen = {};
+      var dup = 0;
+      NT.maps.forEach(function (m) { if (seen[m.id]) dup += 1; seen[m.id] = true; });
+      return dup === 0;
+    })());
+    var model = NT.printModel(NT.byId("zh-l1-hello"), "quiz");
+    check("문제지 모델", model.mode === "quiz" && model.rows.length === 6 && model.mistakes.length >= 1);
+    check("복습 항목 4보기", NT.sipItem(NT.byId("zh-l1-hello"), 0).choices.length === 4);
+
+    // 영어 모드에서는 지도 타일이 없습니다.
+    check("영어 모드엔 지도 타일 없음", !byClass("feature-tile").some(function (n) { return txt(n).indexOf("한 장 중국어 지도") >= 0; }));
+
+    var segs = byClass("seg-btn", ids.topbar);
+    clickNode(segs[1], "중국어 전환");
+    check("중국어 전환", store.get().lang === "zh");
+    goTabId("오늘");
+    check("중국어 오늘에 지도 타일", byClass("feature-tile").some(function (n) { return txt(n).indexOf("한 장 중국어 지도") >= 0; }));
+    goTabId("도서관");
+    check("도서관에 지도 카드", !!byId("nodetourEntry"));
+    goTabId("오늘");
+
+    tapText("한 장 중국어 지도");
+    check("지도 목록", ui.view === "nodetour");
+    check("지도 행 22개", byClass("nd-row").length === NT.maps.length, byClass("nd-row").length);
+
+    clickNode(byId("ndMap-zh-l1-hello"), "인사 지도");
+    check("지도 열림", ui.view === "nodetourMap" && ui.nodetour.mapId === "zh-l1-hello");
+    var hello = NT.byId("zh-l1-hello");
+    check("문장 6개", byClass("nd-line").length === hello.lines.length, byClass("nd-line").length);
+    check("병음 표시", txt(first("nd-line")).indexOf("nǐ hǎo") >= 0, txt(first("nd-line")).slice(0, 40));
+    check("단골 실수 표시", byClass("nd-mistake").length === hello.mistakes.length, byClass("nd-mistake").length);
+    check("✕/✓ 비교", txt(byClass("nd-mistake")[0]).indexOf("我是很忙") >= 0 && txt(byClass("nd-mistake")[0]).indexOf("我很忙") >= 0);
+    check("TTS·따라말하기 버튼", !!byId("ndPlay-0") && !!byId("ndPlaySlow-0") && !!byId("ndSpoke-0"));
+    clickNode(byId("ndSpoke-0"), "따라 말했어요");
+    check("따라 말하기 기록", (store.nodetour.record("zh-l1-hello").spoke & 1) === 1, store.nodetour.record("zh-l1-hello").spoke);
+    check("따라 말함 표시", byClass("nd-line").some(function (n) { return n.className.indexOf("is-spoke") >= 0; }));
+
+    var sip0 = store.sip.all().filter(function (it) { return it.source === "nodetour"; }).length;
+    clickNode(byId("ndSip-0"), "실수 복습 담기");
+    check("단골 실수 복습 담기", store.sip.all().filter(function (it) { return it.source === "nodetour"; }).length === sip0 + 1);
+
+    var xp0 = store.totalXp();
+    clickNode(byId("ndDone"), "학습 완료");
+    check("지도 완료 저장", store.nodetour.record("zh-l1-hello").done === true);
+    check("지도 +8 XP", store.totalXp() === xp0 + 8, store.totalXp() - xp0);
+    check("완료 버튼 문구", txt(byId("ndDone")).indexOf("완료한 지도") >= 0);
+
+    clickNode(byId("ndPrintSummary"), "A4 요약지");
+    check("A4 요약지 화면", ui.view === "nodetourPrint" && ui.nodetour.printMode === "summary");
+    check("요약지 병음 보임", txt(byId("ndPaper")).indexOf("nǐ hǎo") >= 0);
+    check("요약지 단골 실수", txt(byId("ndPaper")).indexOf("我是很忙") >= 0);
+    check("인쇄 버튼", !!byId("ndPrint"));
+    clickNode(byId("ndPrintQuiz"), "A4 문제지");
+    check("A4 문제지 화면", ui.nodetour.printMode === "quiz");
+    check("문제지 병음 가림", txt(byId("ndPaper")).indexOf("nǐ hǎo") < 0);
+    check("문제지 빈칸", byClass("is-blank").length >= hello.lines.length);
+
+    clickNode(byId("ndPrintBack"), "지도로");
+    check("지도 복귀", ui.view === "nodetourMap");
+    var next = NT.nextOf("zh-l1-hello");
+    check("다음 지도 버튼", !!byId("ndNextMap") && txt(byId("ndNextMap")).indexOf(next.title) >= 0);
+    clickNode(byId("ndNextMap"), "다음 지도");
+    check("다음 지도 열림", ui.view === "nodetourMap" && ui.nodetour.mapId === next.id);
+    clickNode(byId("ndBack"), "지도 목록");
+    check("목록 복귀·학습 1장", ui.view === "nodetour" && store.nodetour.doneCount() === 1, store.nodetour.doneCount());
+
+    var segs2 = byClass("seg-btn", ids.topbar);
+    clickNode(segs2[0], "영어 복귀");
+    goTabId("오늘");
+    check("영어로 복귀", store.get().lang === "en");
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -2386,6 +2655,9 @@
       v20BaegotChecks();
       v20GrammarChecks();
       v20TutorChecks();
+      v21KessamChecks();
+      v21TwoBodyChecks();
+      v21NodetourChecks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

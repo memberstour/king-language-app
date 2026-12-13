@@ -12,6 +12,8 @@
   · 🤝원어민 메이트 수다: 지난 학습을 기억한 Jeremy/Linda와 3턴 수다 → 리포트
   · 인쇄 뷰(@media print): 앱 UI 숨김, 문제지 2단, 정답지 다음 장
   · 입문·한자: 쓰기 연습장(A4) 문제지와 인쇄 뷰
+  · v21: 케쌤 5형식 방 채우기·직역vs의역, 영어인바디 9단계 진단·듀얼 멘토 노트,
+    한 장 중국어 지도 22장·단골 실수·따라 말하기·A4 요약지/문제지 인쇄
   · 가로 넘침 0건, 콘솔 에러 0건
 """
 import functools
@@ -898,6 +900,160 @@ def main():
 
         page.evaluate("() => { window.KingApp.__ui.view='today'; window.KingApp.render(); }")
         page.wait_for_timeout(200)
+
+        # ---------------- v21: 케쌤 5형식 영작 · 영어인바디 진단 · 한 장 중국어 지도 ----------------
+        page.evaluate("() => { window.KingStore.resetAll(); window.KingApp.__ui.view='today'; window.KingApp.render(); }")
+        page.wait_for_timeout(300)
+        r.check("홈 영어인바디 배너", page.locator("#twoBodyBanner").count() == 1)
+        r.check("홈 듀얼 멘토 카드", page.locator("#twoNoteHome").count() == 1)
+        r.check("홈 멘토 표현 3개", page.locator("#twoNoteHome .two-expr").count() == 3,
+                page.locator("#twoNoteHome .two-expr").count())
+        r.check("홈 케쌤 타일", page.locator(".feature-tile", has_text="케쌤 5형식 영작").count() == 1)
+        r.check("홈 영어인바디 타일", page.locator(".feature-tile", has_text="영어인바디 진단").count() == 1)
+        r.overflow("v21 홈")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "28-v21-home.png"))
+
+        page.locator(".feature-tile", has_text="케쌤 5형식 영작").click()
+        page.wait_for_timeout(300)
+        r.check("케쌤 홈", page.evaluate("() => window.KingApp.__ui.view") == "kessam")
+        r.check("케쌤 구조 12개", page.locator(".ks-row").count() == 12, page.locator(".ks-row").count())
+        r.check("의역 카드 12개", page.locator(".ks-pair").count() == 12, page.locator(".ks-pair").count())
+        r.overflow("케쌤 홈")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "29-kessam-home.png"))
+
+        page.click("#ksSt-s1")
+        page.wait_for_timeout(250)
+        r.check("케쌤 방 화면", page.evaluate("() => window.KingApp.__ui.view") == "kessamItem")
+        r.check("방 3개", page.locator(".ks-room").count() == 3, page.locator(".ks-room").count())
+        r.check("단어 칩 4개(함정 포함)", page.locator(".ks-chip").count() == 4, page.locator(".ks-chip").count())
+        r.check("확인 버튼 잠김", page.locator("#ksCheck[disabled]").count() == 1)
+        page.evaluate("""() => {
+          const run = window.KingApp.__ui.kessam;
+          const item = window.KING_KESSAM.byId(run.itemId);
+          item.slots.forEach(slot => {
+            const i = run.pool.findIndex((w, k) => w === slot.word && run.rooms.indexOf(k) < 0);
+            document.querySelector("#ksChip-" + i).click();
+          });
+        }""")
+        page.wait_for_timeout(250)
+        r.check("확인 버튼 활성", page.locator("#ksCheck:not([disabled])").count() == 1)
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "30-kessam-rooms.png"))
+        page.click("#ksCheck")
+        page.wait_for_timeout(250)
+        r.check("정답 안내", page.locator(".ks-fb.is-ok").count() == 1)
+        r.check("정답 문장", "Birds fly in the sky" in page.inner_text(".ks-fb"))
+        r.check("케쌤 저장", page.evaluate("() => window.KingStore.kessam.record('ks-s1-1').done") is True)
+        r.overflow("케쌤 정답")
+        page.click("#ksNext")
+        page.wait_for_timeout(250)
+        r.check("다음 문장", page.evaluate("() => window.KingApp.__ui.kessam.itemId") == "ks-s1-2")
+        page.click("#ksBack")
+        page.wait_for_timeout(250)
+        page.click("#ksPlayS-kp-1")
+        page.wait_for_timeout(200)
+        r.check("의역 들음 표시", page.locator("#ksPair-kp-1.is-heard").count() == 1)
+        r.overflow("케쌤 의역")
+
+        page.evaluate("() => { window.KingApp.__ui.view='today'; window.KingApp.render(); }")
+        page.wait_for_timeout(200)
+        page.locator(".feature-tile", has_text="영어인바디 진단").click()
+        page.wait_for_timeout(250)
+        r.check("영어인바디 홈", page.evaluate("() => window.KingApp.__ui.view") == "twobody")
+        r.check("5항목 카드", page.locator(".two-axis-card").count() == 5, page.locator(".two-axis-card").count())
+        r.overflow("영어인바디 홈")
+        page.click("#twoStart")
+        page.wait_for_timeout(200)
+        r.check("진단 첫 문항", page.locator("#twoQ").count() == 1)
+        r.check("보기 3개", page.locator(".two-opt").count() == 3)
+        for _ in range(10):
+            page.click("#twoOpt-1")
+            page.wait_for_timeout(110)
+        r.check("진단 결과", page.evaluate("() => window.KingApp.__ui.two.phase") == "result")
+        r.check("9단계 게이지", page.locator(".two-step").count() == 9, page.locator(".two-step").count())
+        r.check("현재 단계 1칸", page.locator(".two-step.is-on").count() == 1)
+        r.check("5축 막대", page.locator(".two-axes .v20-axis").count() == 5, page.locator(".two-axes .v20-axis").count())
+        r.check("추천 코스 카드", page.locator("#twoRx").count() == 1)
+        r.check("결과 멘토 노트", page.locator("#twoNoteResult .two-expr").count() == 3)
+        r.check("진단 저장", page.evaluate("() => window.KingStore.two.last().step") >= 1,
+                page.evaluate("() => window.KingStore.two.last().step"))
+        r.overflow("영어인바디 결과")
+        if shots:
+            page.wait_for_timeout(800)
+            page.screenshot(path=os.path.join(SHOT_DIR, "31-twobody-result.png"), full_page=True)
+
+        # 중국어 모드 → 한 장 지도
+        page.locator(".seg-btn").nth(1).click()
+        page.wait_for_timeout(300)
+        r.check("중국어 전환", page.evaluate("() => window.KingStore.get().lang") == "zh")
+        page.evaluate("() => { window.KingApp.__ui.view='today'; window.KingApp.render(); }")
+        page.wait_for_timeout(250)
+        r.check("중국어 지도 타일", page.locator(".feature-tile", has_text="한 장 중국어 지도").count() == 1)
+        page.locator(".tab", has_text="도서관").click()
+        page.wait_for_timeout(250)
+        r.check("도서관 지도 카드", page.locator("#nodetourEntry").count() == 1)
+        page.click("#nodetourEntry")
+        page.wait_for_timeout(250)
+        r.check("지도 목록", page.evaluate("() => window.KingApp.__ui.view") == "nodetour")
+        r.check("지도 22장", page.locator(".nd-row").count() == 22, page.locator(".nd-row").count())
+        r.overflow("지도 목록")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "32-nodetour-list.png"))
+
+        page.click("#ndMap-zh-l1-hello")
+        page.wait_for_timeout(250)
+        r.check("지도 열림", page.evaluate("() => window.KingApp.__ui.view") == "nodetourMap")
+        r.check("문장 6개", page.locator(".nd-line").count() == 6, page.locator(".nd-line").count())
+        r.check("단골 실수 2개", page.locator(".nd-mistake").count() == 2, page.locator(".nd-mistake").count())
+        r.check("✕/✓ 비교", "我是很忙" in page.inner_text(".nd-mistakes") and "我很忙" in page.inner_text(".nd-mistakes"))
+        page.click("#ndPlay-0")
+        page.wait_for_timeout(150)
+        page.click("#ndSpoke-0")
+        page.wait_for_timeout(250)
+        r.check("따라 말함 표시", page.locator(".nd-line.is-spoke").count() == 1)
+        r.overflow("지도 화면")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "33-nodetour-map.png"), full_page=True)
+
+        page.click("#ndPrintSummary")
+        page.wait_for_timeout(250)
+        r.check("A4 요약지", page.evaluate("() => window.KingApp.__ui.view") == "nodetourPrint")
+        r.check("요약지 병음", "nǐ hǎo" in page.inner_text("#ndPaper"))
+        r.overflow("A4 요약지")
+        page.emulate_media(media="print")
+        page.wait_for_timeout(150)
+        st = {x["sel"]: x for x in print_state(page, ["#topbar", "#tabbar", ".sheet-nav", ".nd-paper", ".nd-table"])}
+        r.check("지도 인쇄: 상단 숨김", st["#topbar"]["display"] == "none", st["#topbar"].get("display"))
+        r.check("지도 인쇄: 탭 숨김", st["#tabbar"]["display"] == "none")
+        r.check("지도 인쇄: 요약지 보임", st[".nd-paper"]["display"] != "none")
+        r.check("지도 인쇄: 표 보임", st[".nd-table"]["display"] != "none")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "34-nodetour-print.png"), full_page=True)
+        page.emulate_media(media="screen")
+        page.wait_for_timeout(150)
+
+        page.click("#ndPrintQuiz")
+        page.wait_for_timeout(250)
+        r.check("A4 문제지", page.evaluate("() => window.KingApp.__ui.nodetour.printMode") == "quiz")
+        r.check("문제지 병음 가림", "nǐ hǎo" not in page.inner_text("#ndPaper"))
+        r.check("문제지 빈칸", page.locator("#ndPaper .is-blank").count() >= 6, page.locator("#ndPaper .is-blank").count())
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "35-nodetour-quiz.png"), full_page=True)
+        page.click("#ndPrintBack")
+        page.wait_for_timeout(200)
+        r.check("지도 복귀", page.evaluate("() => window.KingApp.__ui.view") == "nodetourMap")
+        page.click("#ndDone")
+        page.wait_for_timeout(250)
+        r.check("지도 완료 저장", page.evaluate("() => window.KingStore.nodetour.doneCount()") == 1)
+        r.overflow("지도 완료")
+
+        page.locator(".seg-btn").nth(0).click()
+        page.wait_for_timeout(250)
+        page.evaluate("() => { window.KingApp.__ui.view='today'; window.KingApp.render(); }")
+        page.wait_for_timeout(200)
+        r.check("영어 복귀", page.evaluate("() => window.KingStore.get().lang") == "en")
 
         page.wait_for_timeout(200)
         r.check("콘솔 에러 없음", not console_errors, console_errors[:3])

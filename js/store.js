@@ -39,6 +39,9 @@
       baegot: { scenes: {} },
       grammar: { items: {}, structures: {} },
       tutor: { turns: 0, sessions: 0, log: [], tutors: {} },
+      kessam: { items: {}, pairs: {} },
+      two: { last: null, notes: 0 },
+      nodetour: { maps: {} },
       createdAt: C.dateKey()
     };
   }
@@ -91,6 +94,9 @@
     st.baegot = normalizeBaegot(st.baegot);
     st.grammar = normalizeGrammar(st.grammar);
     st.tutor = normalizeTutor(st.tutor);
+    st.kessam = normalizeKessam(st.kessam);
+    st.two = normalizeTwo(st.two);
+    st.nodetour = normalizeNodetour(st.nodetour);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -1814,6 +1820,185 @@
     return tutorId ? log.filter(function (e) { return e.tutor === tutorId; }) : log.slice();
   }
 
+  /* ---------- 케쌤 5형식 영작 · 직역 vs 의역 ---------- */
+  function normalizeKessam(raw) {
+    var out = { items: {}, pairs: {} };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.items)) {
+      Object.keys(raw.items).forEach(function (k) {
+        var r = raw.items[k];
+        if (!isObj(r) || !k) return;
+        out.items[k.slice(0, 40)] = {
+          done: !!r.done,
+          tries: Math.max(0, Math.floor(Number(r.tries) || 0)),
+          firstTry: !!r.firstTry,
+          at: str(r.at) || null
+        };
+      });
+    }
+    if (isObj(raw.pairs)) {
+      Object.keys(raw.pairs).forEach(function (k) {
+        var r = raw.pairs[k];
+        if (!isObj(r) || !k) return;
+        out.pairs[k.slice(0, 40)] = {
+          heard: Math.max(0, Math.floor(Number(r.heard) || 0)),
+          at: str(r.at) || null
+        };
+      });
+    }
+    return out;
+  }
+
+  function kessamRecord(id) {
+    var r = get().kessam && get().kessam.items ? get().kessam.items[id] : null;
+    if (!isObj(r)) return { done: false, tries: 0, firstTry: false, at: null };
+    return r;
+  }
+
+  /** 영작 채점 결과를 저장합니다. 처음 맞히면 firstTry=true. */
+  function kessamSave(id, ok, firstTry) {
+    if (!id) return null;
+    var st = get();
+    if (!isObj(st.kessam)) st.kessam = { items: {}, pairs: {} };
+    if (!isObj(st.kessam.items)) st.kessam.items = {};
+    var cur = isObj(st.kessam.items[id]) ? st.kessam.items[id] : { done: false, tries: 0, firstTry: false, at: null };
+    cur.tries = Math.max(0, Math.floor(Number(cur.tries) || 0)) + 1;
+    if (ok) {
+      cur.done = true;
+      if (!cur.firstTry && cur.tries === 1) cur.firstTry = true;
+      if (firstTry) cur.firstTry = true;
+    }
+    cur.at = new Date().toISOString();
+    st.kessam.items[id] = cur;
+    save();
+    return cur;
+  }
+
+  function kessamDoneCount() {
+    var i = (get().kessam && get().kessam.items) || {};
+    return Object.keys(i).filter(function (k) { return i[k] && i[k].done; }).length;
+  }
+
+  function kessamPairHeard(pairId) {
+    if (!pairId) return null;
+    var st = get();
+    if (!isObj(st.kessam)) st.kessam = { items: {}, pairs: {} };
+    if (!isObj(st.kessam.pairs)) st.kessam.pairs = {};
+    var cur = isObj(st.kessam.pairs[pairId]) ? st.kessam.pairs[pairId] : { heard: 0, at: null };
+    cur.heard = Math.max(0, Math.floor(Number(cur.heard) || 0)) + 1;
+    cur.at = new Date().toISOString();
+    st.kessam.pairs[pairId] = cur;
+    save();
+    return cur;
+  }
+
+  function kessamPairsHeard() {
+    var p = (get().kessam && get().kessam.pairs) || {};
+    return Object.keys(p).filter(function (k) { return p[k] && p[k].heard > 0; }).length;
+  }
+
+  /* ---------- 영어인바디 진단 · 듀얼 멘토 ---------- */
+  function normalizeTwo(raw) {
+    var out = { last: null, notes: 0 };
+    if (!isObj(raw)) return out;
+    out.notes = Math.max(0, Math.floor(Number(raw.notes) || 0));
+    if (isObj(raw.last)) {
+      var ans = Array.isArray(raw.last.answers) ? raw.last.answers : [];
+      var clean = [];
+      for (var i = 0; i < 10; i++) {
+        var v = Math.floor(Number(ans[i]) || 0);
+        clean.push(v < 0 ? 0 : v > 2 ? 2 : v);
+      }
+      out.last = {
+        answers: clean,
+        pct: C.clamp(Math.floor(Number(raw.last.pct) || 0), 0, 100),
+        step: C.clamp(Math.floor(Number(raw.last.step) || 1), 1, 9),
+        courseId: str(raw.last.courseId).slice(0, 20),
+        at: str(raw.last.at) || null
+      };
+    }
+    return out;
+  }
+
+  /** 진단 결과를 저장합니다. (app이 KingTwoMentor.diagnose 결과를 넘깁니다) */
+  function twoSave(result) {
+    if (!result) return null;
+    var st = get();
+    if (!isObj(st.two)) st.two = { last: null, notes: 0 };
+    st.two.last = {
+      answers: (result.answers || []).slice(0, 10),
+      pct: C.clamp(Math.floor(Number(result.pct) || 0), 0, 100),
+      step: C.clamp(Math.floor(Number(result.step) || 1), 1, 9),
+      courseId: str(result.course ? result.course.id : "").slice(0, 20),
+      at: new Date().toISOString()
+    };
+    save();
+    return st.two.last;
+  }
+
+  function twoLast() {
+    return get().two ? get().two.last : null;
+  }
+
+  function twoNoteSeen() {
+    var st = get();
+    if (!isObj(st.two)) st.two = { last: null, notes: 0 };
+    st.two.notes += 1;
+    save();
+    return st.two.notes;
+  }
+
+  /* ---------- 한 장 중국어 지도 ---------- */
+  function normalizeNodetour(raw) {
+    var out = { maps: {} };
+    if (!isObj(raw) || !isObj(raw.maps)) return out;
+    Object.keys(raw.maps).forEach(function (k) {
+      var r = raw.maps[k];
+      if (!isObj(r) || !k) return;
+      out.maps[k.slice(0, 40)] = {
+        done: !!r.done,
+        heard: Math.max(0, Math.floor(Number(r.heard) || 0)),
+        spoke: Math.max(0, Math.floor(Number(r.spoke) || 0)),
+        at: str(r.at) || null
+      };
+    });
+    return out;
+  }
+
+  function nodetourRecord(id) {
+    var r = get().nodetour && get().nodetour.maps ? get().nodetour.maps[id] : null;
+    if (!isObj(r)) return { done: false, heard: 0, spoke: 0, at: null };
+    return r;
+  }
+
+  /** 지도 학습 상태를 바꿉니다. patch: {done, heard:true, spoke:n} */
+  function nodetourMark(id, patch) {
+    if (!id) return null;
+    var st = get();
+    if (!isObj(st.nodetour)) st.nodetour = { maps: {} };
+    if (!isObj(st.nodetour.maps)) st.nodetour.maps = {};
+    var cur = isObj(st.nodetour.maps[id]) ? st.nodetour.maps[id] : { done: false, heard: 0, spoke: 0, at: null };
+    var p = patch || {};
+    if (p.done) cur.done = true;
+    if (p.heard) cur.heard = Math.max(0, Math.floor(Number(cur.heard) || 0)) + 1;
+    if (typeof p.spoke === "number") cur.spoke = Math.max(0, Math.floor(p.spoke));
+    if (p.undone) cur.done = false;
+    cur.at = new Date().toISOString();
+    st.nodetour.maps[id] = cur;
+    save();
+    return cur;
+  }
+
+  function nodetourDoneCount() {
+    var m = (get().nodetour && get().nodetour.maps) || {};
+    return Object.keys(m).filter(function (k) { return m[k] && m[k].done; }).length;
+  }
+
+  function nodetourSpokenCount() {
+    var m = (get().nodetour && get().nodetour.maps) || {};
+    return Object.keys(m).filter(function (k) { return m[k] && m[k].spoke > 0; }).length;
+  }
+
   function resetAll() {
     var track = get().prefs.track;
     state = defaults();
@@ -1949,6 +2134,24 @@
       record: tutorRecord,
       session: tutorSession,
       log: tutorLog
+    },
+    kessam: {
+      record: kessamRecord,
+      save: kessamSave,
+      doneCount: kessamDoneCount,
+      pairHeard: kessamPairHeard,
+      pairsHeard: kessamPairsHeard
+    },
+    two: {
+      save: twoSave,
+      last: twoLast,
+      noteSeen: twoNoteSeen
+    },
+    nodetour: {
+      record: nodetourRecord,
+      mark: nodetourMark,
+      doneCount: nodetourDoneCount,
+      spokenCount: nodetourSpokenCount
     },
     output: {
       topic: outputTopic,

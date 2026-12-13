@@ -2451,10 +2451,10 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     flex: none !important; -webkit-overflow-scrolling: auto;
   }
   .view { animation: none !important; }
-  .topbar, .tabbar, .toast-host, .modal-host, .confetti-host, .sheet-nav, .view-head,
+  .topbar, .tabbar, .toast-host, .modal-host, .confetti-host, .sheet-nav, .view-head, .no-print,
   .ls-options, .ls-tools, .lsg-wrap, .ls-note, .sip-card, .sip-next, .print-banner { display: none !important; }
-  body:not([data-screen="sheet"]):not([data-screen="outputPrint"]) .main > .view { display: none !important; }
-  body:not([data-screen="sheet"]):not([data-screen="outputPrint"]) .main::after {
+  body:not([data-screen="sheet"]):not([data-screen="outputPrint"]):not([data-screen="nodetourPrint"]) .main > .view { display: none !important; }
+  body:not([data-screen="sheet"]):not([data-screen="outputPrint"]):not([data-screen="nodetourPrint"]) .main::after {
     content: "킹링고 — 학습지 뽑기 화면에서 인쇄하거나 PDF로 저장할 수 있어요.";
     display: block; padding: 40mm 0; font-size: 12pt; font-weight: 700; text-align: center;
   }
@@ -3511,6 +3511,301 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 .tt-report-better b { color: #1565a8; }
 .tt-report-why { margin: 0; font-size: 10.5px; font-weight: 700; color: var(--muted-2); line-height: 1.45; }
 
+/* ============================================================
+ * v21 — 케쌤 5형식 영작 · 영어인바디 진단 · 한 장 중국어 지도
+ * ============================================================ */
+.btn-tiny {
+  flex: 0 0 auto; padding: 5px 9px; border-radius: 9px; font-size: 10.5px; font-weight: 900;
+  border: 1.5px solid var(--line-2); background: #fff; color: var(--muted); white-space: nowrap;
+}
+.btn-tiny:active { transform: translateY(1px); }
+
+/* ---------- 공통 nav ---------- */
+.two-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.two-nav-label { font-size: 11px; font-weight: 900; color: var(--muted-2); }
+
+/* ---------- 케쌤 5형식 영작 ---------- */
+.ks-summary { padding: 14px; border-radius: 18px; }
+.ks-summary-row { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 10px; }
+.ks-summary-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.ks-summary-num { font-size: 22px; font-weight: 900; color: #2453c8; letter-spacing: -0.4px; }
+.ks-summary-label { font-size: 10.5px; font-weight: 800; color: var(--muted); }
+.ks-summary-side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; }
+.ks-summary-side b { font-size: 13px; font-weight: 900; color: var(--ink); }
+.ks-summary-side span { font-size: 9.5px; font-weight: 800; color: var(--muted-2); }
+.ks-lead { margin: 2px 2px 8px; font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+
+.ks-list { display: flex; flex-direction: column; gap: 7px; margin-top: 4px; }
+.ks-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px;
+  border: 2px solid var(--line); border-radius: 15px; background: #fff; text-align: left;
+}
+.ks-row.is-done { background: #f7fff0; border-color: #d9f2c0; }
+.ks-row-emoji { flex: 0 0 auto; font-size: 15px; font-weight: 900; color: #2453c8; min-width: 22px; text-align: center; }
+.ks-row-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ks-row-title { font-size: 12.5px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.ks-row-sub { font-size: 10.5px; font-weight: 700; color: var(--muted-2); overflow-wrap: anywhere; }
+.ks-row-state { flex: 0 0 auto; font-size: 10.5px; font-weight: 900; color: var(--muted-2); }
+.ks-row.is-done .ks-row-state { color: var(--green-dark); }
+
+.ks-pairs { display: flex; flex-direction: column; gap: 9px; margin-top: 4px; }
+.ks-pair { padding: 12px; border-radius: 16px; border: 2px solid var(--line); background: #fff; }
+.ks-pair.is-heard { border-color: #d8e6ff; background: #f8fbff; }
+.ks-pair-ko { margin: 0 0 7px; font-size: 12.5px; font-weight: 900; color: var(--ink); word-break: keep-all; }
+.ks-pair-line { display: flex; align-items: flex-start; gap: 7px; margin-top: 5px; }
+.ks-pair-tag {
+  flex: 0 0 auto; padding: 2px 7px; border-radius: 8px; font-size: 9px; font-weight: 900;
+  background: var(--bg-soft); color: var(--muted); white-space: nowrap;
+}
+.ks-pair-tag.is-straight { background: #f2f4f8; color: #6b7280; }
+.ks-pair-tag.is-native { background: #eaf1ff; color: #2453c8; }
+.ks-pair-text { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 800; color: var(--ink); line-height: 1.45; overflow-wrap: anywhere; }
+.ks-pair-text.is-native { color: #1b4fc4; }
+.ks-pair-why { margin: 8px 0 0; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+
+.ks-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+.ks-nav-label { font-size: 11px; font-weight: 900; color: var(--muted-2); }
+
+.ks-ask { padding: 14px; border-radius: 18px; }
+.ks-ask-tag { display: inline-block; padding: 3px 8px; border-radius: 8px; background: #eaf1ff; color: #2453c8; font-size: 9.5px; font-weight: 900; }
+.ks-ask-ko { margin: 8px 0 0; font-size: 16px; font-weight: 900; color: var(--ink); line-height: 1.4; word-break: keep-all; }
+.ks-ask-hint { margin: 7px 0 0; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+
+.ks-rooms { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+.ks-room {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 11px; text-align: left;
+  border: 2px dashed var(--line-2); border-radius: 14px; background: #fff;
+}
+.ks-room.is-filled { border-style: solid; border-color: #cfe3f8; background: #f6fbff; }
+.ks-room.is-wrong { border-color: #ffb4b4; background: #fff5f5; }
+.ks-room.is-ok { border-color: var(--green-line); background: var(--green-soft); }
+.ks-room-label {
+  flex: 0 0 auto; padding: 3px 7px; border-radius: 8px; background: var(--bg-soft);
+  font-size: 9.5px; font-weight: 900; color: var(--muted); white-space: nowrap;
+}
+.ks-room-word { flex: 1 1 auto; min-width: 0; font-size: 13.5px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.ks-room:not(.is-filled) .ks-room-word { color: var(--muted-2); font-weight: 800; }
+
+.ks-pool-wrap { margin: 4px 0 12px; padding: 12px; border-radius: 16px; background: var(--bg-soft); border: 1.5px solid var(--line); }
+.ks-pool-label { margin: 0 0 8px; font-size: 10px; font-weight: 800; color: var(--muted-2); line-height: 1.45; }
+.ks-pool { display: flex; flex-wrap: wrap; gap: 7px; }
+.ks-chip {
+  padding: 9px 11px; border-radius: 12px; border: 2px solid #d8e6ff; background: #fff;
+  box-shadow: 0 2px 0 #e6eefc; font-size: 12.5px; font-weight: 800; color: var(--ink);
+  max-width: 100%; text-align: left; overflow-wrap: anywhere;
+}
+.ks-chip:active { transform: translateY(2px); box-shadow: none; }
+.ks-chip.is-used { opacity: 0.35; box-shadow: none; border-style: dashed; }
+
+.ks-fb { margin: 6px 0 10px; padding: 13px; border-radius: 16px; border: 2px solid var(--line); background: var(--bg-soft); }
+.ks-fb.is-ok { background: var(--green-soft); border-color: var(--green-line); }
+.ks-fb.is-bad { background: #fff7f7; border-color: #ffdada; }
+.ks-fb-title { display: block; font-size: 12px; font-weight: 900; color: var(--ink); }
+.ks-fb-answer { margin: 7px 0 0; font-size: 14px; font-weight: 900; color: #2453c8; line-height: 1.45; overflow-wrap: anywhere; }
+.ks-fb.is-ok .ks-fb-answer { color: var(--green-dark); }
+.ks-fb-note { margin: 7px 0 0; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+.ks-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+
+/* ---------- 영어인바디 진단 ---------- */
+.two-banner {
+  display: flex; align-items: center; gap: 10px; width: 100%; margin: 10px 0 0; padding: 12px 13px;
+  border-radius: 16px; border: 2px solid #e6d7ff; background: linear-gradient(140deg, #faf5ff, #f2f8ff); text-align: left;
+}
+.two-banner.is-done { border-color: #d8e6ff; }
+.two-banner-emoji { flex: 0 0 auto; font-size: 20px; }
+.two-banner-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.two-banner-title { font-size: 13px; font-weight: 900; color: var(--ink); }
+.two-banner-sub { font-size: 10.5px; font-weight: 700; color: var(--muted-2); overflow-wrap: anywhere; }
+.two-banner-chev { flex: 0 0 auto; }
+
+.two-note { padding: 14px; border-radius: 18px; }
+.two-note-lead { margin: 2px 0 9px; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+.two-note-list { display: flex; flex-direction: column; gap: 8px; }
+.two-expr { padding: 10px 11px; border-radius: 13px; background: var(--bg-soft); border: 1.5px solid var(--line); }
+.two-expr-line { display: flex; align-items: flex-start; gap: 6px; }
+.two-expr-line.is-right { margin-top: 4px; flex-wrap: wrap; }
+.two-expr-x { flex: 0 0 auto; font-size: 11px; font-weight: 900; color: #d13b3b; }
+.two-expr-o { flex: 0 0 auto; font-size: 11px; font-weight: 900; color: var(--green-dark); }
+.two-expr-wrong { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 700; color: #9aa3b0; text-decoration: line-through; overflow-wrap: anywhere; }
+.two-expr-right { flex: 1 1 auto; min-width: 0; font-size: 12.5px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.two-expr-why { margin: 5px 0 0; font-size: 10px; font-weight: 700; color: var(--muted); line-height: 1.45; word-break: keep-all; }
+.two-expr-src { display: inline-block; margin-top: 5px; font-size: 9px; font-weight: 900; color: var(--muted-2); }
+.two-mentor { margin-top: 9px; padding: 11px 12px; border-radius: 14px; background: #fff; border: 1.5px solid var(--line); }
+.two-mentor-tag { display: inline-block; padding: 2px 7px; border-radius: 7px; font-size: 9px; font-weight: 900; }
+.two-mentor-tag.is-kr { background: #fff2e6; color: #b35c00; }
+.two-mentor-tag.is-en { background: #eaf1ff; color: #2453c8; }
+.two-mentor-title { display: block; margin-top: 5px; font-size: 11.5px; font-weight: 900; color: var(--ink); word-break: keep-all; }
+.two-mentor-body { margin: 4px 0 0; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+.two-homework { margin-top: 9px; padding: 11px 12px; border-radius: 14px; background: #fffaf0; border: 1.5px solid #ffe3b0; }
+.two-homework b { display: block; font-size: 11.5px; font-weight: 900; color: #9a6a00; word-break: keep-all; }
+.two-homework p { margin: 4px 0 0; font-size: 10.5px; font-weight: 700; color: #7a5a12; line-height: 1.5; word-break: keep-all; }
+
+.two-progress { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+.two-progress-label { font-size: 12px; font-weight: 900; color: var(--ink); }
+.two-progress-axis { font-size: 11px; font-weight: 900; color: #7d4bb0; }
+.view-twobody > .bar { margin-bottom: 12px; }
+.two-q { padding: 16px; border-radius: 18px; }
+.two-q-text { margin: 0; font-size: 15px; font-weight: 900; color: var(--ink); line-height: 1.45; word-break: keep-all; }
+.two-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.two-opt {
+  display: flex; align-items: flex-start; gap: 9px; width: 100%; padding: 12px 13px; text-align: left;
+  border: 2px solid var(--line-2); border-radius: 14px; background: #fff; font-size: 12.5px; font-weight: 800; color: var(--ink);
+}
+.two-opt-num {
+  flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; background: var(--bg-soft);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: var(--muted-2);
+}
+.two-opt-text { flex: 1 1 auto; min-width: 0; line-height: 1.45; word-break: keep-all; }
+.view-twobody > #twoPrev { margin-top: 12px; }
+
+.two-result {
+  padding: 16px; border-radius: 20px; text-align: center;
+  background: linear-gradient(150deg, #2453c8, #5b8dff); color: #fff;
+}
+.two-result-label { margin: 0; font-size: 10.5px; font-weight: 800; opacity: 0.85; }
+.two-result-step { margin: 4px 0 0; font-size: 36px; font-weight: 900; letter-spacing: -1px; }
+.two-result-name { margin: 2px 0 10px; font-size: 12.5px; font-weight: 900; }
+.two-result-desc { margin: 10px 0 0; font-size: 11px; font-weight: 700; line-height: 1.5; opacity: 0.92; word-break: keep-all; }
+.two-gauge { display: flex; align-items: flex-end; justify-content: center; gap: 4px; margin-top: 4px; }
+.two-step {
+  flex: 1 1 0; max-width: 30px; height: 16px; border-radius: 5px; background: rgba(255,255,255,.25);
+  display: inline-flex; align-items: flex-end; justify-content: center; padding-bottom: 2px;
+}
+.two-step b { font-size: 8px; font-weight: 900; color: #fff; opacity: .8; }
+.two-step.is-past { background: rgba(255,255,255,.5); }
+.two-step.is-on { height: 30px; background: #fff; }
+.two-step.is-on b { color: #2453c8; opacity: 1; font-size: 10px; }
+.two-axes { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.two-rx { padding: 14px; border-radius: 18px; margin-top: 12px; }
+.two-rx-head { display: flex; align-items: center; gap: 10px; }
+.two-rx-emoji { flex: 0 0 auto; font-size: 24px; }
+.two-rx-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.two-rx-title { font-size: 13px; font-weight: 900; color: var(--ink); }
+.two-rx-sub { font-size: 10.5px; font-weight: 700; color: var(--muted-2); }
+.two-rx-reason { margin: 9px 0 0; font-size: 11px; font-weight: 800; color: #2453c8; line-height: 1.5; word-break: keep-all; }
+.two-rx-plan { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.two-rx-plan li { font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.45; word-break: keep-all; }
+.two-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.two-last {
+  display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left;
+  padding: 13px 14px; border-radius: 16px; border: 2px solid #d8e6ff; background: #f6fbff; margin-bottom: 10px;
+}
+.two-last-label { font-size: 9.5px; font-weight: 900; color: var(--muted-2); }
+.two-last-step { font-size: 15px; font-weight: 900; color: #2453c8; }
+.two-last-course { font-size: 10.5px; font-weight: 800; color: var(--muted); }
+.two-axis-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 4px; }
+.two-axis-card { padding: 11px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; display: flex; flex-direction: column; gap: 2px; }
+.two-axis-emoji { font-size: 16px; }
+.two-axis-name { font-size: 12px; font-weight: 900; color: var(--ink); }
+.two-axis-desc { font-size: 9.5px; font-weight: 700; color: var(--muted-2); line-height: 1.4; word-break: keep-all; }
+.two-intro { padding: 14px; border-radius: 18px; margin: 10px 0; }
+.two-intro p { margin: 0; font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.55; word-break: keep-all; }
+.two-intro-tip { margin-top: 7px !important; color: var(--muted-2) !important; font-size: 10px !important; }
+
+/* ---------- 한 장 중국어 지도 ---------- */
+.nd-summary { padding: 14px; border-radius: 18px; }
+.nd-stat-row { display: flex; gap: 8px; margin-top: 10px; }
+.nd-stat { flex: 1 1 0; padding: 8px; border-radius: 11px; background: var(--bg-soft); text-align: center; }
+.nd-stat b { display: block; font-size: 14px; font-weight: 900; color: var(--ink); }
+.nd-stat span { font-size: 9.5px; font-weight: 800; color: var(--muted-2); }
+.nd-level-desc { margin: 0 2px 8px; font-size: 10.5px; font-weight: 700; color: var(--muted-2); line-height: 1.45; word-break: keep-all; }
+.nd-list { display: flex; flex-direction: column; gap: 7px; }
+.nd-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px; text-align: left;
+  border: 2px solid var(--line); border-radius: 15px; background: #fff;
+}
+.nd-row.is-done { background: #f7fff0; border-color: #d9f2c0; }
+.nd-row-emoji { flex: 0 0 auto; font-size: 19px; }
+.nd-row-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nd-row-title { font-size: 12.5px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.nd-row-sub { font-size: 10.5px; font-weight: 700; color: var(--muted-2); overflow-wrap: anywhere; }
+.nd-row-state { flex: 0 0 auto; font-size: 10.5px; font-weight: 900; color: var(--muted-2); }
+.nd-row.is-done .nd-row-state { color: var(--green-dark); }
+
+.nd-head { display: flex; align-items: flex-start; gap: 11px; padding: 14px; border-radius: 18px; background: linear-gradient(140deg, #fff7ef, #f2f8ff); border: 2px solid #ffe3c2; }
+.nd-head-emoji { flex: 0 0 auto; font-size: 28px; }
+.nd-head-copy { flex: 1 1 auto; min-width: 0; }
+.nd-head-level { margin: 0; font-size: 9.5px; font-weight: 900; color: #b35c00; }
+.nd-head-title { margin: 3px 0 0; font-size: 16px; font-weight: 900; color: var(--ink); letter-spacing: -0.3px; word-break: keep-all; }
+.nd-head-sub { margin: 3px 0 0; font-size: 10.5px; font-weight: 700; color: var(--muted); word-break: keep-all; }
+.nd-audio-row { display: flex; align-items: center; gap: 9px; margin: 10px 0; }
+.nd-audio-note { font-size: 9.5px; font-weight: 700; color: var(--muted-2); line-height: 1.4; }
+
+.nd-lines { display: flex; flex-direction: column; gap: 8px; }
+.nd-line { padding: 12px; border-radius: 15px; border: 2px solid var(--line); background: #fff; }
+.nd-line.is-spoke { border-color: var(--green-line); background: #fbfff6; }
+.nd-line-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.nd-zh { flex: 1 1 100%; font-size: 20px; font-weight: 900; color: var(--ink); letter-spacing: 0.5px; overflow-wrap: anywhere; }
+.nd-line-top .btn-tiny { flex: 0 0 auto; }
+.nd-pinyin { margin: 5px 0 0; font-size: 12px; font-weight: 800; color: #2453c8; }
+.nd-ko { margin: 3px 0 0; font-size: 12px; font-weight: 800; color: var(--ink); word-break: keep-all; }
+.nd-note { margin: 3px 0 0; font-size: 10px; font-weight: 700; color: var(--muted-2); line-height: 1.45; word-break: keep-all; }
+
+.nd-mistakes { display: flex; flex-direction: column; gap: 8px; }
+.nd-mistake { padding: 12px; border-radius: 15px; background: #fffaf8; border: 2px solid #ffe0d6; }
+.nd-mistake-row { display: flex; align-items: flex-start; gap: 6px; margin: 0; }
+.nd-mistake-row.is-right { margin-top: 4px; }
+.nd-mistake-mark { flex: 0 0 auto; font-size: 11px; font-weight: 900; }
+.nd-mistake-row.is-wrong .nd-mistake-mark { color: #d13b3b; }
+.nd-mistake-row.is-right .nd-mistake-mark { color: var(--green-dark); }
+.nd-mistake-text { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 800; color: var(--ink); line-height: 1.45; overflow-wrap: anywhere; }
+.nd-mistake-row.is-wrong .nd-mistake-text { color: #9aa3b0; text-decoration: line-through; }
+.nd-mistake-why { margin: 6px 0 6px; font-size: 10px; font-weight: 700; color: var(--muted); line-height: 1.45; word-break: keep-all; }
+
+.nd-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.nd-next {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; margin-top: 12px;
+  padding: 13px 14px; border-radius: 16px; border: 2px solid var(--line); background: var(--bg-soft);
+}
+.nd-next-label { font-size: 9.5px; font-weight: 900; color: var(--muted-2); }
+.nd-next b { font-size: 13px; font-weight: 900; color: var(--ink); }
+.nd-next-go { font-size: 10.5px; font-weight: 900; color: var(--blue-dark); }
+
+/* ---------- 중국어 지도 A4 인쇄 ---------- */
+.nd-paper { width: 100%; padding: 18px 16px; border-radius: 18px; background: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .08); }
+.nd-table { margin-top: 10px; border-top: 1.5px solid #111827; }
+.nd-tr {
+  display: grid; grid-template-columns: 18px minmax(0, 1.05fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start; column-gap: 6px; padding: 7px 0; border-bottom: 1px solid #e5e7eb;
+}
+.nd-thead { border-bottom: 1px solid #111827; }
+.nd-thead .nd-td { font-size: 9px; font-weight: 900; color: #6b7280; }
+.nd-td { min-width: 0; font-size: 11px; font-weight: 800; color: #111827; line-height: 1.4; overflow-wrap: anywhere; word-break: break-word; }
+.nd-no { flex: 0 0 18px; color: #9ca3af; }
+.nd-td.nd-zh { flex: 1 1 34%; font-size: 15px; font-weight: 900; letter-spacing: 0.5px; }
+.nd-td.nd-py { flex: 1 1 30%; color: #1d4ed8; }
+.nd-td.nd-ko { flex: 1 1 30%; }
+.nd-td.is-blank { min-height: 18px; border-bottom: 1px dashed #c7ccd4; }
+.nd-paper-mistakes { margin-top: 12px; padding-top: 10px; border-top: 1.5px dashed #9ca3af; }
+.nd-paper-sec { margin: 0 0 7px; font-size: 10.5px; font-weight: 900; color: #111827; }
+.nd-paper-mistake { margin-top: 8px; }
+.nd-pm-wrong { margin: 0; font-size: 10.5px; font-weight: 800; color: #6b7280; }
+.nd-pm-right { margin: 2px 0 0; font-size: 11px; font-weight: 900; color: #15803d; }
+.nd-pm-right.is-blank { color: #9ca3af; font-weight: 700; }
+.nd-pm-why { margin: 2px 0 0; font-size: 8.5px; font-weight: 700; color: #6b7280; line-height: 1.4; }
+.nd-paper-foot { margin: 12px 0 0; font-size: 8px; font-weight: 700; color: #9ca3af; text-align: right; }
+
+@media print {
+  body[data-screen="nodetourPrint"] .view-nodetour-print { padding: 0 !important; }
+  body[data-screen="nodetourPrint"] .nd-paper {
+    box-shadow: none; border-radius: 0; padding: 0; margin: 0;
+  }
+  body[data-screen="nodetourPrint"] .nd-table { margin-top: 4mm; border-top: 1.2pt solid #111827; }
+  body[data-screen="nodetourPrint"] .nd-tr { padding: 2.6mm 0; border-bottom: 0.5pt solid #d1d5db; }
+  body[data-screen="nodetourPrint"] .nd-thead .nd-td { font-size: 8pt; }
+  body[data-screen="nodetourPrint"] .nd-td { font-size: 10.5pt; }
+  body[data-screen="nodetourPrint"] .nd-td.nd-zh { font-size: 14pt; }
+  body[data-screen="nodetourPrint"] .nd-td.is-blank { min-height: 7mm; border-bottom: 0.6pt dashed #9ca3af; }
+  body[data-screen="nodetourPrint"] .nd-paper-mistakes { margin-top: 6mm; padding-top: 4mm; }
+  body[data-screen="nodetourPrint"] .nd-paper-sec { font-size: 10pt; }
+  body[data-screen="nodetourPrint"] .nd-paper-mistake { margin-top: 3.5mm; }
+  body[data-screen="nodetourPrint"] .nd-pm-wrong { font-size: 9.5pt; }
+  body[data-screen="nodetourPrint"] .nd-pm-right { font-size: 10pt; }
+  body[data-screen="nodetourPrint"] .nd-pm-why { font-size: 7.6pt; }
+  body[data-screen="nodetourPrint"] .nd-paper-foot { font-size: 7pt; }
+  body[data-screen="nodetourPrint"] .nd-paper-mistake { break-inside: avoid; page-break-inside: avoid; }
+}
+
 </style>
 </head>
 <body>
@@ -3533,6 +3828,9 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     <div class="noscript">킹링고는 자바스크립트가 필요해요. 브라우저 설정에서 자바스크립트를 켜 주세요.</div>
   </noscript>
 
+  
+  
+  
   
   
   
@@ -7510,6 +7808,1475 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 })(typeof window !== "undefined" ? window : this);
 
 ;
+/* 킹링고 — 케쌤영어식 5형식 방 채우기 & 직역 vs 의역 (순수 로직)
+ * 1부: 주어방 / 동사방 / 목적어방 / 보어방 / 수식어방에 단어를 올바른 순서로 넣어 영작합니다.
+ * 2부: 같은 한국어 뜻을 ① 정석 영작(토익·문어체) ② 원어민 일상 의역으로 나란히 비교합니다.
+ * DOM에 의존하지 않아 그대로 시험할 수 있습니다.
+ */
+(function (global) {
+  "use strict";
+
+  var C = global.KingCore;
+
+  var ROOMS = ["주어방", "동사방", "목적어방", "보어방", "수식어방"];
+
+  var STRUCTURES = [
+    {
+      id: "s1", no: 1, name: "1형식", pattern: "주어 + 동사", emoji: "①",
+      sub: "주어와 동사만으로 문장이 완결돼요",
+      tip: "go · come · sleep · fly처럼 혼자 쓰는 동사(완전자동사)는 목적어가 없어요."
+    },
+    {
+      id: "s2", no: 2, name: "2형식", pattern: "주어 + 동사 + 보어", emoji: "②",
+      sub: "동사 뒤에 주어를 설명하는 보어가 와요",
+      tip: "be · become · look · taste · feel 뒤에는 명사나 형용사(보어)가 와요. 부사는 안 돼요."
+    },
+    {
+      id: "s3", no: 3, name: "3형식", pattern: "주어 + 동사 + 목적어", emoji: "③",
+      sub: "동사가 목적어 하나를 데리고 가요",
+      tip: "like · watch · study처럼 목적어가 꼭 필요한 동사(타동사)예요."
+    },
+    {
+      id: "s4", no: 4, name: "4형식", pattern: "주어 + 동사 + 목적어(사람) + 목적어(것)", emoji: "④",
+      sub: "give · send · show처럼 '~에게 ~을' 두 개를 받아요",
+      tip: "사람 목적어가 먼저, 것 목적어가 뒤예요. 순서를 바꾸면 to/for를 붙여요."
+    },
+    {
+      id: "s5", no: 5, name: "5형식", pattern: "주어 + 동사 + 목적어 + 목적격보어", emoji: "⑤",
+      sub: "'~을 …하게 만들다/부르다'처럼 목적어를 설명해요",
+      tip: "make · call · elect · keep 뒤에서 목적어의 상태를 보어가 설명해요."
+    },
+    {
+      id: "s5b", no: 6, name: "5형식 사역·지각", pattern: "make/let/see + 목적어 + 동사원형", emoji: "⑤′",
+      sub: "시키는 것(make)과 보는 것(see)은 동사원형을 써요",
+      tip: "사역·지각동사 뒤 목적격보어는 to 없는 동사원형이에요. (make him go)"
+    },
+    {
+      id: "toinf", no: 7, name: "to부정사", pattern: "want/decide + to + 동사원형", emoji: "→",
+      sub: "'~하고 싶다/하기로 했다'는 to + 동사원형",
+      tip: "want · hope · decide · plan 뒤에는 to부정사가 와요."
+    },
+    {
+      id: "gerund", no: 8, name: "동명사", pattern: "enjoy/finish/quit + ~ing", emoji: "~ing",
+      sub: "동사에 ing를 붙여 명사처럼 써요",
+      tip: "enjoy · finish · quit · avoid 뒤에는 동명사(~ing)가 와요. to부정사는 안 돼요."
+    },
+    {
+      id: "prepo", no: 9, name: "짝꿍 전치사", pattern: "be interested in / depend on", emoji: "↔",
+      sub: "동사·형용사마다 전치사 짝이 정해져 있어요",
+      tip: "interested in · good at · depend on · listen to처럼 한 덩어리로 외워요."
+    },
+    {
+      id: "vit", no: 10, name: "자동사 vs 타동사", pattern: "hear the news / listen to the news", emoji: "⇄",
+      sub: "목적어를 바로 받는 동사와 전치사가 필요한 동사",
+      tip: "hear·reach는 목적어를 바로 받고, listen·arrive는 to/at이 필요해요."
+    },
+    {
+      id: "tofor", no: 11, name: "to / for 바꾸기", pattern: "gave the book to me / bought a bike for me", emoji: "⇢",
+      sub: "4형식을 3형식으로 바꿀 때 전치사를 골라요",
+      tip: "주는 느낌(give·send·show)은 to, 대신 사 주는 느낌(buy·make)은 for예요."
+    },
+    {
+      id: "passive", no: 12, name: "수동태", pattern: "be + 과거분사 (+ by)", emoji: "⟲",
+      sub: "'~되었다/~해졌다'는 be + p.p.",
+      tip: "수동태는 be동사 + 과거분사(p.p.)이고, 행동한 사람은 by로 붙여요."
+    }
+  ];
+
+  /* 1부 — 5형식 방 채우기 (구조마다 2문장) */
+  var ITEMS = [
+    {
+      id: "ks-s1-1", structureId: "s1", ko: "새들이 하늘을 날아요.",
+      slots: [
+        { room: "주어방", word: "Birds" },
+        { room: "동사방", word: "fly" },
+        { room: "수식어방", word: "in the sky" }
+      ],
+      extras: ["flies"],
+      hint: "주어 Birds가 복수라 동사에 -s를 붙이지 않아요.",
+      note: "1형식은 목적어가 없어요. in the sky는 '어디서'를 더하는 수식어예요."
+    },
+    {
+      id: "ks-s1-2", structureId: "s1", ko: "나는 매일 아침 일찍 일어나요.",
+      slots: [
+        { room: "주어방", word: "I" },
+        { room: "동사방", word: "get up" },
+        { room: "수식어방", word: "early every morning" }
+      ],
+      extras: ["gets up"],
+      hint: "I 뒤 동사는 원형이에요. get up은 '일어나다' 한 덩어리예요.",
+      note: "get up처럼 두 낱말이 한 동사인 경우도 1형식이에요."
+    },
+    {
+      id: "ks-s2-1", structureId: "s2", ko: "그 수프는 맛이 좋아요.",
+      slots: [
+        { room: "주어방", word: "The soup" },
+        { room: "동사방", word: "tastes" },
+        { room: "보어방", word: "good" }
+      ],
+      extras: ["goodly", "taste"],
+      hint: "감각동사 taste 뒤에는 형용사 good이 와요. goodly는 쓰지 않아요.",
+      note: "2형식 보어 자리에 부사(goodly)를 넣으면 틀려요. 형용사 good."
+    },
+    {
+      id: "ks-s2-2", structureId: "s2", ko: "그녀는 훌륭한 선생님이 되었어요.",
+      slots: [
+        { room: "주어방", word: "She" },
+        { room: "동사방", word: "became" },
+        { room: "보어방", word: "a great teacher" }
+      ],
+      extras: ["becomes"],
+      hint: "이야기가 과거라 became(과거형)을 써요.",
+      note: "become 뒤 명사 보어에는 관사 a를 붙여요."
+    },
+    {
+      id: "ks-s3-1", structureId: "s3", ko: "나는 커피를 좋아해요.",
+      slots: [
+        { room: "주어방", word: "I" },
+        { room: "동사방", word: "like" },
+        { room: "목적어방", word: "coffee" }
+      ],
+      extras: ["likes"],
+      hint: "주어가 I라 동사는 원형 like예요.",
+      note: "3형식은 동사 뒤에 목적어 하나. like coffee."
+    },
+    {
+      id: "ks-s3-2", structureId: "s3", ko: "그는 어제 그 영화를 봤어요.",
+      slots: [
+        { room: "주어방", word: "He" },
+        { room: "동사방", word: "watched" },
+        { room: "목적어방", word: "the movie" },
+        { room: "수식어방", word: "yesterday" }
+      ],
+      extras: ["looked"],
+      hint: "영화를 '보다'는 watch예요. look은 '눈을 돌리다'라서 movie를 못 받아요.",
+      note: "look at the movie라고 해야 하니, 목적어를 바로 받으려면 watch."
+    },
+    {
+      id: "ks-s4-1", structureId: "s4", ko: "그는 나에게 책 한 권을 주었어요.",
+      slots: [
+        { room: "주어방", word: "He" },
+        { room: "동사방", word: "gave" },
+        { room: "목적어방", word: "me", tag: "사람" },
+        { room: "목적어방", word: "a book", tag: "것" }
+      ],
+      extras: ["to me"],
+      hint: "사람(me)이 먼저, 것(a book)이 뒤예요.",
+      note: "사람 목적어에는 to를 붙이지 않아요. gave me a book."
+    },
+    {
+      id: "ks-s4-2", structureId: "s4", ko: "엄마가 나에게 편지를 보내셨어요.",
+      slots: [
+        { room: "주어방", word: "My mom" },
+        { room: "동사방", word: "sent" },
+        { room: "목적어방", word: "me", tag: "사람" },
+        { room: "목적어방", word: "a letter", tag: "것" }
+      ],
+      extras: ["a letter to me"],
+      hint: "sent도 give처럼 사람 + 것 순서예요.",
+      note: "to me를 따로 넣지 않아요. sent me a letter."
+    },
+    {
+      id: "ks-s5-1", structureId: "s5", ko: "그 소식이 나를 행복하게 했어요.",
+      slots: [
+        { room: "주어방", word: "The news" },
+        { room: "동사방", word: "made" },
+        { room: "목적어방", word: "me" },
+        { room: "보어방", word: "happy" }
+      ],
+      extras: ["happily"],
+      hint: "목적어 me를 설명하는 보어는 형용사 happy예요.",
+      note: "make + 목적어 + 형용사 = '~을 …하게 만들다'."
+    },
+    {
+      id: "ks-s5-2", structureId: "s5", ko: "우리는 그를 우리 반장으로 뽑았어요.",
+      slots: [
+        { room: "주어방", word: "We" },
+        { room: "동사방", word: "elected" },
+        { room: "목적어방", word: "him" },
+        { room: "보어방", word: "our class president" }
+      ],
+      extras: ["to be him"],
+      hint: "elect는 '뽑다'. 뽑힌 사람의 역할이 보어로 와요.",
+      note: "elect + 목적어 + 명사(역할). him은 목적격이에요."
+    },
+    {
+      id: "ks-s5b-1", structureId: "s5b", ko: "엄마는 내가 방을 청소하게 했어요.",
+      slots: [
+        { room: "주어방", word: "My mom" },
+        { room: "동사방", word: "made" },
+        { room: "목적어방", word: "me" },
+        { room: "보어방", word: "clean my room" }
+      ],
+      extras: ["to clean"],
+      hint: "사역동사 make 뒤 목적격보어는 to 없는 동사원형이에요.",
+      note: "made me clean (to clean ✕). 시키는 느낌은 to를 뺍니다."
+    },
+    {
+      id: "ks-s5b-2", structureId: "s5b", ko: "나는 그가 노래 부르는 것을 들었어요.",
+      slots: [
+        { room: "주어방", word: "I" },
+        { room: "동사방", word: "heard" },
+        { room: "목적어방", word: "him" },
+        { room: "보어방", word: "sing a song" }
+      ],
+      extras: ["to sing", "sang"],
+      hint: "지각동사 hear 뒤에도 동사원형 sing을 써요.",
+      note: "heard him sing (to sing·sang ✕). 처음부터 끝까지 들은 느낌이에요."
+    },
+    {
+      id: "ks-toinf-1", structureId: "toinf", ko: "나는 집에 가고 싶어요.",
+      slots: [
+        { room: "주어방", word: "I" },
+        { room: "동사방", word: "want" },
+        { room: "목적어방", word: "to go home" }
+      ],
+      extras: ["to go to home"],
+      hint: "home 앞에는 to를 붙이지 않아요. go home.",
+      note: "want + to부정사. go home은 한 덩어리로 외워요."
+    },
+    {
+      id: "ks-toinf-2", structureId: "toinf", ko: "그녀는 그 책을 읽기로 결정했어요.",
+      slots: [
+        { room: "주어방", word: "She" },
+        { room: "동사방", word: "decided" },
+        { room: "목적어방", word: "to read the book" }
+      ],
+      extras: ["reading"],
+      hint: "decide는 to부정사를 데리고 가요.",
+      note: "decided to read (reading ✕)."
+    },
+    {
+      id: "ks-gerund-1", structureId: "gerund", ko: "나는 책 읽는 것을 즐겨요.",
+      slots: [
+        { room: "주어방", word: "I" },
+        { room: "동사방", word: "enjoy" },
+        { room: "목적어방", word: "reading books" }
+      ],
+      extras: ["to read books"],
+      hint: "enjoy 뒤에는 동명사(~ing)만 와요.",
+      note: "enjoy reading (to read ✕)."
+    },
+    {
+      id: "ks-gerund-2", structureId: "gerund", ko: "그는 커피 마시는 것을 그만뒀어요.",
+      slots: [
+        { room: "주어방", word: "He" },
+        { room: "동사방", word: "quit" },
+        { room: "목적어방", word: "drinking coffee" }
+      ],
+      extras: ["to drink coffee"],
+      hint: "quit도 동명사를 써요. quit drinking.",
+      note: "quit + ~ing = '~을 끊다/그만두다'."
+    },
+    {
+      id: "ks-prepo-1", structureId: "prepo", ko: "나는 음악에 관심이 많아요.",
+      slots: [
+        { room: "주어방", word: "I" },
+        { room: "동사방", word: "am interested" },
+        { room: "수식어방", word: "in music" }
+      ],
+      extras: ["on music", "at music"],
+      hint: "interested의 짝꿍 전치사는 in이에요.",
+      note: "be interested in — in을 on으로 바꾸면 틀려요."
+    },
+    {
+      id: "ks-prepo-2", structureId: "prepo", ko: "그건 네 결정에 달려 있어요.",
+      slots: [
+        { room: "주어방", word: "It" },
+        { room: "동사방", word: "depends" },
+        { room: "수식어방", word: "on your decision" }
+      ],
+      extras: ["of your decision"],
+      hint: "depend의 짝꿍은 on이에요.",
+      note: "depend on = '~에 달려 있다'. of를 쓰지 않아요."
+    },
+    {
+      id: "ks-vit-1", structureId: "vit", ko: "나는 어제 그 소식을 들었어요.",
+      slots: [
+        { room: "주어방", word: "I" },
+        { room: "동사방", word: "heard" },
+        { room: "목적어방", word: "the news" },
+        { room: "수식어방", word: "yesterday" }
+      ],
+      extras: ["listened", "to the news"],
+      hint: "hear는 목적어를 바로 받아요. listen은 listen to가 되어야 해요.",
+      note: "heard the news ✓ / listened to the news ✓ — 섞으면 listened the news ✕."
+    },
+    {
+      id: "ks-vit-2", structureId: "vit", ko: "우리는 그 역에 도착했어요.",
+      slots: [
+        { room: "주어방", word: "We" },
+        { room: "동사방", word: "arrived" },
+        { room: "수식어방", word: "at the station" }
+      ],
+      extras: ["to the station"],
+      hint: "arrive의 짝꿍은 at(작은 장소)·in(도시·나라)이에요.",
+      note: "arrived at the station ✓ / arrived to ✕."
+    },
+    {
+      id: "ks-tofor-1", structureId: "tofor", ko: "그는 그 책을 나에게 주었어요.",
+      slots: [
+        { room: "주어방", word: "He" },
+        { room: "동사방", word: "gave" },
+        { room: "목적어방", word: "the book" },
+        { room: "수식어방", word: "to me" }
+      ],
+      extras: ["for me"],
+      hint: "give는 '주는' 동사라 to를 써요.",
+      note: "gave the book to me ✓ (for me ✕)."
+    },
+    {
+      id: "ks-tofor-2", structureId: "tofor", ko: "아빠가 나를 위해 자전거를 사 주셨어요.",
+      slots: [
+        { room: "주어방", word: "My dad" },
+        { room: "동사방", word: "bought" },
+        { room: "목적어방", word: "a bike" },
+        { room: "수식어방", word: "for me" }
+      ],
+      extras: ["to me"],
+      hint: "buy는 '대신 사 주는' 동사라 for를 써요.",
+      note: "bought a bike for me ✓ (to me ✕)."
+    },
+    {
+      id: "ks-passive-1", structureId: "passive", ko: "그 편지는 그가 썼어요.",
+      slots: [
+        { room: "주어방", word: "The letter" },
+        { room: "동사방", word: "was written" },
+        { room: "수식어방", word: "by him" }
+      ],
+      extras: ["wrote", "by he"],
+      hint: "수동태는 was + 과거분사 written. by 뒤에는 목적격 him.",
+      note: "was written by him ✓ / wrote by he ✕."
+    },
+    {
+      id: "ks-passive-2", structureId: "passive", ko: "이 다리는 1990년에 지어졌어요.",
+      slots: [
+        { room: "주어방", word: "This bridge" },
+        { room: "동사방", word: "was built" },
+        { room: "수식어방", word: "in 1990" }
+      ],
+      extras: ["built", "was build"],
+      hint: "build의 과거분사는 built예요.",
+      note: "was built ✓ / was build ✕."
+    }
+  ];
+
+  /* 2부 — 정석 영작 vs 원어민 의역 */
+  var PAIRS = [
+    {
+      id: "kp-1", ko: "이거 얼마예요?", straight: "What is the price of this?",
+      native: "How much is it?",
+      why: "한국어 '가격'을 price로 옮기면 딱딱해요. 일상에서는 How much is it? 한마디면 끝나요."
+    },
+    {
+      id: "kp-2", ko: "물 좀 주시겠어요?", straight: "Would you give me some water?",
+      native: "Could I get some water?",
+      why: "부탁은 Would you give ~보다 Could I get ~?이 더 부드럽게 들려요."
+    },
+    {
+      id: "kp-3", ko: "저는 커피를 좋아해요.", straight: "I like coffee.",
+      native: "I'm a coffee person.",
+      why: "취향을 '사람'으로 표현하면 원어민처럼 자연스러워요."
+    },
+    {
+      id: "kp-4", ko: "그거 완전 대박이었어.", straight: "It was a complete big hit.",
+      native: "It was amazing!",
+      why: "'대박'을 big hit으로 옮기면 어색해요. 감탄은 amazing · awesome."
+    },
+    {
+      id: "kp-5", ko: "너무 피곤해 죽겠어.", straight: "I am tired to death.",
+      native: "I'm exhausted.",
+      why: "'죽겠다'를 to death로 옮기기보다 형용사 하나(exhausted)가 자연스러워요."
+    },
+    {
+      id: "kp-6", ko: "시간 있어?", straight: "Do you have time?",
+      native: "Got a minute?",
+      why: "짧게 물을 때는 Got a minute?이 훨씬 편해요."
+    },
+    {
+      id: "kp-7", ko: "다시 한 번 말해 줄래?", straight: "Would you say it again?",
+      native: "Could you say that again?",
+      why: "못 들었을 때 가장 무난한 표현은 Could you say that again?이에요."
+    },
+    {
+      id: "kp-8", ko: "그 사람 어때?", straight: "How is that person?",
+      native: "What's he like?",
+      why: "성격·인상을 물을 때는 What's he like?예요. How is he?는 안부예요."
+    },
+    {
+      id: "kp-9", ko: "저 지금 퇴근해요.", straight: "I get off work now.",
+      native: "I'm heading home from work.",
+      why: "지금 하는 일은 현재진행형으로, '퇴근길'은 heading home from work가 자연스러워요."
+    },
+    {
+      id: "kp-10", ko: "모르겠어요.", straight: "I do not know.",
+      native: "I have no idea.",
+      why: "회화에서는 I have no idea.를 훨씬 자주 써요."
+    },
+    {
+      id: "kp-11", ko: "천천히 말해 주세요.", straight: "Please speak slowly.",
+      native: "Could you slow down?",
+      why: "부탁에는 Could you ~?가 공손해요. slow down은 '속도를 늦추다'."
+    },
+    {
+      id: "kp-12", ko: "밥 먹었어?", straight: "Did you eat a meal?",
+      native: "Have you eaten?",
+      why: "식사 여부는 Have you eaten?으로 가볍게 물어요."
+    }
+  ];
+
+  function norm(s) {
+    return String(s == null ? "" : s)
+      .replace(/[’‘`]/g, "'")
+      .replace(/[.!?]+$/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  }
+
+  function structureById(id) {
+    for (var i = 0; i < STRUCTURES.length; i++) if (STRUCTURES[i].id === id) return STRUCTURES[i];
+    return null;
+  }
+
+  function byId(id) {
+    for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i];
+    return null;
+  }
+
+  function itemsOf(structureId) {
+    return ITEMS.filter(function (it) { return it.structureId === structureId; });
+  }
+
+  function pairById(id) {
+    for (var i = 0; i < PAIRS.length; i++) if (PAIRS[i].id === id) return PAIRS[i];
+    return null;
+  }
+
+  /** 방 이름 목록 (주어방 → 동사방 → 목적어방 …) */
+  function roomsOf(item) {
+    return (item && item.slots ? item.slots : []).map(function (s) { return s.room; });
+  }
+
+  /** 정답 문장 */
+  function answerOf(item) {
+    if (!item) return "";
+    return item.slots.map(function (s) { return s.word; }).join(" ") + ".";
+  }
+
+  /** 방에 넣을 단어 칩 (정답 단어 + 함정 단어를 섞어서) */
+  function poolOf(item) {
+    if (!item) return [];
+    var chips = item.slots.map(function (s, i) { return { text: s.word, slot: i }; });
+    (item.extras || []).forEach(function (w) { chips.push({ text: w, slot: -1 }); });
+    return C ? C.shuffle(chips) : chips;
+  }
+
+  /** 배치 결과를 채점합니다. placed[i]는 i번 방에 놓인 단어(없으면 빈 문자열). */
+  function check(item, placed) {
+    if (!item) return { ok: false, wrong: [], answer: "" };
+    var wrong = [];
+    item.slots.forEach(function (s, i) {
+      if (norm(placed && placed[i]) !== norm(s.word)) wrong.push(i);
+    });
+    return {
+      ok: wrong.length === 0,
+      wrong: wrong,
+      answer: answerOf(item),
+      filled: (placed || []).filter(function (x) { return !!x; }).length
+    };
+  }
+
+  /** 틀린 문장을 간격 반복 복습 항목으로 만듭니다. */
+  function sipItem(item) {
+    if (!item) return null;
+    var answer = answerOf(item);
+    var others = [];
+    ITEMS.forEach(function (it) {
+      if (it.id === item.id) return;
+      others.push(answerOf(it));
+    });
+    var bag = C ? C.shuffle(others) : others;
+    var choices = bag.slice(0, 3).concat([answer]);
+    if (C) choices = C.shuffle(choices);
+    return {
+      id: "kessam-" + item.id, lang: "en", source: "kessam", kind: "output",
+      ask: "이 뜻에 맞는 영어 문장을 고르세요", prompt: item.ko,
+      sub: (structureById(item.structureId) || {}).name || "케쌤 5형식",
+      answer: answer, choices: choices, reading: "", note: item.note || "",
+      speak: answer, unitNo: 0
+    };
+  }
+
+  /** 구조별 진행 (완료 수 / 시도 수) */
+  function progressOf(records) {
+    var rec = records || {};
+    return STRUCTURES.map(function (st) {
+      var list = itemsOf(st.id);
+      var done = 0;
+      list.forEach(function (it) { if (rec[it.id] && rec[it.id].done) done += 1; });
+      return { id: st.id, total: list.length, done: done };
+    });
+  }
+
+  global.KING_KESSAM = {
+    rooms: ROOMS,
+    structures: STRUCTURES,
+    items: ITEMS,
+    pairs: PAIRS,
+    structureById: structureById,
+    byId: byId,
+    itemsOf: itemsOf,
+    pairById: pairById,
+    roomsOf: roomsOf,
+    answerOf: answerOf,
+    poolOf: poolOf,
+    check: check,
+    sipItem: sipItem,
+    progressOf: progressOf
+  };
+})(typeof window !== "undefined" ? window : this);
+
+;
+/* 킹링고 — 투멘토잉글리쉬식 영어인바디 진단 & 듀얼 멘토 복습 노트 (순수 로직)
+ * ① 9단계 영어인바디: 발음·듣기·속도·어휘·유창성 5개 항목 10문항 약식 진단 → 1~9단계 + 맞춤 코스 처방
+ * ② 듀얼 멘토 복습 노트: 최근 학습에서 자주 막힌 표현 3개 + 한국인 멘토의 이번 주 꿀팁·과제
+ * DOM에 의존하지 않아 그대로 시험할 수 있습니다.
+ */
+(function (global) {
+  "use strict";
+
+  var AXES = [
+    { id: "pron", label: "발음", emoji: "🗣️", desc: "소리를 또박또박 내는 힘" },
+    { id: "listen", label: "듣기", emoji: "🎧", desc: "원어민 말을 받아내는 힘" },
+    { id: "speed", label: "속도", emoji: "⚡", desc: "생각을 바로 말로 바꾸는 힘" },
+    { id: "vocab", label: "어휘", emoji: "📚", desc: "쓸 수 있는 단어의 양" },
+    { id: "fluent", label: "유창성", emoji: "💬", desc: "끊기지 않고 이어 가는 힘" }
+  ];
+
+  /* 5개 항목 × 2문항 = 10문항, 보기마다 0·1·2점 */
+  var QUESTIONS = [
+    {
+      id: "q1", axis: "pron", q: "긴 영어 문장을 소리 내어 읽을 때 나는?",
+      opts: [
+        { text: "단어마다 끊겨서 읽어요", score: 0 },
+        { text: "아는 단어는 이어서 읽어요", score: 1 },
+        { text: "문장을 한 덩어리로 자연스럽게 읽어요", score: 2 }
+      ]
+    },
+    {
+      id: "q2", axis: "pron", q: "th · r · l 발음은 어떻게 하나요?",
+      opts: [
+        { text: "한국어 소리로 대신해요", score: 0 },
+        { text: "어떤 소리는 되고 어떤 소리는 안 돼요", score: 1 },
+        { text: "혀 위치를 알고 구분해서 말해요", score: 2 }
+      ]
+    },
+    {
+      id: "q3", axis: "listen", q: "원어민이 빠르게 말하면?",
+      opts: [
+        { text: "거의 못 알아들어요", score: 0 },
+        { text: "아는 단어만 들려요", score: 1 },
+        { text: "대부분 들려요", score: 2 }
+      ]
+    },
+    {
+      id: "q4", axis: "listen", q: "미드·유튜브를 자막 없이 보면?",
+      opts: [
+        { text: "자막이 없으면 포기해요", score: 0 },
+        { text: "쉬운 문장은 들려요", score: 1 },
+        { text: "자막 없이도 줄거리를 따라가요", score: 2 }
+      ]
+    },
+    {
+      id: "q5", axis: "speed", q: "영어로 말할 때 속도는?",
+      opts: [
+        { text: "생각하느라 자주 멈춰요", score: 0 },
+        { text: "준비한 문장은 바로 나와요", score: 1 },
+        { text: "질문을 받으면 바로 대답해요", score: 2 }
+      ]
+    },
+    {
+      id: "q6", axis: "speed", q: "한국어로 생각하고 영어로 옮기나요?",
+      opts: [
+        { text: "항상 옮겨요. 시간이 오래 걸려요", score: 0 },
+        { text: "짧은 문장은 바로 나와요", score: 1 },
+        { text: "영어로 바로 말해요", score: 2 }
+      ]
+    },
+    {
+      id: "q7", axis: "vocab", q: "바로 뜻이 떠오르는 영어 단어는?",
+      opts: [
+        { text: "300개 이하예요", score: 0 },
+        { text: "1,000개 정도예요", score: 1 },
+        { text: "3,000개 이상이에요", score: 2 }
+      ]
+    },
+    {
+      id: "q8", axis: "vocab", q: "모르는 단어가 나오면?",
+      opts: [
+        { text: "문장 전체를 놓쳐요", score: 0 },
+        { text: "뜻을 짐작해 봐요", score: 1 },
+        { text: "문맥으로 넘기고 계속 들어요", score: 2 }
+      ]
+    },
+    {
+      id: "q9", axis: "fluent", q: "3분 자기소개를 하면?",
+      opts: [
+        { text: "한 문장도 어려워요", score: 0 },
+        { text: "외운 문장으로 겨우 해요", score: 1 },
+        { text: "즉석에서 3분을 말해요", score: 2 }
+      ]
+    },
+    {
+      id: "q10", axis: "fluent", q: "대화가 끊겼을 때?",
+      opts: [
+        { text: "어색해서 말을 못 이어요", score: 0 },
+        { text: "질문을 되돌려 물어요", score: 1 },
+        { text: "되묻고 이어서 설명해요", score: 2 }
+      ]
+    }
+  ];
+
+  var LEVELS = [
+    { step: 1, name: "첫걸음", desc: "인사와 알파벳부터. 짧은 소리 내기부터 시작해요.", minutes: 5 },
+    { step: 2, name: "단어 씨앗", desc: "자주 쓰는 단어 300개로 짧은 문장을 만들어요.", minutes: 5 },
+    { step: 3, name: "짧은 문장", desc: "1~3형식 짧은 문장을 듣고 따라 말해요.", minutes: 7 },
+    { step: 4, name: "일상 입문", desc: "카페·식당·길 묻기 같은 생활 문장이 나와요.", minutes: 8 },
+    { step: 5, name: "여행 회화", desc: "공항·호텔·쇼핑에서 필요한 말을 스스로 해요.", minutes: 10 },
+    { step: 6, name: "일상 대화", desc: "취미·감정·계획을 이어서 말할 수 있어요.", minutes: 10 },
+    { step: 7, name: "의견 말하기", desc: "좋아하는 이유와 생각을 근거와 함께 말해요.", minutes: 12 },
+    { step: 8, name: "업무 영어", desc: "회의·메일·전화에서 정확하게 말해요.", minutes: 15 },
+    { step: 9, name: "자유 대화", desc: "주제를 바꿔 가며 원어민과 자유롭게 이야기해요.", minutes: 15 }
+  ];
+
+  var COURSES = [
+    {
+      id: "starter", name: "왕초보 탈출", emoji: "🌱", steps: 4,
+      desc: "알파벳·발음·기초 문장을 하루 5분으로",
+      plan: [
+        "1주: 인사 10문장 + 발음 5쌍(th·r·l) 소리 내기",
+        "2주: 1~3형식 짧은 문장 20개 듣고 따라 말하기",
+        "3주: 카페·식당 상황 문장으로 30초 말하기"
+      ]
+    },
+    {
+      id: "travel", name: "여행 영어", emoji: "✈️", steps: 5,
+      desc: "공항·호텔·식당·길 찾기에서 바로 쓰는 말",
+      plan: [
+        "1주: 공항·호텔 체크인 대화 2장면",
+        "2주: 식당 주문·계산·포장 표현",
+        "3주: 길 묻기·교통·문제 생겼을 때 말하기"
+      ]
+    },
+    {
+      id: "daily", name: "일상 회화", emoji: "☕", steps: 5,
+      desc: "취미·감정·계획을 이어서 말하는 연습",
+      plan: [
+        "1주: 내 하루·취미 말하기 1분",
+        "2주: 감정·의견 표현 + 되묻기",
+        "3주: 3턴 대화를 스스로 이어 가기"
+      ]
+    },
+    {
+      id: "business", name: "비즈니스 영어", emoji: "💼", steps: 6,
+      desc: "회의·메일·전화에서 정확하게 말하기",
+      plan: [
+        "1주: 회의 시작·진행 표현 10개",
+        "2주: 일정·숫자·요청을 정확히 말하기",
+        "3주: 메일 낭독과 전화 응대 롤플레이"
+      ]
+    },
+    {
+      id: "pron", name: "발음 교정", emoji: "🎙️", steps: 4,
+      desc: "한국인이 어려운 소리만 골라 잡기",
+      plan: [
+        "1주: th · r · l · v/f 최소 대립쌍",
+        "2주: 단어 강세와 문장 리듬",
+        "3주: 1분 녹음 비교로 억양 다듬기"
+      ]
+    },
+    {
+      id: "exam", name: "시험 대비", emoji: "📝", steps: 6,
+      desc: "토익·오픽 유형 문장을 정확하게",
+      plan: [
+        "1주: 파트별 빈출 문장 30개",
+        "2주: 오픽 주제별 3문장 답변",
+        "3주: 실전 모의 답변 녹음·교정"
+      ]
+    }
+  ];
+
+  /* 자주 막히는 표현이 아직 기록에 없을 때 쓰는 씨앗 3개 */
+  var COMMON_ERRORS = [
+    {
+      wrong: "I very like coffee.", right: "I really like coffee.",
+      why: "very는 형용사·부사만 꾸며요. 동사 like를 강조할 때는 really를 써요.", source: "기본"
+    },
+    {
+      wrong: "I am go to home.", right: "I'm going home.",
+      why: "be동사와 동사원형을 같이 쓰지 않아요. go home에는 to도 붙이지 않아요.", source: "기본"
+    },
+    {
+      wrong: "He is more taller than me.", right: "He is taller than me.",
+      why: "비교급(-er)에 more를 겹쳐 쓰지 않아요.", source: "기본"
+    },
+    {
+      wrong: "I have been here since three years.", right: "I have been here for three years.",
+      why: "기간에는 for, 시작점에는 since를 써요.", source: "기본"
+    },
+    {
+      wrong: "Can you explain me this?", right: "Can you explain this to me?",
+      why: "explain은 explain + 것 + to + 사람 순서예요.", source: "기본"
+    }
+  ];
+
+  var TIPS = [
+    {
+      title: "이번 주 꿀팁 · 소리부터 잡으면 말이 빨라져요",
+      body: "문장을 눈으로 읽지 말고, ① 듣기 → ② 따라 말하기 → ③ 안 보고 말하기 순서로 하루 3문장만 하세요. 3일이면 입이 먼저 기억해요."
+    },
+    {
+      title: "이번 주 꿀팁 · '한국어 → 영어'를 끊으세요",
+      body: "말하기 전에 한국어로 문장을 만들면 속도가 절반이 돼요. 짧은 표현(30개)을 통째로 외워 두면 바로 튀어나와요."
+    },
+    {
+      title: "이번 주 꿀팁 · 틀린 문장은 하나만 고치세요",
+      body: "한 문장에서 고칠 점을 동시에 3개 고치면 다 잊어버려요. 이번 주는 '동사 모양(시제·s)' 하나만 신경 쓰세요."
+    },
+    {
+      title: "이번 주 꿀팁 · 입 밖으로 3번, 손으로 1번",
+      body: "말로 3번, 종이에 1번 쓰면 기억이 오래가요. 킹링고 A4 학습지에 그 문장을 적어 두고 다음 날 다시 읽어 보세요."
+    },
+    {
+      title: "이번 주 꿀팁 · 질문을 되돌려 보세요",
+      body: "대답이 막히면 같은 질문을 되돌려 물어보세요(How about you?). 대화가 끊기지 않고 시간도 벌 수 있어요."
+    }
+  ];
+
+  var NATIVE_TIPS = [
+    {
+      title: "원어민 멘토 · 짧게 끊어 말하기",
+      body: "길게 말하려다 틀리기보다 3~5단어로 끊어 또박또박 말하는 편이 자연스러워요. And · so · but으로 이어 붙이면 됩니다."
+    },
+    {
+      title: "원어민 멘토 · 강세가 뜻을 바꿔요",
+      body: "I didn't say HE stole it 같은 문장은 강세 위치에 따라 뜻이 달라져요. 녹음해서 강세를 흉내 내 보세요."
+    },
+    {
+      title: "원어민 멘토 · fillers를 써 보세요",
+      body: "'음…', '뭐랄까' 대신 Well · You know · Let me think를 넣으면 자연스럽게 시간을 벌 수 있어요."
+    }
+  ];
+
+  var ASSIGNMENTS = [
+    {
+      title: "이번 주 과제 · 막힌 표현 3개로 30초 말하기",
+      body: "아래 3개 표현을 각각 다른 상황으로 바꿔 30초씩 말해 보고, 녹음해서 한 번 들어 보세요."
+    },
+    {
+      title: "이번 주 과제 · 3문장 일기",
+      body: "오늘 있었던 일을 3문장으로 적고 소리 내어 읽어 보세요. 틀린 곳은 하나만 고치면 됩니다."
+    },
+    {
+      title: "이번 주 과제 · 되묻기 5번",
+      body: "대화 중에 모르면 Could you say that again?으로 5번 되물어 보세요. 끊기지 않는 연습이 돼요."
+    }
+  ];
+
+  function axisById(id) {
+    for (var i = 0; i < AXES.length; i++) if (AXES[i].id === id) return AXES[i];
+    return null;
+  }
+
+  function courseById(id) {
+    for (var i = 0; i < COURSES.length; i++) if (COURSES[i].id === id) return COURSES[i];
+    return COURSES[0];
+  }
+
+  function levelOf(step) {
+    var n = Math.max(1, Math.min(9, Math.floor(Number(step) || 1)));
+    for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].step === n) return LEVELS[i];
+    return LEVELS[0];
+  }
+
+  /** answers: 각 문항에서 고른 보기 번호(0·1·2)의 배열 */
+  function answersToScores(answers) {
+    var out = [];
+    QUESTIONS.forEach(function (q, i) {
+      var pick = answers && answers[i];
+      var idx = Number(pick);
+      if (!isFinite(idx) || idx < 0 || idx > 2) idx = 0;
+      out.push(q.opts[idx].score);
+    });
+    return out;
+  }
+
+  /** 항목별 점수 (각 4점 만점) */
+  function axisScores(answers) {
+    var scores = answersToScores(answers);
+    return AXES.map(function (ax) {
+      var got = 0, max = 0, count = 0;
+      QUESTIONS.forEach(function (q, i) {
+        if (q.axis !== ax.id) return;
+        got += scores[i];
+        max += 2;
+        count += 1;
+      });
+      return {
+        id: ax.id, label: ax.label, emoji: ax.emoji, desc: ax.desc,
+        score: got, max: max, count: count,
+        pct: max ? Math.round((got / max) * 100) : 0
+      };
+    });
+  }
+
+  /** 전체 점수 → 1~9단계 */
+  function stepOf(pct) {
+    var p = Math.max(0, Math.min(100, Number(pct) || 0));
+    return Math.max(1, Math.min(9, Math.round((p / 100) * 8) + 1));
+  }
+
+  /** 단계와 약한 항목으로 코스를 처방합니다. */
+  function prescribe(step, axes) {
+    var list = (axes || []).slice().sort(function (a, b) { return a.pct - b.pct || a.score - b.score; });
+    var weak = list[0] || { id: "vocab", label: "어휘", pct: 0 };
+    var n = Math.max(1, Math.min(9, Math.floor(Number(step) || 1)));
+    var course, reason;
+
+    if (n <= 2) {
+      course = "starter"; reason = "기초를 세우는 단계예요. 인사와 짧은 문장부터 소리 내어 익혀요.";
+    } else if (weak.pct < 50) {
+      if (weak.id === "pron") { course = "pron"; reason = "발음이 가장 약해요. 소리를 먼저 잡으면 듣기까지 같이 좋아져요."; }
+      else if (weak.id === "vocab") { course = n <= 4 ? "starter" : "daily"; reason = "쓸 수 있는 단어가 적어요. 자주 쓰는 단어부터 늘려요."; }
+      else if (weak.id === "listen") { course = "daily"; reason = "듣기가 약해요. 짧은 대화를 듣고 받아쓰는 연습이 필요해요."; }
+      else if (weak.id === "speed") { course = "daily"; reason = "생각을 말로 바꾸는 속도가 느려요. 통문장을 외워 바로 말해요."; }
+      else { course = "daily"; reason = "대화를 이어 가는 힘이 약해요. 3턴 대화 연습부터 해요."; }
+    } else if (n <= 3) {
+      course = "starter"; reason = "기초를 다지는 단계예요. 짧은 문장을 소리 내어 익혀요.";
+    } else if (n <= 5) {
+      course = "travel"; reason = "생활·여행 문장이 딱 맞는 단계예요. 상황별로 말해 봐요.";
+    } else if (n <= 7) {
+      course = "daily"; reason = "일상 대화를 넓힐 단계예요. 취미·의견을 이어서 말해요.";
+    } else {
+      course = "business"; reason = "정확하게 말하는 단계예요. 업무 표현과 긴 문장을 다듬어요.";
+    }
+
+    var c = courseById(course);
+    return {
+      courseId: c.id, courseName: c.name, courseEmoji: c.emoji, courseDesc: c.desc,
+      reason: reason, plan: c.plan.slice(),
+      weakest: { id: weak.id, label: weak.label, pct: weak.pct }
+    };
+  }
+
+  /** 진단 전체 결과 */
+  function diagnose(answers) {
+    var axes = axisScores(answers);
+    var got = 0, max = 0;
+    axes.forEach(function (a) { got += a.score; max += a.max; });
+    var pct = max ? Math.round((got / max) * 100) : 0;
+    var step = stepOf(pct);
+    var level = levelOf(step);
+    var sorted = axes.slice().sort(function (a, b) { return b.pct - a.pct; });
+    var rx = prescribe(step, axes);
+    return {
+      answers: answersToScores(answers),
+      axes: axes,
+      total: got, max: max, pct: pct,
+      step: step, level: level,
+      strongest: sorted[0] || null,
+      weakest: sorted[sorted.length - 1] || null,
+      course: courseById(rx.courseId),
+      prescription: rx,
+      at: new Date().toISOString()
+    };
+  }
+
+  /* ---------- 듀얼 멘토 복습 노트 ---------- */
+
+  function pad2(n) { return n < 10 ? "0" + n : String(n); }
+
+  /** 월~일 주간 범위 (예: 2026-12-13 → 12/7 ~ 12/13) */
+  function weekRange(dateKey) {
+    var key = String(dateKey || "");
+    var m = key.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    var d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date();
+    var day = d.getDay();               // 0=일
+    var back = day === 0 ? 6 : day - 1; // 월요일까지
+    var start = new Date(d.getTime() - back * 86400000);
+    var end = new Date(start.getTime() + 6 * 86400000);
+    return (start.getMonth() + 1) + "/" + start.getDate() + " ~ " + (end.getMonth() + 1) + "/" + end.getDate();
+  }
+
+  /** 주차 번호(연속된 주) — 팁을 돌려 쓰기 위한 씨앗 */
+  function weekSeed(dateKey) {
+    var key = String(dateKey || "");
+    var m = key.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return 0;
+    var t = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return Math.floor(t / (7 * 86400000));
+  }
+
+  function pick(list, seed) {
+    if (!list.length) return null;
+    var i = Math.abs(Math.floor(Number(seed) || 0)) % list.length;
+    return list[i];
+  }
+
+  /** 최근 학습에서 자주 막힌 표현 (최대 3개) */
+  function stuckExpressions(state, sipItems) {
+    var out = [], seen = {};
+    function add(wrong, right, why, source) {
+      var key = String(right || "").toLowerCase();
+      if (!right || seen[key] || out.length >= 3) return;
+      seen[key] = true;
+      out.push({ wrong: String(wrong || ""), right: String(right || ""), why: String(why || ""), source: source || "학습" });
+    }
+
+    var rp = (state && state.roleplay && state.roleplay.corrected) || [];
+    rp.forEach(function (c) { add(c.mine, c.fix, c.tip, "롤플레이"); });
+
+    (sipItems || []).forEach(function (it) {
+      if (!it || !it.answer) return;
+      if (it.source === "kessam" || it.source === "grammar" || it.source === "tutor" || it.source === "baegot") {
+        add(it.prompt, it.answer, it.note, it.source === "kessam" ? "5형식 영작" : it.source === "grammar" ? "서술형 문법" : it.source === "tutor" ? "프리토크" : "배곳");
+      }
+    });
+
+    (state && state.grammar && state.grammar.structures ? Object.keys(state.grammar.structures) : []).forEach(function (id) {
+      var s = state.grammar.structures[id];
+      if (!s || !s.wrongChips) return;
+      Object.keys(s.wrongChips).forEach(function (chip) {
+        add(chip, "", "", "서술형 문법");
+      });
+    });
+
+    if (out.length < 3) {
+      var seeds = COMMON_ERRORS.slice();
+      for (var i = 0; i < seeds.length && out.length < 3; i++) {
+        var c = seeds[i];
+        add(c.wrong, c.right, c.why, c.source);
+      }
+    }
+    return out.slice(0, 3);
+  }
+
+  /** 듀얼 멘토 복습 노트 */
+  function mentorNote(state, sipItems, dateKey) {
+    var seed = weekSeed(dateKey);
+    var kr = pick(TIPS, seed);
+    var en = pick(NATIVE_TIPS, seed);
+    var as = pick(ASSIGNMENTS, seed + 1);
+    return {
+      week: weekRange(dateKey),
+      expressions: stuckExpressions(state, sipItems),
+      krMentor: { name: "한국인 멘토 지니", title: kr.title, body: kr.body },
+      nativeMentor: { name: "원어민 멘토 Emma", title: en.title, body: en.body },
+      assignment: { title: as.title, body: as.body }
+    };
+  }
+
+  /** 막힌 표현 하나를 간격 반복 복습 항목으로 만듭니다. others에는 보기로 쓸 다른 문장을 넘깁니다. */
+  function sipItemFor(expr, index, others) {
+    if (!expr || !expr.right) return null;
+    var pool = (others && others.length ? others.slice() : COMMON_ERRORS.map(function (c) { return c.right; }))
+      .filter(function (x) { return !!x && String(x).toLowerCase() !== String(expr.right).toLowerCase(); });
+    var choices = pool.slice(0, 3).concat([expr.right]);
+    return {
+      id: "two-mentor-" + (index || 0) + "-" + String(expr.right).replace(/\W+/g, "-").slice(0, 30).toLowerCase(),
+      lang: "en", source: "twomentor", kind: "output",
+      ask: "원어민은 이렇게 말해요 — 알맞은 문장을 고르세요",
+      prompt: expr.wrong || "이 표현을 바르게 고쳐 보세요",
+      sub: expr.source || "듀얼 멘토 노트",
+      answer: expr.right,
+      choices: choices,
+      reading: "", note: expr.why || "", speak: expr.right, unitNo: 0
+    };
+  }
+
+  global.KING_TWOMENTOR = {
+    axes: AXES,
+    questions: QUESTIONS,
+    levels: LEVELS,
+    courses: COURSES,
+    commonErrors: COMMON_ERRORS,
+    tips: TIPS,
+    nativeTips: NATIVE_TIPS,
+    assignments: ASSIGNMENTS,
+    axisById: axisById,
+    courseById: courseById,
+    levelOf: levelOf,
+    answersToScores: answersToScores,
+    axisScores: axisScores,
+    stepOf: stepOf,
+    prescribe: prescribe,
+    diagnose: diagnose,
+    weekRange: weekRange,
+    weekSeed: weekSeed,
+    stuckExpressions: stuckExpressions,
+    mentorNote: mentorNote,
+    sipItemFor: sipItemFor
+  };
+})(typeof window !== "undefined" ? window : this);
+
+;
+/* 킹링고 — 돌아가지 않는 중국어 「한 장 지도」 & 단골 실수 (순수 로직)
+ * 지도 한 장 = 간체자 + 성조 병음 + 한국어 해석 + 맨 아래 한국인 단골 실수(✕ → ✓).
+ * 성조·발음 핵심 4장, 1급 8장, 2급 10장 = 22장.
+ * DOM에 의존하지 않아 그대로 시험할 수 있습니다.
+ */
+(function (global) {
+  "use strict";
+
+  var LEVELS = [
+    { id: "tone", name: "성조·발음", emoji: "🎵", desc: "중국어 소리의 뼈대 — 성조 4개와 한국인이 어려운 소리" },
+    { id: "1", name: "1급", emoji: "①", desc: "인사·숫자·시간·식당·길 — 여행 가서 바로 쓰는 기본" },
+    { id: "2", name: "2급", emoji: "②", desc: "쇼핑·병원·전화·교통·의견 — 대화가 길어지는 표현" }
+  ];
+
+  var MAPS = [
+    /* ---------- 성조·발음 핵심 4장 ---------- */
+    {
+      id: "zh-tone-1", level: "tone", no: 1, emoji: "🎵", title: "사성 성조", sub: "한 글자에 네 가지 높낮이",
+      lines: [
+        { zh: "妈", pinyin: "mā", ko: "엄마", note: "1성 — 높고 평평하게 쭉" },
+        { zh: "麻", pinyin: "má", ko: "저리다", note: "2성 — 올라가기(?)처럼" },
+        { zh: "马", pinyin: "mǎ", ko: "말", note: "3성 — 내려갔다 올라오기(∨)" },
+        { zh: "骂", pinyin: "mà", ko: "꾸짖다", note: "4성 — 세게 내려가기(!)" },
+        { zh: "吗", pinyin: "ma", ko: "~인가요?", note: "경성 — 힘 빼고 가볍게" }
+      ],
+      mistakes: [
+        { wrong: "mā mā ✕ (둘 다 1성)", right: "māma ✓ (엄마)", why: "妈妈는 둘째 음절을 힘 빼고 가볍게(경성) 읽어요." },
+        { wrong: "mǎ mǎ ✕ (말 말)", right: "māma ✓ (엄마)", why: "성조가 다르면 다른 단어예요. 엄마는 māma." }
+      ]
+    },
+    {
+      id: "zh-tone-2", level: "tone", no: 2, emoji: "🎶", title: "3성 연속 · 不·一 변조", sub: "붙으면 소리가 바뀌어요",
+      lines: [
+        { zh: "你好", pinyin: "nǐ hǎo → ní hǎo", ko: "안녕하세요", note: "3성+3성은 앞을 2성으로" },
+        { zh: "很好", pinyin: "hěn hǎo → hén hǎo", ko: "아주 좋아요", note: "같은 규칙" },
+        { zh: "不是", pinyin: "bú shì", ko: "아니에요", note: "不은 4성 앞에서 2성" },
+        { zh: "一个", pinyin: "yí ge", ko: "하나", note: "一은 4성 앞에서 2성" },
+        { zh: "一样", pinyin: "yíyàng", ko: "같다", note: "一의 변조" },
+        { zh: "不去", pinyin: "bú qù", ko: "안 가요", note: "不 + 4성 = bú" }
+      ],
+      mistakes: [
+        { wrong: "nǐ hǎo ✕ (3성+3성 그대로)", right: "ní hǎo ✓", why: "3성이 두 개 붙으면 앞 글자를 2성으로 올려요." },
+        { wrong: "bù shì ✕", right: "bú shì ✓", why: "不 뒤에 4성이 오면 不은 2성(bú)으로 변해요." }
+      ]
+    },
+    {
+      id: "zh-tone-3", level: "tone", no: 3, emoji: "👄", title: "한국인이 어려운 발음", sub: "zh ch sh r · j q x · ü",
+      lines: [
+        { zh: "知道", pinyin: "zhīdào", ko: "알다", note: "zh — 혀를 말아 '쯔'" },
+        { zh: "吃饭", pinyin: "chīfàn", ko: "밥 먹다", note: "ch — 혀를 말고 바람" },
+        { zh: "老师", pinyin: "lǎoshī", ko: "선생님", note: "sh — '쉬'에 가깝게" },
+        { zh: "人", pinyin: "rén", ko: "사람", note: "r — '르'보다 '즈'" },
+        { zh: "谢谢", pinyin: "xièxie", ko: "고마워요", note: "x — '씨'와 '시' 사이" },
+        { zh: "去", pinyin: "qù", ko: "가다", note: "q — '취'에 가깝게" },
+        { zh: "女", pinyin: "nǚ", ko: "여자", note: "ü — 입술 오므리고 '위'" }
+      ],
+      mistakes: [
+        { wrong: "sīfu ✕ (스승님을 s로)", right: "shīfu ✓", why: "师父는 sh — 혀를 말아 올려요." },
+        { wrong: "qù를 '쿠'로 발음 ✕", right: "qù ✓ ('취'에 가깝게)", why: "q는 ㅋ가 아니에요. 입술을 오므린 '취'." }
+      ]
+    },
+    {
+      id: "zh-tone-4", level: "tone", no: 4, emoji: "🔊", title: "경성과 헷갈리는 소리", sub: "가볍게 읽는 글자 · s/sh · 4성/2성",
+      lines: [
+        { zh: "我们", pinyin: "wǒmen", ko: "우리", note: "们은 경성 — 가볍게" },
+        { zh: "什么", pinyin: "shénme", ko: "무엇", note: "么는 경성" },
+        { zh: "桌子", pinyin: "zhuōzi", ko: "책상", note: "子는 경성" },
+        { zh: "四", pinyin: "sì", ko: "넷", note: "4성 — s는 혀를 안 말아요" },
+        { zh: "十", pinyin: "shí", ko: "열", note: "2성 — sh는 혀를 말아요" },
+        { zh: "是", pinyin: "shì", ko: "~이다", note: "4성 sh" }
+      ],
+      mistakes: [
+        { wrong: "sì ✕ (넷과 열을 섞음)", right: "shí ✓ (열)", why: "四는 sì(4성), 十은 shí(2성). 숫자 주문에서 자주 틀려요." },
+        { wrong: "wǒ men ✕ (둘 다 힘주기)", right: "wǒmen ✓", why: "们·么·子 같은 꼬리 글자는 힘을 빼요." }
+      ]
+    },
+
+    /* ---------- 1급 8장 ---------- */
+    {
+      id: "zh-l1-hello", level: "1", no: 1, emoji: "👋", title: "인사", sub: "만나고 헤어질 때",
+      lines: [
+        { zh: "你好！", pinyin: "nǐ hǎo", ko: "안녕하세요!", note: "아침·저녁 모두 써요" },
+        { zh: "谢谢！", pinyin: "xièxie", ko: "고마워요!", note: "가볍게 두 번" },
+        { zh: "对不起。", pinyin: "duìbuqǐ", ko: "죄송합니다.", note: "가게에서 부딪혔을 때도" },
+        { zh: "没关系。", pinyin: "méi guānxi", ko: "괜찮아요.", note: "对不起의 짝" },
+        { zh: "再见！", pinyin: "zàijiàn", ko: "또 봐요!", note: "또 만나다 = 再 + 见" },
+        { zh: "请问，", pinyin: "qǐngwèn", ko: "실례지만,", note: "질문 전에 붙이는 말" }
+      ],
+      mistakes: [
+        { wrong: "我是很忙 ✕", right: "我很忙 ✓", why: "형용사가 서술어일 때 是를 넣지 않아요. '나는 바빠요'는 我很忙." },
+        { wrong: "我是好 ✕", right: "我很好 ✓", why: "你好吗?의 대답은 我很好. 是를 쓰지 않아요." }
+      ]
+    },
+    {
+      id: "zh-l1-number", level: "1", no: 2, emoji: "🔢", title: "숫자", sub: "가격·개수 세기",
+      lines: [
+        { zh: "一", pinyin: "yī", ko: "1", note: "한자 숫자" },
+        { zh: "二", pinyin: "èr", ko: "2", note: "수를 셀 때" },
+        { zh: "两", pinyin: "liǎng", ko: "2 (개수)", note: "两个人 두 명" },
+        { zh: "十", pinyin: "shí", ko: "10", note: "2성" },
+        { zh: "百", pinyin: "bǎi", ko: "100", note: "3성" },
+        { zh: "零", pinyin: "líng", ko: "0", note: "전화번호에도" }
+      ],
+      mistakes: [
+        { wrong: "二个人 ✕", right: "两个人 ✓", why: "사람·물건을 셀 때 2는 两 — 两杯咖啡(커피 두 잔)." },
+        { wrong: "十을 'sí'로 ✕", right: "shí ✓", why: "十은 2성 shí, 四는 4성 sì예요." }
+      ]
+    },
+    {
+      id: "zh-l1-time", level: "1", no: 3, emoji: "🕒", title: "시간·날짜", sub: "몇 시, 며칠",
+      lines: [
+        { zh: "现在几点？", pinyin: "xiànzài jǐ diǎn?", ko: "지금 몇 시예요?", note: "几点 = 몇 시" },
+        { zh: "三点半。", pinyin: "sān diǎn bàn", ko: "3시 30분.", note: "半 = 30분" },
+        { zh: "今天几号？", pinyin: "jīntiān jǐ hào?", ko: "오늘 며칠이에요?", note: "날짜는 号" },
+        { zh: "十二月十三号。", pinyin: "shí'èr yuè shísān hào", ko: "12월 13일.", note: "月·号 순서" },
+        { zh: "半个小时", pinyin: "bàn ge xiǎoshí", ko: "30분", note: "半小时" },
+        { zh: "明天见。", pinyin: "míngtiān jiàn", ko: "내일 봐요.", note: "见 = 만나다" }
+      ],
+      mistakes: [
+        { wrong: "三点三十分 ✕ (회화)", right: "三点半 ✓", why: "30분은 半으로 짧게 말해요." },
+        { wrong: "今天十三日 ✕ (회화)", right: "今天十三号 ✓", why: "날짜를 말할 때 일상에서는 号를 써요." }
+      ]
+    },
+    {
+      id: "zh-l1-restaurant", level: "1", no: 4, emoji: "🍜", title: "식당 주문", sub: "주문하고 계산하기",
+      lines: [
+        { zh: "服务员！", pinyin: "fúwùyuán!", ko: "점원 불러요!", note: "식당에서 손 들고" },
+        { zh: "我要这个。", pinyin: "wǒ yào zhège", ko: "이거 주세요.", note: "메뉴를 가리키며" },
+        { zh: "不要辣的。", pinyin: "bú yào là de", ko: "안 맵게 해 주세요.", note: "辣 = 맵다" },
+        { zh: "好吃！", pinyin: "hǎochī!", ko: "맛있어요!", note: "吃가 들어간 칭찬" },
+        { zh: "买单。", pinyin: "mǎidān", ko: "계산해 주세요.", note: "계산 = 买单" },
+        { zh: "打包。", pinyin: "dǎbāo", ko: "포장해 주세요.", note: "싸다 = 打包" }
+      ],
+      mistakes: [
+        { wrong: "我不要辣 ✕", right: "我不要辣的 ✓", why: "'매운 것'은 형용사 + 的 — 辣的." },
+        { wrong: "请给我水一杯 ✕", right: "请给我一杯水 ✓", why: "중국어는 '수량 + 명사' 순서 — 一杯水." }
+      ]
+    },
+    {
+      id: "zh-l1-direction", level: "1", no: 5, emoji: "🧭", title: "길·방향", sub: "화장실·역 찾기",
+      lines: [
+        { zh: "洗手间在哪儿？", pinyin: "xǐshǒujiān zài nǎr?", ko: "화장실이 어디예요?", note: "在哪儿 = 어디에" },
+        { zh: "一直走。", pinyin: "yìzhí zǒu", ko: "쭉 가세요.", note: "一直 = 곧장" },
+        { zh: "往左拐。", pinyin: "wǎng zuǒ guǎi", ko: "왼쪽으로 도세요.", note: "往 = ~쪽으로" },
+        { zh: "远不远？", pinyin: "yuǎn bu yuǎn?", ko: "멀어요?", note: "동사 반복 질문" },
+        { zh: "很近。", pinyin: "hěn jìn", ko: "가까워요.", note: "近 = 가깝다" },
+        { zh: "我迷路了。", pinyin: "wǒ mílù le", ko: "길을 잃었어요.", note: "迷路 = 길을 잃다" }
+      ],
+      mistakes: [
+        { wrong: "我想去家 ✕", right: "我想回家 ✓", why: "'집에 가다'는 回家 — 去를 쓰지 않아요." },
+        { wrong: "在哪儿去？ ✕", right: "怎么去？ ✓", why: "가는 방법은 怎么去, 위치는 在哪儿예요." }
+      ]
+    },
+    {
+      id: "zh-l1-verb", level: "1", no: 6, emoji: "🏃", title: "기본 동작", sub: "먹고 보고 사는 말",
+      lines: [
+        { zh: "吃", pinyin: "chī", ko: "먹다", note: "吃饭 = 밥 먹다" },
+        { zh: "喝", pinyin: "hē", ko: "마시다", note: "喝水 = 물 마시다" },
+        { zh: "说", pinyin: "shuō", ko: "말하다", note: "说中文 = 중국어로 말하다" },
+        { zh: "看", pinyin: "kàn", ko: "보다", note: "看电影 = 영화 보다" },
+        { zh: "听", pinyin: "tīng", ko: "듣다", note: "听不懂 = 못 알아듣다" },
+        { zh: "买", pinyin: "mǎi", ko: "사다", note: "买东西 = 물건 사다" },
+        { zh: "做", pinyin: "zuò", ko: "하다", note: "做饭 = 요리하다" }
+      ],
+      mistakes: [
+        { wrong: "我有不去 ✕", right: "我没去 ✓", why: "과거의 부정은 没(有). 有를 부정어로 쓰지 않아요." },
+        { wrong: "我不有车 ✕", right: "我没有车 ✓", why: "'없다'는 没有 — 不有라고 하지 않아요." }
+      ]
+    },
+    {
+      id: "zh-l1-feel", level: "1", no: 7, emoji: "😊", title: "감정", sub: "기쁨·피곤·걱정",
+      lines: [
+        { zh: "我很高兴。", pinyin: "wǒ hěn gāoxìng", ko: "기뻐요.", note: "高兴 = 기쁘다" },
+        { zh: "我有点累。", pinyin: "wǒ yǒudiǎn lèi", ko: "좀 피곤해요.", note: "有点 = 조금" },
+        { zh: "别担心。", pinyin: "bié dānxīn", ko: "걱정 마세요.", note: "别 = ~하지 마" },
+        { zh: "太好了！", pinyin: "tài hǎo le!", ko: "정말 좋아요!", note: "太 ~了 = 너무 ~" },
+        { zh: "我很忙。", pinyin: "wǒ hěn máng", ko: "바빠요.", note: "형용사 앞에 很" },
+        { zh: "我很难过。", pinyin: "wǒ hěn nánguò", ko: "슬퍼요.", note: "难过 = 슬프다" }
+      ],
+      mistakes: [
+        { wrong: "我是很忙 ✕", right: "我很忙 ✓", why: "형용사 술어에는 是를 쓰지 않아요." },
+        { wrong: "我很很高兴 ✕", right: "我很高兴 ✓", why: "정도부사 很은 한 번만 붙여요." }
+      ]
+    },
+    {
+      id: "zh-l1-sorry", level: "1", no: 8, emoji: "🙏", title: "사과·부탁", sub: "미안해요, 다시 말해 주세요",
+      lines: [
+        { zh: "对不起，我迟到了。", pinyin: "duìbuqǐ, wǒ chídào le", ko: "미안해요, 늦었어요.", note: "迟到 = 지각하다" },
+        { zh: "请再说一遍。", pinyin: "qǐng zài shuō yí biàn", ko: "다시 한 번 말해 주세요.", note: "遍 = 번(횟수)" },
+        { zh: "可以帮我吗？", pinyin: "kěyǐ bāng wǒ ma?", ko: "도와줄 수 있어요?", note: "帮 = 돕다" },
+        { zh: "麻烦你。", pinyin: "máfan nǐ", ko: "수고스럽지만 부탁해요.", note: "가게에서 자주" },
+        { zh: "没问题。", pinyin: "méi wèntí", ko: "문제없어요.", note: "问题 = 문제" },
+        { zh: "慢慢说，好吗？", pinyin: "mànman shuō, hǎo ma?", ko: "천천히 말해 줄래요?", note: "慢慢 = 천천히" }
+      ],
+      mistakes: [
+        { wrong: "我道歉你 ✕", right: "我向你道歉 ✓", why: "'~에게 사과하다'는 向 + 사람 + 道歉." },
+        { wrong: "请帮我吗 ✕", right: "请帮我一下 ✓", why: "부탁은 请 + 사람 + 동사. 一下를 붙이면 부드러워요." }
+      ]
+    },
+
+    /* ---------- 2급 10장 ---------- */
+    {
+      id: "zh-l2-shopping", level: "2", no: 1, emoji: "🛍️", title: "쇼핑·가격", sub: "얼마예요, 깎아 주세요",
+      lines: [
+        { zh: "多少钱？", pinyin: "duōshao qián?", ko: "얼마예요?", note: "多少 = 얼마" },
+        { zh: "太贵了。", pinyin: "tài guì le", ko: "너무 비싸요.", note: "贵 = 비싸다" },
+        { zh: "便宜一点吧。", pinyin: "piányi yìdiǎn ba", ko: "좀 싸게 해 주세요.", note: "一点 = 조금" },
+        { zh: "可以刷卡吗？", pinyin: "kěyǐ shuākǎ ma?", ko: "카드 되나요?", note: "刷卡 = 카드 긁다" },
+        { zh: "我看看。", pinyin: "wǒ kànkan", ko: "구경만 할게요.", note: "동사 반복 = 잠깐" },
+        { zh: "有大一点的吗？", pinyin: "yǒu dà yìdiǎn de ma?", ko: "더 큰 거 있어요?", note: "大 + 一点" }
+      ],
+      mistakes: [
+        { wrong: "便宜吧 ✕", right: "便宜一点吧 ✓", why: "'조금'을 넣어야 부탁으로 들려요 — 一点." },
+        { wrong: "我付钱卡 ✕", right: "我刷卡 ✓", why: "카드 계산은 刷卡 한 덩어리예요." }
+      ]
+    },
+    {
+      id: "zh-l2-body", level: "2", no: 2, emoji: "🏥", title: "병원·몸", sub: "아파요, 약 주세요",
+      lines: [
+        { zh: "我不舒服。", pinyin: "wǒ bù shūfu", ko: "몸이 안 좋아요.", note: "舒服 = 편하다" },
+        { zh: "头疼。", pinyin: "tóuténg", ko: "머리가 아파요.", note: "疼 = 아프다" },
+        { zh: "发烧。", pinyin: "fāshāo", ko: "열이 나요.", note: "发烧 = 열나다" },
+        { zh: "肚子疼。", pinyin: "dùzi téng", ko: "배가 아파요.", note: "肚子 = 배" },
+        { zh: "去医院。", pinyin: "qù yīyuàn", ko: "병원에 가요.", note: "医院 = 병원" },
+        { zh: "吃药。", pinyin: "chī yào", ko: "약을 먹어요.", note: "약은 吃!" }
+      ],
+      mistakes: [
+        { wrong: "喝药 ✕", right: "吃药 ✓", why: "중국어에서 약은 '먹는' 것 — 吃药." },
+        { wrong: "我发烧了很高 ✕", right: "我发高烧了 ✓", why: "'고열'은 发高烧 한 덩어리예요." }
+      ]
+    },
+    {
+      id: "zh-l2-phone", level: "2", no: 3, emoji: "📞", title: "전화·약속", sub: "여보세요, 몇 시에 만나요",
+      lines: [
+        { zh: "喂？", pinyin: "wéi?", ko: "여보세요?", note: "전화 받을 때만" },
+        { zh: "你是谁？", pinyin: "nǐ shì shéi?", ko: "누구세요?", note: "谁 = 누구" },
+        { zh: "我找王先生。", pinyin: "wǒ zhǎo Wáng xiānsheng", ko: "왕 씨를 찾습니다.", note: "找 = 찾다" },
+        { zh: "现在不方便。", pinyin: "xiànzài bù fāngbiàn", ko: "지금은 좀 어려워요.", note: "方便 = 편하다" },
+        { zh: "我们几点见面？", pinyin: "wǒmen jǐ diǎn jiànmiàn?", ko: "몇 시에 만나요?", note: "见面 = 만나다" },
+        { zh: "我马上到。", pinyin: "wǒ mǎshàng dào", ko: "곧 도착해요.", note: "马上 = 곧" }
+      ],
+      mistakes: [
+        { wrong: "我给电话你 ✕", right: "我给你打电话 ✓", why: "'전화하다'는 打电话. 给는 사람 앞에 와요." },
+        { wrong: "见面你 ✕", right: "跟你见面 ✓", why: "见面은 목적어를 바로 받지 않아요 — 跟 + 사람 + 见面." }
+      ]
+    },
+    {
+      id: "zh-l2-transit", level: "2", no: 4, emoji: "🚇", title: "교통·표", sub: "지하철, 표 한 장",
+      lines: [
+        { zh: "一张到首尔的票。", pinyin: "yì zhāng dào Shǒu'ěr de piào", ko: "서울행 표 한 장.", note: "张 = 표 세는 말" },
+        { zh: "地铁站在哪儿？", pinyin: "dìtiě zhàn zài nǎr?", ko: "지하철역이 어디예요?", note: "地铁 = 지하철" },
+        { zh: "坐几号线？", pinyin: "zuò jǐ hào xiàn?", ko: "몇 호선 타요?", note: "号线 = ~호선" },
+        { zh: "末班车几点？", pinyin: "mòbānchē jǐ diǎn?", ko: "막차가 몇 시예요?", note: "末班车 = 막차" },
+        { zh: "堵车了。", pinyin: "dǔchē le", ko: "차가 막혀요.", note: "堵车 = 차 막힘" },
+        { zh: "我打车去。", pinyin: "wǒ dǎchē qù", ko: "택시 타고 갈게요.", note: "打车 = 택시 잡다" }
+      ],
+      mistakes: [
+        { wrong: "坐车一个票 ✕", right: "买一张票 ✓", why: "표는 张로 세고, 사는 동사는 买예요." },
+        { wrong: "我要去首尔到 ✕", right: "我要去首尔 ✓", why: "去 뒤에는 장소만. 到는 '도착하다'예요." }
+      ]
+    },
+    {
+      id: "zh-l2-hotel", level: "2", no: 5, emoji: "🏨", title: "호텔 체크인", sub: "예약, 체크아웃",
+      lines: [
+        { zh: "我预订了房间。", pinyin: "wǒ yùdìng le fángjiān", ko: "방을 예약했어요.", note: "预订 = 예약하다" },
+        { zh: "住三晚。", pinyin: "zhù sān wǎn", ko: "3박 묵어요.", note: "晚 = 밤(숙박)" },
+        { zh: "有无线网吗？", pinyin: "yǒu wúxiànwǎng ma?", ko: "와이파이 있어요?", note: "无线网 = 와이파이" },
+        { zh: "几点退房？", pinyin: "jǐ diǎn tuìfáng?", ko: "체크아웃 몇 시예요?", note: "退房 = 체크아웃" },
+        { zh: "我想换房间。", pinyin: "wǒ xiǎng huàn fángjiān", ko: "방을 바꾸고 싶어요.", note: "换 = 바꾸다" },
+        { zh: "请帮我叫车。", pinyin: "qǐng bāng wǒ jiào chē", ko: "차 좀 불러 주세요.", note: "叫车 = 차 부르다" }
+      ],
+      mistakes: [
+        { wrong: "住三夜 ✕", right: "住三晚 ✓", why: "숙박 '밤'을 세는 양사는 晚이에요." },
+        { wrong: "checkout ✕ (영어 섞기)", right: "退房 ✓", why: "호텔에서 체크아웃은 退房." }
+      ]
+    },
+    {
+      id: "zh-l2-weather", level: "2", no: 6, emoji: "🌦️", title: "날씨·계절", sub: "춥다, 비 온다",
+      lines: [
+        { zh: "今天很冷。", pinyin: "jīntiān hěn lěng", ko: "오늘 추워요.", note: "冷 = 춥다" },
+        { zh: "明天会下雨。", pinyin: "míngtiān huì xiàyǔ", ko: "내일 비가 와요.", note: "下雨 = 비 오다" },
+        { zh: "天气怎么样？", pinyin: "tiānqì zěnmeyàng?", ko: "날씨 어때요?", note: "怎么样 = 어때" },
+        { zh: "春天最美。", pinyin: "chūntiān zuì měi", ko: "봄이 제일 예뻐요.", note: "最 = 가장" },
+        { zh: "太热了。", pinyin: "tài rè le", ko: "너무 더워요.", note: "热 = 덥다" },
+        { zh: "带伞吧。", pinyin: "dài sǎn ba", ko: "우산 챙기세요.", note: "带 = 챙기다" }
+      ],
+      mistakes: [
+        { wrong: "今天很雨 ✕", right: "今天下雨 ✓", why: "'비가 오다'는 下雨. 雨만으로 서술하지 않아요." },
+        { wrong: "我冷 ✕", right: "我很冷 ✓", why: "형용사 술어 앞에는 보통 很을 붙여요." }
+      ]
+    },
+    {
+      id: "zh-l2-hobby", level: "2", no: 7, emoji: "🎬", title: "취미·초대", sub: "뭐 좋아해요, 같이 가요",
+      lines: [
+        { zh: "你喜欢什么？", pinyin: "nǐ xǐhuan shénme?", ko: "뭐 좋아해요?", note: "喜欢 = 좋아하다" },
+        { zh: "我喜欢看电影。", pinyin: "wǒ xǐhuan kàn diànyǐng", ko: "영화 보는 걸 좋아해요.", note: "동사 + 동사" },
+        { zh: "周末有空吗？", pinyin: "zhōumò yǒu kòng ma?", ko: "주말에 시간 있어요?", note: "有空 = 시간 있다" },
+        { zh: "一起去吃饭吧。", pinyin: "yìqǐ qù chīfàn ba", ko: "같이 밥 먹어요.", note: "一起 = 함께" },
+        { zh: "我不能去。", pinyin: "wǒ bù néng qù", ko: "못 가요.", note: "能 = ~할 수 있다" },
+        { zh: "下次吧。", pinyin: "xià cì ba", ko: "다음에 해요.", note: "下次 = 다음 번" }
+      ],
+      mistakes: [
+        { wrong: "我有空去 ✕ (시간 있다를 有로만)", right: "我有空，一起去吧 ✓", why: "'시간이 있다'는 有空 — 뒤에 동사를 바로 붙이지 않아요." },
+        { wrong: "我很喜欢电影看 ✕", right: "我很喜欢看电影 ✓", why: "동사(看)는 喜欢 뒤에 와요." }
+      ]
+    },
+    {
+      id: "zh-l2-opinion", level: "2", no: 8, emoji: "💬", title: "의견·동의", sub: "좋은 것 같아요",
+      lines: [
+        { zh: "我觉得很好。", pinyin: "wǒ juéde hěn hǎo", ko: "좋은 것 같아요.", note: "觉得 = ~라고 생각하다" },
+        { zh: "我同意。", pinyin: "wǒ tóngyì", ko: "동의해요.", note: "同意 = 동의" },
+        { zh: "不一定吧。", pinyin: "bù yídìng ba", ko: "꼭 그렇진 않아요.", note: "不一定 = 반드시 그렇지는" },
+        { zh: "你说得对。", pinyin: "nǐ shuō de duì", ko: "네 말이 맞아요.", note: "说得对 = 맞게 말했다" },
+        { zh: "没关系，慢慢来。", pinyin: "méi guānxi, mànman lái", ko: "괜찮아요, 천천히 해요.", note: "慢慢来 = 천천히 하다" },
+        { zh: "我不同意。", pinyin: "wǒ bù tóngyì", ko: "저는 동의하지 않아요.", note: "부정은 不 + 동사" }
+      ],
+      mistakes: [
+        { wrong: "我觉得是很好 ✕", right: "我觉得很好 ✓", why: "觉得 뒤에는 형용사가 바로 와요. 是를 넣지 않아요." },
+        { wrong: "我很同意 ✕", right: "我完全同意 ✓", why: "同意 앞에는 很을 잘 쓰지 않아요. 강조는 完全." }
+      ]
+    },
+    {
+      id: "zh-l2-work", level: "2", no: 9, emoji: "💼", title: "직장·회의", sub: "시작하죠, 언제 납품해요",
+      lines: [
+        { zh: "我们开始吧。", pinyin: "wǒmen kāishǐ ba", ko: "시작하죠.", note: "吧 = 권유" },
+        { zh: "请看一下这个。", pinyin: "qǐng kàn yíxià zhège", ko: "이거 봐 주세요.", note: "一下 = 잠깐" },
+        { zh: "什么时候交货？", pinyin: "shénme shíhou jiāohuò?", ko: "언제 납품해요?", note: "交货 = 물건 넘기다" },
+        { zh: "我下午回复你。", pinyin: "wǒ xiàwǔ huífù nǐ", ko: "오후에 답 드릴게요.", note: "回复 = 답하다" },
+        { zh: "有问题随时问我。", pinyin: "yǒu wèntí suíshí wèn wǒ", ko: "문제 있으면 언제든 물어보세요.", note: "随时 = 언제든" },
+        { zh: "辛苦了。", pinyin: "xīnkǔ le", ko: "수고하셨어요.", note: "직장에서 인사" }
+      ],
+      mistakes: [
+        { wrong: "我给回复你 ✕", right: "我给你回复 ✓", why: "동사(回复)는 给 뒤에 와요 — 给你回复." },
+        { wrong: "我明天见你公司 ✕", right: "我明天在公司见你 ✓", why: "장소에는 在를 붙여요 — 在公司." }
+      ]
+    },
+    {
+      id: "zh-l2-trip", level: "2", no: 10, emoji: "🧳", title: "여행 준비", sub: "비자, 환전, 여권",
+      lines: [
+        { zh: "我要办签证。", pinyin: "wǒ yào bàn qiānzhèng", ko: "비자를 만들어야 해요.", note: "办 = 처리하다" },
+        { zh: "护照带了吗？", pinyin: "hùzhào dài le ma?", ko: "여권 챙겼어요?", note: "护照 = 여권" },
+        { zh: "行李太多了。", pinyin: "xíngli tài duō le", ko: "짐이 너무 많아요.", note: "行李 = 짐" },
+        { zh: "换钱在哪儿？", pinyin: "huàn qián zài nǎr?", ko: "환전은 어디서 해요?", note: "换钱 = 환전" },
+        { zh: "买保险。", pinyin: "mǎi bǎoxiǎn", ko: "보험을 사요.", note: "保险 = 보험" },
+        { zh: "一路平安！", pinyin: "yílù píng'ān!", ko: "편안한 여행 되세요!", note: "배웅 인사" }
+      ],
+      mistakes: [
+        { wrong: "我要做签证 ✕", right: "我要办签证 ✓", why: "비자·서류는 办(처리하다)를 써요." },
+        { wrong: "我带护照了吗？ ✕", right: "你带护照了吗？ ✓", why: "물을 때 주어는 你예요." }
+      ]
+    }
+  ];
+
+  function byId(id) {
+    for (var i = 0; i < MAPS.length; i++) if (MAPS[i].id === id) return MAPS[i];
+    return null;
+  }
+
+  function byLevel(level) {
+    return MAPS.filter(function (m) { return m.level === level; });
+  }
+
+  function levelById(id) {
+    for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === id) return LEVELS[i];
+    return null;
+  }
+
+  function levelName(id) {
+    var lv = levelById(id);
+    return lv ? lv.name : "";
+  }
+
+  function indexOf(map) {
+    if (!map) return -1;
+    for (var i = 0; i < MAPS.length; i++) if (MAPS[i].id === map.id) return i;
+    return -1;
+  }
+
+  function nextOf(id) {
+    var m = byId(id);
+    var i = indexOf(m);
+    if (i < 0 || i + 1 >= MAPS.length) return null;
+    return MAPS[i + 1];
+  }
+
+  /** 지도 하나를 복습 항목(단골 실수 고치기)으로 만듭니다. */
+  function sipItem(map, mistakeIndex) {
+    if (!map || !map.mistakes || !map.mistakes[mistakeIndex]) return null;
+    var mk = map.mistakes[mistakeIndex];
+    var answer = String(mk.right).replace(/\s*✓.*$/, "").trim();
+    var others = [];
+    MAPS.forEach(function (m) {
+      m.mistakes.forEach(function (x) {
+        var r = String(x.right).replace(/\s*✓.*$/, "").trim();
+        if (r && r !== answer && others.indexOf(r) < 0) others.push(r);
+      });
+    });
+    var choices = others.slice(0, 3);
+    if (choices.length < 3) {
+      // 같은 지도 안의 문장으로 채웁니다.
+      map.lines.forEach(function (l) {
+        if (choices.length >= 3) return;
+        if (l.zh && l.zh !== answer && choices.indexOf(l.zh) < 0) choices.push(l.zh);
+      });
+    }
+    choices.push(answer);
+    return {
+      id: "nodetour-" + map.id + "-" + (mistakeIndex || 0), lang: "zh", source: "nodetour", kind: "output",
+      ask: "한국인이 자주 틀리는 문장 — 바른 표현을 고르세요",
+      prompt: String(mk.wrong).replace(/\s*✕.*$/, "").trim(),
+      sub: map.title,
+      answer: answer, choices: choices, reading: "", note: mk.why || "",
+      speak: answer, unitNo: 0
+    };
+  }
+
+  /** A4 한 장 인쇄용 데이터 (요약지 / 문제지) */
+  function printModel(map, mode) {
+    if (!map) return null;
+    var quiz = mode === "quiz";
+    return {
+      mode: quiz ? "quiz" : "summary",
+      title: "한 장 중국어 지도 · " + map.title,
+      sub: levelName(map.level) + " · " + map.lines.length + "문장 · " + (quiz ? "문제지" : "요약지"),
+      emoji: map.emoji,
+      rows: map.lines.map(function (l, i) {
+        return { no: i + 1, zh: l.zh, pinyin: l.pinyin, ko: l.ko, note: l.note };
+      }),
+      mistakes: map.mistakes.map(function (m) {
+        return { wrong: m.wrong, right: m.right, why: m.why };
+      }),
+      takeaway: String((map.sub || "") + " — 소리 내어 3번, 써 보기 1번.")
+    };
+  }
+
+  function counts() {
+    var out = { total: MAPS.length };
+    LEVELS.forEach(function (lv) { out[lv.id] = byLevel(lv.id).length; });
+    return out;
+  }
+
+  global.KING_NODETOUR = {
+    levels: LEVELS,
+    maps: MAPS,
+    byId: byId,
+    byLevel: byLevel,
+    levelById: levelById,
+    levelName: levelName,
+    nextOf: nextOf,
+    sipItem: sipItem,
+    printModel: printModel,
+    counts: counts
+  };
+})(typeof window !== "undefined" ? window : this);
+
+;
 /* 킹링고 — 학습 상태 저장고 (localStorage)
  * 스트릭, XP, 수업 완료, 외운 문장, 설정을 보관합니다.
  */
@@ -7551,6 +9318,9 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       baegot: { scenes: {} },
       grammar: { items: {}, structures: {} },
       tutor: { turns: 0, sessions: 0, log: [], tutors: {} },
+      kessam: { items: {}, pairs: {} },
+      two: { last: null, notes: 0 },
+      nodetour: { maps: {} },
       createdAt: C.dateKey()
     };
   }
@@ -7603,6 +9373,9 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     st.baegot = normalizeBaegot(st.baegot);
     st.grammar = normalizeGrammar(st.grammar);
     st.tutor = normalizeTutor(st.tutor);
+    st.kessam = normalizeKessam(st.kessam);
+    st.two = normalizeTwo(st.two);
+    st.nodetour = normalizeNodetour(st.nodetour);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -9326,6 +11099,185 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     return tutorId ? log.filter(function (e) { return e.tutor === tutorId; }) : log.slice();
   }
 
+  /* ---------- 케쌤 5형식 영작 · 직역 vs 의역 ---------- */
+  function normalizeKessam(raw) {
+    var out = { items: {}, pairs: {} };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.items)) {
+      Object.keys(raw.items).forEach(function (k) {
+        var r = raw.items[k];
+        if (!isObj(r) || !k) return;
+        out.items[k.slice(0, 40)] = {
+          done: !!r.done,
+          tries: Math.max(0, Math.floor(Number(r.tries) || 0)),
+          firstTry: !!r.firstTry,
+          at: str(r.at) || null
+        };
+      });
+    }
+    if (isObj(raw.pairs)) {
+      Object.keys(raw.pairs).forEach(function (k) {
+        var r = raw.pairs[k];
+        if (!isObj(r) || !k) return;
+        out.pairs[k.slice(0, 40)] = {
+          heard: Math.max(0, Math.floor(Number(r.heard) || 0)),
+          at: str(r.at) || null
+        };
+      });
+    }
+    return out;
+  }
+
+  function kessamRecord(id) {
+    var r = get().kessam && get().kessam.items ? get().kessam.items[id] : null;
+    if (!isObj(r)) return { done: false, tries: 0, firstTry: false, at: null };
+    return r;
+  }
+
+  /** 영작 채점 결과를 저장합니다. 처음 맞히면 firstTry=true. */
+  function kessamSave(id, ok, firstTry) {
+    if (!id) return null;
+    var st = get();
+    if (!isObj(st.kessam)) st.kessam = { items: {}, pairs: {} };
+    if (!isObj(st.kessam.items)) st.kessam.items = {};
+    var cur = isObj(st.kessam.items[id]) ? st.kessam.items[id] : { done: false, tries: 0, firstTry: false, at: null };
+    cur.tries = Math.max(0, Math.floor(Number(cur.tries) || 0)) + 1;
+    if (ok) {
+      cur.done = true;
+      if (!cur.firstTry && cur.tries === 1) cur.firstTry = true;
+      if (firstTry) cur.firstTry = true;
+    }
+    cur.at = new Date().toISOString();
+    st.kessam.items[id] = cur;
+    save();
+    return cur;
+  }
+
+  function kessamDoneCount() {
+    var i = (get().kessam && get().kessam.items) || {};
+    return Object.keys(i).filter(function (k) { return i[k] && i[k].done; }).length;
+  }
+
+  function kessamPairHeard(pairId) {
+    if (!pairId) return null;
+    var st = get();
+    if (!isObj(st.kessam)) st.kessam = { items: {}, pairs: {} };
+    if (!isObj(st.kessam.pairs)) st.kessam.pairs = {};
+    var cur = isObj(st.kessam.pairs[pairId]) ? st.kessam.pairs[pairId] : { heard: 0, at: null };
+    cur.heard = Math.max(0, Math.floor(Number(cur.heard) || 0)) + 1;
+    cur.at = new Date().toISOString();
+    st.kessam.pairs[pairId] = cur;
+    save();
+    return cur;
+  }
+
+  function kessamPairsHeard() {
+    var p = (get().kessam && get().kessam.pairs) || {};
+    return Object.keys(p).filter(function (k) { return p[k] && p[k].heard > 0; }).length;
+  }
+
+  /* ---------- 영어인바디 진단 · 듀얼 멘토 ---------- */
+  function normalizeTwo(raw) {
+    var out = { last: null, notes: 0 };
+    if (!isObj(raw)) return out;
+    out.notes = Math.max(0, Math.floor(Number(raw.notes) || 0));
+    if (isObj(raw.last)) {
+      var ans = Array.isArray(raw.last.answers) ? raw.last.answers : [];
+      var clean = [];
+      for (var i = 0; i < 10; i++) {
+        var v = Math.floor(Number(ans[i]) || 0);
+        clean.push(v < 0 ? 0 : v > 2 ? 2 : v);
+      }
+      out.last = {
+        answers: clean,
+        pct: C.clamp(Math.floor(Number(raw.last.pct) || 0), 0, 100),
+        step: C.clamp(Math.floor(Number(raw.last.step) || 1), 1, 9),
+        courseId: str(raw.last.courseId).slice(0, 20),
+        at: str(raw.last.at) || null
+      };
+    }
+    return out;
+  }
+
+  /** 진단 결과를 저장합니다. (app이 KingTwoMentor.diagnose 결과를 넘깁니다) */
+  function twoSave(result) {
+    if (!result) return null;
+    var st = get();
+    if (!isObj(st.two)) st.two = { last: null, notes: 0 };
+    st.two.last = {
+      answers: (result.answers || []).slice(0, 10),
+      pct: C.clamp(Math.floor(Number(result.pct) || 0), 0, 100),
+      step: C.clamp(Math.floor(Number(result.step) || 1), 1, 9),
+      courseId: str(result.course ? result.course.id : "").slice(0, 20),
+      at: new Date().toISOString()
+    };
+    save();
+    return st.two.last;
+  }
+
+  function twoLast() {
+    return get().two ? get().two.last : null;
+  }
+
+  function twoNoteSeen() {
+    var st = get();
+    if (!isObj(st.two)) st.two = { last: null, notes: 0 };
+    st.two.notes += 1;
+    save();
+    return st.two.notes;
+  }
+
+  /* ---------- 한 장 중국어 지도 ---------- */
+  function normalizeNodetour(raw) {
+    var out = { maps: {} };
+    if (!isObj(raw) || !isObj(raw.maps)) return out;
+    Object.keys(raw.maps).forEach(function (k) {
+      var r = raw.maps[k];
+      if (!isObj(r) || !k) return;
+      out.maps[k.slice(0, 40)] = {
+        done: !!r.done,
+        heard: Math.max(0, Math.floor(Number(r.heard) || 0)),
+        spoke: Math.max(0, Math.floor(Number(r.spoke) || 0)),
+        at: str(r.at) || null
+      };
+    });
+    return out;
+  }
+
+  function nodetourRecord(id) {
+    var r = get().nodetour && get().nodetour.maps ? get().nodetour.maps[id] : null;
+    if (!isObj(r)) return { done: false, heard: 0, spoke: 0, at: null };
+    return r;
+  }
+
+  /** 지도 학습 상태를 바꿉니다. patch: {done, heard:true, spoke:n} */
+  function nodetourMark(id, patch) {
+    if (!id) return null;
+    var st = get();
+    if (!isObj(st.nodetour)) st.nodetour = { maps: {} };
+    if (!isObj(st.nodetour.maps)) st.nodetour.maps = {};
+    var cur = isObj(st.nodetour.maps[id]) ? st.nodetour.maps[id] : { done: false, heard: 0, spoke: 0, at: null };
+    var p = patch || {};
+    if (p.done) cur.done = true;
+    if (p.heard) cur.heard = Math.max(0, Math.floor(Number(cur.heard) || 0)) + 1;
+    if (typeof p.spoke === "number") cur.spoke = Math.max(0, Math.floor(p.spoke));
+    if (p.undone) cur.done = false;
+    cur.at = new Date().toISOString();
+    st.nodetour.maps[id] = cur;
+    save();
+    return cur;
+  }
+
+  function nodetourDoneCount() {
+    var m = (get().nodetour && get().nodetour.maps) || {};
+    return Object.keys(m).filter(function (k) { return m[k] && m[k].done; }).length;
+  }
+
+  function nodetourSpokenCount() {
+    var m = (get().nodetour && get().nodetour.maps) || {};
+    return Object.keys(m).filter(function (k) { return m[k] && m[k].spoke > 0; }).length;
+  }
+
   function resetAll() {
     var track = get().prefs.track;
     state = defaults();
@@ -9461,6 +11413,24 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       record: tutorRecord,
       session: tutorSession,
       log: tutorLog
+    },
+    kessam: {
+      record: kessamRecord,
+      save: kessamSave,
+      doneCount: kessamDoneCount,
+      pairHeard: kessamPairHeard,
+      pairsHeard: kessamPairsHeard
+    },
+    two: {
+      save: twoSave,
+      last: twoLast,
+      noteSeen: twoNoteSeen
+    },
+    nodetour: {
+      record: nodetourRecord,
+      mark: nodetourMark,
+      doneCount: nodetourDoneCount,
+      spokenCount: nodetourSpokenCount
     },
     output: {
       topic: outputTopic,
@@ -12597,6 +14567,9 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     grammar: null,
     tutor: null,
     tutorCfg: { tutorId: "jade", topicId: "today" },
+    kessam: null,
+    two: null,
+    nodetour: null,
     v20Recog: null
   };
   var roots = { top: null, main: null, tab: null };
@@ -12983,10 +14956,12 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 
     wrap.appendChild(plannerRxCard());
     wrap.appendChild(outputBanner());
+    wrap.appendChild(twoBodyBanner());
 
     var sipCard = reviewHomeCard();
     if (sipCard) wrap.appendChild(sipCard);
     wrap.appendChild(printBanner());
+    wrap.appendChild(twoMentorCard({ id: "twoNoteHome" }));
 
     wrap.appendChild(dailyTaskCard());
 
@@ -13087,6 +15062,13 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     featureGrid.appendChild(featureTile("mic", "배곳 10분 코스", "완료 " + S.baegot.doneCount() + " / " + BG().scenes.length + "장면", "orange", openBaegot));
     featureGrid.appendChild(featureTile("pencil", "서술형 문법", "완료 " + S.grammar.doneCount() + " / " + GR().items.length + "문장", "green", openGrammar));
     featureGrid.appendChild(featureTile("headphones", "베더스피크 프리토크", "3인 튜터 · " + S.get().tutor.turns + "턴", "blue", openTutor));
+    if (L() === "en") {
+      featureGrid.appendChild(featureTile("pencil", "케쌤 5형식 영작", "완료 " + S.kessam.doneCount() + " / " + KS().items.length + "문장", "blue", openKessam));
+      featureGrid.appendChild(featureTile("target", "영어인바디 진단", "9단계 · " + (S.two.last() ? S.two.last().step + "단계" : "진단 전"), "green", openTwoBody));
+    }
+    if (L() === "zh") {
+      featureGrid.appendChild(featureTile("book", "한 장 중국어 지도", "학습 " + S.nodetour.doneCount() + " / " + NT().maps.length + "장", "orange", openNodetour));
+    }
     featureGrid.appendChild(featureTile("pencil", "1일 1아웃풋", "완료 " + S.output.doneCount() + " / " + OUT().topics.length, "purple", function () {
       openOutput();
     }));
@@ -14875,6 +16857,19 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       ]),
       el("span", { class: "biz-entry-go", text: "열기" })
     ]));
+    if (L() === "zh") {
+      wrap.appendChild(el("button", {
+        class: "biz-entry is-nodetour", type: "button", id: "nodetourEntry",
+        on: { click: openNodetour }
+      }, [
+        el("span", { class: "biz-entry-emoji", text: "🗺️" }),
+        el("span", { class: "biz-entry-copy" }, [
+          el("span", { class: "biz-entry-title", text: "한 장 중국어 지도 · 단골 실수" }),
+          el("span", { class: "biz-entry-sub", text: "지도 " + NT().maps.length + "장 · 학습 " + S.nodetour.doneCount() + " · A4 문제지·요약지" })
+        ]),
+        el("span", { class: "biz-entry-go", text: "열기" })
+      ]));
+    }
 
     var grid = el("div", { class: "book-grid" });
     lib.books.forEach(function (b) {
@@ -18678,6 +20673,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     wrap.appendChild(grid);
 
     wrap.appendChild(el("div", { class: "quick-row quick-row-out" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outKessamBtn", on: { click: openKessam } }, ["🧱 케쌤 5형식 영작"]),
       el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outGrammarBtn", on: { click: openGrammar } }, ["✍️ 서술형 문법"]),
       el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outDiaryBtn", on: { click: function () { Speech.stop(); OutRec.stop(); UI.view = "outputDiary"; render(); } } }, ["📔 내 영어 일기장"]),
       el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outPrintBtn", on: { click: function () { Speech.stop(); OutRec.stop(); UI.view = "outputPrint"; render(); } } }, ["🖨️ A4 학습지 · 일기"])
@@ -21287,6 +23283,848 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     return box;
   }
 
+  /* ============================================================
+   * v21 — 케쌤 5형식 영작 · 영어인바디 진단 · 한 장 중국어 지도
+   * ============================================================ */
+
+  function KS() { return global.KING_KESSAM; }
+  function TM() { return global.KING_TWOMENTOR; }
+  function NT() { return global.KING_NODETOUR; }
+
+  var EN_LOC = "en-US";
+  var ZH_LOC = "zh-CN";
+
+  function playEn(text, rate) {
+    var ok = Speech.speak(text, EN_LOC, rate || 0.92);
+    if (!ok) toast("이 브라우저에서는 음성 재생을 지원하지 않아요.");
+    return ok;
+  }
+
+  function playZh(text, rate) {
+    var ok = Speech.speak(text, ZH_LOC, rate || 0.85);
+    if (!ok) toast("이 브라우저에서는 음성 재생을 지원하지 않아요.");
+    return ok;
+  }
+
+  /* ------------------------------------------------------------
+   * 케쌤 5형식 영작 + 직역 vs 의역
+   * ------------------------------------------------------------ */
+
+  function openKessam() {
+    Speech.stop();
+    VoiceRec.stop();
+    v20StopRecog();
+    UI.view = "kessam";
+    render();
+  }
+
+  function kessamDoneIn(structureId) {
+    var list = KS().itemsOf(structureId);
+    var n = 0;
+    list.forEach(function (it) { if (S.kessam.record(it.id).done) n += 1; });
+    return n;
+  }
+
+  function playPairLine(pairId, which) {
+    var p = KS().pairById(pairId);
+    if (!p) return;
+    playEn(which === "native" ? p.native : p.straight);
+    S.kessam.pairHeard(pairId);
+    var node = document.getElementById ? document.getElementById("ksPair-" + pairId) : null;
+    if (node && node.classList) node.classList.add("is-heard");
+    else if (UI.view === "kessam") render();
+  }
+
+  function kessamPairCard(p) {
+    var rec = (S.get().kessam && S.get().kessam.pairs && S.get().kessam.pairs[p.id]) || { heard: 0 };
+    return el("div", { class: "ks-pair" + (rec.heard > 0 ? " is-heard" : ""), id: "ksPair-" + p.id }, [
+      el("p", { class: "ks-pair-ko", text: p.ko }),
+      el("div", { class: "ks-pair-line" }, [
+        el("span", { class: "ks-pair-tag is-straight", text: "1부 정석" }),
+        el("span", { class: "ks-pair-text", lang: "en", text: p.straight }),
+        el("button", {
+          class: "btn btn-ghost btn-tiny", type: "button", id: "ksPlayS-" + p.id,
+          on: { click: function () { playPairLine(p.id, "straight"); } }
+        }, ["듣기"])
+      ]),
+      el("div", { class: "ks-pair-line" }, [
+        el("span", { class: "ks-pair-tag is-native", text: "2부 의역" }),
+        el("span", { class: "ks-pair-text is-native", lang: "en", text: p.native }),
+        el("button", {
+          class: "btn btn-ghost btn-tiny", type: "button", id: "ksPlayN-" + p.id,
+          on: { click: function () { playPairLine(p.id, "native"); } }
+        }, ["듣기"])
+      ]),
+      el("p", { class: "ks-pair-why", text: p.why })
+    ]);
+  }
+
+  function viewKessam() {
+    var K = KS();
+    var done = S.kessam.doneCount();
+    var heard = S.kessam.pairsHeard();
+    var wrap = el("div", { class: "view view-kessam" });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("🧱 케쌤 5형식 영작", "방에 단어를 넣어 문장을 만들고, 정석 영작과 원어민 의역을 나란히 비교해요"));
+
+    wrap.appendChild(el("section", { class: "card ks-summary" }, [
+      el("div", { class: "ks-summary-row" }, [
+        el("div", { class: "ks-summary-main" }, [
+          el("b", { class: "ks-summary-num", text: done + " / " + K.items.length }),
+          el("span", { class: "ks-summary-label", text: "5형식 방 채우기 완료" })
+        ]),
+        el("div", { class: "ks-summary-side" }, [
+          el("b", { text: String(K.structures.length) }),
+          el("span", { text: "핵심 구조" })
+        ]),
+        el("div", { class: "ks-summary-side" }, [
+          el("b", { text: heard + " / " + K.pairs.length }),
+          el("span", { text: "들은 의역" })
+        ])
+      ]),
+      bar(C.percent(done, K.items.length), "blue")
+    ]));
+
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "1부 · 5형식 방 채우기" }),
+      el("span", { class: "section-right", text: "구조 " + K.structures.length + "개" })
+    ]));
+    var list = el("div", { class: "ks-list" });
+    K.structures.forEach(function (st) {
+      var items = K.itemsOf(st.id);
+      var n = kessamDoneIn(st.id);
+      list.appendChild(el("button", {
+        class: "ks-row" + (n === items.length ? " is-done" : ""),
+        type: "button", id: "ksSt-" + st.id,
+        on: {
+          click: function () {
+            var next = null;
+            items.forEach(function (it) { if (!next && !S.kessam.record(it.id).done) next = it; });
+            openKessamItem((next || items[0]).id);
+          }
+        }
+      }, [
+        el("span", { class: "ks-row-emoji", text: st.emoji }),
+        el("span", { class: "ks-row-copy" }, [
+          el("span", { class: "ks-row-title", text: st.name + " · " + st.pattern }),
+          el("span", { class: "ks-row-sub", text: st.sub })
+        ]),
+        el("span", { class: "ks-row-state", text: n + "/" + items.length })
+      ]));
+    });
+    wrap.appendChild(list);
+
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "2부 · 직역 vs 의역" }),
+      el("span", { class: "section-right", text: "같은 뜻, 두 가지 말" })
+    ]));
+    wrap.appendChild(el("p", { class: "ks-lead", text: "① 정석 영작은 시험·문어체, ② 원어민 의역은 일상 회화예요. 둘 다 듣고 비교해 보세요." }));
+    var pairs = el("div", { class: "ks-pairs" });
+    K.pairs.forEach(function (p) { pairs.appendChild(kessamPairCard(p)); });
+    wrap.appendChild(pairs);
+
+    wrap.appendChild(el("section", { class: "card tip-card" }, [
+      el("span", { class: "tip-emoji", text: "🧱" }),
+      el("p", { class: "tip-copy", text: "방을 다 채우면 확인을 눌러요. 틀린 방은 빨갛게 표시되고 복습 큐에 담겨 1·3·7일 뒤 다시 나와요." })
+    ]));
+    return wrap;
+  }
+
+  function openKessamItem(id) {
+    var item = KS().byId(id);
+    if (!item) { UI.view = "kessam"; render(); return; }
+    Speech.stop();
+    v20StopRecog();
+    UI.kessam = {
+      itemId: id,
+      pool: KS().poolOf(item).map(function (c) { return c.text; }),
+      rooms: item.slots.map(function () { return null; }),
+      result: null
+    };
+    UI.view = "kessamItem";
+    render();
+  }
+
+  function kessamPlace(chipIdx) {
+    var run = UI.kessam;
+    if (!run) return;
+    if (run.result && run.result.ok) return;
+    if (run.rooms.indexOf(chipIdx) >= 0) return;
+    var slot = run.rooms.indexOf(null);
+    if (slot < 0) return;
+    run.rooms[slot] = chipIdx;
+    run.result = null;
+    beep("tap");
+    render();
+  }
+
+  function kessamClearRoom(i) {
+    var run = UI.kessam;
+    if (!run) return;
+    run.rooms[i] = null;
+    run.result = null;
+    render();
+  }
+
+  function kessamReset() {
+    var run = UI.kessam;
+    if (!run) return;
+    var item = KS().byId(run.itemId);
+    UI.kessam = {
+      itemId: item.id,
+      pool: KS().poolOf(item).map(function (c) { return c.text; }),
+      rooms: item.slots.map(function () { return null; }),
+      result: null
+    };
+    render();
+  }
+
+  function kessamCheck() {
+    var run = UI.kessam;
+    if (!run) return;
+    var item = KS().byId(run.itemId);
+    if (!item) return;
+    if (run.rooms.indexOf(null) >= 0) { toast("빈 방이 있어요. 단어를 모두 놓아 주세요."); return; }
+    var placed = run.rooms.map(function (i) { return run.pool[i] || ""; });
+    var res = KS().check(item, placed);
+    run.result = res;
+    var wasDone = S.kessam.record(item.id).done;
+    var firstTry = S.kessam.record(item.id).tries === 0;
+    if (res.ok) {
+      S.kessam.save(item.id, true, firstTry);
+      if (!wasDone) { S.addXp(6); beep("win"); toast("정답! +6 XP"); }
+      else beep("win");
+    } else {
+      S.kessam.save(item.id, false);
+      S.sip.add(KS().sipItem(item));
+      beep("wrong");
+    }
+    render();
+  }
+
+  function kessamNext() {
+    var run = UI.kessam;
+    if (!run) return;
+    var item = KS().byId(run.itemId);
+    if (!item) return;
+    var all = KS().items;
+    var idx = all.indexOf(item);
+    var next = all[(idx + 1) % all.length];
+    openKessamItem(next.id);
+  }
+
+  function viewKessamItem() {
+    var K = KS();
+    var run = UI.kessam;
+    if (!run) { UI.view = "kessam"; return el("div", { class: "view" }); }
+    var item = K.byId(run.itemId) || K.items[0];
+    var st = K.structureById(item.structureId) || K.structures[0];
+    var list = K.itemsOf(st.id);
+    var seq = list.indexOf(item) + 1;
+    var wrap = el("div", { class: "view view-kessam-item" });
+
+    wrap.appendChild(el("div", { class: "ks-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "ksBack", on: { click: openKessam } }, ["← 케쌤"]),
+      el("span", { class: "ks-nav-label", text: st.emoji + " " + st.name + " · " + seq + " / " + list.length })
+    ]));
+
+    wrap.appendChild(el("section", { class: "card ks-ask" }, [
+      el("span", { class: "ks-ask-tag", text: st.pattern }),
+      el("p", { class: "ks-ask-ko", text: item.ko }),
+      el("p", { class: "ks-ask-hint", text: item.hint || "" })
+    ]));
+
+    var roomRow = el("div", { class: "ks-rooms" });
+    item.slots.forEach(function (slot, i) {
+      var chipIdx = run.rooms[i];
+      var word = chipIdx === null || typeof chipIdx === "undefined" ? "" : run.pool[chipIdx];
+      var bad = !!(run.result && run.result.wrong && run.result.wrong.indexOf(i) >= 0);
+      var good = !!(run.result && run.result.ok);
+      roomRow.appendChild(el("button", {
+        class: "ks-room" + (word ? " is-filled" : "") + (bad ? " is-wrong" : "") + (good ? " is-ok" : ""),
+        type: "button", id: "ksRoom-" + i,
+        "aria-label": slot.room + (word ? " " + word : " 비어 있음"),
+        on: { click: function () { kessamClearRoom(i); } }
+      }, [
+        el("span", { class: "ks-room-label", text: slot.room + (slot.tag ? " · " + slot.tag : "") }),
+        el("span", { class: "ks-room-word", lang: "en", text: word || "＋" })
+      ]));
+    });
+    wrap.appendChild(roomRow);
+
+    var used = run.rooms.filter(function (x) { return x !== null && typeof x !== "undefined"; });
+    var poolRow = el("div", { class: "ks-pool" });
+    run.pool.forEach(function (text, idx) {
+      var on = used.indexOf(idx) >= 0;
+      poolRow.appendChild(el("button", {
+        class: "ks-chip" + (on ? " is-used" : ""),
+        type: "button", id: "ksChip-" + idx,
+        disabled: on ? "disabled" : null,
+        on: { click: function () { kessamPlace(idx); } }
+      }, [el("span", { lang: "en", text: text })]));
+    });
+    wrap.appendChild(el("div", { class: "ks-pool-wrap" }, [
+      el("p", { class: "ks-pool-label", text: "단어를 눌러 주어방부터 차례로 놓아요. 방을 누르면 다시 돌아와요." }),
+      poolRow
+    ]));
+
+    if (run.result) {
+      wrap.appendChild(el("section", { class: "card ks-fb " + (run.result.ok ? "is-ok" : "is-bad"), id: "ksFeedback" }, [
+        el("b", { class: "ks-fb-title", text: run.result.ok ? "정답이에요! 🎉" : "조금 달라요 — 정답을 보고 다시 놓아 봐요" }),
+        el("p", { class: "ks-fb-answer", lang: "en", text: run.result.answer }),
+        el("p", { class: "ks-fb-note", text: item.note || "" })
+      ]));
+      wrap.appendChild(el("div", { class: "ks-actions" }, [
+        el("button", {
+          class: "btn btn-ghost btn-wide", type: "button", id: "ksReset",
+          on: { click: kessamReset }
+        }, ["다시 놓기"]),
+        el("button", {
+          class: "btn btn-primary btn-wide", type: "button", id: "ksNext",
+          on: { click: kessamNext }
+        }, ["다음 문장"])
+      ]));
+    } else {
+      wrap.appendChild(el("button", {
+        class: "btn btn-primary btn-wide", type: "button", id: "ksCheck",
+        disabled: run.rooms.indexOf(null) >= 0 ? "disabled" : null,
+        on: { click: kessamCheck }
+      }, ["확인"]));
+    }
+    return wrap;
+  }
+
+  /* ------------------------------------------------------------
+   * 영어인바디 진단 + 듀얼 멘토 복습 노트
+   * ------------------------------------------------------------ */
+
+  function openTwoBody() {
+    Speech.stop();
+    v20StopRecog();
+    if (!UI.two) UI.two = { phase: "intro", idx: 0, answers: [], result: null };
+    if (UI.two.phase === "quiz" && (!UI.two.answers || UI.two.answers.length === 0)) UI.two.phase = "intro";
+    UI.view = "twobody";
+    render();
+  }
+
+  function twoStart() {
+    UI.two = { phase: "quiz", idx: 0, answers: [], result: null };
+    UI.view = "twobody";
+    render();
+  }
+
+  function twoPrev() {
+    var run = UI.two;
+    if (!run) return;
+    if (run.idx > 0) { run.idx -= 1; render(); }
+  }
+
+  function twoPick(optIdx) {
+    var run = UI.two;
+    if (!run) return;
+    run.answers[run.idx] = optIdx;
+    if (run.idx + 1 < TM().questions.length) { run.idx += 1; render(); return; }
+    var had = !!S.two.last();
+    var res = TM().diagnose(run.answers);
+    run.result = res;
+    run.phase = "result";
+    S.two.save(res);
+    if (!had) S.addXp(10);
+    beep("win");
+    render();
+  }
+
+  function twoMentorNoteData() {
+    return TM().mentorNote(S.get(), S.sip.all(), C.dateKey());
+  }
+
+  function twoMentorCard(opts) {
+    var note = twoMentorNoteData();
+    var id = (opts && opts.id) || "twoNote";
+    var box = el("section", { class: "card two-note", id: id });
+    box.appendChild(el("div", { class: "section-head section-head-tight" }, [
+      el("h2", { text: "👩‍🏫 듀얼 멘토 복습 노트" }),
+      el("span", { class: "section-right", text: note.week })
+    ]));
+    box.appendChild(el("p", { class: "two-note-lead", text: "최근 학습에서 자주 막힌 표현 3개와 이번 주 꿀팁·과제예요." }));
+    var list = el("div", { class: "two-note-list" });
+    note.expressions.forEach(function (ex, i) {
+      list.appendChild(el("div", { class: "two-expr" }, [
+        el("div", { class: "two-expr-line" }, [
+          el("span", { class: "two-expr-x", text: "✕" }),
+          el("span", { class: "two-expr-wrong", lang: "en", text: ex.wrong || "—" })
+        ]),
+        el("div", { class: "two-expr-line is-right" }, [
+          el("span", { class: "two-expr-o", text: "✓" }),
+          el("span", { class: "two-expr-right", lang: "en", text: ex.right }),
+          el("button", {
+            class: "btn btn-ghost btn-tiny", type: "button", id: id + "-play-" + i,
+            on: { click: function () { playEn(ex.right); } }
+          }, ["듣기"]),
+          el("button", {
+            class: "btn btn-ghost btn-tiny", type: "button", id: id + "-sip-" + i,
+            on: {
+              click: function () {
+                var others = note.expressions.map(function (e) { return e.right; });
+                var item = TM().sipItemFor(ex, i, others);
+                if (S.sip.add(item)) toast("복습에 담았어요 · 내일부터 나와요");
+                else toast("이미 복습에 있어요");
+              }
+            }
+          }, ["복습 담기"])
+        ]),
+        ex.why ? el("p", { class: "two-expr-why", text: ex.why }) : null,
+        el("span", { class: "two-expr-src", text: ex.source })
+      ]));
+    });
+    box.appendChild(list);
+    box.appendChild(el("div", { class: "two-mentor" }, [
+      el("span", { class: "two-mentor-tag is-kr", text: "한국인 멘토" }),
+      el("b", { class: "two-mentor-title", text: note.krMentor.title }),
+      el("p", { class: "two-mentor-body", text: note.krMentor.body })
+    ]));
+    box.appendChild(el("div", { class: "two-mentor" }, [
+      el("span", { class: "two-mentor-tag is-en", text: "원어민 멘토" }),
+      el("b", { class: "two-mentor-title", text: note.nativeMentor.title }),
+      el("p", { class: "two-mentor-body", text: note.nativeMentor.body })
+    ]));
+    box.appendChild(el("div", { class: "two-homework" }, [
+      el("b", { text: note.assignment.title }),
+      el("p", { text: note.assignment.body })
+    ]));
+    return box;
+  }
+
+  function twoBodyBanner() {
+    var last = S.two.last();
+    var T = TM();
+    var course = last ? T.courseById(last.courseId) : null;
+    return el("button", {
+      class: "two-banner" + (last ? " is-done" : ""), type: "button", id: "twoBodyBanner",
+      on: { click: openTwoBody }
+    }, [
+      el("span", { class: "two-banner-emoji", text: "🩻" }),
+      el("span", { class: "two-banner-copy" }, [
+        el("b", { class: "two-banner-title", text: "영어인바디 진단 · 9단계" }),
+        el("span", { class: "two-banner-sub", text: last ? "내 단계 " + last.step + "단계 · " + (course ? course.name : "추천 코스") + " 처방" : "발음·듣기·속도·어휘·유창성 10문항 3분 진단" })
+      ]),
+      icon("chevron", "two-banner-chev")
+    ]);
+  }
+
+  function twoStepGauge(step) {
+    var gauge = el("div", { class: "two-gauge", role: "img", "aria-label": "9단계 중 " + step + "단계" });
+    TM().levels.forEach(function (lv) {
+      gauge.appendChild(el("span", {
+        class: "two-step" + (lv.step === step ? " is-on" : "") + (lv.step < step ? " is-past" : ""),
+        title: lv.step + "단계 " + lv.name
+      }, [el("b", { text: String(lv.step) })]));
+    });
+    return gauge;
+  }
+
+  function twoAxisList(res) {
+    var box = el("div", { class: "two-axes" });
+    res.axes.forEach(function (a) {
+      box.appendChild(v20Axis(a.emoji + " " + a.label, a.score, a.max, a.desc));
+    });
+    return box;
+  }
+
+  function viewTwoBody() {
+    var T = TM();
+    var run = UI.two || { phase: "intro", idx: 0, answers: [], result: null };
+    var wrap = el("div", { class: "view view-twobody" });
+    wrap.appendChild(el("div", { class: "two-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "twoBack", on: { click: function () { goTab("today"); } } }, ["← 오늘"]),
+      el("span", { class: "two-nav-label", text: "영어인바디 진단" })
+    ]));
+
+    if (run.phase === "quiz") {
+      var q = T.questions[run.idx];
+      var axis = T.axisById(q.axis);
+      wrap.appendChild(el("div", { class: "two-progress" }, [
+        el("span", { class: "two-progress-label", text: (run.idx + 1) + " / " + T.questions.length }),
+        el("span", { class: "two-progress-axis", text: axis.emoji + " " + axis.label })
+      ]));
+      wrap.appendChild(bar(C.percent(run.idx, T.questions.length), "green"));
+      wrap.appendChild(el("section", { class: "card two-q", id: "twoQ" }, [
+        el("p", { class: "two-q-text", text: q.q })
+      ]));
+      var opts = el("div", { class: "two-opts" });
+      q.opts.forEach(function (o, i) {
+        opts.appendChild(el("button", {
+          class: "two-opt", type: "button", id: "twoOpt-" + i,
+          on: { click: function () { twoPick(i); } }
+        }, [el("span", { class: "two-opt-num", text: String(i + 1) }), el("span", { class: "two-opt-text", text: o.text })]));
+      });
+      wrap.appendChild(opts);
+      if (run.idx > 0) {
+        wrap.appendChild(el("button", { class: "btn btn-ghost btn-small", type: "button", id: "twoPrev", on: { click: twoPrev } }, ["← 이전 문항"]));
+      }
+      return wrap;
+    }
+
+    if (run.phase === "result" && run.result) {
+      var res = run.result;
+      wrap.appendChild(viewHead("🩻 내 영어인바디", "5개 항목 점수와 9단계 레벨, 맞춤 코스를 처방했어요"));
+      var hero = el("section", { class: "two-result", id: "twoResult" }, [
+        el("p", { class: "two-result-label", text: "내 영어 몸 상태" }),
+        el("p", { class: "two-result-step", text: res.step + "단계" }),
+        el("p", { class: "two-result-name", text: res.level.name + " · " + res.pct + "점" }),
+        twoStepGauge(res.step),
+        el("p", { class: "two-result-desc", text: res.level.desc + " 하루 " + res.level.minutes + "분이면 충분해요." })
+      ]);
+      wrap.appendChild(hero);
+
+      wrap.appendChild(el("div", { class: "section-head" }, [
+        el("h2", { text: "5개 항목" }),
+        el("span", { class: "section-right", text: "가장 약한 곳: " + res.prescription.weakest.label })
+      ]));
+      wrap.appendChild(twoAxisList(res));
+
+      wrap.appendChild(el("section", { class: "card two-rx", id: "twoRx" }, [
+        el("div", { class: "two-rx-head" }, [
+          el("span", { class: "two-rx-emoji", text: res.course.emoji }),
+          el("div", { class: "two-rx-copy" }, [
+            el("b", { class: "two-rx-title", text: "추천 코스 · " + res.course.name }),
+            el("span", { class: "two-rx-sub", text: res.course.desc })
+          ])
+        ]),
+        el("p", { class: "two-rx-reason", text: res.prescription.reason }),
+        el("ol", { class: "two-rx-plan" }, res.prescription.plan.map(function (p) {
+          return el("li", { text: p });
+        }))
+      ]));
+
+      wrap.appendChild(twoMentorCard({ id: "twoNoteResult" }));
+
+      wrap.appendChild(el("div", { class: "two-actions" }, [
+        el("button", { class: "btn btn-primary btn-wide", type: "button", id: "twoRedo", on: { click: twoStart } }, ["다시 진단하기"]),
+        el("button", { class: "btn btn-ghost btn-wide", type: "button", id: "twoHome", on: { click: function () { goTab("today"); } } }, ["오늘로"])
+      ]));
+      return wrap;
+    }
+
+    /* 소개 화면 */
+    wrap.appendChild(viewHead("🩻 영어인바디 진단", "발음·듣기·속도·어휘·유창성 5개 항목 10문항 — 3분이면 내 영어 몸 상태가 나와요"));
+    var last = S.two.last();
+    if (last) {
+      var lastCourse = T.courseById(last.courseId);
+      wrap.appendChild(el("button", {
+        class: "card two-last", type: "button", id: "twoLastCard",
+        on: { click: function () { UI.two = { phase: "result", idx: 0, answers: last.answers, result: T.diagnose(last.answers) }; UI.view = "twobody"; render(); } }
+      }, [
+        el("span", { class: "two-last-label", text: "지난 진단" }),
+        el("b", { class: "two-last-step", text: last.step + "단계 · " + last.pct + "점" }),
+        el("span", { class: "two-last-course", text: (lastCourse ? lastCourse.emoji + " " + lastCourse.name : "추천 코스") + " · 결과 다시 보기 →" })
+      ]));
+    }
+
+    var axes = el("div", { class: "two-axis-cards" });
+    T.axes.forEach(function (a) {
+      axes.appendChild(el("div", { class: "two-axis-card" }, [
+        el("span", { class: "two-axis-emoji", text: a.emoji }),
+        el("b", { class: "two-axis-name", text: a.label }),
+        el("span", { class: "two-axis-desc", text: a.desc })
+      ]));
+    });
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "5개 항목 진단" }),
+      el("span", { class: "section-right", text: "10문항 · 3분" })
+    ]));
+    wrap.appendChild(axes);
+    wrap.appendChild(el("section", { class: "card two-intro" }, [
+      el("p", { text: "정답은 없어요. 지금 내 상태에 가장 가까운 것을 고르면, 1~9단계 레벨과 맞춤 코스(왕초보·여행·비즈니스 등)를 처방해 드려요." }),
+      el("p", { class: "two-intro-tip", text: "VOD·AI 진단처럼 1~9단계로 나오고, 결과는 홈 배너에 계속 남아요." })
+    ]));
+    wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "twoStart", on: { click: twoStart } }, [last ? "다시 진단하기" : "진단 시작하기"]));
+    wrap.appendChild(twoMentorCard({ id: "twoNoteIntro" }));
+    return wrap;
+  }
+
+  /* ------------------------------------------------------------
+   * 한 장 중국어 지도 · 단골 실수
+   * ------------------------------------------------------------ */
+
+  function openNodetour() {
+    Speech.stop();
+    v20StopRecog();
+    UI.view = "nodetour";
+    render();
+  }
+
+  function nodetourMapsOf(levelId) {
+    return NT().byLevel(levelId);
+  }
+
+  function viewNodetour() {
+    var N = NT();
+    var counts = N.counts();
+    var done = S.nodetour.doneCount();
+    var wrap = el("div", { class: "view view-nodetour" });
+    wrap.appendChild(el("div", { class: "two-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "ndBackHome", on: { click: function () { goTab("today"); } } }, ["← 오늘"]),
+      el("span", { class: "two-nav-label", text: "중국어 모드" })
+    ]));
+    wrap.appendChild(viewHead("🗺️ 한 장 중국어 지도", "지도 " + counts.total + "장으로 성조부터 인사·식당·의견까지 — 맨 아래 단골 실수만 봐도 시험은 통과해요"));
+
+    wrap.appendChild(el("section", { class: "card nd-summary" }, [
+      el("div", { class: "section-head section-head-tight" }, [
+        el("h2", { text: "학습 진행" }),
+        el("span", { class: "section-right", text: "학습 " + done + " / " + counts.total })
+      ]),
+      bar(C.percent(done, counts.total), "orange"),
+      el("div", { class: "nd-stat-row" }, N.levels.map(function (lv) {
+        return el("div", { class: "nd-stat" }, [
+          el("b", { text: String(N.byLevel(lv.id).length) }),
+          el("span", { text: lv.name })
+        ]);
+      }))
+    ]));
+
+    N.levels.forEach(function (lv) {
+      var maps = nodetourMapsOf(lv.id);
+      wrap.appendChild(el("div", { class: "section-head" }, [
+        el("h2", { text: lv.emoji + " " + lv.name + " " + maps.length + "장" }),
+        el("span", { class: "section-right", text: "A4 인쇄 가능" })
+      ]));
+      wrap.appendChild(el("p", { class: "nd-level-desc", text: lv.desc }));
+      var list = el("div", { class: "nd-list" });
+      maps.forEach(function (m) {
+        var rec = S.nodetour.record(m.id);
+        list.appendChild(el("button", {
+          class: "nd-row" + (rec.done ? " is-done" : ""),
+          type: "button", id: "ndMap-" + m.id,
+          on: { click: function () { openNodetourMap(m.id); } }
+        }, [
+          el("span", { class: "nd-row-emoji", text: m.emoji }),
+          el("span", { class: "nd-row-copy" }, [
+            el("span", { class: "nd-row-title", text: m.no + ". " + m.title }),
+            el("span", { class: "nd-row-sub", text: m.sub + " · " + m.lines.length + "문장" })
+          ]),
+          el("span", { class: "nd-row-state", text: rec.done ? "✓" : "열기" })
+        ]));
+      });
+      wrap.appendChild(list);
+    });
+
+    wrap.appendChild(el("section", { class: "card tip-card" }, [
+      el("span", { class: "tip-emoji", text: "🖨️" }),
+      el("p", { class: "tip-copy", text: "각 지도에서 A4 요약지·문제지를 뽑아 사무실 프린터로 풀 수 있어요. 단골 실수만 모아 뽑아도 좋아요." })
+    ]));
+    return wrap;
+  }
+
+  function openNodetourMap(id) {
+    var m = NT().byId(id);
+    if (!m) { UI.view = "nodetour"; render(); return; }
+    Speech.stop();
+    v20StopRecog();
+    UI.nodetour = { mapId: id, printMode: "summary", flash: {} };
+    UI.view = "nodetourMap";
+    render();
+  }
+
+  function nodetourSpeakAll(map, idx) {
+    var i = idx || 0;
+    if (i >= map.lines.length) return;
+    var ok = Speech.speakCue(map.lines[i].zh, ZH_LOC, 0.8, function () {
+      if (typeof setTimeout === "function") setTimeout(function () { nodetourSpeakAll(map, i + 1); }, 260);
+    });
+    if (!ok && i === 0) toast("이 브라우저에서는 음성 재생을 지원하지 않아요.");
+  }
+
+  function nodetourSpoke(mapId, i) {
+    var rec = S.nodetour.record(mapId);
+    var mask = (rec.spoke || 0) | (1 << i);
+    S.nodetour.mark(mapId, { spoke: mask });
+    if (UI.nodetour) UI.nodetour.flash[i] = true;
+    beep("tap");
+    render();
+  }
+
+  function nodetourDone(mapId) {
+    var m = NT().byId(mapId);
+    if (!m) return;
+    var wasDone = S.nodetour.record(mapId).done;
+    S.nodetour.mark(mapId, { done: true });
+    if (!wasDone) { S.addXp(8); beep("win"); toast("지도 한 장 완료! +8 XP"); }
+    else beep("tap");
+    render();
+  }
+
+  function openNodetourPrint(mapId, mode) {
+    UI.nodetour = UI.nodetour || { mapId: mapId, printMode: mode, flash: {} };
+    UI.nodetour.mapId = mapId;
+    UI.nodetour.printMode = mode === "quiz" ? "quiz" : "summary";
+    Speech.stop();
+    UI.view = "nodetourPrint";
+    render();
+  }
+
+  function viewNodetourMap() {
+    var N = NT();
+    var run = UI.nodetour;
+    if (!run) { UI.view = "nodetour"; return el("div", { class: "view" }); }
+    var map = N.byId(run.mapId) || N.maps[0];
+    var rec = S.nodetour.record(map.id);
+    var wrap = el("div", { class: "view view-nodetour-map" });
+
+    wrap.appendChild(el("div", { class: "two-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "ndBack", on: { click: openNodetour } }, ["← 지도 목록"]),
+      el("span", { class: "two-nav-label", text: N.levelName(map.level) + " · " + map.no })
+    ]));
+
+    wrap.appendChild(el("section", { class: "nd-head" }, [
+      el("span", { class: "nd-head-emoji", text: map.emoji }),
+      el("div", { class: "nd-head-copy" }, [
+        el("p", { class: "nd-head-level", text: N.levelName(map.level) + " · " + map.lines.length + "문장" }),
+        el("h2", { class: "nd-head-title", text: map.title }),
+        el("p", { class: "nd-head-sub", text: map.sub })
+      ])
+    ]));
+
+    wrap.appendChild(el("div", { class: "nd-audio-row" }, [
+      el("button", { class: "btn btn-blue btn-small", type: "button", id: "ndPlayAll", on: { click: function () { nodetourSpeakAll(map, 0); } } }, [icon("speaker", "btn-ico"), "전체 듣기"]),
+      el("span", { class: "nd-audio-note", text: "한 줄씩 누르면 그 문장만 들려요" })
+    ]));
+
+    var lines = el("div", { class: "nd-lines" });
+    map.lines.forEach(function (l, i) {
+      var spoke = !!(rec.spoke && ((rec.spoke >> i) & 1));
+      lines.appendChild(el("div", { class: "nd-line" + (spoke ? " is-spoke" : "") }, [
+        el("div", { class: "nd-line-top" }, [
+          el("span", { class: "nd-zh", lang: "zh", text: l.zh }),
+          el("button", { class: "btn btn-ghost btn-tiny", type: "button", id: "ndPlay-" + i, on: { click: function () { playZh(l.zh); S.nodetour.mark(map.id, { heard: true }); } } }, ["🔊"]),
+          el("button", { class: "btn btn-ghost btn-tiny", type: "button", id: "ndPlaySlow-" + i, on: { click: function () { playZh(l.zh, 0.6); } } }, ["🐢"]),
+          el("button", {
+            class: "btn " + (spoke ? "btn-primary" : "btn-ghost") + " btn-tiny", type: "button", id: "ndSpoke-" + i,
+            "aria-pressed": spoke ? "true" : "false",
+            on: { click: function () { nodetourSpoke(map.id, i); } }
+          }, [spoke ? "따라 말함 ✓" : "따라 말해요"])
+        ]),
+        el("p", { class: "nd-pinyin", text: l.pinyin }),
+        el("p", { class: "nd-ko", text: l.ko }),
+        el("p", { class: "nd-note", text: l.note })
+      ]));
+    });
+    wrap.appendChild(lines);
+
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "⚠️ 한국인 단골 실수" }),
+      el("span", { class: "section-right", text: map.mistakes.length + "개" })
+    ]));
+    var box = el("div", { class: "nd-mistakes", id: "ndMistakes" });
+    map.mistakes.forEach(function (mk, i) {
+      box.appendChild(el("div", { class: "nd-mistake" }, [
+        el("p", { class: "nd-mistake-row is-wrong" }, [
+          el("span", { class: "nd-mistake-mark", text: "✕" }),
+          el("span", { class: "nd-mistake-text", lang: "zh", text: mk.wrong })
+        ]),
+        el("p", { class: "nd-mistake-row is-right" }, [
+          el("span", { class: "nd-mistake-mark", text: "✓" }),
+          el("span", { class: "nd-mistake-text", lang: "zh", text: mk.right })
+        ]),
+        el("p", { class: "nd-mistake-why", text: mk.why }),
+        el("button", {
+          class: "btn btn-ghost btn-tiny", type: "button", id: "ndSip-" + i,
+          on: {
+            click: function () {
+              var item = N.sipItem(map, i);
+              if (S.sip.add(item)) toast("복습에 담았어요 · 내일부터 나와요");
+              else toast("이미 복습에 있어요");
+            }
+          }
+        }, ["복습 담기"])
+      ]));
+    });
+    wrap.appendChild(box);
+
+    wrap.appendChild(el("div", { class: "nd-actions" }, [
+      el("button", {
+        class: "btn " + (rec.done ? "btn-ghost" : "btn-primary") + " btn-wide", type: "button", id: "ndDone",
+        on: { click: function () { nodetourDone(map.id); } }
+      }, [rec.done ? "✓ 학습 완료한 지도예요" : "이 지도 학습 완료 (+8 XP)"]),
+      el("button", { class: "btn btn-ghost btn-wide", type: "button", id: "ndPrintSummary", on: { click: function () { openNodetourPrint(map.id, "summary"); } } }, ["🖨️ A4 요약지"]),
+      el("button", { class: "btn btn-ghost btn-wide", type: "button", id: "ndPrintQuiz", on: { click: function () { openNodetourPrint(map.id, "quiz"); } } }, ["🖨️ A4 문제지"])
+    ]));
+
+    var next = N.nextOf(map.id);
+    if (next) {
+      wrap.appendChild(el("button", {
+        class: "card nd-next", type: "button", id: "ndNextMap",
+        on: { click: function () { openNodetourMap(next.id); } }
+      }, [
+        el("span", { class: "nd-next-label", text: "다음 지도" }),
+        el("b", { text: next.emoji + " " + next.no + ". " + next.title }),
+        el("span", { class: "nd-next-go", text: "바로 가기 →" })
+      ]));
+    }
+    return wrap;
+  }
+
+  function viewNodetourPrint() {
+    var N = NT();
+    var run = UI.nodetour;
+    var map = run ? N.byId(run.mapId) : null;
+    if (!map) { UI.view = "nodetour"; return el("div", { class: "view" }); }
+    var mode = run.printMode === "quiz" ? "quiz" : "summary";
+    var model = N.printModel(map, mode);
+    var wrap = el("div", { class: "view view-nodetour-print" });
+
+    wrap.appendChild(el("div", { class: "sheet-nav no-print" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "ndPrintBack", on: { click: function () { UI.view = "nodetourMap"; render(); } } }, ["← 지도"]),
+      el("button", { class: "btn " + (mode === "summary" ? "btn-primary" : "btn-ghost") + " btn-small", type: "button", id: "ndPrintSummary", on: { click: function () { openNodetourPrint(map.id, "summary"); } } }, ["요약지"]),
+      el("button", { class: "btn " + (mode === "quiz" ? "btn-primary" : "btn-ghost") + " btn-small", type: "button", id: "ndPrintQuiz", on: { click: function () { openNodetourPrint(map.id, "quiz"); } } }, ["문제지"]),
+      el("button", { class: "btn btn-blue btn-small", type: "button", id: "ndPrint", on: { click: printSheet } }, [icon("printer", "btn-ico"), "인쇄"])
+    ]));
+
+    var paper = el("section", { class: "ls-paper nd-paper", id: "ndPaper" });
+    paper.appendChild(el("div", { class: "ls-head nd-paper-head" }, [
+      el("p", { class: "ls-brand", text: "킹링고 · 돌아가지 않는 중국어 · " + N.levelName(map.level) }),
+      el("h2", { class: "ls-title", text: model.title + (mode === "quiz" ? " (문제지)" : " (요약지)") }),
+      el("p", { class: "ls-sub", text: model.rows.length + "문장 · " + (mode === "quiz" ? "병음과 뜻을 써 보세요" : "한자 · 병음 · 뜻을 한눈에") }),
+      el("div", { class: "ls-meta" }, [
+        el("span", {}, [el("i", { text: "이름" }), el("b", { class: "ls-blank" })]),
+        el("span", {}, [el("i", { text: "날짜" }), el("b", { class: "ls-blank is-short" })]),
+        el("span", {}, [el("i", { text: "점수" }), el("b", { class: "ls-blank is-short" }), el("i", { text: "/ " + (model.rows.length + model.mistakes.length) })])
+      ])
+    ]));
+
+    var table = el("div", { class: "nd-table" });
+    table.appendChild(el("div", { class: "nd-tr nd-thead" }, [
+      el("span", { class: "nd-td nd-no", text: "No" }),
+      el("span", { class: "nd-td nd-zh", text: "중국어" }),
+      el("span", { class: "nd-td nd-py", text: "병음" }),
+      el("span", { class: "nd-td nd-ko", text: "뜻" })
+    ]));
+    model.rows.forEach(function (r) {
+      table.appendChild(el("div", { class: "nd-tr" }, [
+        el("span", { class: "nd-td nd-no", text: String(r.no) }),
+        el("span", { class: "nd-td nd-zh", lang: "zh", text: r.zh }),
+        el("span", { class: "nd-td nd-py" + (mode === "quiz" ? " is-blank" : ""), text: mode === "quiz" ? "" : r.pinyin }),
+        el("span", { class: "nd-td nd-ko" + (mode === "quiz" ? " is-blank" : ""), text: mode === "quiz" ? "" : r.ko })
+      ]));
+    });
+    paper.appendChild(table);
+
+    var mBox = el("div", { class: "nd-paper-mistakes" }, [
+      el("p", { class: "nd-paper-sec", text: mode === "quiz" ? "한국인 단골 실수 — 바르게 고쳐 쓰세요" : "한국인 단골 실수 (✕ → ✓)" })
+    ]);
+    model.mistakes.forEach(function (mk, i) {
+      mBox.appendChild(el("div", { class: "nd-paper-mistake" }, [
+        el("p", { class: "nd-pm-wrong", lang: "zh", text: (i + 1) + ". " + mk.wrong }),
+        el("p", { class: "nd-pm-right" + (mode === "quiz" ? " is-blank" : ""), lang: mode === "quiz" ? null : "zh", text: mode === "quiz" ? "✓______________________" : mk.right }),
+        el("p", { class: "nd-pm-why", text: mk.why })
+      ]));
+    });
+    paper.appendChild(mBox);
+    paper.appendChild(el("p", { class: "nd-paper-foot", text: "킹링고 · 한 장 중국어 지도 — 소리 내어 3번, 손으로 1번." }));
+    wrap.appendChild(paper);
+    return wrap;
+  }
+
   /* ---------- 탭바 ---------- */
   var TABS = [
     { id: "today", label: "오늘", icon: "home" },
@@ -21307,6 +24145,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     if (v === "report") return UI.report && UI.report.back === "exam" ? "exam" : "bank";
     if (v === "soritune" || v === "sorituneListen" || v === "sorituneBlock" || v === "sorituneEar") return "today";
     if (v === "biz" || v === "bizDrill") return "today";
+    if (v === "nodetour" || v === "nodetourMap" || v === "nodetourPrint") return "library";
     if (v === "bible" || v === "bibleLearn") return "library";
     return "today";
   }
@@ -21314,7 +24153,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
   function immersiveView() {
     return ["lesson", "run", "report", "reader", "readerQuiz", "chainDrill", "pronDrill", "dictation", "shadow",
       "sorituneListen", "sorituneBlock", "sorituneEar", "sheet", "sip", "sipResult", "roleplayTalk",
-      "bizDrill", "bibleLearn"].indexOf(UI.view) >= 0;
+      "bizDrill", "bibleLearn", "kessamItem", "nodetourPrint"].indexOf(UI.view) >= 0;
   }
 
   function goTab(id) {
@@ -21448,6 +24287,12 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     else if (UI.view === "grammarItem") node = viewGrammarItem();
     else if (UI.view === "tutor") node = viewTutor();
     else if (UI.view === "tutorTalk") node = viewTutorTalk();
+    else if (UI.view === "kessam") node = viewKessam();
+    else if (UI.view === "kessamItem") node = viewKessamItem();
+    else if (UI.view === "twobody") node = viewTwoBody();
+    else if (UI.view === "nodetour") node = viewNodetour();
+    else if (UI.view === "nodetourMap") node = viewNodetourMap();
+    else if (UI.view === "nodetourPrint") node = viewNodetourPrint();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -21478,6 +24323,9 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       if (hash === "baegot") UI.view = "baegot";
       if (hash === "grammar") UI.view = "grammar";
       if (hash === "tutor") UI.view = "tutor";
+      if (hash === "kessam") UI.view = "kessam";
+      if (hash === "twobody") UI.view = "twobody";
+      if (hash === "nodetour") UI.view = "nodetour";
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {
@@ -21573,6 +24421,25 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     tutorNext: tutorNext,
     tutorRun: function () { return UI.tutor; },
     tutorCfg: function () { return UI.tutorCfg; },
+    openKessam: openKessam,
+    openKessamItem: openKessamItem,
+    kessamRun: function () { return UI.kessam; },
+    kessamPlace: kessamPlace,
+    kessamClearRoom: kessamClearRoom,
+    kessamCheck: kessamCheck,
+    kessamNext: kessamNext,
+    kessamReset: kessamReset,
+    openTwoBody: openTwoBody,
+    twoStart: twoStart,
+    twoPick: twoPick,
+    twoRun: function () { return UI.two; },
+    twoMentorNote: function () { return twoMentorNoteData(); },
+    openNodetour: openNodetour,
+    openNodetourMap: openNodetourMap,
+    nodetourRun: function () { return UI.nodetour; },
+    nodetourSpoke: nodetourSpoke,
+    nodetourDone: nodetourDone,
+    openNodetourPrint: openNodetourPrint,
     prescription: function () { return PL().prescribe(S.get(), L(), S.sip.now()); },
     runPrescription: runPrescription,
     __ui: UI
