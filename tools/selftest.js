@@ -1934,6 +1934,155 @@
     store.resetAll();
   }
 
+  /* ---------- v19: 비즈니스 사슬영어 ---------- */
+  function bizChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var B = g.KING_BIZ;
+
+    check("비즈니스 주제 6개 이상", B.topics.length >= 6, B.topics.length);
+    var badStages = 0, badJoin = 0;
+    B.topics.forEach(function (t) {
+      if (t.stages.length < 3 || t.stages.length > 4) badStages++;
+      t.stages.forEach(function (s) {
+        if (s.blocks.join(" ") !== s.text) badJoin++;
+        if (!s.ko || !s.label) badJoin++;
+      });
+    });
+    check("주제마댤 3~4단계", badStages === 0, badStages);
+    check("블록을 이으면 그 문장", badJoin === 0, badJoin);
+    check("실무 주제 이름", B.topics.map(function (t) { return t.title; }).join(",").indexOf("해외 미팅 시작") >= 0 &&
+      B.topics.map(function (t) { return t.title; }).join(",").indexOf("영문 이메일 회신") >= 0);
+
+    ui.view = "biz";
+    g.KingApp.render();
+    check("비즈니스 사슬 목록", byClass("biz-row").length === B.topics.length, byClass("biz-row").length);
+    var xp0 = store.totalXp();
+    var topic = B.topics[0];
+    clickNode(byId("bizTopic-" + topic.id), "첫 비즈니스 주제");
+    check("비즈니스 훈련 열림", ui.view === "bizDrill", ui.view);
+
+    for (var st = 0; st < topic.stages.length; st++) {
+      var blocks = topic.stages[st].blocks;
+      for (var i = 0; i < blocks.length; i++) {
+        var btn = byClass("biz-block").filter(function (n) { return txt(n) === blocks[i]; })[0];
+        if (!btn) { check("비즈니스 블록 " + st + "-" + i, false, blocks[i]); break; }
+        btn.click();
+      }
+      check("비즈니스 " + (st + 1) + "단계 조립", ui.biz.solved === true);
+      clickNode(byId("bizSpeak"), "따라 말했어요");
+      check("따라 말하기 체크 " + (st + 1), ui.biz.spoke[st] === true);
+      clickNode(byId("bizNext"), "다음 단계");
+    }
+
+    check("비즈니스 완료 기록", store.biz.record(topic.id).done === true);
+    check("따라 말한 문장 저장", store.biz.record(topic.id).spoke === topic.stages.length, store.biz.record(topic.id).spoke);
+    check("비즈니스 XP 지급", store.totalXp() > xp0, store.totalXp() - xp0);
+    check("비즈니스 완료 카드", byClass("biz-done-card").length === 1);
+    clickNode(byId("bizToList"), "목록으로");
+    check("비즈니스 목록 복귀", ui.view === "biz");
+    check("주제 완료 표시", (byId("bizTopic-" + topic.id) || { className: "" }).className.indexOf("is-done") >= 0);
+
+    ui.view = "chain";
+    g.KingApp.render();
+    check("사슬 화면 비즈니스 진입", !!byId("bizEntry"));
+    ui.view = "today";
+    g.KingApp.render();
+    check("오늘 더 배우기에 비즈니스 타일", byClass("feature-tile").some(function (n) { return txt(n).indexOf("비즈니스 사슬") >= 0; }));
+  }
+
+  /* ---------- v19: 영어성경 암송·쉐도잉 ---------- */
+  function bibleChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var Bib = g.KING_BIBLE;
+
+    check("암송 구절 12~15개", Bib.count >= 12 && Bib.count <= 15, Bib.count);
+    var books = {};
+    var badChunk = 0, badArt = 0, badBlank = 0;
+    Bib.verses.forEach(function (v) {
+      books[v.book] = true;
+      if (v.chunks.map(function (c) { return c.en; }).join(" ") !== Bib.en(v)) badChunk++;
+      if (!v.art || !v.art.icon || !v.scene) badArt++;
+      var p = Bib.plan(v);
+      var found = p.tokens.filter(function (tk) { return tk.blank >= 0; }).length;
+      if (found !== v.blanks.length) badBlank++;
+      if (!v.ko || !v.retell || !v.retell.model || !v.retell.ask) badBlank++;
+    });
+    check("잠언·시편·복음서", !!books["잠언"] && !!books["시편"] && !!books["복음서"]);
+    check("끊어 읽기 = 영어 원문", badChunk === 0, badChunk);
+    check("장면 삽화·뜻·리텔링", badArt === 0 && badBlank === 0, badArt + "/" + badBlank);
+
+    ui.view = "bible";
+    g.KingApp.render();
+    check("암송 목록", byClass("bible-row").length === Bib.count, byClass("bible-row").length);
+    check("배지 4개", byClass("bible-badge").length === Bib.badges.length, byClass("bible-badge").length);
+    check("잠언·시편·복음서 칩 4개", byClass("filter-chip").length === Bib.books.length + 1, byClass("filter-chip").length);
+
+    var v = Bib.verses[0];
+    clickNode(byId("bibleVerse-" + v.id), "첫 암송 구절");
+    check("암송 학습 열림", ui.view === "bibleLearn" && ui.bibleRun.step === 1, ui.view);
+    check("장면 삽화 SVG", byClass("bible-art").length === 1 && !!byId("bibleArt"));
+    check("끊어 읽기 조각", byClass("bible-chunk").length === v.chunks.length, byClass("bible-chunk").length);
+    check("듣기·천천히 버튼", !!byId("bibleListen") && !!byId("bibleSlow"));
+    check("1단계 3단계 탭", byClass("bible-step").length === 3, byClass("bible-step").length);
+
+    var xp0 = store.totalXp();
+    clickNode(byId("bibleShadowDone"), "따라 말했어요");
+    check("쉐도잉 완료 저장", store.bible.record(v.id).shadow === true);
+    check("2단계로 이동", ui.bibleRun.step === 2);
+    check("빈칸 침(정답+헷갈리는 말)", byClass("bible-chip").length === v.blanks.length + v.decoys.length, byClass("bible-chip").length);
+
+    for (var i = 0; i < v.blanks.length; i++) {
+      var w = v.blanks[i].word;
+      var chip = byClass("bible-chip").filter(function (n) { return n.getAttribute("data-word") === w; })[0];
+      if (!chip) { check("빈칸 침 찾기 " + w, false); break; }
+      chip.click();
+    }
+    check("빈칸 모두 채움", ui.bibleRun.test.filled.length === v.blanks.length, ui.bibleRun.test.filled.length);
+    clickNode(byId("bibleCheck"), "확인");
+    check("암송 테스트 통과", ui.bibleRun.test.pass === true);
+    check("테스트 기록 저장", store.bible.record(v.id).test === true);
+    check("정답 칸 표시", byClass("bible-blank").filter(function (n) { return n.className.indexOf("is-correct") >= 0; }).length === v.blanks.length);
+
+    clickNode(byId("bibleNext2"), "리텔링으로");
+    check("3단계 이동", ui.bibleRun.step === 3);
+    check("리텔링 질문 2개", byClass("bible-ask").length === 2, byClass("bible-ask").length);
+    check("모범 리텔링 듣기", !!byId("bibleModelListen"));
+
+    var sip0 = store.sip.all().length;
+    clickNode(byId("bibleCert"), "암송 인증");
+    check("암송 인증 완료", store.bible.record(v.id).done === true);
+    check("암송 스토니 적립", store.bible.stones() >= 1, store.bible.stones());
+    check("복습 큐에 구절", store.sip.all().length === sip0 + 1 && store.sip.all().some(function (it) { return it.source === "bible"; }));
+    check("인증 XP", store.totalXp() > xp0, store.totalXp() - xp0);
+    check("인증 카드", byClass("bible-done-card").length === 1);
+
+    clickNode(byId("bibleToList"), "목록으로");
+    check("암송 목록 복귀", ui.view === "bible");
+    check("완료 표시", (byId("bibleVerse-" + v.id) || { className: "" }).className.indexOf("is-done") >= 0);
+    check("완료 1 / 14", txt(first("bible-summary-num")).indexOf("1 / ") === 0, txt(first("bible-summary-num")));
+
+    // 이미 인증한 구절을 다시 열어 인증해도 스토니·XP가 늘지 않습니다.
+    var stones0 = store.bible.stones();
+    var xpAgain = store.totalXp();
+    g.KingApp.startBible(v.id);
+    ui.bibleRun.step = 3;
+    g.KingApp.render();
+    clickNode(byId("bibleCert"), "다시 인증");
+    check("재인증은 스토니 그대로", store.bible.stones() === stones0, store.bible.stones());
+    check("재인증은 XP 그대로", store.totalXp() === xpAgain, store.totalXp() - xpAgain);
+    check("재인증 안내", ui.bibleRun.again === true);
+    clickNode(byId("bibleToList"), "목록으로");
+
+    ui.view = "library";
+    g.KingApp.render();
+    check("도서관에 암송 진입", !!byId("bibleEntry"));
+    ui.view = "today";
+    g.KingApp.render();
+    check("오늘 더 배우기에 암송 타일", byClass("feature-tile").some(function (n) { return txt(n).indexOf("영어성경 암송") >= 0; }));
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -1975,6 +2124,8 @@
       resetChecks();
       corruptedStateChecks();
       outputChecks();
+      bizChecks();
+      bibleChecks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

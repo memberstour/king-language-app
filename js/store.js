@@ -34,6 +34,8 @@
       soritune: { listen: {}, block: {}, ear: { best: 0, tries: 0, at: null } },
       roleplay: { runs: {}, corrected: [], last: null },
       output: { topics: {}, diary: [], speech: { total: 0, last: null } },
+      bible: { verses: {}, stones: 0 },
+      biz: {},
       createdAt: C.dateKey()
     };
   }
@@ -81,6 +83,8 @@
     st.soritune = normalizeSoritune(st.soritune);
     st.roleplay = normalizeRoleplay(st.roleplay);
     st.output = normalizeOutput(st.output);
+    st.bible = normalizeBible(st.bible);
+    st.biz = normalizeBiz(st.biz);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -1329,6 +1333,111 @@
     };
   }
 
+  /* ---------- 영어성경 암송·쉐도잉 ---------- */
+  function normalizeBible(raw) {
+    var out = { verses: {}, stones: 0 };
+    if (!isObj(raw)) return out;
+    out.stones = Math.max(0, Math.floor(Number(raw.stones) || 0));
+    if (!isObj(raw.verses)) return out;
+    Object.keys(raw.verses).forEach(function (k) {
+      var r = raw.verses[k];
+      if (!isObj(r) || !k) return;
+      out.verses[k] = {
+        shadow: !!r.shadow,
+        test: !!r.test,
+        perfect: !!r.perfect,
+        retell: !!r.retell,
+        done: !!r.done,
+        stage: C.clamp(Math.floor(Number(r.stage) || 0), 0, 3),
+        at: str(r.at) || null
+      };
+    });
+    return out;
+  }
+
+  function bibleRecord(id) {
+    var r = get().bible && get().bible.verses ? get().bible.verses[id] : null;
+    return isObj(r) ? r : { shadow: false, test: false, perfect: false, retell: false, done: false, stage: 0, at: null };
+  }
+
+  /** 단계 완료를 저장합니다. 인증(done)은 stones를 함께 올립니다. */
+  function saveBible(id, patch) {
+    if (!id) return null;
+    var st = get();
+    if (!isObj(st.bible)) st.bible = { verses: {}, stones: 0 };
+    if (!isObj(st.bible.verses)) st.bible.verses = {};
+    var cur = isObj(st.bible.verses[id]) ? st.bible.verses[id] : { shadow: false, test: false, perfect: false, retell: false, done: false, stage: 0, at: null };
+    var p = patch || {};
+    var first = !cur.done;
+    if (p.shadow) cur.shadow = true;
+    if (p.test) cur.test = true;
+    if (p.perfect) cur.perfect = true;
+    if (p.retell) cur.retell = true;
+    if (p.done) cur.done = true;
+    cur.stage = C.clamp(Math.max(Number(cur.stage) || 0, Math.floor(Number(p.stage) || 0)), 0, 3);
+    cur.at = new Date().toISOString();
+    var stones = 0;
+    if (p.done && first) {
+      stones = 1 + (cur.perfect ? 1 : 0);
+      st.bible.stones = Math.max(0, Math.floor(Number(st.bible.stones) || 0)) + stones;
+    }
+    st.bible.verses[id] = cur;
+    save();
+    return { record: cur, stones: stones, first: first };
+  }
+
+  function bibleDoneIds() {
+    var v = (get().bible && get().bible.verses) || {};
+    return Object.keys(v).filter(function (k) { return v[k] && v[k].done; });
+  }
+
+  function bibleDoneCount() { return bibleDoneIds().length; }
+
+  function bibleStones() {
+    return Math.max(0, Math.floor(Number(get().bible && get().bible.stones) || 0));
+  }
+
+  /* ---------- 비즈니스 사슬영어 ---------- */
+  function normalizeBiz(raw) {
+    var out = {};
+    if (!isObj(raw)) return out;
+    Object.keys(raw).forEach(function (k) {
+      var r = raw[k];
+      if (!isObj(r) || !k) return;
+      out[k] = {
+        done: !!r.done,
+        stages: C.clamp(Math.floor(Number(r.stages) || 0), 0, 4),
+        spoke: C.clamp(Math.floor(Number(r.spoke) || 0), 0, 4),
+        at: str(r.at) || null
+      };
+    });
+    return out;
+  }
+
+  function bizRecord(id) {
+    var r = get().biz ? get().biz[id] : null;
+    return isObj(r) ? r : { done: false, stages: 0, spoke: 0, at: null };
+  }
+
+  function recordBiz(id, stages, spoke) {
+    var st = get();
+    if (!isObj(st.biz)) st.biz = {};
+    var cur = isObj(st.biz[id]) ? st.biz[id] : { done: false, stages: 0, spoke: 0, at: null };
+    var first = !cur.done;
+    cur.stages = C.clamp(Math.max(Number(cur.stages) || 0, Math.floor(Number(stages) || 0)), 0, 4);
+    cur.spoke = C.clamp(Math.max(Number(cur.spoke) || 0, Math.floor(Number(spoke) || 0)), 0, 4);
+    cur.done = cur.stages >= 4;
+    cur.at = new Date().toISOString();
+    st.biz[id] = cur;
+    save();
+    return { first: first && cur.done, record: cur };
+  }
+
+  function bizDoneCount() {
+    var b = get().biz || {};
+    return Object.keys(b).filter(function (k) { return b[k] && b[k].done; }).length;
+  }
+
   function resetAll() {
     var track = get().prefs.track;
     state = defaults();
@@ -1433,6 +1542,18 @@
       doneCount: rpDoneCount,
       totalCount: rpTotalCount,
       doneList: rpDoneList
+    },
+    bible: {
+      record: bibleRecord,
+      save: saveBible,
+      doneIds: bibleDoneIds,
+      doneCount: bibleDoneCount,
+      stones: bibleStones
+    },
+    biz: {
+      record: bizRecord,
+      recordRun: recordBiz,
+      doneCount: bizDoneCount
     },
     output: {
       topic: outputTopic,

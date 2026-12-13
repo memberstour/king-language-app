@@ -2453,8 +2453,8 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
   .view { animation: none !important; }
   .topbar, .tabbar, .toast-host, .modal-host, .confetti-host, .sheet-nav, .view-head,
   .ls-options, .ls-tools, .lsg-wrap, .ls-note, .sip-card, .sip-next, .print-banner { display: none !important; }
-  body:not([data-screen="sheet"]) .main > .view { display: none !important; }
-  body:not([data-screen="sheet"]) .main::after {
+  body:not([data-screen="sheet"]):not([data-screen="outputPrint"]) .main > .view { display: none !important; }
+  body:not([data-screen="sheet"]):not([data-screen="outputPrint"]) .main::after {
     content: "킹링고 — 학습지 뽑기 화면에서 인쇄하거나 PDF로 저장할 수 있어요.";
     display: block; padding: 40mm 0; font-size: 12pt; font-weight: 700; text-align: center;
   }
@@ -2788,6 +2788,416 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 .rp-report .section-head { margin: 13px 0 6px; }
 .rp-report .section-head h2 { font-size: 14px; }
 
+/* ============================================================
+ *  1일 1아웃풋 — 영작 + 1분 스피치 + 영어 일기 (v18)
+ * ============================================================ */
+
+/* 상단 모드 탭 (학습 / 아웃풋) */
+.mode-row { display: flex; gap: 6px; margin-top: 8px; }
+.mode-tab {
+  flex: 1 1 0; min-width: 0; padding: 8px 4px;
+  border: 2px solid var(--line); border-radius: 12px; background: #fff;
+  color: var(--muted); font-size: 12px; font-weight: 900; letter-spacing: -0.2px;
+  white-space: nowrap; cursor: pointer;
+}
+.mode-tab.is-active { border-color: #ffd3a3; background: #fff5e9; color: #b35c00; }
+
+/* 오늘 화면 배너 */
+.out-banner {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  margin-top: 12px; padding: 12px 13px; border: 2px solid #ffd9b8; border-radius: 18px;
+  background: linear-gradient(140deg, #fff7ec, #ffeedd); text-align: left; cursor: pointer;
+  box-shadow: 0 2px 0 #f8ead9;
+}
+.out-banner-emoji { font-size: 22px; line-height: 1; }
+.out-banner-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.out-banner-title { font-size: 13px; font-weight: 900; color: #8a4700; letter-spacing: -0.3px; }
+.out-banner-sub { font-size: 10.5px; font-weight: 800; color: #b1773a; }
+.out-banner-chev { width: 18px; height: 18px; color: #d79a55; flex: 0 0 auto; }
+.out-banner.is-done { border-color: #cdeeb0; background: linear-gradient(140deg, #f5ffee, #e9ffd8); box-shadow: 0 2px 0 #e4f6d6; }
+.out-banner.is-done .out-banner-title { color: #3c7a06; }
+.out-banner.is-done .out-banner-sub { color: #6a9a3c; }
+
+/* 아웃풋 홈 */
+.out-hero {
+  padding: 16px; border-radius: 22px; color: #fff;
+  background: linear-gradient(150deg, #ffae5c, #ff8a00);
+  box-shadow: 0 5px 0 #d97400;
+}
+.out-hero-top { display: flex; align-items: flex-start; gap: 12px; }
+.out-hero-emoji { font-size: 30px; line-height: 1; }
+.out-hero-copy { min-width: 0; }
+.out-hero-label { margin: 0; font-size: 10.5px; font-weight: 900; opacity: 0.9; }
+.out-hero-title { margin: 3px 0 0; font-size: 22px; font-weight: 900; letter-spacing: -0.6px; }
+.out-hero-sub { margin: 5px 0 0; font-size: 11.5px; font-weight: 700; line-height: 1.45; color: rgba(255,255,255,.95); word-break: keep-all; }
+.out-hero-qs { margin: 12px 0 14px; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.out-hero-qs li { font-size: 12px; font-weight: 800; color: rgba(255,255,255,.97); word-break: keep-all; }
+.out-hero .btn-primary { background: #fff; color: #a85600; box-shadow: 0 3px 0 rgba(0,0,0,.16); }
+
+.out-steps { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 14px; }
+.out-step { display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px; border: 2px solid var(--line); border-radius: 16px; background: #fff; }
+.out-step-emoji { font-size: 18px; line-height: 1.2; }
+.out-step-title { display: block; font-size: 12.5px; font-weight: 900; color: var(--ink); }
+.out-step-desc { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 700; color: var(--muted-2); word-break: keep-all; }
+
+.out-stats { margin-top: 14px; }
+.out-stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.out-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 4px; border-radius: 12px; background: var(--bg-soft); }
+.out-stat b { font-size: 16px; font-weight: 900; color: var(--ink); }
+.out-stat span { font-size: 10px; font-weight: 800; color: var(--muted-2); }
+
+.out-topics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.out-topic {
+  display: flex; align-items: center; gap: 7px; padding: 10px 10px;
+  border: 2px solid var(--line); border-radius: 14px; background: #fff; text-align: left; cursor: pointer;
+}
+.out-topic-emoji { font-size: 16px; }
+.out-topic-no { flex: 0 0 auto; width: 18px; height: 18px; border-radius: 999px; background: var(--bg-soft); color: var(--muted-2); font-size: 10px; font-weight: 900; display: grid; place-items: center; }
+.out-topic-title { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 900; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.out-topic.is-done { border-color: var(--green-line); background: #f7fff0; }
+.out-topic.is-done .out-topic-no { background: var(--green); color: #fff; }
+.out-topic.is-today { box-shadow: 0 0 0 3px #ffe3c4 inset; }
+.quick-row-out { margin-top: 14px; }
+
+/* 주제 화면 */
+.out-nav { display: flex; align-items: center; gap: 8px; padding: 6px 0 4px; }
+.out-nav-topic { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 900; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.out-step-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 12px; }
+.out-step-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 3px; border: 2px solid var(--line); border-radius: 13px; background: #fff; color: var(--muted); font-size: 10px; font-weight: 900; cursor: pointer; }
+.out-step-tab-emoji { font-size: 15px; }
+.out-step-tab-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.out-step-tab.is-active { border-color: #ffcf9e; background: #fff6ec; color: #b35c00; }
+
+.out-panel { display: flex; flex-direction: column; gap: 12px; }
+.out-lead { margin: 0; padding: 11px 13px; border-radius: 14px; background: #fff8ef; border: 1.5px solid #ffe2c2; font-size: 11.5px; font-weight: 800; color: #8a5a1a; line-height: 1.5; word-break: keep-all; }
+
+.out-q { display: flex; flex-direction: column; gap: 6px; }
+.out-q-text { margin: 0; font-size: 12.5px; font-weight: 900; color: var(--ink); word-break: keep-all; }
+.out-textarea {
+  width: 100%; min-height: 62px; padding: 10px 11px; border: 2px solid var(--line-2); border-radius: 12px;
+  background: #fff; font-family: inherit; font-size: 13px; color: var(--ink); line-height: 1.5; resize: vertical;
+}
+.out-textarea:focus { outline: none; border-color: var(--blue); }
+.out-textarea.is-en { font-size: 14px; }
+.out-textarea::placeholder { color: #b9c0cb; font-weight: 700; }
+
+.out-words { margin-top: 4px; padding: 11px 13px; border-radius: 14px; background: var(--bg-soft); }
+.out-words-label { margin: 0 0 7px; font-size: 10.5px; font-weight: 800; color: var(--muted); word-break: keep-all; }
+.out-words-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.out-word { padding: 4px 8px; border-radius: 999px; background: #fff; border: 1.5px solid var(--line-2); font-size: 11px; font-weight: 800; color: #55606e; }
+
+.out-panel-actions { margin-top: 2px; }
+.out-panel-actions .btn { width: 100%; }
+
+/* 영작 카드 */
+.out-wcard { padding: 14px; border: 2px solid var(--line); border-radius: 18px; background: #fff; display: flex; flex-direction: column; gap: 10px; }
+.out-wcard-head { display: flex; align-items: flex-start; gap: 9px; }
+.out-wcard-no { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 9px; background: #fff2e2; color: #b35c00; font-size: 11px; font-weight: 900; display: grid; place-items: center; }
+.out-wcard-copy { min-width: 0; }
+.out-wcard-kr { margin: 0; font-size: 13px; font-weight: 900; color: var(--ink); word-break: keep-all; }
+.out-wcard-frame { margin: 3px 0 0; font-size: 12px; font-weight: 800; color: var(--blue-dark); overflow-wrap: anywhere; }
+.out-wcard-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.out-wcard-tools .btn { padding: 6px 10px; font-size: 11px; }
+.out-hint { padding: 10px 12px; border-radius: 12px; background: #f5f8ff; border: 1.5px solid #dbe6ff; }
+.out-hint-line { margin: 0; font-size: 11.5px; font-weight: 900; color: #2f5fa8; word-break: keep-all; }
+.out-hint-tip { margin: 4px 0 0; font-size: 11px; font-weight: 700; color: #5b7aa8; line-height: 1.45; word-break: keep-all; }
+.out-field { display: flex; flex-direction: column; gap: 6px; }
+.out-field-label { font-size: 11px; font-weight: 900; color: var(--muted); }
+.out-field-final .out-field-label { color: #3c7a06; }
+.out-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.out-actions .btn { flex: 0 1 auto; }
+.out-actions-3 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.out-actions-3 .btn { width: 100%; }
+
+.out-fb-host:empty { display: none; }
+.out-fb { padding: 11px 12px; border-radius: 13px; border: 2px solid var(--line-2); background: #fff; }
+.out-fb.is-great { border-color: #cdeeb0; background: #f8fff2; }
+.out-fb.is-good { border-color: #ffe0a8; background: #fffdf5; }
+.out-fb.is-again { border-color: #ffd2d2; background: #fff7f7; }
+.out-fb-top { display: flex; align-items: center; gap: 8px; }
+.out-fb-score { flex: 0 0 auto; padding: 3px 8px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 10.5px; font-weight: 900; }
+.out-fb.is-great .out-fb-score { background: var(--green-dark); }
+.out-fb.is-again .out-fb-score { background: var(--red-dark); }
+.out-fb-head { font-size: 12px; font-weight: 900; color: var(--ink); word-break: keep-all; }
+.out-notes { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.out-note-row { display: flex; align-items: flex-start; gap: 6px; font-size: 11px; font-weight: 700; color: #4b5563; line-height: 1.45; word-break: keep-all; }
+.out-note-mark { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 999px; display: grid; place-items: center; font-size: 9.5px; font-weight: 900; background: #eef2f6; color: #6b7280; }
+.out-note-row.is-good .out-note-mark { background: #e7f8d8; color: #3c7a06; }
+.out-note-row.is-fix .out-note-mark { background: #ffe6e6; color: var(--red-dark); }
+.out-note-row.is-tip .out-note-mark { background: #fff4dc; color: #b07c14; }
+.out-fb-fixed { margin: 8px 0 0; padding-top: 8px; border-top: 1px dashed #e3e8ee; font-size: 11px; font-weight: 800; color: var(--muted); word-break: break-word; }
+.out-fb-fixed b { color: var(--ink); font-weight: 900; overflow-wrap: anywhere; }
+
+.out-model { padding: 11px 12px; border-radius: 13px; background: #f5fff0; border: 1.5px solid #d9f2c0; }
+.out-model-label { margin: 0; font-size: 9.5px; font-weight: 900; color: #4b8b16; letter-spacing: 0.3px; }
+.out-model-en { margin: 4px 0 0; font-size: 13.5px; font-weight: 900; color: #2f6b06; overflow-wrap: anywhere; }
+.out-model-ko { margin: 3px 0 0; font-size: 11px; font-weight: 700; color: #6a8b4c; word-break: keep-all; }
+.out-progress-note { margin: 2px 2px 0; font-size: 11.5px; font-weight: 900; color: var(--muted); }
+
+/* 스피치 · 일기 */
+.out-sentences { display: flex; flex-direction: column; gap: 8px; }
+.out-sentence { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 14px; background: #fff; }
+.out-sentence-copy { flex: 1 1 auto; min-width: 0; display: flex; align-items: flex-start; gap: 8px; }
+.out-sentence-no { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 999px; background: var(--bg-soft); color: var(--muted); font-size: 10.5px; font-weight: 900; display: grid; place-items: center; }
+.out-sentence-en { margin: 0; font-size: 12.5px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.out-sentence-ko { margin: 2px 0 0; font-size: 10.5px; font-weight: 700; color: var(--muted-2); word-break: keep-all; }
+.out-sentence-tag { display: inline-block; margin-top: 4px; padding: 2px 7px; border-radius: 999px; background: #fff2e2; color: #b35c00; font-size: 9.5px; font-weight: 900; }
+.out-sentence-tag.is-model { background: var(--bg-soft); color: var(--muted-2); }
+
+.out-speech { margin-top: 0; }
+.out-lens { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+.out-len { padding: 8px 2px; border: 2px solid var(--line); border-radius: 11px; background: #fff; font-size: 11.5px; font-weight: 900; color: var(--muted); cursor: pointer; }
+.out-len.is-active { border-color: var(--green-line); background: #f5ffee; color: var(--green-dark); }
+.out-timer { margin: 4px 0 8px; font-size: 30px; font-weight: 900; letter-spacing: -1px; text-align: center; font-variant-numeric: tabular-nums; color: var(--ink); }
+.out-note { margin: 8px 0 0; font-size: 10.5px; font-weight: 700; color: var(--muted-2); line-height: 1.45; word-break: keep-all; }
+.out-diary-form { margin-top: 0; }
+.out-empty { text-align: center; padding: 26px 16px; }
+.out-empty-emoji { margin: 0; font-size: 34px; }
+.out-empty-text { margin: 8px 0 14px; font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+.out-diary { margin-top: 12px; }
+.out-diary-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.out-diary-date { margin: 0; font-size: 10.5px; font-weight: 900; color: var(--muted-2); }
+.out-diary-title { display: block; margin-top: 2px; font-size: 14px; font-weight: 900; color: var(--ink); }
+.out-diary-sec { flex: 0 0 auto; padding: 3px 8px; border-radius: 999px; background: var(--bg-soft); font-size: 9.5px; font-weight: 900; color: var(--muted); }
+.out-diary-sentences { margin: 9px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
+.out-diary-sentences li { font-size: 12px; font-weight: 800; color: #33404f; line-height: 1.5; overflow-wrap: anywhere; }
+.out-diary-note { margin: 9px 0 0; padding: 9px 11px; border-radius: 11px; background: #fffcf5; border: 1px solid #f3ead8; font-size: 11px; font-weight: 700; color: #7a6a4a; line-height: 1.5; white-space: pre-wrap; word-break: keep-all; }
+.out-diary .out-actions { margin-top: 11px; }
+
+/* A4 학습지 · 일기 */
+.out-print-lead { margin: 6px 2px 10px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.op-paper { background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+.op-head { border-bottom: 1.5px solid #111827; padding-bottom: 8px; }
+.op-brand { font-size: 9px; font-weight: 900; color: #6b7280; letter-spacing: 0.4px; }
+.op-title { margin: 3px 0 0; font-size: 20px; font-weight: 900; letter-spacing: -0.6px; }
+.op-sub { margin: 3px 0 0; font-size: 10.5px; font-weight: 700; color: #6b7280; }
+.op-meta { margin-top: 8px; font-size: 10.5px; font-weight: 800; color: #374151; }
+.op-blank { display: inline-block; min-width: 34mm; border-bottom: 1px solid #9ca3af; }
+.op-body { padding-top: 10px; }
+.op-block { margin-top: 12px; }
+.op-block:first-child { margin-top: 4px; }
+.op-block-title { margin: 0 0 6px; font-size: 12px; font-weight: 900; color: #111827; }
+.op-q { margin-top: 8px; }
+.op-q-text { margin: 0; font-size: 11px; font-weight: 800; color: #1f2937; word-break: keep-all; }
+.op-frame { margin: 3px 0 0; font-size: 11px; font-weight: 800; color: #1d4ed8; }
+.op-ko { margin: 2px 0 0; font-size: 10px; font-weight: 700; color: #6b7280; }
+.op-tip { margin: 3px 0 0; font-size: 9.5px; font-weight: 700; color: #9a6a00; }
+.op-lines { display: flex; flex-direction: column; gap: 7px; margin-top: 6px; }
+.op-line { display: block; height: 1px; border-bottom: 1px dashed #c7ccd4; }
+.op-diary-line { margin: 3px 0 0; font-size: 11px; font-weight: 800; color: #1f2937; word-break: break-word; }
+.op-diary-sec { margin: 4px 0 0; font-size: 9.5px; font-weight: 700; color: #6b7280; word-break: keep-all; }
+
+@media print {
+  .no-print, .mode-row { display: none !important; }
+  body[data-screen="outputPrint"] .op-paper {
+    border: 0; border-radius: 0; padding: 0; margin: 0; box-shadow: none;
+  }
+  body[data-screen="outputPrint"] .op-paper + .op-paper { break-before: page; page-break-before: always; }
+  body[data-screen="outputPrint"] .op-title { font-size: 14pt; }
+  body[data-screen="outputPrint"] .op-sub { font-size: 8pt; }
+  body[data-screen="outputPrint"] .op-brand { font-size: 7.5pt; }
+  body[data-screen="outputPrint"] .op-block-title { font-size: 10pt; }
+  body[data-screen="outputPrint"] .op-q-text { font-size: 9.5pt; }
+  body[data-screen="outputPrint"] .op-frame { font-size: 9pt; }
+  body[data-screen="outputPrint"] .op-line { border-bottom: 0.6pt dashed #9ca3af; }
+  body[data-screen="outputPrint"] .op-lines { gap: 9mm; }
+  body[data-screen="outputPrint"] .view-output-print { padding: 0 !important; }
+}
+
+/* ============================================================
+ * v19 — 비즈니스 사슬영어 · 영어성경 암송·쉐도잉
+ * ============================================================ */
+.biz-entry {
+  display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 10px;
+  padding: 13px; border-radius: 16px; text-align: left;
+  border: 2px solid #d8e6ff; background: #f3f7ff;
+}
+.biz-entry.is-bible { border-color: #f1e2b8; background: #fffaf0; }
+.biz-entry-emoji { font-size: 20px; flex: 0 0 auto; }
+.biz-entry-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.biz-entry-title { font-size: 13.5px; font-weight: 900; color: var(--ink); }
+.biz-entry-sub { font-size: 10.5px; font-weight: 700; color: var(--muted-2); overflow-wrap: anywhere; }
+.biz-entry-go { flex: 0 0 auto; font-size: 11px; font-weight: 900; color: var(--blue-dark); }
+.biz-entry.is-bible .biz-entry-go { color: #b07c14; }
+
+.biz-summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 14px 15px; border-radius: 18px; margin-bottom: 12px;
+  background: linear-gradient(150deg, #3a6df0, #5b8dff); color: #fff;
+}
+.biz-summary-main { display: flex; flex-direction: column; }
+.biz-summary-num { font-size: 22px; font-weight: 900; letter-spacing: -0.4px; }
+.biz-summary-label { font-size: 11px; font-weight: 800; opacity: 0.9; }
+.biz-summary-tag { font-size: 10.5px; font-weight: 900; background: rgba(255,255,255,.22); padding: 6px 9px; border-radius: 10px; }
+
+.biz-list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.biz-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px;
+  border: 2px solid var(--line); border-radius: 16px; background: #fff; text-align: left;
+}
+.biz-row.is-done { background: #f7fff0; border-color: #d9f2c0; }
+.biz-emoji { font-size: 21px; flex: 0 0 auto; }
+.biz-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.biz-tag { font-size: 9.5px; font-weight: 900; color: var(--muted-2); }
+.biz-text { font-size: 13px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.biz-ko { font-size: 11px; font-weight: 700; color: var(--muted); overflow-wrap: anywhere; }
+.biz-state { flex: 0 0 auto; font-size: 10.5px; font-weight: 900; color: var(--green-dark); }
+.biz-row:not(.is-done) .biz-state { color: var(--muted-2); }
+
+.biz-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.biz-nav-sum { font-size: 11.5px; font-weight: 900; color: var(--muted-2); }
+.biz-steps { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 14px; }
+.biz-step {
+  width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--line-2); background: #fff; color: var(--muted-2); font-size: 12px; font-weight: 900;
+}
+.biz-step.is-on { background: #eaf1ff; border-color: #9dbcff; color: #2b5bd7; }
+.biz-step.is-done { background: var(--green); border-color: var(--green); color: #fff; }
+.biz-hint-card { padding: 15px; border-radius: 18px; margin-bottom: 12px; }
+.biz-hint-label { margin: 0 0 4px; font-size: 10.5px; font-weight: 900; color: #2b5bd7; }
+.biz-hint-ko { margin: 0; font-size: 15px; font-weight: 900; color: var(--ink); line-height: 1.45; overflow-wrap: anywhere; }
+.biz-hint-tip { margin: 8px 0 0; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.5; }
+.biz-hint-card .audio-row { margin-top: 10px; }
+.biz-built {
+  min-height: 62px; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 12px;
+  border: 2px dashed var(--line-2); border-radius: 16px; background: var(--bg-soft);
+}
+.biz-built.is-solved { border-style: solid; border-color: var(--green-line); background: var(--green-soft); }
+.biz-empty { font-size: 11.5px; font-weight: 700; color: var(--muted-2); }
+.biz-chip {
+  padding: 7px 10px; border-radius: 11px; background: #fff; border: 1.5px solid var(--line-2);
+  font-size: 12.5px; font-weight: 800; color: var(--ink); overflow-wrap: anywhere;
+}
+.biz-answer { margin: 12px 0 0; font-size: 15px; font-weight: 900; color: #2453c8; line-height: 1.5; overflow-wrap: anywhere; }
+.biz-pool { display: flex; flex-wrap: wrap; gap: 8px; }
+.biz-block {
+  padding: 10px 12px; border-radius: 13px; border: 2px solid #d8e6ff; background: #fff;
+  color: var(--ink); font-size: 13px; font-weight: 800; box-shadow: 0 2px 0 #e6eefc;
+  overflow-wrap: anywhere; max-width: 100%; text-align: left;
+}
+.biz-block:active { transform: translateY(2px); box-shadow: none; }
+.biz-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.biz-actions .btn { width: 100%; }
+.biz-actions.biz-actions-row { flex-direction: row; }
+.biz-actions.biz-actions-row .btn { width: auto; flex: 1 1 0; }
+.biz-done-card {
+  padding: 18px 16px; border-radius: 20px; text-align: center;
+  background: linear-gradient(160deg, #f2f7ff, #e6efff); border: 2px solid #c9ddff;
+}
+.biz-done-emoji { font-size: 34px; }
+.biz-done-title { margin: 4px 0 2px; font-size: 20px; font-weight: 900; color: #22489c; }
+.biz-done-sub { margin: 0 0 8px; font-size: 11.5px; font-weight: 700; color: #4d6595; }
+.biz-chain-line { margin: 8px 0 2px; font-size: 14px; font-weight: 900; color: var(--ink); line-height: 1.5; overflow-wrap: anywhere; }
+
+/* ---------- 영어성경 암송·쉐도잉 ---------- */
+.bible-summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 14px 15px; border-radius: 18px; margin-bottom: 10px;
+  background: linear-gradient(150deg, #f6b73c, #ffcf6b); color: #4a3403;
+}
+.bible-stones { display: flex; align-items: center; gap: 5px; }
+.bible-stone-emoji { font-size: 20px; }
+.bible-stone-num { font-size: 22px; font-weight: 900; }
+.bible-stone-label { font-size: 10.5px; font-weight: 900; opacity: 0.85; }
+.bible-summary-main { display: flex; flex-direction: column; align-items: flex-end; }
+.bible-summary-num { font-size: 20px; font-weight: 900; letter-spacing: -0.3px; }
+.bible-summary-label { font-size: 10.5px; font-weight: 800; opacity: 0.85; }
+
+.bible-badges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.bible-badge {
+  display: flex; align-items: center; gap: 7px; padding: 10px; border-radius: 14px;
+  border: 2px dashed var(--line-2); background: #fbfbfd; min-width: 0;
+}
+.bible-badge.is-earned { border-style: solid; border-color: #f3d79a; background: #fffaf0; }
+.bible-badge-emoji { font-size: 17px; flex: 0 0 auto; }
+.bible-badge-name { font-size: 11px; font-weight: 900; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+.bible-badge-sub { margin-left: auto; font-size: 9.5px; font-weight: 800; color: var(--muted-2); flex: 0 0 auto; }
+
+.bible-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.bible-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px;
+  border: 2px solid var(--line); border-radius: 16px; background: #fff; text-align: left;
+}
+.bible-row.is-done { background: #fffdf4; border-color: #f3e0b0; }
+.bible-row-emoji { font-size: 21px; flex: 0 0 auto; }
+.bible-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bible-ref { font-size: 10px; font-weight: 900; color: #b07c14; }
+.bible-en { font-size: 12.5px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.bible-ko { margin: 0; font-size: 11px; font-weight: 700; color: var(--muted); overflow-wrap: anywhere; line-height: 1.5; }
+.bible-state { flex: 0 0 auto; font-size: 10px; font-weight: 900; color: #b07c14; text-align: right; }
+.bible-row:not(.is-done) .bible-state { color: var(--muted-2); }
+
+.bible-steps { display: flex; gap: 6px; margin: 4px 0 12px; }
+.bible-step {
+  flex: 1 1 0; min-width: 0; padding: 9px 6px; border-radius: 12px; border: 2px solid var(--line-2);
+  background: #fff; font-size: 10.5px; font-weight: 900; color: var(--muted); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.bible-step.is-on { background: #fffaf0; border-color: #f0cf85; color: #8a5c02; }
+.bible-step.is-done { border-color: #f3d79a; color: #b07c14; }
+.bible-art { margin: 0 0 10px; border-radius: 18px; overflow: hidden; box-shadow: 0 4px 14px rgba(30,40,60,.08); }
+.bible-art svg { display: block; width: 100%; height: auto; }
+.bible-art.is-big svg { max-height: 190px; }
+.bible-scene { margin: 0 0 10px; font-size: 11.5px; font-weight: 800; color: var(--muted); line-height: 1.5; }
+.bible-verse-card { padding: 15px; border-radius: 18px; margin-bottom: 10px; }
+.bible-ref-line { margin: 0 0 6px; font-size: 10.5px; font-weight: 900; color: #b07c14; }
+.bible-en-line { margin: 0; font-size: 17px; font-weight: 900; color: var(--ink); line-height: 1.55; overflow-wrap: anywhere; }
+.bible-chunk {
+  display: inline; padding: 1px 3px; margin: 0; border: 0; border-radius: 7px;
+  background: #fff7e0; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.bible-chunk:active { background: #ffe9b0; }
+.bible-chunk-ko { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; }
+.bible-chunk-ko-item { font-size: 10.5px; font-weight: 800; color: #9a7a2c; }
+.bible-chunk-ko-item::before { content: "· "; }
+.bible-verse-card .bible-ko { margin-top: 8px; }
+.bible-verse-card .audio-row { margin-top: 10px; }
+.bible-tip { margin: 10px 2px; font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.55; }
+.bible-step-note { margin: 0 2px 10px; font-size: 11.5px; font-weight: 800; color: var(--muted); }
+.bible-blank-card { padding: 15px; border-radius: 18px; margin-bottom: 10px; }
+.bible-blank-line { margin: 0; font-size: 16px; font-weight: 900; color: var(--ink); line-height: 2; overflow-wrap: anywhere; }
+.bible-tok { color: var(--ink); }
+.bible-blank {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 58px;
+  padding: 3px 8px; margin: 0 1px; border-radius: 9px; border: 2px solid #f0cf85;
+  background: #fffaf0; color: #8a5c02; font: inherit; font-size: 14px; font-weight: 900;
+  vertical-align: baseline;
+}
+.bible-blank.is-filled { background: #fff3d6; }
+.bible-blank.is-correct { border-color: var(--green); background: var(--green-soft); color: #2f6b06; }
+.bible-blank.is-wrong { border-color: var(--red); background: #fff0f0; color: #b42525; }
+.bible-ko-toggle {
+  margin-top: 8px; padding: 5px 9px; border-radius: 9px; border: 1.5px solid var(--line-2);
+  background: #fff; font-size: 10px; font-weight: 900; color: var(--muted);
+}
+.bible-pool { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.bible-chip {
+  padding: 9px 12px; border-radius: 12px; border: 2px solid #f0cf85; background: #fff;
+  font-size: 13px; font-weight: 800; color: var(--ink); box-shadow: 0 2px 0 #fdf0d2;
+}
+.bible-chip:active { transform: translateY(2px); box-shadow: none; }
+.bible-chip.is-off { opacity: 0.5; }
+.bible-verdict { margin-top: 10px; padding: 11px 13px; border-radius: 13px; font-size: 12px; font-weight: 900; }
+.bible-verdict.is-good { background: var(--green-soft); border: 2px solid var(--green-line); color: #2f6b06; }
+.bible-verdict.is-bad { background: #fff0f0; border: 2px solid #ffc9c9; color: #b42525; }
+.bible-retell-card { padding: 15px; border-radius: 18px; margin-bottom: 10px; }
+.bible-ask-label { margin: 10px 0 4px; font-size: 10.5px; font-weight: 900; color: #b07c14; }
+.bible-ask { margin: 2px 0; font-size: 12.5px; font-weight: 800; color: var(--ink); line-height: 1.5; overflow-wrap: anywhere; }
+.bible-model { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #fffaf0; border: 1.5px dashed #f0cf85;
+  font-size: 13px; font-weight: 900; color: #6f5008; line-height: 1.5; overflow-wrap: anywhere; }
+.bible-retell-card .audio-row { margin-top: 10px; }
+.bible-words { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.bible-word { padding: 5px 8px; border-radius: 9px; background: #f5f8fc; font-size: 10.5px; font-weight: 800; color: #47607f; }
+.bible-done-card {
+  margin-top: 14px; padding: 18px 16px; border-radius: 20px; text-align: center;
+  background: linear-gradient(160deg, #fffaf0, #fff0cf); border: 2px solid #f3d79a;
+}
+.bible-done-emoji { font-size: 34px; }
+.bible-done-title { margin: 4px 0 2px; font-size: 20px; font-weight: 900; color: #8a5c02; }
+.bible-done-sub { margin: 0 0 6px; font-size: 11.5px; font-weight: 700; color: #7a6224; }
+.bible-done-stones { margin: 0; font-size: 12.5px; font-weight: 900; color: #8a5c02; }
+.bible-done-badges { margin: 4px 0 0; font-size: 11px; font-weight: 900; color: #b07c14; }
+
 </style>
 </head>
 <body>
@@ -2810,6 +3220,9 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     <div class="noscript">킹링고는 자바스크립트가 필요해요. 브라우저 설정에서 자바스크립트를 켜 주세요.</div>
   </noscript>
 
+  
+  
+  
   
   
   
@@ -3361,7 +3774,8 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     apps: [
       { name: "킹링고", desc: "영어 · 중국어 · 일본어", href: "./", active: true },
       { name: "킹링고 입문", desc: "러시아어 · 스페인어 · 베트남어", href: "./beginner/" },
-      { name: "킹한자", desc: "한자 읽기 · 따라 쓰기", href: "./hanja/" }
+      { name: "킹한자", desc: "한자 읽기 · 따라 쓰기", href: "./hanja/" },
+      { name: "킹아카데미", desc: "7과목 통합 학습 · 약점 클리닉", href: "./academy/" }
     ]
   };
 })(typeof window !== "undefined" ? window : this);
@@ -4197,6 +4611,621 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 })(typeof window !== "undefined" ? window : this);
 
 ;
+/* 킹링고 — 비즈니스·실무 사슬영어 (랭스쿨식 사슬 훈련)
+ * 실무에서 바로 쓰는 문장을 3~4단계로 이어 붙이며 길게 말합니다.
+ * 단계마다 blocks를 순서대로 조립하고, 듣기(TTS)와 따라 말하기 체크를 합니다.
+ */
+(function (global) {
+  "use strict";
+
+  var TOPICS = [
+    {
+      id: "biz-meeting", emoji: "🤝", title: "해외 미팅 시작", sub: "인사 → 안건 → 목표 → 순서 확인",
+      stages: [
+        {
+          label: "1단계 · 인사", ko: "오늘 다들 참석해 주셔서 감사합니다.",
+          text: "Thank you all for joining today.",
+          blocks: ["Thank you all", "for joining today."],
+          tip: "화상회의 첫 문장은 짧게. 'Thank you all for joining'만으로도 충분해요."
+        },
+        {
+          label: "2단계 · 안건", ko: "안건은 세 가지입니다.",
+          text: "We have three items on the agenda.",
+          blocks: ["We have three items", "on the agenda."],
+          tip: "agenda(안건)를 붙이면 회의 시작 문장이 완성돼요."
+        },
+        {
+          label: "3단계 · 목표", ko: "오늘 목표는 출시일을 정하는 것입니다.",
+          text: "Our goal today is to agree on the launch date.",
+          blocks: ["Our goal today is", "to agree on the launch date."],
+          tip: "Our goal today is to + 동사원형 — 목표를 한 문장으로 말해요."
+        },
+        {
+          label: "4단계 · 순서 확인", ko: "다들 괜찮으시면 일정부터 짚고 넘어가겠습니다.",
+          text: "Let's go over the schedule first, if that works for everyone.",
+          blocks: ["Let's go over the schedule first,", "if that works for everyone."],
+          tip: "if that works for everyone — 상대 배려를 한 마디 붙이는 표현이에요."
+        }
+      ]
+    },
+    {
+      id: "biz-price", emoji: "💰", title: "가격·조건 협상", sub: "가격 묻기 → 수량 조건 → 제안 → 마무리",
+      stages: [
+        {
+          label: "1단계 · 가격 묻기", ko: "최저가를 알려 주시겠어요?",
+          text: "Could you tell me your best price?",
+          blocks: ["Could you tell me", "your best price?"],
+          tip: "Could you tell me ~? 로 물으면 정중하고 자연스러워요."
+        },
+        {
+          label: "2단계 · 조건 말하기", ko: "이 수량에는 가격이 조금 높습니다.",
+          text: "The price is a bit high for this quantity.",
+          blocks: ["The price is a bit high", "for this quantity."],
+          tip: "a bit high — '조금 높다'로 부드럽게 시작해요."
+        },
+        {
+          label: "3단계 · 제안", ko: "50개를 주문하면 가격을 낮춰 주실 수 있나요?",
+          text: "If we order fifty units, can you lower the price?",
+          blocks: ["If we order fifty units,", "can you lower the price?"],
+          tip: "If we order ~, can you ~? — 조건을 붙여 제안하는 틀입니다."
+        },
+        {
+          label: "4단계 · 마무리 조건", ko: "배송비를 부담해 주시면 이번 주에 계약할 수 있습니다.",
+          text: "We can sign this week if you cover the shipping.",
+          blocks: ["We can sign this week", "if you cover the shipping."],
+          tip: "cover the shipping — '배송비를 부담하다'. 계약 직전에 쓰는 문장이에요."
+        }
+      ]
+    },
+    {
+      id: "biz-schedule", emoji: "📅", title: "일정 조율", sub: "가능한 때 → 내 일정 → 시차 → 확정",
+      stages: [
+        {
+          label: "1단계 · 가능한 때", ko: "언제가 좋으실까요?",
+          text: "When would be a good time for you?",
+          blocks: ["When would be", "a good time for you?"],
+          tip: "When is good for you?보다 한 단계 정중한 표현이에요."
+        },
+        {
+          label: "2단계 · 내 일정", ko: "저는 화요일 오후 세 시 이후가 괜찮습니다.",
+          text: "I'm free on Tuesday afternoon, after three.",
+          blocks: ["I'm free on Tuesday afternoon,", "after three."],
+          tip: "I'm free on + 요일 — 내 빈 시간을 먼저 말하면 빨라요."
+        },
+        {
+          label: "3단계 · 시차", ko: "제 시간으로는 밤 아홉 시지만 들어갈 수 있습니다.",
+          text: "That's nine in the evening for me, but I can join.",
+          blocks: ["That's nine in the evening for me,", "but I can join."],
+          tip: "for me를 붙이면 '내 시간대에서는'이라는 뜻이 돼요."
+        },
+        {
+          label: "4단계 · 확정", ko: "귀하 시간 화요일 세 시에 통화로 정하겠습니다.",
+          text: "Let's set the call for Tuesday at three your time.",
+          blocks: ["Let's set the call", "for Tuesday at three your time."],
+          tip: "your time — 상대 시간대 기준임을 꼭 밝혀요."
+        }
+      ]
+    },
+    {
+      id: "biz-present", emoji: "📊", title: "프레젠테이션 핵심", sub: "시작 → 핵심 → 근거 → 요청",
+      stages: [
+        {
+          label: "1단계 · 시작", ko: "오늘은 새 계획을 보여 드리려 합니다.",
+          text: "Today I'd like to show you our new plan.",
+          blocks: ["Today I'd like to show you", "our new plan."],
+          tip: "I'd like to + 동사원형 — 발표 첫 문장의 기본형이에요."
+        },
+        {
+          label: "2단계 · 핵심 먼저", ko: "핵심은 간단합니다. 더 빨리 움직여야 합니다.",
+          text: "The main point is simple: we need to move faster.",
+          blocks: ["The main point is simple:", "we need to move faster."],
+          tip: "결론을 먼저 말하면 듣는 사람이 편해요."
+        },
+        {
+          label: "3단계 · 근거", ko: "테스트 사용자는 작업을 두 배 빠르게 끝냈습니다.",
+          text: "Our test users finished the task twice as fast.",
+          blocks: ["Our test users", "finished the task twice as fast."],
+          tip: "twice as fast — '두 배 빠르게'. 숫자로 말하면 힘이 생겨요."
+        },
+        {
+          label: "4단계 · 요청", ko: "그래서 시작할 작은 예산을 요청드리고 싶습니다.",
+          text: "So I'd like to ask for a small budget to start.",
+          blocks: ["So I'd like to ask", "for a small budget to start."],
+          tip: "ask for + 명사 — 발표 끝에 요청을 분명히 남겨요."
+        }
+      ]
+    },
+    {
+      id: "biz-email", emoji: "✉️", title: "영문 이메일 회신", sub: "회신 시작 → 확인 → 요청 → 맺음",
+      stages: [
+        {
+          label: "1단계 · 회신 시작", ko: "새 주문에 대한 메일 감사합니다.",
+          text: "Thank you for your email about the new order.",
+          blocks: ["Thank you for your email", "about the new order."],
+          tip: "Thank you for your email about ~ — 회신 첫 줄 공식이에요."
+        },
+        {
+          label: "2단계 · 확인", ko: "내용을 확인했고 모두 맞습니다.",
+          text: "I've checked the details, and everything looks correct.",
+          blocks: ["I've checked the details,", "and everything looks correct."],
+          tip: "I've checked ~ — 확인했다는 사실을 먼저 알려요."
+        },
+        {
+          label: "3단계 · 요청", ko: "금요일까지 인보이스를 보내 주시겠어요?",
+          text: "Could you send the invoice by Friday?",
+          blocks: ["Could you send", "the invoice by Friday?"],
+          tip: "by Friday — '금요일까지'(그때까지 완료)라는 뜻이에요."
+        },
+        {
+          label: "4단계 · 맺음", ko: "곧 답장 기다리겠습니다.",
+          text: "I look forward to hearing from you soon.",
+          blocks: ["I look forward to", "hearing from you soon."],
+          tip: "look forward to + -ing — to 뒤에는 동명사가 와요."
+        }
+      ]
+    },
+    {
+      id: "biz-call", emoji: "📞", title: "전화·화상 회의 마무리", sub: "정리 → 할 일 → 다음 회의 → 인사",
+      stages: [
+        {
+          label: "1단계 · 정리", ko: "오늘 합의한 내용을 짚어 보겠습니다.",
+          text: "Let me go over what we agreed today.",
+          blocks: ["Let me go over", "what we agreed today."],
+          tip: "go over — '짚어 보다'. 회의 마무리의 첫 문장이에요."
+        },
+        {
+          label: "2단계 · 할 일 나누기", ko: "제가 파일을 보내고, 그쪽에서 숫자를 확인해 주세요.",
+          text: "I'll send the file, and you'll check the numbers.",
+          blocks: ["I'll send the file,", "and you'll check the numbers."],
+          tip: "I'll ~ and you'll ~ — 역할을 나눠 말하면 오해가 없어요."
+        },
+        {
+          label: "3단계 · 다음 회의", ko: "다음 주 월요일 같은 시간에 다시 만나요.",
+          text: "Let's meet again next Monday at the same time.",
+          blocks: ["Let's meet again", "next Monday at the same time."],
+          tip: "at the same time — 같은 시간에 또 만나자는 약속 표현이에요."
+        },
+        {
+          label: "4단계 · 마무리 인사", ko: "감사합니다 여러분. 좋은 하루 보내세요.",
+          text: "Thank you, everyone. Have a great day.",
+          blocks: ["Thank you, everyone.", "Have a great day."],
+          tip: "Have a great day — 전화를 끊기 전 마지막 한마디로 좋아요."
+        }
+      ]
+    },
+    {
+      id: "biz-quote", emoji: "🧾", title: "견적·납기 확인", sub: "견적 문의 → 납기 → 포함 조건 → 결정",
+      stages: [
+        {
+          label: "1단계 · 견적 문의", ko: "웹 페이지 열 장 견적을 받고 싶습니다.",
+          text: "We'd like a quote for ten web pages.",
+          blocks: ["We'd like a quote", "for ten web pages."],
+          tip: "a quote for ~ — 견적을 요청하는 가장 간단한 틀이에요."
+        },
+        {
+          label: "2단계 · 납기", ko: "완성까지 얼마나 걸릴까요?",
+          text: "How long would it take to finish?",
+          blocks: ["How long would it take", "to finish?"],
+          tip: "How long would it take to + 동사원형 — 기간을 물어요."
+        },
+        {
+          label: "3단계 · 포함 조건", ko: "견적에는 호스팅과 지원이 포함되어야 합니다.",
+          text: "The quote should include hosting and support.",
+          blocks: ["The quote should include", "hosting and support."],
+          tip: "should include ~ — 빠지면 안 되는 조건을 못 박아요."
+        },
+        {
+          label: "4단계 · 결정", ko: "가격이 맞으면 다음 달에 시작할 수 있습니다.",
+          text: "If the price is right, we can start next month.",
+          blocks: ["If the price is right,", "we can start next month."],
+          tip: "If the price is right — 조건부로 결정을 내리는 표현이에요."
+        }
+      ]
+    }
+  ];
+
+  function indexBy(list, key) {
+    var map = {};
+    list.forEach(function (x) { map[x[key]] = x; });
+    return map;
+  }
+
+  var byId = indexBy(TOPICS, "id");
+
+  function stagesOf(topic) { return (topic && topic.stages) || []; }
+
+  function totalStages() {
+    var n = 0;
+    TOPICS.forEach(function (t) { n += t.stages.length; });
+    return n;
+  }
+
+  global.KING_BIZ = {
+    version: 1,
+    topics: TOPICS,
+    /** 주제 6개 이상 · 주제마다 3~4단계 */
+    count: TOPICS.length,
+    totalStages: totalStages,
+    byId: function (id) { return byId[id] || null; },
+    firstId: function () { return TOPICS[0].id; },
+    nextId: function (id) {
+      var i = TOPICS.map(function (t) { return t.id; }).indexOf(id);
+      if (i < 0) return TOPICS[0].id;
+      return TOPICS[(i + 1) % TOPICS.length].id;
+    },
+    stageText: function (stage, picked) {
+      return picked.map(function (bi) { return stage.blocks[bi]; }).join(" ");
+    }
+  };
+})(typeof window !== "undefined" ? window : this);
+
+;
+/* 킹링고 — 정철식 영어성경 암송·쉐도잉 (잠언·시편·복음서 14구절)
+ * ① 장면(삽화) 단서 + 문장 끊어 읽기로 듣고 따라 말하기(쉐도잉)
+ * ② 핵심 단어 빈칸 채우기로 암송 테스트
+ * ③ 내 말로 리텔링 → 암송 인증(스톤·배지 적립, 복습 큐 연동)
+ * 영어는 어린이도 읽을 수 있는 쉬운 표현으로 옮긴 것입니다(특정 번역본 인용 아님).
+ */
+(function (global) {
+  "use strict";
+
+  var VERSES = [
+    {
+      id: "bib-prov-3-5", book: "잠언", ref: "잠언 3:5-6", emoji: "🛤️",
+      scene: "갈림길에서 마음을 다해 주님을 바라보는 장면",
+      art: { sky: ["#e9f3ff", "#cfe4ff"], hill: "#a8d48a", icon: "🛤️", small: ["❤️", "🙏"] },
+      ko: "마음을 다해 주님을 신뢰하고, 네 자신의 판단을 의지하지 말아라.",
+      chunks: [
+        { en: "Trust in the Lord", ko: "주님을 신뢰하라" },
+        { en: "with all your heart.", ko: "마음을 다해" },
+        { en: "Do not lean on", ko: "의지하지 말라" },
+        { en: "your own understanding.", ko: "네 자신의 판단에" }
+      ],
+      blanks: [{ word: "heart", ko: "마음" }, { word: "understanding", ko: "판단" }],
+      decoys: ["money", "strength"],
+      words: [{ en: "trust", ko: "신뢰하다" }, { en: "lean on", ko: "의지하다" }, { en: "understanding", ko: "이해·판단" }],
+      retell: {
+        ask: "내가 마음을 다해 신뢰하는 대상은 무엇인가요?",
+        ask2: "내 판단 대신 무엇을 볼까요?",
+        model: "I will trust in the Lord with all my heart, not my own understanding."
+      }
+    },
+    {
+      id: "bib-prov-4-23", book: "잠언", ref: "잠언 4:23", emoji: "🫀",
+      scene: "무엇보다 소중한 마음을 두 손으로 지키는 장면",
+      art: { sky: ["#fff2ea", "#ffe0cf"], hill: "#f0c08a", icon: "🫀", small: ["🛡️", "✨"] },
+      ko: "무엇보다 네 마음을 지켜라. 마음이 삶의 샘이기 때문이다.",
+      chunks: [
+        { en: "Above all else,", ko: "무엇보다" },
+        { en: "guard your heart,", ko: "네 마음을 지켜라" },
+        { en: "for it is the wellspring of life.", ko: "그것이 삶의 샘이기 때문이다" }
+      ],
+      blanks: [{ word: "guard", ko: "지키다" }, { word: "wellspring", ko: "샘" }],
+      decoys: ["gate", "window"],
+      words: [{ en: "above all else", ko: "무엇보다" }, { en: "guard", ko: "지키다" }, { en: "wellspring", ko: "샘" }],
+      retell: {
+        ask: "무엇보다 지켜야 할 것은 무엇인가요?",
+        ask2: "내 마음이 삶의 샘이라는 말은 무슨 뜻일까요?",
+        model: "I will guard my heart above all else, because it is the wellspring of life."
+      }
+    },
+    {
+      id: "bib-prov-16-3", book: "잠언", ref: "잠언 16:3", emoji: "📝",
+      scene: "계획표를 주님께 올려 드리는 장면",
+      art: { sky: ["#eef7e7", "#d9efc7"], hill: "#9fd07a", icon: "📝", small: ["🤲", "🌱"] },
+      ko: "네가 하는 일을 주님께 맡겨라. 그러면 네 계획이 이루어진다.",
+      chunks: [
+        { en: "Commit your work", ko: "네 일을 맡겨라" },
+        { en: "to the Lord,", ko: "주님께" },
+        { en: "and your plans will be established.", ko: "그러면 계획이 이루어진다" }
+      ],
+      blanks: [{ word: "Commit", ko: "맡기다" }, { word: "established", ko: "이루어지다" }],
+      decoys: ["hide", "borrow"],
+      words: [{ en: "commit", ko: "맡기다" }, { en: "plan", ko: "계획" }, { en: "establish", ko: "세우다" }],
+      retell: {
+        ask: "오늘 내 일을 누구에게 맡길까요?",
+        ask2: "맡긴 뒤에 내 계획은 어떻게 되나요?",
+        model: "I will commit my work to the Lord, and my plans will be established."
+      }
+    },
+    {
+      id: "bib-prov-17-22", book: "잠언", ref: "잠언 17:22", emoji: "😊",
+      scene: "웃는 얼굴이 약이 되어 몸이 가벼워지는 장면",
+      art: { sky: ["#fffbe6", "#ffeeb8"], hill: "#e8cf7a", icon: "😊", small: ["💊", "🌞"] },
+      ko: "즐거운 마음은 좋은 약이지만, 눌린 마음은 뼈를 마르게 한다.",
+      chunks: [
+        { en: "A cheerful heart", ko: "즐거운 마음은" },
+        { en: "is good medicine,", ko: "좋은 약이지만" },
+        { en: "but a crushed spirit", ko: "눌린 마음은" },
+        { en: "dries up the bones.", ko: "뼈를 마르게 한다" }
+      ],
+      blanks: [{ word: "cheerful", ko: "즐거운" }, { word: "medicine", ko: "약" }],
+      decoys: ["heavy", "lesson"],
+      words: [{ en: "cheerful", ko: "기쁜" }, { en: "medicine", ko: "약" }, { en: "crushed", ko: "짓눌린" }],
+      retell: {
+        ask: "기쁜 마음은 무엇과 같나요?",
+        ask2: "오늘 내 마음을 가볍게 하는 방법은?",
+        model: "A cheerful heart is good medicine, so I will keep my heart light today."
+      }
+    },
+    {
+      id: "bib-ps-23-1", book: "시편", ref: "시편 23:1", emoji: "🐑",
+      scene: "푸른 풀밭에서 양을 돌보는 목자의 장면",
+      art: { sky: ["#e8f6ff", "#c9e8ff"], hill: "#8fcf74", icon: "🐑", small: ["🌿", "☀️"] },
+      ko: "주님은 나의 목자시니, 내게 부족함이 없습니다.",
+      chunks: [
+        { en: "The Lord is my shepherd.", ko: "주님은 나의 목자시니" },
+        { en: "I shall not want.", ko: "내게 부족함이 없다" }
+      ],
+      blanks: [{ word: "shepherd", ko: "목자" }, { word: "want", ko: "부족하다" }],
+      decoys: ["teacher", "fail"],
+      words: [{ en: "shepherd", ko: "목자" }, { en: "want", ko: "부족하다" }],
+      retell: {
+        ask: "나를 돌보는 목자는 누구인가요?",
+        ask2: "목자가 있으면 무엇이 부족하지 않나요?",
+        model: "The Lord is my shepherd, so I shall not want."
+      }
+    },
+    {
+      id: "bib-ps-46-1", book: "시편", ref: "시편 46:1", emoji: "🏔️",
+      scene: "폭풍 속에서도 든든한 바위 성에 숨는 장면",
+      art: { sky: ["#e9edf7", "#c8d2ea"], hill: "#8f9fc0", icon: "🏔️", small: ["🛡️", "💪"] },
+      ko: "하나님은 우리의 피난처와 힘이시며, 환난 때 가까이 계신 도움입니다.",
+      chunks: [
+        { en: "God is our refuge and strength,", ko: "하나님은 피난처와 힘이시며" },
+        { en: "a very present help in trouble.", ko: "환난 때 가까이 계신 도움이다" }
+      ],
+      blanks: [{ word: "refuge", ko: "피난처" }, { word: "strength", ko: "힘" }],
+      decoys: ["castle", "silence"],
+      words: [{ en: "refuge", ko: "피난처" }, { en: "strength", ko: "힘" }, { en: "trouble", ko: "환난" }],
+      retell: {
+        ask: "힘들 때 어디로 피할 수 있나요?",
+        ask2: "환난 때 하나님은 어디에 계신가요?",
+        model: "God is my refuge and strength, and he is very near in trouble."
+      }
+    },
+    {
+      id: "bib-ps-119-105", book: "시편", ref: "시편 119:105", emoji: "🕯️",
+      scene: "어두운 길을 등불 하나가 환하게 비추는 장면",
+      art: { sky: ["#2b3352", "#141a2e"], hill: "#3c4668", icon: "🕯️", small: ["👣", "✨"] },
+      ko: "주의 말씀은 내 발의 등불이요, 내 길의 빛입니다.",
+      chunks: [
+        { en: "Your word is a lamp", ko: "주의 말씀은 등불" },
+        { en: "to my feet", ko: "내 발에" },
+        { en: "and a light to my path.", ko: "내 길의 빛이다" }
+      ],
+      blanks: [{ word: "lamp", ko: "등불" }, { word: "path", ko: "길" }],
+      decoys: ["rope", "door"],
+      words: [{ en: "word", ko: "말씀" }, { en: "lamp", ko: "등불" }, { en: "path", ko: "길" }],
+      retell: {
+        ask: "오늘 내 길을 밝혀 주는 것은 무엇인가요?",
+        ask2: "말씀이 비추는 곳은 발과 어디인가요?",
+        model: "Your word is a lamp to my feet and a light to my path."
+      }
+    },
+    {
+      id: "bib-ps-118-24", book: "시편", ref: "시편 118:24", emoji: "🌈",
+      scene: "새 아침 무지개 아래에서 기뻐하는 장면",
+      art: { sky: ["#eaf7ff", "#ffe9d6"], hill: "#9cd47f", icon: "🌈", small: ["🎉", "🐦"] },
+      ko: "이 날은 주님이 만드신 날이니, 기뻐하고 즐거워합시다.",
+      chunks: [
+        { en: "This is the day the Lord has made.", ko: "이 날은 주님이 만드신 날이다" },
+        { en: "Let us rejoice", ko: "기뻐하자" },
+        { en: "and be glad in it.", ko: "그 날에 즐거워하자" }
+      ],
+      blanks: [{ word: "rejoice", ko: "기뻐하다" }, { word: "glad", ko: "기쁜" }],
+      decoys: ["complain", "hurry"],
+      words: [{ en: "rejoice", ko: "기뻐하다" }, { en: "glad", ko: "기쁜" }, { en: "made", ko: "만드시다" }],
+      retell: {
+        ask: "오늘 이 날은 누가 만드셨나요?",
+        ask2: "오늘 하루를 어떤 마음으로 보낼까요?",
+        model: "This is the day the Lord has made, so I will rejoice and be glad in it."
+      }
+    },
+    {
+      id: "bib-john-3-16", book: "복음서", ref: "요한복음 3:16", emoji: "🎁",
+      scene: "세상을 향해 가장 큰 선물을 내미는 장면",
+      art: { sky: ["#fff0f4", "#ffd9e4"], hill: "#e5a3b8", icon: "🎁", small: ["🌍", "❤️"] },
+      ko: "하나님이 세상을 이처럼 사랑하셔서 외아들을 주셨습니다.",
+      chunks: [
+        { en: "For God so loved the world", ko: "하나님이 세상을 이처럼 사랑하셔서" },
+        { en: "that he gave his only Son.", ko: "외아들을 주셨다" }
+      ],
+      blanks: [{ word: "loved", ko: "사랑하셨다" }, { word: "Son", ko: "아들" }],
+      decoys: ["judged", "servant"],
+      words: [{ en: "loved", ko: "사랑하다" }, { en: "world", ko: "세상" }, { en: "only Son", ko: "외아들" }],
+      retell: {
+        ask: "하나님이 세상에 준 가장 큰 선물은 무엇인가요?",
+        ask2: "그 선물은 왜 주신 걸까요?",
+        model: "God so loved the world that he gave his only Son."
+      }
+    },
+    {
+      id: "bib-john-14-6", book: "복음서", ref: "요한복음 14:6", emoji: "🧭",
+      scene: "길과 진리와 생명을 가리키는 나침반 장면",
+      art: { sky: ["#eef2ff", "#d6ddfb"], hill: "#94a3d6", icon: "🧭", small: ["🛣️", "🌱"] },
+      ko: "나는 길이요 진리요 생명입니다.",
+      chunks: [
+        { en: "I am the way", ko: "나는 길이며" },
+        { en: "and the truth", ko: "진리이며" },
+        { en: "and the life.", ko: "생명이다" }
+      ],
+      blanks: [{ word: "truth", ko: "진리" }, { word: "life", ko: "생명" }],
+      decoys: ["proof", "prize"],
+      words: [{ en: "way", ko: "길" }, { en: "truth", ko: "진리" }, { en: "life", ko: "생명" }],
+      retell: {
+        ask: "예수님은 자신을 무엇이라고 하셨나요?",
+        ask2: "내가 가는 길이 바르다면 무엇을 보면 알 수 있나요?",
+        model: "Jesus is the way, the truth, and the life."
+      }
+    },
+    {
+      id: "bib-matt-11-28", book: "복음서", ref: "마태복음 11:28", emoji: "🛋️",
+      scene: "무거운 짐을 내려놓고 쉬는 장면",
+      art: { sky: ["#f4f1ff", "#e2daf8"], hill: "#b0a3d8", icon: "🛋️", small: ["🎒", "🕊️"] },
+      ko: "수고하고 무거운 짐 진 자들아, 다 내게로 오라. 내가 너희를 쉬게 하리라.",
+      chunks: [
+        { en: "Come to me,", ko: "내게 오라" },
+        { en: "all you who are weary and burdened,", ko: "수고하고 짐 진 모든 사람들아" },
+        { en: "and I will give you rest.", ko: "내가 너희를 쉬게 하리라" }
+      ],
+      blanks: [{ word: "weary", ko: "지친" }, { word: "rest", ko: "쉼" }],
+      decoys: ["angry", "gold"],
+      words: [{ en: "weary", ko: "지친" }, { en: "burdened", ko: "짐 진" }, { en: "rest", ko: "쉼" }],
+      retell: {
+        ask: "지칠 때 어디로 가면 되나요?",
+        ask2: "예수님이 주시는 것은 무엇인가요?",
+        model: "When I am weary, I will come to Jesus, and he will give me rest."
+      }
+    },
+    {
+      id: "bib-mark-12-30", book: "복음서", ref: "마가복음 12:30", emoji: "❤️‍🔥",
+      scene: "마음과 목숨과 힘을 다해 사랑하는 장면",
+      art: { sky: ["#fff0e6", "#ffd6bd"], hill: "#e8a679", icon: "❤️‍🔥", small: ["🙌", "🔥"] },
+      ko: "마음을 다하고 목숨을 다하고 힘을 다해 주 하나님을 사랑하라.",
+      chunks: [
+        { en: "Love the Lord your God", ko: "주 하나님을 사랑하라" },
+        { en: "with all your heart,", ko: "마음을 다하고" },
+        { en: "with all your soul,", ko: "목숨을 다하고" },
+        { en: "and with all your strength.", ko: "힘을 다해" }
+      ],
+      blanks: [{ word: "heart", ko: "마음" }, { word: "soul", ko: "목숨·영혼" }, { word: "strength", ko: "힘" }],
+      decoys: ["voice", "money"],
+      words: [{ en: "love", ko: "사랑하다" }, { en: "soul", ko: "영혼" }, { en: "strength", ko: "힘" }],
+      retell: {
+        ask: "하나님을 사랑하는 세 가지 방법은?",
+        ask2: "오늘 내 힘을 다해 할 수 있는 일은?",
+        model: "I will love the Lord my God with all my heart and with all my strength."
+      }
+    },
+    {
+      id: "bib-john-8-12", book: "복음서", ref: "요한복음 8:12", emoji: "💡",
+      scene: "어둠 속을 밝히는 큰 빛을 따라 걷는 장면",
+      art: { sky: ["#20263f", "#0f1424"], hill: "#39446b", icon: "💡", small: ["🌟", "👣"] },
+      ko: "나는 세상의 빛입니다. 나를 따르는 사람은 어둠 속을 걷지 않습니다.",
+      chunks: [
+        { en: "I am the light of the world.", ko: "나는 세상의 빛이다" },
+        { en: "Whoever follows me", ko: "나를 따르는 사람은" },
+        { en: "will not walk in darkness.", ko: "어둠 속을 걷지 않는다" }
+      ],
+      blanks: [{ word: "light", ko: "빛" }, { word: "darkness", ko: "어둠" }],
+      decoys: ["shadow", "music"],
+      words: [{ en: "light", ko: "빛" }, { en: "follow", ko: "따르다" }, { en: "darkness", ko: "어둠" }],
+      retell: {
+        ask: "예수님을 따르면 어디를 걷나요?",
+        ask2: "오늘 내 주변을 밝힐 작은 빛은 무엇일까요?",
+        model: "Jesus is the light of the world, and whoever follows him will not walk in darkness."
+      }
+    },
+    {
+      id: "bib-matt-5-16", book: "복음서", ref: "마태복음 5:16", emoji: "🕯️",
+      scene: "사람들 앞에서 등불을 밝게 비추는 장면",
+      art: { sky: ["#fff9ea", "#ffe9b0"], hill: "#e0c878", icon: "🕯️", small: ["👀", "🤲"] },
+      ko: "너희 빛을 사람들 앞에 비추어, 그들이 너희 선한 행실을 보게 하라.",
+      chunks: [
+        { en: "Let your light shine before others,", ko: "네 빛을 사람들 앞에 비추어" },
+        { en: "so that they may see", ko: "그들이 보게 하라" },
+        { en: "your good works.", ko: "너의 선한 행실을" }
+      ],
+      blanks: [{ word: "shine", ko: "비추다" }, { word: "works", ko: "행실" }],
+      decoys: ["hide", "words"],
+      words: [{ en: "shine", ko: "비추다" }, { en: "good works", ko: "선한 행실" }, { en: "others", ko: "다른 사람들" }],
+      retell: {
+        ask: "내 빛을 어떻게 보여 줄까요?",
+        ask2: "사람들이 내게서 보았으면 하는 것은?",
+        model: "I will let my light shine before others, so that they may see my good works."
+      }
+    }
+  ];
+
+  /* ---------- 배지 (책별 · 전체) ---------- */
+  var BADGES = [
+    { id: "badge-prov", emoji: "🌱", name: "잠언 새싹", book: "잠언", desc: "잠언 구절을 모두 암송했어요" },
+    { id: "badge-ps", emoji: "🎵", name: "시편 노래", book: "시편", desc: "시편 구절을 모두 암송했어요" },
+    { id: "badge-gospel", emoji: "🕯️", name: "복음서 등불", book: "복음서", desc: "복음서 구절을 모두 암송했어요" },
+    { id: "badge-all", emoji: "👑", name: "영어성경 암송왕", book: "", desc: "14구절을 모두 암송했어요" }
+  ];
+
+  var BOOKS = ["잠언", "시편", "복음서"];
+
+  function indexBy(list, key) {
+    var map = {};
+    list.forEach(function (x) { map[x[key]] = x; });
+    return map;
+  }
+
+  var byIdMap = indexBy(VERSES, "id");
+
+  /** 구절의 영어 문장을 chunk 그대로 이어 붙인 것이 en과 같은지 확인할 때 씁니다. */
+  function enOf(v) {
+    return v.chunks.map(function (c) { return c.en; }).join(" ");
+  }
+
+  /** 영어 문장을 토큰으로 나누고, 빈칸 단어에 번호를 매깁니다. */
+  function plan(v) {
+    var blanks = v.blanks || [];
+    var used = [];
+    var tokens = String(enOf(v)).split(/\s+/).map(function (raw) {
+      var bare = raw.replace(/[^A-Za-z']/g, "").toLowerCase();
+      var idx = -1;
+      for (var i = 0; i < blanks.length; i++) {
+        if (used.indexOf(i) >= 0) continue;
+        if (String(blanks[i].word).toLowerCase() === bare) { idx = i; used.push(i); break; }
+      }
+      return { text: raw, blank: idx };
+    });
+    return { tokens: tokens, answers: blanks.map(function (b) { return b.word; }) };
+  }
+
+  /** 빈칸 테스트 보기: 정답 단어 + 헷갈리는 단어 1~2개를 섞습니다. */
+  function choicesFor(v, blankIdx) {
+    var answer = v.blanks[blankIdx].word;
+    var out = [answer];
+    (v.decoys || []).forEach(function (d) {
+      if (out.length < 3 && String(d).toLowerCase() !== String(answer).toLowerCase()) out.push(d);
+    });
+    return out;
+  }
+
+  function bookCount(book) {
+    return VERSES.filter(function (v) { return v.book === book; }).length;
+  }
+
+  global.KING_BIBLE = {
+    version: 1,
+    note: "쉬운 영어로 옮긴 암송 구절입니다. ① 듣고 따라 말하기 → ② 빈칸 암송 → ③ 리텔링 순서로 익혀요.",
+    verses: VERSES,
+    books: BOOKS,
+    badges: BADGES,
+    count: VERSES.length,
+    byId: function (id) { return byIdMap[id] || null; },
+    byBook: function (book) {
+      return VERSES.filter(function (v) { return !book || v.book === book; });
+    },
+    bookCount: bookCount,
+    en: enOf,
+    plan: plan,
+    choicesFor: choicesFor,
+    firstId: function () { return VERSES[0].id; },
+    nextId: function (id) {
+      var i = VERSES.map(function (v) { return v.id; }).indexOf(id);
+      if (i < 0) return VERSES[0].id;
+      return VERSES[(i + 1) % VERSES.length].id;
+    },
+    /** 완료한 구절 id 목록으로 배지 earned를 계산합니다. */
+    badgesFor: function (doneIds) {
+      var done = {};
+      (doneIds || []).forEach(function (id) { done[id] = true; });
+      return BADGES.map(function (b) {
+        var need = b.book ? VERSES.filter(function (v) { return v.book === b.book; }) : VERSES;
+        var got = need.filter(function (v) { return done[v.id]; }).length;
+        return { id: b.id, emoji: b.emoji, name: b.name, desc: b.desc, got: got, need: need.length, earned: need.length > 0 && got === need.length };
+      });
+    }
+  };
+})(typeof window !== "undefined" ? window : this);
+
+;
 /* 킹링고 — 단어집 (영어 · 중국어 · 일본어 핵심 단어)
  * 단어마다 표기 · 발음(발음기호/병음/후리가나) · 뜻 · 예문을 가집니다.
  * tag는 단원 주제, track은 목표 트랙(왕초보 일상 · 여행 · 비즈니스)입니다.
@@ -4926,6 +5955,9 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       native: { seen: {} },
       soritune: { listen: {}, block: {}, ear: { best: 0, tries: 0, at: null } },
       roleplay: { runs: {}, corrected: [], last: null },
+      output: { topics: {}, diary: [], speech: { total: 0, last: null } },
+      bible: { verses: {}, stones: 0 },
+      biz: {},
       createdAt: C.dateKey()
     };
   }
@@ -4972,6 +6004,9 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     st.native = normalizeNative(st.native);
     st.soritune = normalizeSoritune(st.soritune);
     st.roleplay = normalizeRoleplay(st.roleplay);
+    st.output = normalizeOutput(st.output);
+    st.bible = normalizeBible(st.bible);
+    st.biz = normalizeBiz(st.biz);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -6035,6 +7070,296 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     return { best: cur.best, improved: improved };
   }
 
+  /* ---------- 1일 1아웃풋 (영작 · 스피치 · 영어 일기) ---------- */
+  function normalizeOutput(raw) {
+    var out = { topics: {}, diary: [], speech: { total: 0, last: null } };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.topics)) {
+      Object.keys(raw.topics).forEach(function (k) {
+        var t = raw.topics[k];
+        if (!isObj(t) || !k) return;
+        var pats = {};
+        if (isObj(t.patterns)) {
+          Object.keys(t.patterns).forEach(function (pid) {
+            var r = t.patterns[pid];
+            if (!isObj(r)) return;
+            var mine = str(r.mine);
+            var fin = str(r.final);
+            if (!mine && !fin) return;
+            pats[pid] = {
+              mine: mine.slice(0, 400),
+              final: fin.slice(0, 400),
+              checked: !!r.checked,
+              at: str(r.at) || null
+            };
+          });
+        }
+        out.topics[k] = {
+          done: !!t.done,
+          at: str(t.at) || null,
+          answers: Array.isArray(t.answers) ? t.answers.map(function (a) { return str(a).slice(0, 600); }).slice(0, 4) : [],
+          patterns: pats
+        };
+      });
+    }
+    if (Array.isArray(raw.diary)) {
+      raw.diary.slice(0, 400).forEach(function (e, i) {
+        if (!isObj(e) || !str(e.date)) return;
+        out.diary.push({
+          id: str(e.id) || ("d" + i),
+          date: str(e.date),
+          topicId: str(e.topicId),
+          title: str(e.title),
+          sentences: Array.isArray(e.sentences) ? e.sentences.filter(function (s) { return typeof s === "string" && s; }).slice(0, 12) : [],
+          note: str(e.note).slice(0, 2000),
+          seconds: Math.max(0, Math.floor(Number(e.seconds) || 0)),
+          at: str(e.at) || null
+        });
+      });
+    }
+    if (isObj(raw.speech)) {
+      out.speech.total = Math.max(0, Math.floor(Number(raw.speech.total) || 0));
+      out.speech.last = str(raw.speech.last) || null;
+    }
+    return out;
+  }
+
+  function outputTopic(id) {
+    var t = get().output.topics[id];
+    if (!isObj(t)) return { done: false, at: null, answers: [], patterns: {} };
+    if (!isObj(t.patterns)) t.patterns = {};
+    if (!Array.isArray(t.answers)) t.answers = [];
+    return t;
+  }
+
+  function saveOutputAnswers(topicId, answers) {
+    var st = get();
+    if (!topicId) return null;
+    var t = st.output.topics[topicId];
+    if (!isObj(t)) t = st.output.topics[topicId] = { done: false, at: null, answers: [], patterns: {} };
+    t.answers = Array.isArray(answers) ? answers.map(function (a) { return str(a).slice(0, 600); }).slice(0, 4) : [];
+    save();
+    return t.answers;
+  }
+
+  function saveOutputPattern(topicId, pid, data) {
+    var st = get();
+    if (!topicId || !pid) return null;
+    var t = st.output.topics[topicId];
+    if (!isObj(t)) t = st.output.topics[topicId] = { done: false, at: null, patterns: {} };
+    if (!isObj(t.patterns)) t.patterns = {};
+    var cur = isObj(t.patterns[pid]) ? t.patterns[pid] : { mine: "", final: "", checked: false, at: null };
+    var d = data || {};
+    if (typeof d.mine === "string") cur.mine = d.mine.slice(0, 400);
+    if (typeof d.final === "string") cur.final = d.final.slice(0, 400);
+    if (typeof d.checked === "boolean") cur.checked = d.checked;
+    cur.at = new Date().toISOString();
+    t.patterns[pid] = cur;
+    save();
+    return cur;
+  }
+
+  function finishOutputTopic(topicId) {
+    var st = get();
+    var t = st.output.topics[topicId];
+    if (!isObj(t)) t = st.output.topics[topicId] = { done: false, at: null, patterns: {} };
+    var first = !t.done;
+    t.done = true;
+    t.at = C.dateKey();
+    save();
+    return first;
+  }
+
+  function outputPatterns(topicId) {
+    return outputTopic(topicId).patterns;
+  }
+
+  function outputDoneCount() {
+    var topics = get().output.topics;
+    return Object.keys(topics).filter(function (k) { return topics[k] && topics[k].done; }).length;
+  }
+
+  function outputSentenceCount() {
+    var n = 0;
+    var topics = get().output.topics;
+    Object.keys(topics).forEach(function (k) {
+      var pats = topics[k] && topics[k].patterns ? topics[k].patterns : {};
+      Object.keys(pats).forEach(function (pid) { if (pats[pid].final) n++; });
+    });
+    return n;
+  }
+
+  /** 영어 일기 — 같은 날 같은 주제는 한 칸으로 덮어쓰고, 날짜 내림차순으로 돌려줍니다. */
+  function addDiaryEntry(entry) {
+    var st = get();
+    if (!isObj(entry)) return null;
+    var date = str(entry.date) || C.dateKey();
+    var topicId = str(entry.topicId);
+    var sentences = Array.isArray(entry.sentences) ? entry.sentences.filter(function (s) { return typeof s === "string" && s.trim(); }).slice(0, 12) : [];
+    var doc = {
+      id: "d-" + date + "-" + (topicId || "free"),
+      date: date,
+      topicId: topicId,
+      title: str(entry.title).slice(0, 80),
+      sentences: sentences,
+      note: str(entry.note).slice(0, 2000),
+      seconds: Math.max(0, Math.floor(Number(entry.seconds) || 0)),
+      at: new Date().toISOString()
+    };
+    var idx = -1;
+    for (var i = 0; i < st.output.diary.length; i++) {
+      if (st.output.diary[i].id === doc.id) { idx = i; break; }
+    }
+    if (idx >= 0) st.output.diary[idx] = doc;
+    else st.output.diary.push(doc);
+    st.output.diary.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    if (st.output.diary.length > 400) st.output.diary = st.output.diary.slice(0, 400);
+    save();
+    return doc;
+  }
+
+  function diaryEntries() {
+    return get().output.diary.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  }
+
+  function diaryByDate(date) {
+    return get().output.diary.filter(function (e) { return e.date === date; });
+  }
+
+  function deleteDiaryEntry(id) {
+    var st = get();
+    var before = st.output.diary.length;
+    st.output.diary = st.output.diary.filter(function (e) { return e.id !== id; });
+    save();
+    return st.output.diary.length < before;
+  }
+
+  function addSpeechSeconds(sec) {
+    var st = get();
+    var s = Math.max(0, Math.floor(Number(sec) || 0));
+    if (!s) return st.output.speech;
+    st.output.speech.total = Math.max(0, Math.floor(Number(st.output.speech.total) || 0)) + s;
+    st.output.speech.last = C.dateKey();
+    save();
+    return st.output.speech;
+  }
+
+  function outputStats() {
+    var o = get().output;
+    return {
+      topicsDone: outputDoneCount(),
+      topics: Object.keys(o.topics).length,
+      sentences: outputSentenceCount(),
+      diary: o.diary.length,
+      speech: Math.max(0, Math.floor(Number(o.speech.total) || 0))
+    };
+  }
+
+  /* ---------- 영어성경 암송·쉐도잉 ---------- */
+  function normalizeBible(raw) {
+    var out = { verses: {}, stones: 0 };
+    if (!isObj(raw)) return out;
+    out.stones = Math.max(0, Math.floor(Number(raw.stones) || 0));
+    if (!isObj(raw.verses)) return out;
+    Object.keys(raw.verses).forEach(function (k) {
+      var r = raw.verses[k];
+      if (!isObj(r) || !k) return;
+      out.verses[k] = {
+        shadow: !!r.shadow,
+        test: !!r.test,
+        perfect: !!r.perfect,
+        retell: !!r.retell,
+        done: !!r.done,
+        stage: C.clamp(Math.floor(Number(r.stage) || 0), 0, 3),
+        at: str(r.at) || null
+      };
+    });
+    return out;
+  }
+
+  function bibleRecord(id) {
+    var r = get().bible && get().bible.verses ? get().bible.verses[id] : null;
+    return isObj(r) ? r : { shadow: false, test: false, perfect: false, retell: false, done: false, stage: 0, at: null };
+  }
+
+  /** 단계 완료를 저장합니다. 인증(done)은 stones를 함께 올립니다. */
+  function saveBible(id, patch) {
+    if (!id) return null;
+    var st = get();
+    if (!isObj(st.bible)) st.bible = { verses: {}, stones: 0 };
+    if (!isObj(st.bible.verses)) st.bible.verses = {};
+    var cur = isObj(st.bible.verses[id]) ? st.bible.verses[id] : { shadow: false, test: false, perfect: false, retell: false, done: false, stage: 0, at: null };
+    var p = patch || {};
+    var first = !cur.done;
+    if (p.shadow) cur.shadow = true;
+    if (p.test) cur.test = true;
+    if (p.perfect) cur.perfect = true;
+    if (p.retell) cur.retell = true;
+    if (p.done) cur.done = true;
+    cur.stage = C.clamp(Math.max(Number(cur.stage) || 0, Math.floor(Number(p.stage) || 0)), 0, 3);
+    cur.at = new Date().toISOString();
+    var stones = 0;
+    if (p.done && first) {
+      stones = 1 + (cur.perfect ? 1 : 0);
+      st.bible.stones = Math.max(0, Math.floor(Number(st.bible.stones) || 0)) + stones;
+    }
+    st.bible.verses[id] = cur;
+    save();
+    return { record: cur, stones: stones, first: first };
+  }
+
+  function bibleDoneIds() {
+    var v = (get().bible && get().bible.verses) || {};
+    return Object.keys(v).filter(function (k) { return v[k] && v[k].done; });
+  }
+
+  function bibleDoneCount() { return bibleDoneIds().length; }
+
+  function bibleStones() {
+    return Math.max(0, Math.floor(Number(get().bible && get().bible.stones) || 0));
+  }
+
+  /* ---------- 비즈니스 사슬영어 ---------- */
+  function normalizeBiz(raw) {
+    var out = {};
+    if (!isObj(raw)) return out;
+    Object.keys(raw).forEach(function (k) {
+      var r = raw[k];
+      if (!isObj(r) || !k) return;
+      out[k] = {
+        done: !!r.done,
+        stages: C.clamp(Math.floor(Number(r.stages) || 0), 0, 4),
+        spoke: C.clamp(Math.floor(Number(r.spoke) || 0), 0, 4),
+        at: str(r.at) || null
+      };
+    });
+    return out;
+  }
+
+  function bizRecord(id) {
+    var r = get().biz ? get().biz[id] : null;
+    return isObj(r) ? r : { done: false, stages: 0, spoke: 0, at: null };
+  }
+
+  function recordBiz(id, stages, spoke) {
+    var st = get();
+    if (!isObj(st.biz)) st.biz = {};
+    var cur = isObj(st.biz[id]) ? st.biz[id] : { done: false, stages: 0, spoke: 0, at: null };
+    var first = !cur.done;
+    cur.stages = C.clamp(Math.max(Number(cur.stages) || 0, Math.floor(Number(stages) || 0)), 0, 4);
+    cur.spoke = C.clamp(Math.max(Number(cur.spoke) || 0, Math.floor(Number(spoke) || 0)), 0, 4);
+    cur.done = cur.stages >= 4;
+    cur.at = new Date().toISOString();
+    st.biz[id] = cur;
+    save();
+    return { first: first && cur.done, record: cur };
+  }
+
+  function bizDoneCount() {
+    var b = get().biz || {};
+    return Object.keys(b).filter(function (k) { return b[k] && b[k].done; }).length;
+  }
+
   function resetAll() {
     var track = get().prefs.track;
     state = defaults();
@@ -6139,6 +7464,33 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       doneCount: rpDoneCount,
       totalCount: rpTotalCount,
       doneList: rpDoneList
+    },
+    bible: {
+      record: bibleRecord,
+      save: saveBible,
+      doneIds: bibleDoneIds,
+      doneCount: bibleDoneCount,
+      stones: bibleStones
+    },
+    biz: {
+      record: bizRecord,
+      recordRun: recordBiz,
+      doneCount: bizDoneCount
+    },
+    output: {
+      topic: outputTopic,
+      patterns: outputPatterns,
+      savePattern: saveOutputPattern,
+      finish: finishOutputTopic,
+      saveAnswers: saveOutputAnswers,
+      doneCount: outputDoneCount,
+      sentenceCount: outputSentenceCount,
+      addDiary: addDiaryEntry,
+      diary: diaryEntries,
+      diaryByDate: diaryByDate,
+      removeDiary: deleteDiaryEntry,
+      addSpeech: addSpeechSeconds,
+      stats: outputStats
     },
     streakInfo: streakInfo,
     weekendGap: weekendGap,
@@ -8484,6 +9836,619 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 })(typeof window !== "undefined" ? window : this);
 
 ;
+/* 킹링고 — 1일 1아웃풋 (영작 + 1분 스피치)
+ * 리얼아카데미식 「생각 꺼내기 → 이중 영작 → 1분 스피치·영어 일기」의 주제 자료와
+ * 즉시 문법/표현 피드백 규칙, 간격 반복 복습 문항을 담습니다. DOM에 의존하지 않습니다.
+ */
+(function (global) {
+  "use strict";
+
+  var C = global.KingCore;
+
+  /* ---------- 오늘의 주제 14개 ---------- */
+  var TOPICS = [
+    {
+      id: "weekend", no: 1, emoji: "🗓", title: "주말 계획",
+      questions: ["이번 주말에 뭐 할 거예요?", "누구와 함께 하나요?", "가장 기대되는 건 뭐예요?"],
+      patterns: [
+        {
+          id: "weekend-1", kr: "이번 주말에 나는 ~할 거예요.", frame: "I'm going to ~ this weekend.",
+          exampleEn: "I'm going to clean my room this weekend.", exampleKo: "이번 주말에 내 방을 청소할 거예요.",
+          keys: ["going to"], hint: "I'm going to + 동사원형 (이미 정한 미래 계획)",
+          words: ["clean my room", "visit my parents", "meet my friends"],
+          tip: "이미 마음먹은 계획은 will보다 be going to가 자연스러워요."
+        },
+        {
+          id: "weekend-2", kr: "주말에는 보통 ~해요.", frame: "On weekends, I usually ~.",
+          exampleEn: "On weekends, I usually go hiking with my family.", exampleKo: "주말에는 보통 가족과 등산을 가요.",
+          keys: ["On weekends", "usually"], hint: "On weekends, I usually + 동사원형",
+          words: ["go hiking", "watch a movie", "rest at home"],
+          tip: "usually·often 같은 빈도 표현은 일반동사 앞에 와요."
+        },
+        {
+          id: "weekend-3", kr: "~하는 게 가장 기대돼요.", frame: "I'm looking forward to ~.",
+          exampleEn: "I'm looking forward to seeing my friends.", exampleKo: "친구들을 만나는 게 가장 기대돼요.",
+          keys: ["looking forward to"], hint: "look forward to + 동사-ing",
+          words: ["seeing my friends", "eating out", "the weekend"],
+          tip: "to 뒤에는 동사원형이 아니라 -ing가 와요."
+        }
+      ]
+    },
+    {
+      id: "food", no: 2, emoji: "🍚", title: "좋아하는 음식",
+      questions: ["가장 좋아하는 음식은 뭐예요?", "그 음식은 어디서 먹어요?", "직접 만들어 본 적이 있어요?"],
+      patterns: [
+        {
+          id: "food-1", kr: "내가 가장 좋아하는 음식은 ~예요.", frame: "My favorite food is ~.",
+          exampleEn: "My favorite food is kimchi stew.", exampleKo: "내가 가장 좋아하는 음식은 김치찌개예요.",
+          keys: ["My favorite food is"], hint: "My favorite food is + 명사",
+          words: ["kimchi stew", "fried rice", "bibimbap"],
+          tip: "food는 셀 수 없는 명사라 foods라고 하지 않아요."
+        },
+        {
+          id: "food-2", kr: "그 음식은 ~해서 좋아요.", frame: "I like it because ~.",
+          exampleEn: "I like it because it's spicy and warm.", exampleKo: "그 음식은 맵고 따뜻해서 좋아요.",
+          keys: ["because"], hint: "because + 주어 + 동사",
+          words: ["it's spicy", "it's cheap", "my mom makes it"],
+          tip: "because 뒤에는 주어와 동사가 있는 문장이 와요."
+        },
+        {
+          id: "food-3", kr: "나는 ~을 만들어 먹어 본 적이 있어요.", frame: "I have tried ~.",
+          exampleEn: "I have tried making tteokbokki at home.", exampleKo: "나는 집에서 떡볶이를 만들어 먹어 본 적이 있어요.",
+          keys: ["have tried"], hint: "have tried + 명사 / 동사-ing (경험)",
+          words: ["making tteokbokki", "Japanese food", "cooking ramen"],
+          tip: "경험을 말할 때는 have tried를 써요."
+        }
+      ]
+    },
+    {
+      id: "learned", no: 3, emoji: "📚", title: "최근 배운 것",
+      questions: ["요즘 무엇을 배우고 있어요?", "배우면서 어려웠던 점은요?", "배운 걸 어디에 써 보고 싶어요?"],
+      patterns: [
+        {
+          id: "learned-1", kr: "요즘 나는 ~을 배우고 있어요.", frame: "These days, I'm learning ~.",
+          exampleEn: "These days, I'm learning English every morning.", exampleKo: "요즘 나는 매일 아침 영어를 배우고 있어요.",
+          keys: ["learning"], hint: "I'm learning + 명사/-ing (요즘 계속하는 일)",
+          words: ["English", "the guitar", "how to cook"],
+          tip: "요즘 이어서 하는 일은 현재진행형으로 말해요."
+        },
+        {
+          id: "learned-2", kr: "처음에는 ~하는 게 어려웠어요.", frame: "At first, it was hard to ~.",
+          exampleEn: "At first, it was hard to speak in English.", exampleKo: "처음에는 영어로 말하는 게 어려웠어요.",
+          keys: ["hard to"], hint: "It was hard to + 동사원형",
+          words: ["speak in English", "remember words", "wake up early"],
+          tip: "hard to 뒤에는 동사원형이 와요."
+        },
+        {
+          id: "learned-3", kr: "~할 수 있게 되면 좋겠어요.", frame: "I want to be able to ~.",
+          exampleEn: "I want to be able to talk with foreigners.", exampleKo: "외국인과 이야기할 수 있게 되면 좋겠어요.",
+          keys: ["be able to"], hint: "be able to + 동사원형 (할 수 있게 되다)",
+          words: ["talk with foreigners", "read English books", "play the guitar"],
+          tip: "미래에 '할 수 있게 되다'는 can보다 be able to가 자연스러워요."
+        }
+      ]
+    },
+    {
+      id: "town", no: 4, emoji: "🏘", title: "우리 동네",
+      questions: ["우리 동네에 뭐가 있어요?", "자주 가는 곳은 어디예요?", "동네에서 좋아하는 점은요?"],
+      patterns: [
+        {
+          id: "town-1", kr: "우리 동네에는 ~이 있어요.", frame: "There is/are ~ in my neighborhood.",
+          exampleEn: "There is a small park in my neighborhood.", exampleKo: "우리 동네에는 작은 공원이 있어요.",
+          keys: ["There is"], hint: "There is + 단수 / There are + 복수",
+          words: ["a small park", "two markets", "a library"],
+          tip: "하나면 is, 둘 이상이면 are를 써요."
+        },
+        {
+          id: "town-2", kr: "나는 자주 ~에 가요.", frame: "I often go to ~.",
+          exampleEn: "I often go to the market near my house.", exampleKo: "나는 집 근처 시장에 자주 가요.",
+          keys: ["often go to"], hint: "often은 일반동사 앞에, go to + 장소",
+          words: ["the market near my house", "the library", "the river"],
+          tip: "집·고향은 to를 빼고 go home, go there라고 해요."
+        },
+        {
+          id: "town-3", kr: "우리 동네에서 ~한 점이 좋아요.", frame: "I like ~ in my neighborhood.",
+          exampleEn: "I like the quiet streets in my neighborhood.", exampleKo: "우리 동네의 조용한 거리가 좋아요.",
+          keys: ["I like"], hint: "I like + 명사",
+          words: ["the quiet streets", "the small shops", "the people"],
+          tip: "동네 이름을 넣으면 문장이 더 살아나요."
+        }
+      ]
+    },
+    {
+      id: "family", no: 5, emoji: "👨‍👩‍👧", title: "가족",
+      questions: ["우리 가족은 몇 명이에요?", "가족과 함께 뭐 해요?", "가족에게 고마운 점은요?"],
+      patterns: [
+        {
+          id: "family-1", kr: "우리 가족은 ~명이에요.", frame: "There are ~ people in my family.",
+          exampleEn: "There are four people in my family.", exampleKo: "우리 가족은 네 명이에요.",
+          keys: ["There are"], hint: "There are + 숫자 + people",
+          words: ["three", "four", "five"],
+          tip: "people은 이미 복수라 peoples라고 하지 않아요."
+        },
+        {
+          id: "family-2", kr: "주말에는 가족과 ~해요.", frame: "I ~ with my family on weekends.",
+          exampleEn: "I eat dinner with my family on weekends.", exampleKo: "주말에는 가족과 저녁을 먹어요.",
+          keys: ["with my family"], hint: "with my family: 가족과 함께",
+          words: ["eat dinner", "watch TV", "go to church"],
+          tip: "'~와 함께'는 with를 써요."
+        },
+        {
+          id: "family-3", kr: "가족이 ~해서 고마워요.", frame: "I'm thankful that ~.",
+          exampleEn: "I'm thankful that my family always helps me.", exampleKo: "가족이 항상 도와줘서 고마워요.",
+          keys: ["thankful"], hint: "I'm thankful that + 문장",
+          words: ["my family always helps me", "we are healthy", "they understand me"],
+          tip: "thankful은 '고마운'이라는 형용사예요."
+        }
+      ]
+    },
+    {
+      id: "weather", no: 6, emoji: "☀️", title: "날씨와 계절",
+      questions: ["오늘 날씨가 어때요?", "어떤 계절을 좋아해요?", "날씨가 좋으면 뭐 해요?"],
+      patterns: [
+        {
+          id: "weather-1", kr: "오늘은 ~해요.", frame: "It's ~ today.",
+          exampleEn: "It's cold and windy today.", exampleKo: "오늘은 춥고 바람이 불어요.",
+          keys: ["It's"], hint: "날씨는 It is + 형용사",
+          words: ["cold and windy", "warm and sunny", "rainy"],
+          tip: "날씨를 말할 때 주어는 it이에요."
+        },
+        {
+          id: "weather-2", kr: "나는 ~계절을 가장 좋아해요.", frame: "I like ~ the most.",
+          exampleEn: "I like autumn the most.", exampleKo: "나는 가을을 가장 좋아해요.",
+          keys: ["the most"], hint: "the most: 가장",
+          words: ["spring", "summer", "autumn"],
+          tip: "좋아하는 계절 앞에는 the를 붙여요."
+        },
+        {
+          id: "weather-3", kr: "날씨가 ~하면 나는 ~해요.", frame: "When it's ~, I ~.",
+          exampleEn: "When it's sunny, I walk around the park.", exampleKo: "날씨가 화창하면 나는 공원을 산책해요.",
+          keys: ["When"], hint: "When + 문장, I + 문장",
+          words: ["walk around the park", "stay at home", "drink hot tea"],
+          tip: "When 절이 앞에 오면 뒤에 쉼표를 찍어요."
+        }
+      ]
+    },
+    {
+      id: "routine", no: 7, emoji: "⏰", title: "하루 일과",
+      questions: ["아침에 몇 시에 일어나요?", "하루 중 가장 바쁜 때는요?", "잠들기 전에 뭐 해요?"],
+      patterns: [
+        {
+          id: "routine-1", kr: "나는 아침 ~시에 일어나요.", frame: "I get up at ~ in the morning.",
+          exampleEn: "I get up at six in the morning.", exampleKo: "나는 아침 여섯 시에 일어나요.",
+          keys: ["get up at"], hint: "시각 앞에는 at, 일어나다는 get up",
+          words: ["six", "seven", "eight"],
+          tip: "시간 앞에는 in이 아니라 at을 써요."
+        },
+        {
+          id: "routine-2", kr: "그리고 나서 ~해요.", frame: "After that, I ~.",
+          exampleEn: "After that, I check my phone and eat breakfast.", exampleKo: "그리고 나서 휴대폰을 보고 아침을 먹어요.",
+          keys: ["After that"], hint: "After that: 그다음에",
+          words: ["eat breakfast", "go to work", "study English"],
+          tip: "두 가지 일은 and로 이어 말해 보세요."
+        },
+        {
+          id: "routine-3", kr: "잠들기 전에 나는 ~해요.", frame: "Before I go to bed, I ~.",
+          exampleEn: "Before I go to bed, I read a book for ten minutes.", exampleKo: "잠들기 전에 나는 십 분 동안 책을 읽어요.",
+          keys: ["Before"], hint: "Before + 문장, I + 문장",
+          words: ["read a book", "listen to music", "pray"],
+          tip: "'십 분 동안'은 for ten minutes예요."
+        }
+      ]
+    },
+    {
+      id: "movie", no: 8, emoji: "🎬", title: "영화·드라마",
+      questions: ["최근에 본 영화나 드라마는요?", "무슨 내용이었어요?", "누구에게 추천하고 싶어요?"],
+      patterns: [
+        {
+          id: "movie-1", kr: "최근에 ~을 봤어요.", frame: "I watched ~ recently.",
+          exampleEn: "I watched a Korean drama recently.", exampleKo: "최근에 한국 드라마를 봤어요.",
+          keys: ["watched"], hint: "과거 일은 동사 + -ed",
+          words: ["a Korean drama", "a movie with my family", "a documentary"],
+          tip: "recently는 과거 시제와 함께 써요."
+        },
+        {
+          id: "movie-2", kr: "그건 ~에 대한 이야기예요.", frame: "It's a story about ~.",
+          exampleEn: "It's a story about a family that moves to the countryside.", exampleKo: "시골로 이사 간 가족에 대한 이야기예요.",
+          keys: ["story about"], hint: "a story about + 명사",
+          words: ["a family", "a brave girl", "true events"],
+          tip: "about 뒤에는 명사가 와요."
+        },
+        {
+          id: "movie-3", kr: "~에게 추천하고 싶어요.", frame: "I'd recommend it to ~.",
+          exampleEn: "I'd recommend it to my friends.", exampleKo: "친구들에게 추천하고 싶어요.",
+          keys: ["recommend"], hint: "recommend A to B: B에게 A를 추천하다",
+          words: ["my friends", "my parents", "anyone who likes music"],
+          tip: "'~에게'는 to를 써요."
+        }
+      ]
+    },
+    {
+      id: "health", no: 9, emoji: "💪", title: "운동과 건강",
+      questions: ["요즘 무슨 운동을 해요?", "얼마나 자주 해요?", "건강을 위해 바꾸고 싶은 습관은요?"],
+      patterns: [
+        {
+          id: "health-1", kr: "요즘 나는 ~해요.", frame: "These days, I ~.",
+          exampleEn: "These days, I walk for thirty minutes every day.", exampleKo: "요즘 나는 매일 삼십 분씩 걸어요.",
+          keys: ["These days"], hint: "These days는 현재 시제와 함께",
+          words: ["walk for thirty minutes", "do home training", "stretch in the morning"],
+          tip: "every day는 '매일'이라는 부사예요."
+        },
+        {
+          id: "health-2", kr: "일주일에 ~번 해요.", frame: "I ~ three times a week.",
+          exampleEn: "I do home training three times a week.", exampleKo: "일주일에 세 번 홈트를 해요.",
+          keys: ["times a week"], hint: "횟수 + times a week",
+          words: ["two", "three", "five"],
+          tip: "한 번은 once, 두 번은 twice예요."
+        },
+        {
+          id: "health-3", kr: "건강을 위해 ~하려고 해요.", frame: "I'm trying to ~ for my health.",
+          exampleEn: "I'm trying to sleep before eleven for my health.", exampleKo: "건강을 위해 열한 시 전에 자려고 해요.",
+          keys: ["trying to"], hint: "try to + 동사원형: ~하려고 노력하다",
+          words: ["sleep before eleven", "eat more vegetables", "drink more water"],
+          tip: "try to는 '해 보다·노력하다'예요."
+        }
+      ]
+    },
+    {
+      id: "travel", no: 10, emoji: "✈️", title: "여행 계획",
+      questions: ["가 보고 싶은 곳은 어디예요?", "거기서 뭘 하고 싶어요?", "언제쯤 가고 싶어요?"],
+      patterns: [
+        {
+          id: "travel-1", kr: "나는 ~에 가 보고 싶어요.", frame: "I want to visit ~.",
+          exampleEn: "I want to visit Jeju Island next spring.", exampleKo: "내년 봄에 제주도에 가 보고 싶어요.",
+          keys: ["want to visit"], hint: "want to + 동사원형",
+          words: ["Jeju Island", "Busan", "Japan"],
+          tip: "가고 싶다는 want to go / want to visit으로 말해요."
+        },
+        {
+          id: "travel-2", kr: "거기서 ~하고 싶어요.", frame: "I'd like to ~ there.",
+          exampleEn: "I'd like to walk along the beach there.", exampleKo: "거기서 해변을 걷고 싶어요.",
+          keys: ["I'd like to"], hint: "I'd like to = I would like to (공손한 표현)",
+          words: ["walk along the beach", "try local food", "take many pictures"],
+          tip: "I'd like to가 I want to보다 공손해요."
+        },
+        {
+          id: "travel-3", kr: "~에 가면 ~할 거예요.", frame: "When I go to ~, I'll ~.",
+          exampleEn: "When I go to Jeju, I'll ride a bike near the sea.", exampleKo: "제주에 가면 바닷가에서 자전거를 탈 거예요.",
+          keys: ["I'll"], hint: "I'll = I will",
+          words: ["ride a bike", "eat seafood", "see the sunrise"],
+          tip: "그때 할 일은 I'll로 말해요."
+        }
+      ]
+    },
+    {
+      id: "friends", no: 11, emoji: "🤝", title: "친구와 약속",
+      questions: ["가장 친한 친구는 어떤 사람이에요?", "친구와 만나면 뭐 해요?", "친구에게 고마운 점은요?"],
+      patterns: [
+        {
+          id: "friends-1", kr: "내 친구는 ~한 사람이에요.", frame: "My friend is a person who ~.",
+          exampleEn: "My friend is a person who always listens to me.", exampleKo: "내 친구는 항상 내 말을 들어 주는 사람이에요.",
+          keys: ["who"], hint: "a person who + 문장: ~하는 사람",
+          words: ["always listens to me", "makes me laugh", "works hard"],
+          tip: "사람을 설명할 때는 who를 써요."
+        },
+        {
+          id: "friends-2", kr: "우리는 자주 함께 ~해요.", frame: "We often ~ together.",
+          exampleEn: "We often drink coffee together.", exampleKo: "우리는 자주 함께 커피를 마셔요.",
+          keys: ["often", "together"], hint: "often + 동사, together는 문장 끝에",
+          words: ["drink coffee", "watch movies", "play badminton"],
+          tip: "함께 한다는 말은 together로 끝을 맺어요."
+        },
+        {
+          id: "friends-3", kr: "우리는 ~로 만나기로 했어요.", frame: "We decided to meet ~.",
+          exampleEn: "We decided to meet at the station at seven.", exampleKo: "우리는 일곱 시에 역에서 만나기로 했어요.",
+          keys: ["decided to"], hint: "decide to + 동사원형",
+          words: ["at the station", "infront of the cafe", "at seven"],
+          tip: "약속을 정했다는 decide to meet이에요."
+        }
+      ]
+    },
+    {
+      id: "home", no: 12, emoji: "🏠", title: "내 방·우리 집",
+      questions: ["우리 집은 어때요?", "내 방에서 가장 좋아하는 물건은요?", "집에서 주로 뭐 해요?"],
+      patterns: [
+        {
+          id: "home-1", kr: "우리 집은 ~ 근처에 있어요.", frame: "My house is near ~.",
+          exampleEn: "My house is near a small mountain.", exampleKo: "우리 집은 작은 산 근처에 있어요.",
+          keys: ["near"], hint: "near + 장소: ~ 근처",
+          words: ["a small mountain", "the subway station", "a park"],
+          tip: "near에는 to를 붙이지 않아요."
+        },
+        {
+          id: "home-2", kr: "내 방에는 ~이 있어요.", frame: "There is ~ in my room.",
+          exampleEn: "There is a big window in my room.", exampleKo: "내 방에는 큰 창문이 있어요.",
+          keys: ["There is"], hint: "There is + 단수",
+          words: ["a big window", "a desk", "a bookshelf"],
+          tip: "여러 개면 There are books로 써요."
+        },
+        {
+          id: "home-3", kr: "나는 집에서 주로 ~해요.", frame: "I usually ~ at home.",
+          exampleEn: "I usually listen to music at home.", exampleKo: "나는 집에서 주로 음악을 들어요.",
+          keys: ["usually"], hint: "usually: 보통",
+          words: ["listen to music", "study English", "watch videos"],
+          tip: "음악을 듣다는 listen to music이에요."
+        }
+      ]
+    },
+    {
+      id: "work", no: 13, emoji: "💼", title: "일과 공부",
+      questions: ["무슨 일을 하세요?", "일하면서 가장 보람 있는 건요?", "앞으로 해 보고 싶은 일은요?"],
+      patterns: [
+        {
+          id: "work-1", kr: "나는 ~로 일해요.", frame: "I work as ~.",
+          exampleEn: "I work as a website designer.", exampleKo: "나는 웹사이트 디자이너로 일해요.",
+          keys: ["work as"], hint: "work as + 직업",
+          words: ["a website designer", "a driver", "a small business owner"],
+          tip: "직업 앞에는 a를 붙여요."
+        },
+        {
+          id: "work-2", kr: "내 일에서 ~하는 부분이 좋아요.", frame: "I like ~ in my work.",
+          exampleEn: "I like meeting new people in my work.", exampleKo: "내 일에서 새로운 사람을 만나는 부분이 좋아요.",
+          keys: ["I like"], hint: "I like + 동사-ing",
+          words: ["meeting new people", "making things", "solving problems"],
+          tip: "동사를 주어처럼 쓸 때는 -ing로 써요."
+        },
+        {
+          id: "work-3", kr: "앞으로 ~하고 싶어요.", frame: "In the future, I want to ~.",
+          exampleEn: "In the future, I want to run my own shop.", exampleKo: "앞으로 내 가게를 운영하고 싶어요.",
+          keys: ["In the future"], hint: "In the future: 앞으로",
+          words: ["run my own shop", "teach children", "work with my family"],
+          tip: "want to 뒤에는 동사원형이 와요."
+        }
+      ]
+    },
+    {
+      id: "thanks", no: 14, emoji: "🙏", title: "감사한 일",
+      questions: ["오늘 감사했던 일은요?", "누구에게 고맙다고 말하고 싶어요?", "그 일이 왜 좋았어요?"],
+      patterns: [
+        {
+          id: "thanks-1", kr: "오늘 나는 ~에 감사했어요.", frame: "Today, I was thankful for ~.",
+          exampleEn: "Today, I was thankful for my family's dinner.", exampleKo: "오늘은 가족과 먹은 저녁에 감사했어요.",
+          keys: ["thankful for"], hint: "be thankful for + 명사",
+          words: ["my family's dinner", "a phone call from a friend", "the warm weather"],
+          tip: "고마운 대상에는 for를 써요."
+        },
+        {
+          id: "thanks-2", kr: "~에게 고맙다고 말하고 싶어요.", frame: "I want to say thank you to ~.",
+          exampleEn: "I want to say thank you to my old friend.", exampleKo: "오랜 친구에게 고맙다고 말하고 싶어요.",
+          keys: ["thank you to"], hint: "say thank you to + 사람",
+          words: ["my old friend", "my teacher", "my parents"],
+          tip: "thank you to 뒤에는 사람이 와요."
+        },
+        {
+          id: "thanks-3", kr: "~ 덕분에 나는 ~했어요.", frame: "Thanks to ~, I ~.",
+          exampleEn: "Thanks to my friend, I didn't give up.", exampleKo: "친구 덕분에 포기하지 않았어요.",
+          keys: ["Thanks to"], hint: "Thanks to + 명사, 주어 + 동사",
+          words: ["my friend", "my family", "your advice"],
+          tip: "Thanks to는 '~ 덕분에'라는 뜻이에요."
+        }
+      ]
+    }
+  ];
+
+  /* ---------- 즉시 문법·표현 피드백 규칙 ---------- */
+  var RULES = [
+    { re: /\bvery\s+(like|love|want|enjoy|hope)\b/i, msg: "very는 동사를 꾸미지 못해요. really를 써 보세요.", to: "really $1" },
+    { re: /\bI'?m\s+boring\b/i, msg: "'지루하다'는 I'm bored예요. boring은 '지루하게 만드는'이라는 뜻이에요.", to: "I'm bored" },
+    { re: /\bmany\s+(money|time|water|homework|rain|food)\b/i, msg: "money·time·water는 셀 수 없어서 much를 써요.", to: "much $1" },
+    { re: /\bgo\s+to\s+(home|there|here)\b/i, msg: "home·there·here 앞에는 to를 쓰지 않아요.", to: "go $1" },
+    { re: /\b(?:am|is|are|was|were)\s+agree\b/i, msg: "agree는 동사예요. be동사를 빼고 I agree로 써요.", to: "agree" },
+    { re: /\bdiscuss\s+about\b/i, msg: "discuss 뒤에는 about을 붙이지 않아요.", to: "discuss" },
+    { re: /\binterest(ed)?\s+in\b/i, msg: "'관심이 있다'는 be interested in이에요.", to: "interested in" },
+    { re: /\bhow\s+do\s+you\s+think\b/i, msg: "의견을 물을 때는 What do you think가 맞아요.", to: "what do you think" },
+    { re: /\bmore\s+better\b/i, msg: "better는 이미 비교급이라 more를 붙이지 않아요.", to: "better" },
+    { re: /\b(informations|advices|furnitures|homeworks)\b/i, msg: "information·advice는 셀 수 없어서 -s를 붙이지 않아요.", to: function (m) { return m.replace(/s$/, ""); } },
+    { re: /\bin\s+(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/i, msg: "요일 앞에는 on을 써요.", to: "on $1" },
+    { re: /\bplay\s+(the\s+)?smartphone\b/i, msg: "휴대폰은 '쓴다'고 해요. use my phone이 자연스러워요.", to: "use my phone" },
+    { re: /\beveryday\b(?=\s|$)/i, msg: "'매일'이라는 부사는 every day로 띄어 써요.", to: "every day" },
+    { re: /\bdon'?t\s+have\s+no\b/i, msg: "영어는 부정을 두 번 쓰지 않아요. any를 써요.", to: "don't have any" },
+    { re: /\bI\s+am\s+go\b/i, msg: "be동사와 일반동사는 함께 쓰지 않아요. I go로 써요.", to: "I go" },
+    { re: /\bpeoples\b/i, msg: "people은 이미 복수예요.", to: "people" }
+  ];
+
+  function byId(id) {
+    for (var i = 0; i < TOPICS.length; i++) if (TOPICS[i].id === id) return TOPICS[i];
+    return null;
+  }
+
+  function indexOfId(id) {
+    for (var i = 0; i < TOPICS.length; i++) if (TOPICS[i].id === id) return i;
+    return -1;
+  }
+
+  function patternById(topicId, pid) {
+    var t = byId(topicId);
+    if (!t) return null;
+    for (var i = 0; i < t.patterns.length; i++) if (t.patterns[i].id === pid) return t.patterns[i];
+    return null;
+  }
+
+  /** 날짜마다 주제가 하루씩 넘어갑니다. (14일 주기) */
+  function topicForDate(key) {
+    var k = key || (C ? C.dateKey() : "");
+    var d = C ? C.parseKey(k) : new Date();
+    var days = Math.floor(d.getTime() / 86400000);
+    var i = ((days % TOPICS.length) + TOPICS.length) % TOPICS.length;
+    return TOPICS[i];
+  }
+
+  /** 오늘 주제 다음 순서의 주제 (이어서 하기용) */
+  function nextTopic(id) {
+    var i = indexOfId(id);
+    if (i < 0) return TOPICS[0];
+    return TOPICS[(i + 1) % TOPICS.length];
+  }
+
+  function hasHangul(s) {
+    return /[\u3131-\u318E\uAC00-\uD7A3]/.test(String(s || ""));
+  }
+
+  function countWords(s) {
+    var t = String(s || "").trim();
+    if (!t) return 0;
+    return t.split(/\s+/).filter(function (w) { return w.length > 0; }).length;
+  }
+
+  /**
+   * 내가 쓴 영어 문장을 바로 채점합니다.
+   * 반환: { ok, score, tone, headline, notes:[{kind,text}], fixed, words, similarity }
+   */
+  function check(text, pattern) {
+    var raw = String(text === null || typeof text === "undefined" ? "" : text);
+    var s = raw.trim();
+    var notes = [];
+    var fixed = s;
+    var score = 100;
+    var words = countWords(s);
+    var similarity = 0;
+    var p = pattern || null;
+
+    if (!s) {
+      return {
+        ok: false, score: 0, tone: "again", headline: "먼저 영어로 한 문장 써 볼까요?",
+        notes: [{ kind: "tip", text: "힌트 단어를 눌러 문장에 넣을 수 있어요." }],
+        fixed: "", words: 0, similarity: 0
+      };
+    }
+
+    if (hasHangul(s)) {
+      notes.push({ kind: "fix", text: "한글이 섞여 있어요. 영어 문장으로 써 보세요." });
+      score -= 25;
+    }
+    if (!/[.!?]$/.test(fixed)) {
+      notes.push({ kind: "tip", text: "문장 끝에는 마침표(.)를 찍어요. " + (fixed + ".") });
+      fixed += ".";
+      score -= 5;
+    }
+    if (/^[a-z]/.test(fixed)) {
+      notes.push({ kind: "fix", text: "문장은 대문자로 시작해요. → " + fixed.charAt(0).toUpperCase() + fixed.slice(1) });
+      fixed = fixed.charAt(0).toUpperCase() + fixed.slice(1);
+      score -= 10;
+    }
+    if (/\s{2,}/.test(fixed)) {
+      notes.push({ kind: "fix", text: "띄어쓰기가 두 칸이에요. 한 칸으로 고쳐요." });
+      fixed = fixed.replace(/\s{2,}/g, " ");
+      score -= 5;
+    }
+    if (/\s([.,!?])/.test(fixed)) {
+      notes.push({ kind: "fix", text: "마침표·쉼표 앞에는 띄어쓰기를 하지 않아요." });
+      fixed = fixed.replace(/\s([.,!?])/g, "$1");
+      score -= 5;
+    }
+    var dup = fixed.match(/\b(\w+)\s+\1\b/i);
+    if (dup) {
+      notes.push({ kind: "fix", text: "같은 단어가 두 번 나와요: “" + dup[0] + "” 중 하나를 지워요." });
+      fixed = fixed.replace(/\b(\w+)\s+\1\b/gi, "$1");
+      score -= 10;
+    }
+
+    RULES.forEach(function (r) {
+      var m = fixed.match(r.re);
+      if (!m) return;
+      var to = typeof r.to === "function" ? r.to(m[0]) : r.to.replace("$1", m[1] || "");
+      var after = fixed.replace(r.re, to);
+      if (after !== fixed) {
+        notes.push({ kind: "fix", text: r.msg + " → " + after });
+        fixed = after;
+        score -= 12;
+      }
+    });
+
+    if (p && p.keys && p.keys.length) {
+      var lower = " " + fixed.toLowerCase() + " ";
+      var found = p.keys.some(function (k) { return lower.indexOf(String(k).toLowerCase()) >= 0; });
+      if (!found) {
+        notes.push({ kind: "tip", text: "이번 패턴의 뼈대는 ‘" + p.frame + "’예요. " + p.hint });
+        score -= 8;
+      }
+    }
+
+    if (words < 3) {
+      notes.push({ kind: "tip", text: "세 단어 이상으로 조금 더 길게 써 보면 좋아요." });
+      score -= 8;
+    }
+
+    if (p && p.exampleEn && C) {
+      similarity = C.similarity(fixed, p.exampleEn);
+    }
+
+    score = Math.max(30, Math.min(100, Math.round(score)));
+    var tone = score >= 85 ? "great" : score >= 65 ? "good" : "again";
+    var headline = tone === "great" ? "좋아요! 바로 쓸 수 있는 문장이에요."
+      : tone === "good" ? "거의 다 왔어요. 표시한 곳만 고쳐 볼까요?"
+        : "한 번 더 고쳐 써 볼까요? 아래 모범 예문과 비교해 보세요.";
+    var good = [];
+    var lowerFixed = " " + fixed.toLowerCase() + " ";
+    if (similarity >= 0.7) good.push({ kind: "good", text: "모범 예문과 표현이 아주 비슷해요 (" + Math.round(similarity * 100) + "%)." });
+    else if (p && p.keys && p.keys.length && lowerFixed.indexOf(String(p.keys[0]).toLowerCase()) >= 0) good.push({ kind: "good", text: "패턴 뼈대를 잘 살렸어요." });
+    if (!notes.length) good.push({ kind: "good", text: "문법·표현 모두 깔끔해요!" });
+    notes = good.concat(notes);
+
+    return { ok: true, score: score, tone: tone, headline: headline, notes: notes, fixed: fixed, words: words, similarity: similarity };
+  }
+
+  /** 다 쓴 문장을 듣고 스피치·일기에 쓰도록 문장 배열을 만듭니다. */
+  function sentencesOf(topic, records) {
+    if (!topic) return [];
+    return topic.patterns.map(function (p) {
+      var rec = records && records[p.id] ? records[p.id] : null;
+      return {
+        id: p.id, kr: p.kr, frame: p.frame,
+        text: (rec && rec.final) || p.exampleEn,
+        mine: !!(rec && rec.final)
+      };
+    });
+  }
+
+  /** 패턴의 모범 예문을 간격 반복 복습 큐(1·3·7·14·30일)에 넣을 문항으로 만듭니다. */
+  function sipItems(topic) {
+    if (!topic) return [];
+    var others = [];
+    TOPICS.forEach(function (t) {
+      if (t.id === topic.id) return;
+      t.patterns.forEach(function (p) { others.push(p.exampleEn); });
+    });
+    return topic.patterns.map(function (p, i) {
+      var distract = [others[(i * 7 + 3) % others.length], others[(i * 11 + 5) % others.length], others[(i * 13 + 9) % others.length]]
+        .filter(function (x, idx, arr) { return x && x !== p.exampleEn && arr.indexOf(x) === idx; })
+        .slice(0, 2);
+      var choices = distract.concat([p.exampleEn]);
+      if (C) choices = C.shuffle(choices);
+      else choices = choices.sort();
+      return {
+        id: "output-" + p.id, lang: "en", source: "output", kind: "output",
+        ask: "이 뜻에 맞는 영어 문장을 고르세요", prompt: p.exampleKo, sub: p.frame,
+        answer: p.exampleEn, choices: choices, reading: "", note: p.tip,
+        speak: p.exampleEn, unitNo: 0
+      };
+    });
+  }
+
+  var STEPS = [
+    { id: "think", no: 1, emoji: "🧠", title: "생각 꺼내기", desc: "한국어 질문 3개로 글감을 먼저 떠올려요" },
+    { id: "write", no: 2, emoji: "✍️", title: "이중 영작 훈련", desc: "패턴으로 쓰고 → 피드백 → 모범 예문 보고 다시 쓰기" },
+    { id: "speak", no: 3, emoji: "🗣", title: "1분 스피치 & 영어 일기", desc: "내 문장을 듣고 5초~1분 말한 뒤 일기장에 저장" }
+  ];
+
+  global.KING_OUTPUT = {
+    topics: TOPICS,
+    steps: STEPS,
+    rules: RULES,
+    byId: byId,
+    indexOfId: indexOfId,
+    patternById: patternById,
+    topicForDate: topicForDate,
+    nextTopic: nextTopic,
+    check: check,
+    countWords: countWords,
+    hasHangul: hasHangul,
+    sentencesOf: sentencesOf,
+    sipItems: sipItems
+  };
+})(typeof window !== "undefined" ? window : this);
+
+;
 /* 킹링고 — 화면과 학습 흐름
  * 순수 DOM + Web Speech API. 빌드 과정 없음.
  */
@@ -8628,7 +10593,21 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     rpFilter: null,
     rpRun: null,
     rpSip: {},
-    rpHint: null
+    rpHint: null,
+    biz: null,
+    bibleRun: null,
+    bibleBook: "",
+    bibleShowKo: true,
+    output: {
+      topicId: null,
+      step: "think",
+      show: { hint: {}, model: {} },
+      timers: {},
+      speech: { len: 30, sec: 0, status: "idle" },
+      printTopic: null,
+      printDiary: null,
+      diaryNote: ""
+    }
   };
   var roots = { top: null, main: null, tab: null };
 
@@ -8952,6 +10931,29 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       ])
     ]));
     top.appendChild(el("div", { class: "top-row top-row-2" }, [seg]));
+    top.appendChild(el("div", { class: "mode-row", id: "modeRow" }, [
+      el("button", {
+        class: "mode-tab" + (isOutputView() ? "" : " is-active"),
+        type: "button", id: "modeLearn",
+        "aria-pressed": isOutputView() ? "false" : "true",
+        on: {
+          click: function () {
+            if (!isOutputView()) return;
+            Speech.stop();
+            VoiceRec.stop();
+            OutRec.stop();
+            UI.output.diaryNote = "";
+            goTab("today");
+          }
+        }
+      }, [el("span", { text: "📘 학습" })]),
+      el("button", {
+        class: "mode-tab" + (isOutputView() ? " is-active" : ""),
+        type: "button", id: "modeOutput",
+        "aria-pressed": isOutputView() ? "true" : "false",
+        on: { click: openOutputHome }
+      }, [el("span", { text: "✍️ 1일 1아웃풋" })])
+    ]));
   }
 
   /* ---------- 오늘 ---------- */
@@ -8980,6 +10982,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     ]));
 
     wrap.appendChild(plannerRxCard());
+    wrap.appendChild(outputBanner());
 
     var sipCard = reviewHomeCard();
     if (sipCard) wrap.appendChild(sipCard);
@@ -9081,6 +11084,9 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       el("span", { class: "section-right", text: course().name + " 14단원" })
     ]));
     var featureGrid = el("div", { class: "feature-grid" });
+    featureGrid.appendChild(featureTile("pencil", "1일 1아웃풋", "완료 " + S.output.doneCount() + " / " + OUT().topics.length, "purple", function () {
+      openOutput();
+    }));
     featureGrid.appendChild(featureTile("mic", "1:1 롤플레이", "완료 " + S.roleplay.doneCount() + " / " + S.roleplay.totalCount(), "rose", openRoleplay));
     featureGrid.appendChild(featureTile("exam", "단원평가", "통과 " + S.passedExamCount() + " / " + course().units.length, "green", function () {
       UI.view = "exam";
@@ -9099,6 +11105,8 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       UI.view = "chain";
       render();
     }));
+    featureGrid.appendChild(featureTile("target", "비즈니스 사슬", "완료 " + S.biz.doneCount() + " / " + BIZ().topics.length + "주제", "blue", openBiz));
+    featureGrid.appendChild(featureTile("star", "영어성경 암송", "암송 " + S.bible.doneCount() + " / " + BIB().count + " · 스톤 " + S.bible.stones(), "yellow", openBible));
     featureGrid.appendChild(featureTile("speaker", "발음특강", "특강 " + PR().byLang(L()).length + "개", "orange", function () {
       UI.view = "pron";
       render();
@@ -10831,6 +12839,17 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       el("span", { class: "lib-stat" }, [el("b", { text: String(lib.books.length) }), el("span", { text: "권 보유" })]),
       el("span", { class: "lib-note", text: "🔊 아이폰 사파리·홈 화면 앱에서 소리가 나요" })
     ]));
+    wrap.appendChild(el("button", {
+      class: "biz-entry is-bible", type: "button", id: "bibleEntry",
+      on: { click: openBible }
+    }, [
+      el("span", { class: "biz-entry-emoji", text: "📖" }),
+      el("span", { class: "biz-entry-copy" }, [
+        el("span", { class: "biz-entry-title", text: "영어성경 암송·쉐도잉" }),
+        el("span", { class: "biz-entry-sub", text: "잠언·시편·복음서 " + BIB().count + "구절 · 암송 " + S.bible.doneCount() + " · 스톤 " + S.bible.stones() })
+      ]),
+      el("span", { class: "biz-entry-go", text: "열기" })
+    ]));
 
     var grid = el("div", { class: "book-grid" });
     lib.books.forEach(function (b) {
@@ -11393,6 +13412,17 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     var wrap = el("div", { class: "view view-chain" });
     wrap.appendChild(backLink());
     wrap.appendChild(viewHead("사슬 문장 잇기", "짧은 문장에 꼬리를 하나씩 붙여 길게 말해요"));
+    wrap.appendChild(el("button", {
+      class: "biz-entry", type: "button", id: "bizEntry",
+      on: { click: openBiz }
+    }, [
+      el("span", { class: "biz-entry-emoji", text: "💼" }),
+      el("span", { class: "biz-entry-copy" }, [
+        el("span", { class: "biz-entry-title", text: "비즈니스·실무 사슬영어" }),
+        el("span", { class: "biz-entry-sub", text: "해외 미팅·가격 협상·메일·회의 마무리 " + BIZ().topics.length + "주제 · 완료 " + S.biz.doneCount() })
+      ]),
+      el("span", { class: "biz-entry-go", text: "시작" })
+    ]));
 
     wrap.appendChild(el("section", { class: "chain-summary" }, [
       el("div", { class: "chain-summary-main" }, [
@@ -12161,6 +14191,17 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     var wrap = el("div", { class: "view view-mission" });
     wrap.appendChild(backLink());
     wrap.appendChild(viewHead("실전 미션 & 챌린지", "월~금 하루 한 가지 롤플레이 · 주말은 쉬어요"));
+    wrap.appendChild(el("button", {
+      class: "biz-entry", type: "button", id: "bizEntryMission",
+      on: { click: openBiz }
+    }, [
+      el("span", { class: "biz-entry-emoji", text: "💼" }),
+      el("span", { class: "biz-entry-copy" }, [
+        el("span", { class: "biz-entry-title", text: "실전 비즈니스 사슬" }),
+        el("span", { class: "biz-entry-sub", text: "회의·협상·이메일 문장을 3~4단계로 이어 말하기" })
+      ]),
+      el("span", { class: "biz-entry-go", text: "열기" })
+    ]));
 
     if (weekend) {
       wrap.appendChild(el("section", { class: "card daily-card is-weekend" }, [
@@ -14276,6 +16317,1525 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     S.sip.add(item);
   }
 
+  /* ============================================================
+   * 1일 1아웃풋 — 생각 꺼내기 · 이중 영작 · 1분 스피치/영어 일기 (v18)
+   * ============================================================ */
+
+  function OUT() { return global.KING_OUTPUT; }
+
+  function isOutputView() {
+    return String(UI.view || "").indexOf("output") === 0;
+  }
+
+  function openOutput(topicId) {
+    Speech.stop();
+    VoiceRec.stop();
+    OutRec.stop();
+    stopReader();
+    stopRecognize();
+    var O = OUT();
+    UI.output.topicId = topicId || (O.byId(UI.output.topicId) ? UI.output.topicId : O.topicForDate().id);
+    UI.output.step = "think";
+    UI.view = "outputTopic";
+    render();
+  }
+
+  function openOutputHome() {
+    Speech.stop();
+    OutRec.stop();
+    UI.view = "output";
+    render();
+  }
+
+  /* 1분 스피치 녹음 — 길이를 고를 수 있는 간단한 MediaRecorder 껍데기 */
+  var OutRec = (function () {
+    var rec = null;
+    var stream = null;
+    var chunks = [];
+    var url = null;
+    var tick = null;
+    var stopAt = null;
+
+    function supported() {
+      return !!(global.navigator && global.navigator.mediaDevices &&
+        typeof global.navigator.mediaDevices.getUserMedia === "function" &&
+        typeof global.MediaRecorder !== "undefined");
+    }
+
+    function cleanup() {
+      if (stream) {
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* noop */ }
+      }
+      stream = null;
+      rec = null;
+      if (tick && typeof clearInterval === "function") { clearInterval(tick); }
+      tick = null;
+      if (stopAt && typeof clearTimeout === "function") { clearTimeout(stopAt); }
+      stopAt = null;
+    }
+
+    function stop() {
+      if (rec && rec.state !== "inactive") {
+        try { rec.stop(); return; } catch (e) { cleanup(); }
+      }
+      cleanup();
+    }
+
+    function start(sec, onTick, onState) {
+      if (!supported()) { onState({ status: "unsupported" }); return false; }
+      if (rec) stop();
+      var limit = Math.max(1, Math.min(180, Math.round(Number(sec) || 30)));
+      try {
+        global.navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
+          stream = s;
+          chunks = [];
+          try {
+            rec = new global.MediaRecorder(s);
+          } catch (e) {
+            cleanup();
+            onState({ status: "unsupported" });
+            return;
+          }
+          rec.ondataavailable = function (ev) {
+            if (ev && ev.data && ev.data.size) chunks.push(ev.data);
+          };
+          rec.onstop = function () {
+            var made = null;
+            try {
+              if (chunks.length && global.Blob && global.URL) {
+                made = global.URL.createObjectURL(new global.Blob(chunks, { type: chunks[0].type || "audio/webm" }));
+              }
+            } catch (e) { made = null; }
+            if (url && url !== made && global.URL && global.URL.revokeObjectURL) {
+              try { global.URL.revokeObjectURL(url); } catch (e) { /* noop */ }
+            }
+            url = made;
+            cleanup();
+            onState({ status: made ? "ready" : "unsupported", url: made, seconds: limit });
+          };
+          rec.start();
+          var started = Date.now();
+          if (typeof setInterval === "function") {
+            tick = setInterval(function () {
+              onTick(Math.min(limit, Math.round((Date.now() - started) / 1000)));
+            }, 250);
+          }
+          if (typeof setTimeout === "function") {
+            stopAt = setTimeout(function () { stop(); }, limit * 1000 + 120);
+          }
+          onState({ status: "recording" });
+        }).catch(function (err) {
+          cleanup();
+          onState({ status: "denied", code: (err && err.name) ? String(err.name) : "" });
+        });
+        return true;
+      } catch (e) {
+        cleanup();
+        onState({ status: "unsupported" });
+        return false;
+      }
+    }
+
+    function play() {
+      if (!url) return false;
+      try {
+        var a = new global.Audio(url);
+        a.play();
+        return true;
+      } catch (e) { return false; }
+    }
+
+    function reset() {
+      stop();
+      url = null;
+    }
+
+    return { supported: supported, start: start, stop: stop, play: play, reset: reset, url: function () { return url; } };
+  })();
+
+  function outFmt(sec) {
+    var s = Math.max(0, Math.round(Number(sec) || 0));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return m > 0 ? m + ":" + (r < 10 ? "0" + r : r) : r + "초";
+  }
+
+  function outFeedbackNode(res, p) {
+    var box = el("div", { class: "out-fb is-" + res.tone });
+    box.appendChild(el("div", { class: "out-fb-top" }, [
+      el("span", { class: "out-fb-score", text: res.score + "점" }),
+      el("b", { class: "out-fb-head", text: res.headline })
+    ]));
+    var list = el("ul", { class: "out-notes" });
+    (res.notes || []).forEach(function (n) {
+      list.appendChild(el("li", { class: "out-note-row is-" + n.kind }, [
+        el("span", { class: "out-note-mark", text: n.kind === "good" ? "✓" : n.kind === "fix" ? "!" : "💡" }),
+        el("span", { text: n.text })
+      ]));
+    });
+    if (list.children.length) box.appendChild(list);
+    if (res.fixed && res.fixed !== String(p && p.exampleEn)) {
+      box.appendChild(el("p", { class: "out-fb-fixed" }, [
+        el("span", { text: "고쳐 쓴 문장: " }),
+        el("b", { lang: "en", text: res.fixed })
+      ]));
+    }
+    return box;
+  }
+
+  function outAnswerKey(topicId) { return "answers:" + topicId; }
+
+  /* 화면을 다시 그려도 이어 쓸 수 있도록 지금 그린 입력칸을 기억해 둡니다. */
+  var outNodes = {};
+
+  function outNode(key) {
+    return outNodes[key] || null;
+  }
+
+  function outSaveAnswer(topic, index, value) {
+    var rec = S.output.topic(topic.id);
+    var answers = (rec.answers || []).slice();
+    while (answers.length < topic.questions.length) answers.push("");
+    answers[index] = value;
+    S.output.saveAnswers(topic.id, answers);
+  }
+
+  function outInputHandler(topic, p, kind, node) {
+    var value = node.value;
+    if (kind === "mine") {
+      var apply = function () {
+        var res = OUT().check(value, p);
+        var host = outNode("fb:" + p.id);
+        if (host) {
+          clear(host);
+          if (res.ok) host.appendChild(outFeedbackNode(res, p));
+        }
+        S.output.savePattern(topic.id, p.id, { mine: value, checked: !!res.ok });
+      };
+      if (typeof setTimeout === "function") {
+        if (UI.output.timers[p.id]) { try { clearTimeout(UI.output.timers[p.id]); } catch (e) { /* noop */ } }
+        UI.output.timers[p.id] = setTimeout(apply, 500);
+      } else {
+        apply();
+      }
+    } else {
+      S.output.savePattern(topic.id, p.id, { final: value });
+    }
+  }
+
+  function outCheckPattern(topic, p) {
+    var entry = outNode("mine:" + p.id);
+    var text = entry ? entry.value : "";
+    var res = OUT().check(text, p);
+    S.output.savePattern(topic.id, p.id, { mine: text, checked: !!res.ok });
+    if (!String(text || "").trim()) { toast("먼저 영어로 한 문장 써 볼까요?"); return; }
+    render();
+    var card = outNode("card:" + p.id);
+    if (card && card.scrollIntoView) { try { card.scrollIntoView({ block: "start" }); } catch (e) { /* noop */ } }
+  }
+
+  function outSaveFinal(topic, p) {
+    var entry = outNode("final:" + p.id);
+    var text = entry ? String(entry.value || "").trim() : "";
+    if (!text) { toast("고쳐 쓴 문장을 먼저 적어 주세요."); return; }
+    S.output.savePattern(topic.id, p.id, { final: text });
+    S.addXp(4);
+    beep("correct");
+    toast("내 문장으로 저장했어요. 1분 스피치에서 들어 볼 수 있어요.");
+    render();
+  }
+
+  function outPlayAll(list, rate) {
+    if (!list.length) { toast("먼저 문장을 완성해 주세요."); return; }
+    var i = 0;
+    function next() {
+      if (i >= list.length) return;
+      var s = list[i++];
+      Speech.speakCue(s.text, "en-US", rate || 0.95, function (ok) {
+        if (ok) next();
+      });
+    }
+    next();
+    toast("내 문장 " + list.length + "개를 이어서 들려 드려요.");
+  }
+
+  /* ---------- 아웃풋 홈 ---------- */
+  function viewOutput() {
+    var O = OUT();
+    var today = O.topicForDate();
+    var rec = S.output.topic(today.id);
+    var stats = S.output.stats();
+    var started = Object.keys(rec.patterns || {}).length > 0;
+    var wrap = el("div", { class: "view view-output" });
+
+    wrap.appendChild(viewHead("✍️ 1일 1아웃풋", "생각 꺼내기 → 이중 영작 → 1분 스피치·영어 일기. 하루 한 주제로 내 문장을 만듭니다."));
+
+    var hero = el("section", { class: "out-hero", id: "outToday" });
+    hero.appendChild(el("div", { class: "out-hero-top" }, [
+      el("span", { class: "out-hero-emoji", text: today.emoji }),
+      el("div", { class: "out-hero-copy" }, [
+        el("p", { class: "out-hero-label", text: C.fmtDateKo(C.dateKey()) + " · 오늘의 주제 " + today.no + " / " + O.topics.length }),
+        el("h2", { class: "out-hero-title", text: today.title }),
+        el("p", { class: "out-hero-sub", text: rec.done ? "오늘 아웃풋을 마쳤어요. 다시 열어 고쳐 쓸 수 있어요." : started ? "쓰던 문장이 있어요. 이어서 해 볼까요?" : "한국어 질문 3개로 생각을 꺼낸 뒤 영어로 써요." })
+      ])
+    ]));
+    var qs = el("ul", { class: "out-hero-qs" });
+    today.questions.forEach(function (q) { qs.appendChild(el("li", { text: q })); });
+    hero.appendChild(qs);
+    hero.appendChild(el("button", {
+      class: "btn btn-primary btn-wide", type: "button", id: "outStart",
+      on: { click: function () { openOutput(today.id); } }
+    }, [rec.done ? "오늘 아웃풋 다시 보기" : started ? "이어서 하기" : "오늘의 아웃풋 시작"]));
+    wrap.appendChild(hero);
+
+    var steps = el("div", { class: "out-steps" });
+    O.steps.forEach(function (st) {
+      steps.appendChild(el("div", { class: "out-step" }, [
+        el("span", { class: "out-step-emoji", text: st.emoji }),
+        el("div", {}, [
+          el("b", { class: "out-step-title", text: st.no + ". " + st.title }),
+          el("span", { class: "out-step-desc", text: st.desc })
+        ])
+      ]));
+    });
+    wrap.appendChild(steps);
+
+    wrap.appendChild(el("section", { class: "card out-stats", id: "outStats" }, [
+      el("div", { class: "section-head section-head-tight" }, [
+        el("h2", { text: "내 아웃풋 기록" }),
+        el("span", { class: "section-right", text: "완료 주제 " + stats.topicsDone + " / " + O.topics.length })
+      ]),
+      bar(C.percent(stats.topicsDone, O.topics.length), "green"),
+      el("div", { class: "out-stat-row" }, [
+        el("div", { class: "out-stat" }, [el("b", { text: String(stats.sentences) }), el("span", { text: "내가 쓴 문장" })]),
+        el("div", { class: "out-stat" }, [el("b", { text: String(stats.diary) }), el("span", { text: "영어 일기" })]),
+        el("div", { class: "out-stat" }, [el("b", { text: outFmt(stats.speech) }), el("span", { text: "말한 시간" })])
+      ])
+    ]));
+
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "주제 14개" }),
+      el("span", { class: "section-right", text: "하루에 하나씩" })
+    ]));
+    var grid = el("div", { class: "out-topics" });
+    O.topics.forEach(function (t) {
+      var r = S.output.topic(t.id);
+      var on = today.id === t.id;
+      grid.appendChild(el("button", {
+        class: "out-topic" + (r.done ? " is-done" : "") + (on ? " is-today" : ""),
+        type: "button",
+        id: "outTopic-" + t.id,
+        "aria-label": "주제 " + t.no + " " + t.title + (r.done ? " 완료" : ""),
+        on: { click: function () { openOutput(t.id); } }
+      }, [
+        el("span", { class: "out-topic-emoji", text: t.emoji }),
+        el("span", { class: "out-topic-no", text: r.done ? "✓" : String(t.no) }),
+        el("span", { class: "out-topic-title", text: t.title })
+      ]));
+    });
+    wrap.appendChild(grid);
+
+    wrap.appendChild(el("div", { class: "quick-row quick-row-out" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outDiaryBtn", on: { click: function () { Speech.stop(); OutRec.stop(); UI.view = "outputDiary"; render(); } } }, ["📔 내 영어 일기장"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outPrintBtn", on: { click: function () { Speech.stop(); OutRec.stop(); UI.view = "outputPrint"; render(); } } }, ["🖨️ A4 학습지 · 일기"])
+    ]));
+
+    return wrap;
+  }
+
+  /* ---------- 주제 화면 (3단계) ---------- */
+  function viewOutputTopic() {
+    var O = OUT();
+    var topic = O.byId(UI.output.topicId) || O.topicForDate();
+    UI.output.topicId = topic.id;
+    var rec = S.output.topic(topic.id);
+    var wrap = el("div", { class: "view view-output-topic" });
+
+    wrap.appendChild(el("div", { class: "out-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outBack", on: { click: openOutputHome } }, ["← 아웃풋"]),
+      el("span", { class: "out-nav-topic", text: topic.emoji + " " + topic.title })
+    ]));
+
+    var tabs = el("div", { class: "out-step-tabs", role: "tablist", "aria-label": "아웃풋 단계" });
+    O.steps.forEach(function (st) {
+      var on = UI.output.step === st.id;
+      tabs.appendChild(el("button", {
+        class: "out-step-tab" + (on ? " is-active" : ""),
+        type: "button", role: "tab", id: "outStep-" + st.id,
+        "aria-selected": on ? "true" : "false",
+        on: {
+          click: function () {
+            Speech.stop();
+            OutRec.stop();
+            UI.output.step = st.id;
+            render();
+          }
+        }
+      }, [
+        el("span", { class: "out-step-tab-emoji", text: st.emoji }),
+        el("span", { class: "out-step-tab-label", text: st.title })
+      ]));
+    });
+    wrap.appendChild(tabs);
+
+    if (UI.output.step === "write") wrap.appendChild(outWriteStep(topic, rec));
+    else if (UI.output.step === "speak") wrap.appendChild(outSpeakStep(topic, rec));
+    else wrap.appendChild(outThinkStep(topic, rec));
+
+    return wrap;
+  }
+
+  function outThinkStep(topic, rec) {
+    var box = el("div", { class: "out-panel" });
+    outNodes = {};
+    box.appendChild(el("p", { class: "out-lead", text: "① 생각 꺼내기 — 한국어로 먼저 답해 두면 영작할 때 훨씬 쉬워요." }));
+    var answers = rec.answers || [];
+    topic.questions.forEach(function (q, i) {
+      var ta = el("textarea", {
+        class: "out-textarea", rows: "3", id: "outAnswer" + i,
+        placeholder: "떠오르는 대로 적어 보세요",
+        on: { input: function (ev) { outSaveAnswer(topic, i, ev.target.value); } }
+      });
+      ta.value = answers[i] || "";
+      outNodes["answer:" + i] = ta;
+      box.appendChild(el("div", { class: "out-q" }, [
+        el("p", { class: "out-q-text", text: "Q" + (i + 1) + ". " + q }),
+        ta
+      ]));
+    });
+
+    var chipBox = el("div", { class: "out-words" });
+    chipBox.appendChild(el("p", { class: "out-words-label", text: "이런 단어로 말할 수 있어요 (영작 단계에서 눌러 넣기)" }));
+    var words = el("div", { class: "out-words-list" });
+    topic.patterns.forEach(function (p) {
+      p.words.forEach(function (w) {
+        words.appendChild(el("span", { class: "out-word", lang: "en", text: w }));
+      });
+    });
+    chipBox.appendChild(words);
+    box.appendChild(chipBox);
+
+    box.appendChild(el("div", { class: "out-panel-actions" }, [
+      el("button", { class: "btn btn-primary btn-wide", type: "button", id: "outToWrite", on: { click: function () { UI.output.step = "write"; render(); } } }, ["② 이중 영작으로"])
+    ]));
+    return box;
+  }
+
+  function outWriteStep(topic, rec) {
+    var O = OUT();
+    var box = el("div", { class: "out-panel" });
+    outNodes = {};
+    box.appendChild(el("p", { class: "out-lead", text: "② 이중 영작 — 내 문장을 쓰고, 피드백을 본 뒤, 모범 예문과 비교해 한 번 더 씁니다." }));
+
+    topic.patterns.forEach(function (p, i) {
+      var r = (rec.patterns && rec.patterns[p.id]) || {};
+      var showHint = !!UI.output.show.hint[p.id];
+      var showModel = !!UI.output.show.model[p.id];
+      var card = el("section", { class: "out-wcard", id: "outCard-" + p.id, dataset: { pattern: p.id } });
+      outNodes["card:" + p.id] = card;
+
+      card.appendChild(el("div", { class: "out-wcard-head" }, [
+        el("span", { class: "out-wcard-no", text: "P" + (i + 1) }),
+        el("div", { class: "out-wcard-copy" }, [
+          el("p", { class: "out-wcard-kr", text: p.kr }),
+          el("p", { class: "out-wcard-frame", lang: "en", text: p.frame })
+        ])
+      ]));
+
+      card.appendChild(el("div", { class: "out-wcard-tools" }, [
+        el("button", {
+          class: "btn btn-ghost btn-small", type: "button", id: "outHint-" + p.id,
+          on: { click: function () { UI.output.show.hint[p.id] = !showHint; render(); } }
+        }, [showHint ? "💡 힌트 닫기" : "💡 힌트 보기"]),
+        el("button", {
+          class: "btn btn-ghost btn-small", type: "button", id: "outModel-" + p.id,
+          on: { click: function () { UI.output.show.model[p.id] = !showModel; render(); } }
+        }, [showModel ? "📖 모범 닫기" : "📖 모범 예문"]),
+        el("button", {
+          class: "btn btn-ghost btn-small", type: "button", id: "outHear-" + p.id,
+          on: { click: function () { playText(p.exampleEn, "en-US", 0.95); } }
+        }, ["🔊 모범 듣기"])
+      ]));
+
+      if (showHint) {
+        card.appendChild(el("div", { class: "out-hint", id: "outHintBox-" + p.id }, [
+          el("p", { class: "out-hint-line", text: p.hint }),
+          el("p", { class: "out-hint-tip", text: "💡 " + p.tip })
+        ]));
+      }
+
+      var mineWrap = el("div", { class: "out-field" });
+      mineWrap.appendChild(el("label", { class: "out-field-label", for: "outMine-" + p.id, text: "내 첫 문장" }));
+      var mine = el("textarea", {
+        class: "out-textarea is-en", rows: "2", lang: "en", id: "outMine-" + p.id,
+        placeholder: "Write your sentence in English",
+        on: { input: function (ev) { outInputHandler(topic, p, "mine", ev.target); }, blur: function (ev) { S.output.savePattern(topic.id, p.id, { mine: ev.target.value }); } }
+      });
+      mine.value = r.mine || "";
+      outNodes["mine:" + p.id] = mine;
+      mineWrap.appendChild(mine);
+      mineWrap.appendChild(el("div", { class: "out-actions" }, [
+        el("button", { class: "btn btn-blue btn-small", type: "button", id: "outCheckBtn-" + p.id, on: { click: function () { outCheckPattern(topic, p); } } }, ["⚡ 피드백 받기"]),
+        el("button", {
+          class: "btn btn-ghost btn-small", type: "button", id: "outMineHear-" + p.id,
+          on: { click: function () { var n = outNode("mine:" + p.id); playText(n && n.value ? n.value : p.exampleEn, "en-US", 0.95); } }
+        }, ["🔊 내 문장 듣기"])
+      ]));
+      card.appendChild(mineWrap);
+
+      var fb = el("div", { class: "out-fb-host", id: "outFb-" + p.id });
+      outNodes["fb:" + p.id] = fb;
+      if (r.mine) fb.appendChild(outFeedbackNode(O.check(r.mine, p), p));
+      card.appendChild(fb);
+
+      if (showModel) {
+        card.appendChild(el("div", { class: "out-model", id: "outModelBox-" + p.id }, [
+          el("p", { class: "out-model-label", text: "모범 예문" }),
+          el("p", { class: "out-model-en", lang: "en", text: p.exampleEn }),
+          el("p", { class: "out-model-ko", text: p.exampleKo })
+        ]));
+      }
+
+      if (r.checked) {
+        var finWrap = el("div", { class: "out-field out-field-final" });
+        finWrap.appendChild(el("label", { class: "out-field-label", for: "outFinal-" + p.id, text: "② 고쳐 쓰기 (이중 영작)" }));
+        var fin = el("textarea", {
+          class: "out-textarea is-en", rows: "2", lang: "en", id: "outFinal-" + p.id,
+          placeholder: "Look at the model and write it again",
+          on: { input: function (ev) { outInputHandler(topic, p, "final", ev.target); } }
+        });
+        fin.value = r.final || "";
+        outNodes["final:" + p.id] = fin;
+        finWrap.appendChild(fin);
+        finWrap.appendChild(el("div", { class: "out-actions" }, [
+          el("button", { class: "btn btn-primary btn-small", type: "button", id: "outSaveBtn-" + p.id, on: { click: function () { outSaveFinal(topic, p); } } }, [r.final ? "✓ 저장됨 · 다시 저장" : "이 문장으로 저장"]),
+          r.final ? el("button", {
+            class: "btn btn-ghost btn-small", type: "button", id: "outFinalHear-" + p.id,
+            on: { click: function () { playText(r.final, "en-US", 0.95); } }
+          }, ["🔊 듣기"]) : null
+        ]));
+        card.appendChild(finWrap);
+      }
+
+      box.appendChild(card);
+    });
+
+    var done = topic.patterns.filter(function (p) { return (rec.patterns && rec.patterns[p.id] && rec.patterns[p.id].final); }).length;
+    box.appendChild(el("p", { class: "out-progress-note", id: "outWriteCount", text: "완성한 문장 " + done + " / " + topic.patterns.length }));
+    box.appendChild(el("div", { class: "out-panel-actions" }, [
+      el("button", {
+        class: "btn btn-primary btn-wide", type: "button", id: "outToSpeak",
+        on: { click: function () { UI.output.step = "speak"; render(); } }
+      }, ["③ 1분 스피치 & 영어 일기로"])
+    ]));
+    return box;
+  }
+
+  function outSpeechState() {
+    var st = UI.output.speech;
+    var panel = el("section", { class: "card out-speech", id: "outSpeech" });
+    panel.appendChild(el("div", { class: "section-head section-head-tight" }, [
+      el("h2", { text: "🗣 1분 스피치" }),
+      el("span", { class: "section-right", text: st.sec + " / " + st.len + "초" })
+    ]));
+    var lens = el("div", { class: "out-lens", role: "group", "aria-label": "말하기 길이" });
+    [5, 15, 30, 60].forEach(function (n) {
+      var on = st.len === n;
+      lens.appendChild(el("button", {
+        class: "out-len" + (on ? " is-active" : ""), type: "button", id: "outLen" + n,
+        "aria-pressed": on ? "true" : "false",
+        on: { click: function () { OutRec.stop(); outSpeechReset(n); render(); } }
+      }, [n + "초"]));
+    });
+    panel.appendChild(lens);
+    var timer = el("p", { class: "out-timer", id: "outTimer", text: outFmt(st.sec) });
+    outNodes.timer = timer;
+    panel.appendChild(timer);
+    var barHost = el("div", { id: "outTimerBar" }, [bar(C.percent(st.sec, st.len), "green")]);
+    outNodes.timerBar = barHost;
+    panel.appendChild(barHost);
+    panel.appendChild(el("div", { class: "out-actions out-actions-3" }, [
+      el("button", {
+        class: "btn btn-primary btn-small", type: "button", id: "outRecBtn",
+        on: {
+          click: function () {
+            if (UI.output.speech.status === "recording") { OutRec.stop(); return; }
+            outStartSpeech();
+          }
+        }
+      }, [st.status === "recording" ? "■ 그만 말하기" : "🎤 말하기 시작"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outRecPlay", on: { click: function () { if (!OutRec.play()) toast("녹음이 없어요. 마이크로 말해 보세요."); } } }, ["▶ 내 목소리"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outRecDone", on: { click: function () { outFinishSpeech(); } } }, ["직접 말해봤어요 ✓"])
+    ]));
+    var note = el("p", { class: "out-note", id: "outRecNote", text: outSpeechNote(st.status) });
+    outNodes.recNote = note;
+    panel.appendChild(note);
+    return panel;
+  }
+
+  function outSpeechNote(status) {
+    if (status === "recording") return "듣고 있어요. 내 문장을 천천히 말해 보세요.";
+    if (status === "ready") return "녹음했어요. '내 목소리'로 들어 보고 일기장에 저장해 보세요.";
+    if (status === "denied") return "마이크 권한이 없어요. 타이머로 연습하고 '직접 말해봤어요 ✓'를 눌러 기록해도 돼요.";
+    if (status === "unsupported") return "이 브라우저에서는 녹음이 안 돼요. 타이머로 말한 뒤 '직접 말해봤어요 ✓'를 눌러 주세요.";
+    return "아이폰 홈 화면 앱에서는 마이크가 막힐 수 있어요. 그때는 타이머로 말해 보세요.";
+  }
+
+  function outSpeechReset(len) {
+    UI.output.speech.len = len || UI.output.speech.len;
+    UI.output.speech.sec = 0;
+    UI.output.speech.status = "idle";
+    OutRec.reset();
+  }
+
+  function outStartSpeech() {
+    var st = UI.output.speech;
+    st.sec = 0;
+    st.status = "recording";
+    var started = Date.now();
+    var ok = OutRec.start(st.len, function (sec) {
+      st.sec = sec;
+      var t = outNode("timer");
+      if (t) t.textContent = outFmt(sec);
+      var barHost = outNode("timerBar");
+      if (barHost) { clear(barHost); barHost.appendChild(bar(C.percent(sec, st.len), "green")); }
+    }, function (state) {
+      if (state.status === "recording") {
+        st.status = "recording";
+        render();
+        return;
+      }
+      if (state.status === "ready") {
+        st.status = "ready";
+        st.sec = Math.max(st.sec, Math.round((Date.now() - started) / 1000));
+        S.output.addSpeech(st.sec);
+        st.sec = Math.min(st.len, st.sec);
+        toast("녹음 완료! '내 목소리'로 들어 보세요.");
+      } else if (state.status === "denied") {
+        st.status = "denied";
+      } else {
+        st.status = "unsupported";
+      }
+      render();
+      var note = outNode("recNote");
+      if (note) note.textContent = outSpeechNote(st.status);
+    });
+    if (!ok) { st.status = "unsupported"; render(); }
+  }
+
+  function outFinishSpeech() {
+    var st = UI.output.speech;
+    OutRec.stop();
+    if (st.status === "recording") {
+      st.sec = Math.max(st.sec, 5);
+    }
+    if (!st.sec) st.sec = 5;
+    S.output.addSpeech(st.sec);
+    st.status = st.status === "recording" ? "ready" : st.status;
+    beep("correct");
+    toast("말하기 " + outFmt(st.sec) + " 기록했어요.");
+    render();
+  }
+
+  function outSaveDiary(topic, list) {
+    var O = OUT();
+    var mine = list.filter(function (s) { return s.mine; }).map(function (s) { return s.text; });
+    var sentences = mine.length ? mine : list.map(function (s) { return s.text; });
+    var noteNode = outNode("diaryNote");
+    var note = noteNode ? noteNode.value : (UI.output.diaryNote || "");
+    UI.output.diaryNote = "";
+    S.output.addDiary({
+      date: C.dateKey(),
+      topicId: topic.id,
+      title: topic.emoji + " " + topic.title,
+      sentences: sentences,
+      note: note,
+      seconds: UI.output.speech.sec
+    });
+    O.sipItems(topic).forEach(function (item) { S.sip.add(item); });
+    var first = S.output.finish(topic.id);
+    if (first) S.addXp(12);
+    beep("win");
+    confetti();
+    toast(mine.length ? "영어 일기장에 저장했어요. 모범 예문도 복습에 담았어요." : "모범 예문으로 일기를 저장했어요. 다음엔 내 문장으로 써 봐요.");
+    UI.view = "outputDiary";
+    render();
+  }
+
+  function outSpeakStep(topic, rec) {
+    var O = OUT();
+    var list = O.sentencesOf(topic, rec.patterns);
+    var box = el("div", { class: "out-panel" });
+    outNodes = {};
+    box.appendChild(el("p", { class: "out-lead", text: "③ 내 문장을 듣고, 5초~1분 말해 본 뒤 오늘의 영어 일기로 저장해요." }));
+
+    var sList = el("div", { class: "out-sentences", id: "outSentences" });
+    list.forEach(function (s, i) {
+      sList.appendChild(el("div", { class: "out-sentence" }, [
+        el("div", { class: "out-sentence-copy" }, [
+          el("span", { class: "out-sentence-no", text: String(i + 1) }),
+          el("div", {}, [
+            el("p", { class: "out-sentence-en", lang: "en", text: s.text }),
+            el("p", { class: "out-sentence-ko", text: s.kr }),
+            s.mine ? el("span", { class: "out-sentence-tag", text: "내 문장" }) : el("span", { class: "out-sentence-tag is-model", text: "모범 예문" })
+          ])
+        ]),
+        el("button", {
+          class: "icon-btn", type: "button", "aria-label": "듣기", id: "outSentenceHear-" + s.id,
+          on: { click: function () { playText(s.text, "en-US", 0.95); } }
+        }, [icon("speaker")])
+      ]));
+    });
+    box.appendChild(sList);
+    box.appendChild(el("div", { class: "out-actions" }, [
+      el("button", { class: "btn btn-blue btn-small", type: "button", id: "outListenAll", on: { click: function () { outPlayAll(list, 0.95); } } }, ["🎧 내 문장 이어 듣기"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outListenSlow", on: { click: function () { outPlayAll(list, 0.7); } } }, ["🐢 천천히 듣기"])
+    ]));
+
+    box.appendChild(outSpeechState());
+
+    var mineCount = list.filter(function (s) { return s.mine; }).length;
+    var form = el("section", { class: "card out-diary-form", id: "outDiaryForm" });
+    form.appendChild(el("div", { class: "section-head section-head-tight" }, [
+      el("h2", { text: "📔 오늘의 영어 일기" }),
+      el("span", { class: "section-right", text: C.fmtShortKo(C.dateKey()) })
+    ]));
+    form.appendChild(el("p", { class: "out-note", text: mineCount ? "내가 완성한 문장 " + mineCount + "개가 일기에 들어가요." : "아직 완성한 문장이 없어 모범 예문으로 일기를 만듭니다." }));
+    var noteArea = el("textarea", {
+      class: "out-textarea", rows: "3", id: "outDiaryNote",
+      placeholder: "오늘 배운 점, 말하면서 어려웠던 점을 적어 두세요",
+      on: { input: function (ev) { UI.output.diaryNote = ev.target.value; } }
+    });
+    noteArea.value = UI.output.diaryNote || "";
+    outNodes.diaryNote = noteArea;
+    form.appendChild(noteArea);
+    form.appendChild(el("div", { class: "out-actions" }, [
+      el("button", { class: "btn btn-primary btn-wide", type: "button", id: "outSaveDiary", on: { click: function () { outSaveDiary(topic, list); } } }, ["일기장에 저장 · 복습에 담기"])
+    ]));
+    form.appendChild(el("button", {
+      class: "btn btn-ghost btn-small", type: "button", id: "outPrintToday",
+      on: { click: function () { OutRec.stop(); Speech.stop(); UI.output.printTopic = topic.id; UI.view = "outputPrint"; render(); } }
+    }, ["🖨️ 오늘 학습지 A4로 뽑기"]));
+    box.appendChild(form);
+    return box;
+  }
+
+  /* ---------- 영어 일기장 ---------- */
+  function viewOutputDiary() {
+    var entries = S.output.diary();
+    var wrap = el("div", { class: "view view-output-diary" });
+    wrap.appendChild(el("div", { class: "out-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outBack", on: { click: openOutputHome } }, ["← 아웃풋"]),
+      el("span", { class: "out-nav-topic", text: "📔 영어 일기장" })
+    ]));
+    wrap.appendChild(viewHead("내 영어 일기장", entries.length + "편 · 날짜별로 내 문장과 말한 시간을 모아 둡니다"));
+
+    if (!entries.length) {
+      wrap.appendChild(el("section", { class: "card out-empty" }, [
+        el("p", { class: "out-empty-emoji", text: "📔" }),
+        el("p", { class: "out-empty-text", text: "아직 일기가 없어요. 오늘의 주제로 영작하고 1분 스피치를 하면 여기에 쌓입니다." }),
+        el("button", { class: "btn btn-primary btn-small", type: "button", id: "outEmptyStart", on: { click: function () { openOutput(); } } }, ["오늘의 아웃풋 시작"])
+      ]));
+      return wrap;
+    }
+
+    entries.forEach(function (e) {
+      var card = el("section", { class: "card out-diary", id: "diary-" + e.id });
+      card.appendChild(el("div", { class: "out-diary-head" }, [
+        el("div", {}, [
+          el("p", { class: "out-diary-date", text: C.fmtDateKo(e.date) }),
+          el("b", { class: "out-diary-title", text: e.title || "영어 일기" })
+        ]),
+        el("span", { class: "out-diary-sec", text: e.seconds ? outFmt(e.seconds) + " 말함" : "말하기 전" })
+      ]));
+      var ul = el("ul", { class: "out-diary-sentences" });
+      (e.sentences || []).forEach(function (s) {
+        ul.appendChild(el("li", { lang: "en", text: s }));
+      });
+      card.appendChild(ul);
+      if (e.note) card.appendChild(el("p", { class: "out-diary-note", text: e.note }));
+      card.appendChild(el("div", { class: "out-actions" }, [
+        el("button", { class: "btn btn-ghost btn-small", type: "button", id: "diaryHear-" + e.id, on: { click: function () { outPlayAll((e.sentences || []).map(function (s) { return { text: s }; }), 0.95); } } }, ["🎧 듣기"]),
+        el("button", {
+          class: "btn btn-ghost btn-small", type: "button", id: "diaryPrint-" + e.id,
+          on: { click: function () { UI.output.printDiary = e.id; UI.view = "outputPrint"; render(); } }
+        }, ["🖨️ 인쇄"]),
+        el("button", {
+          class: "btn btn-danger-ghost btn-small", type: "button", id: "diaryDel-" + e.id,
+          on: {
+            click: function () {
+              var close = openSheet("이 일기를 지울까요?", [
+                el("p", { class: "sheet-lead", text: C.fmtDateKo(e.date) + " · " + (e.title || "영어 일기") + " 를 지웁니다. 되돌릴 수 없어요." }),
+                el("div", { class: "sheet-actions" }, [
+                  el("button", {
+                    class: "btn btn-danger btn-wide", type: "button",
+                    on: {
+                      click: function () {
+                        S.output.removeDiary(e.id);
+                        if (close) close();
+                        toast("일기를 지웠어요.");
+                        render();
+                      }
+                    }
+                  }, ["지우기"]),
+                  el("button", { class: "btn btn-ghost", type: "button", on: { click: function () { if (close) close(); } } }, ["닫기"])
+                ])
+              ]);
+            }
+          }
+        }, ["삭제"])
+      ]));
+      wrap.appendChild(card);
+    });
+
+    wrap.appendChild(el("div", { class: "quick-row quick-row-out" }, [
+      el("button", { class: "btn btn-primary btn-small", type: "button", id: "outMore", on: { click: function () { openOutput(); } } }, ["✍️ 새 일기 쓰기"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "outPrintAllDiary", on: { click: function () { UI.output.printDiary = "all"; UI.view = "outputPrint"; render(); } } }, ["🖨️ 일기장 A4 인쇄"])
+    ]));
+    return wrap;
+  }
+
+  /* ---------- A4 학습지 · 일기 인쇄 ---------- */
+  function outPrintLine(n) {
+    var box = el("div", { class: "op-lines" });
+    for (var i = 0; i < (n || 2); i++) box.appendChild(el("span", { class: "op-line" }));
+    return box;
+  }
+
+  function outPrintPaper(title, sub, body) {
+    return el("section", { class: "op-paper" }, [
+      el("div", { class: "op-head" }, [
+        el("span", { class: "op-brand", text: "킹링고 · 1일 1아웃풋" }),
+        el("h1", { class: "op-title", text: title }),
+        el("p", { class: "op-sub", text: sub }),
+        el("div", { class: "op-meta" }, [
+          el("span", { text: "이름: " }), el("span", { class: "op-blank" }),
+          el("span", { text: " 날짜: " }), el("span", { class: "op-blank" })
+        ])
+      ]),
+      body
+    ]);
+  }
+
+  function viewOutputPrint() {
+    var O = OUT();
+    var wrap = el("div", { class: "view view-output-print" });
+    var diaryMode = !!UI.output.printDiary;
+    var topicId = UI.output.printTopic || (S.output.diary()[0] && S.output.diary()[0].topicId) || O.topicForDate().id;
+    var topic = O.byId(topicId) || O.topicForDate();
+    var rec = S.output.topic(topic.id);
+
+    wrap.appendChild(el("div", { class: "out-nav no-print" }, [
+      el("button", {
+        class: "btn btn-ghost btn-small", type: "button", id: "outPrintBack",
+        on: { click: function () { UI.output.printDiary = null; UI.view = diaryMode ? "outputDiary" : "output"; render(); } }
+      }, ["← 아웃풋"]),
+      el("button", { class: "btn btn-primary btn-small", type: "button", id: "outDoPrint", on: { click: function () { if (global.print) global.print(); } } }, ["🖨️ 인쇄 / PDF 저장"])
+    ]));
+    wrap.appendChild(el("p", { class: "out-print-lead no-print", text: "A4로 인쇄하거나 PDF로 저장해 사무실 프린터에서 뽑아 쓰세요." }));
+
+    if (diaryMode) {
+      var entries = diaryMode === "all" ? S.output.diary() : S.output.diary().filter(function (e) { return e.id === diaryMode; });
+      if (!entries.length) entries = S.output.diary();
+      var body = el("div", { class: "op-body" });
+      entries.forEach(function (e) {
+        body.appendChild(el("div", { class: "op-block" }, [
+          el("p", { class: "op-block-title", text: C.fmtDateKo(e.date) + " · " + (e.title || "영어 일기") }),
+          (e.sentences || []).map(function (s, i) {
+            return el("p", { class: "op-diary-line", lang: "en", text: (i + 1) + ". " + s });
+          }),
+          el("p", { class: "op-diary-sec", text: "말하기: " + (e.seconds ? outFmt(e.seconds) : "—") + (e.note ? " · 메모: " + e.note : "") })
+        ]));
+      });
+      body.appendChild(el("div", { class: "op-block" }, [
+        el("p", { class: "op-block-title", text: "새 일기 쓰기" }),
+        el("p", { class: "op-diary-line", text: "오늘의 주제: " + topic.emoji + " " + topic.title }),
+        outPrintLine(6)
+      ]));
+      wrap.appendChild(outPrintPaper("내 영어 일기장", entries.length + "편 · 날짜별 내 문장", body));
+      return wrap;
+    }
+
+    var sheetBody = el("div", { class: "op-body" });
+    sheetBody.appendChild(el("div", { class: "op-block" }, [
+      el("p", { class: "op-block-title", text: "① 생각 꺼내기 (한국어로 먼저)" }),
+      topic.questions.map(function (q, i) {
+        return el("div", { class: "op-q" }, [
+          el("p", { class: "op-q-text", text: "Q" + (i + 1) + ". " + q }),
+          outPrintLine(2)
+        ]);
+      })
+    ]));
+    sheetBody.appendChild(el("div", { class: "op-block" }, [
+      el("p", { class: "op-block-title", text: "② 이중 영작 (패턴으로 내 문장 만들기)" }),
+      topic.patterns.map(function (p, i) {
+        return el("div", { class: "op-q" }, [
+          el("p", { class: "op-q-text", text: "P" + (i + 1) + ". " + p.kr }),
+          el("p", { class: "op-frame", lang: "en", text: p.frame }),
+          outPrintLine(2)
+        ]);
+      })
+    ]));
+    wrap.appendChild(outPrintPaper(topic.emoji + " " + topic.title, "1일 1아웃풋 학습지 · 생각 꺼내기 + 이중 영작", sheetBody));
+
+    var keyBody = el("div", { class: "op-body" });
+    keyBody.appendChild(el("div", { class: "op-block" }, [
+      el("p", { class: "op-block-title", text: "모범 예문 · 표현 팁 (정답지)" }),
+      topic.patterns.map(function (p, i) {
+        return el("div", { class: "op-q" }, [
+          el("p", { class: "op-q-text", text: "P" + (i + 1) + ". " + p.kr }),
+          el("p", { class: "op-frame", lang: "en", text: p.exampleEn }),
+          el("p", { class: "op-ko", text: p.exampleKo }),
+          el("p", { class: "op-tip", text: "TIP " + p.tip })
+        ]);
+      })
+    ]));
+    keyBody.appendChild(el("div", { class: "op-block" }, [
+      el("p", { class: "op-block-title", text: "내가 쓴 문장 (앱 기록)" }),
+      topic.patterns.map(function (p) {
+        var r = (rec.patterns && rec.patterns[p.id]) || {};
+        return el("p", { class: "op-diary-line", lang: "en", text: "· " + (r.final || r.mine || "—") });
+      })
+    ]));
+    wrap.appendChild(outPrintPaper(topic.emoji + " " + topic.title, "정답·해설 + 내가 쓴 문장", keyBody));
+    return wrap;
+  }
+
+  /* 오늘 화면의 아웃풋 배너 */
+  function outputBanner() {
+    var O = OUT();
+    var topic = O.topicForDate();
+    var rec = S.output.topic(topic.id);
+    var stats = S.output.stats();
+    var started = Object.keys(rec.patterns || {}).length > 0;
+    return el("button", {
+      class: "out-banner" + (rec.done ? " is-done" : ""),
+      type: "button", id: "outBanner",
+      on: { click: function () { openOutput(topic.id); } }
+    }, [
+      el("span", { class: "out-banner-emoji", text: "✍️" }),
+      el("span", { class: "out-banner-copy" }, [
+        el("b", { class: "out-banner-title", text: "1일 1아웃풋 · " + topic.emoji + " " + topic.title }),
+        el("span", { class: "out-banner-sub", text: rec.done ? "오늘 완성! 일기 " + stats.diary + "편 · 문장 " + stats.sentences + "개" : started ? "쓰던 문장 이어서 하기" : "생각 꺼내기 → 이중 영작 → 1분 스피치" })
+      ]),
+      icon("chevron", "out-banner-chev")
+    ]);
+  }
+
+  /* ============================================================
+   * v19 — 비즈니스 사슬영어 · 영어성경 암송·쉐도잉
+   * ============================================================ */
+  function BIZ() { return global.KING_BIZ; }
+  function BIB() { return global.KING_BIBLE; }
+
+  /* ---------- 비즈니스 사슬영어 ---------- */
+  function openBiz() {
+    Speech.stop();
+    VoiceRec.stop();
+    UI.view = "biz";
+    render();
+  }
+
+  function bizSpokeCount(t) {
+    var rec = S.biz.record(t.id);
+    return Math.min(t.stages.length, rec.spoke || 0);
+  }
+
+  function viewBiz() {
+    var list = BIZ().topics;
+    var done = S.biz.doneCount();
+    var spoke = 0;
+    list.forEach(function (t) { spoke += bizSpokeCount(t); });
+    var wrap = el("div", { class: "view view-biz" });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("비즈니스 사슬영어", "해외 미팅·협상·메일·회의 문장을 3~4단계로 이어 말해요"));
+
+    wrap.appendChild(el("section", { class: "biz-summary" }, [
+      el("div", { class: "biz-summary-main" }, [
+        el("span", { class: "biz-summary-num", text: done + " / " + list.length }),
+        el("span", { class: "biz-summary-label", text: "완료한 주제" })
+      ]),
+      el("span", { class: "biz-summary-tag", text: "따라 말하기 " + spoke + "문장" })
+    ]));
+
+    var rows = el("div", { class: "biz-list" });
+    list.forEach(function (t) {
+      var rec = S.biz.record(t.id);
+      rows.appendChild(el("button", {
+        class: "biz-row" + (rec.done ? " is-done" : ""),
+        type: "button", id: "bizTopic-" + t.id,
+        on: { click: function () { startBiz(t.id); } }
+      }, [
+        el("span", { class: "biz-emoji", text: t.emoji }),
+        el("span", { class: "biz-copy" }, [
+          el("span", { class: "biz-tag", text: t.title + " · " + t.stages.length + "단계" }),
+          el("span", { class: "biz-text", lang: "en", text: t.stages[0].text }),
+          el("span", { class: "biz-ko", text: t.sub })
+        ]),
+        el("span", { class: "biz-state", text: rec.done ? "완료 ✓" : (rec.stages ? rec.stages + "/" + t.stages.length : "시작") })
+      ]));
+    });
+    wrap.appendChild(rows);
+    wrap.appendChild(el("p", { class: "footnote", text: "단계마다 블록을 순서대로 놓고, 문장을 듣고 따라 말해 보세요. 4단계를 다 붙이면 한 문단으로 이어집니다." + (L() !== "en" ? " 비즈니스 사슬은 영어 문장으로 진행돼요." : "") }));
+    return wrap;
+  }
+
+  function startBiz(id) {
+    var t = BIZ().byId(id);
+    if (!t) { openBiz(); return; }
+    UI.biz = { id: id, stage: 0, picked: [], solved: false, spoke: {}, done: false };
+    UI.view = "bizDrill";
+    Speech.stop();
+    render();
+  }
+
+  function pickBizBlock(bi) {
+    var d = UI.biz;
+    if (!d || d.solved) return;
+    var stage = BIZ().byId(d.id).stages[d.stage];
+    d.picked.push(bi);
+    if (d.picked.length === stage.blocks.length) {
+      var ok = true;
+      for (var i = 0; i < d.picked.length; i++) if (d.picked[i] !== i) ok = false;
+      if (ok) { d.solved = true; beep("correct"); }
+      else { beep("wrong"); toast("순서가 달라요. '하나 지우기'로 다시 놓아 보세요"); }
+    }
+    render();
+  }
+
+  function bizSaveProgress() {
+    var d = UI.biz;
+    if (!d) return;
+    var t = BIZ().byId(d.id);
+    var stages = d.stage + (d.solved ? 1 : 0);
+    S.biz.recordRun(d.id, stages, Object.keys(d.spoke).length);
+    return t;
+  }
+
+  function toggleBizSpeak() {
+    var d = UI.biz;
+    if (!d) return;
+    d.spoke[d.stage] = !d.spoke[d.stage];
+    bizSaveProgress();
+    if (d.spoke[d.stage]) { beep("correct"); toast("따라 말하기 체크! 다음 단계로 가요"); }
+    render();
+  }
+
+  function nextBizStage() {
+    var d = UI.biz;
+    var t = BIZ().byId(d.id);
+    if (d.stage >= t.stages.length - 1) { finishBiz(); return; }
+    d.stage += 1;
+    d.picked = [];
+    d.solved = false;
+    render();
+  }
+
+  function finishBiz() {
+    var d = UI.biz;
+    var t = BIZ().byId(d.id);
+    var spoke = Object.keys(d.spoke).length;
+    var res = S.biz.recordRun(t.id, t.stages.length, spoke);
+    var xp = res.first ? (spoke >= t.stages.length ? 25 : 18) : 5;
+    S.addXp(xp);
+    if (PL().isWeekday(PL().today())) S.setMission(PL().today(), "chain", true);
+    d.done = true;
+    d.xp = xp;
+    beep("win");
+    confetti();
+    render();
+    toast(res.first ? "비즈니스 사슬 완성! +" + xp + " XP" : "한 번 더 완성했어요 +5 XP");
+  }
+
+  function viewBizDrill() {
+    var d = UI.biz;
+    if (!d) { UI.view = "biz"; return viewBiz(); }
+    var t = BIZ().byId(d.id);
+    var stage = t.stages[d.stage];
+    var wrap = el("div", { class: "view view-biz-drill" });
+
+    wrap.appendChild(el("div", { class: "biz-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "bizQuit",
+        on: { click: function () { Speech.stop(); UI.biz = null; UI.view = "biz"; render(); } } }, ["← 그만두기"]),
+      el("span", { class: "biz-nav-sum", text: (d.done ? t.stages.length : d.stage + 1) + " / " + t.stages.length + " 단계" })
+    ]));
+
+    wrap.appendChild(el("div", { class: "biz-steps" }, t.stages.map(function (s, i) {
+      return el("span", { class: "biz-step" + (d.done || i < d.stage ? " is-done" : i === d.stage ? " is-on" : "") },
+        [el("b", { text: d.done || i < d.stage ? "✓" : String(i + 1) })]);
+    })));
+
+    if (d.done) {
+      var doneBox = el("section", { class: "biz-done-card" });
+      doneBox.appendChild(el("span", { class: "biz-done-emoji", text: t.emoji }));
+      doneBox.appendChild(el("h2", { class: "biz-done-title", text: "비즈니스 사슬 완성!" }));
+      doneBox.appendChild(el("p", { class: "biz-done-sub", text: t.title + " · " + Object.keys(d.spoke).length + "/" + t.stages.length + " 문장 따라 말함 · +" + (d.xp || 5) + " XP" }));
+      doneBox.appendChild(el("p", { class: "biz-chain-line", lang: "en", text: t.stages[t.stages.length - 1].text }));
+      doneBox.appendChild(el("p", { class: "biz-ko", text: t.stages[t.stages.length - 1].ko }));
+      doneBox.appendChild(el("div", { class: "biz-actions" }, [
+        el("button", { class: "btn btn-primary btn-wide", type: "button", id: "bizToList",
+          on: { click: function () { UI.biz = null; UI.view = "biz"; render(); } } }, ["목록으로"]),
+        el("button", { class: "btn btn-ghost btn-wide", type: "button", id: "bizNextTopic",
+          on: { click: function () { startBiz(BIZ().nextId(t.id)); } } }, ["다음 주제"])
+      ]));
+      wrap.appendChild(doneBox);
+      return wrap;
+    }
+
+    wrap.appendChild(el("section", { class: "card biz-hint-card" }, [
+      el("p", { class: "biz-hint-label", text: t.title + " · " + stage.label }),
+      el("p", { class: "biz-hint-ko", text: stage.ko }),
+      stage.tip ? el("p", { class: "biz-hint-tip", text: "💡 " + stage.tip }) : null,
+      el("div", { class: "audio-row" }, [
+        el("button", { class: "btn btn-blue btn-small", type: "button", id: "bizListen",
+          on: { click: function () { playText(stage.text, "en-US", 1); } } }, [icon("speaker", "btn-ico"), "문장 듣기"]),
+        el("button", { class: "btn btn-ghost btn-small", type: "button", id: "bizSlow",
+          on: { click: function () { playText(stage.text, "en-US", 0.72); } } }, [icon("slow", "btn-ico"), "천천히"])
+      ])
+    ]));
+
+    var built = el("div", { class: "biz-built" + (d.solved ? " is-solved" : "") });
+    if (!d.picked.length) built.appendChild(el("span", { class: "biz-empty", text: "아래 블록을 순서대로 눌러 보세요" }));
+    d.picked.forEach(function (bi) {
+      built.appendChild(el("span", { class: "biz-chip", text: stage.blocks[bi] }));
+    });
+    wrap.appendChild(built);
+
+    if (d.solved) {
+      wrap.appendChild(el("p", { class: "biz-answer", lang: "en", text: stage.text }));
+      wrap.appendChild(el("div", { class: "biz-actions" }, [
+        el("button", {
+          class: "btn " + (d.spoke[d.stage] ? "btn-primary" : "btn-ghost") + " btn-wide", type: "button", id: "bizSpeak",
+          on: { click: toggleBizSpeak }
+        }, [d.spoke[d.stage] ? "따라 말했어요 ✓" : "🎤 듣고 따라 말했어요"]),
+        el("button", { class: "btn btn-primary btn-wide", type: "button", id: "bizNext",
+          on: { click: nextBizStage } }, [d.stage < t.stages.length - 1 ? "다음 단계 →" : "사슬 완성!"])
+      ]));
+      return wrap;
+    }
+
+    wrap.appendChild(el("p", { class: "filter-label", text: "블록을 순서대로 골라요" }));
+    var pool = el("div", { class: "biz-pool" });
+    d.pool = d.pool && d.pool.length === stage.blocks.length ? d.pool : C.shuffle(stage.blocks.map(function (_, i) { return i; }));
+    d.pool.forEach(function (bi) {
+      if (d.picked.indexOf(bi) >= 0) return;
+      pool.appendChild(el("button", {
+        class: "biz-block", type: "button", lang: "en",
+        on: { click: function () { pickBizBlock(bi); } }
+      }, [el("span", { text: stage.blocks[bi] })]));
+    });
+    wrap.appendChild(pool);
+    wrap.appendChild(el("div", { class: "biz-actions biz-actions-row" }, [
+      el("button", {
+        class: "btn btn-ghost btn-small", type: "button", disabled: !d.picked.length,
+        on: { click: function () { d.picked.pop(); render(); } }
+      }, ["하나 지우기"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button",
+        on: { click: function () { d.picked = []; render(); } } }, ["다시 놓기"])
+    ]));
+    return wrap;
+  }
+
+  /* ---------- 영어성경 암송·쉐도잉 ---------- */
+  function openBible() {
+    Speech.stop();
+    VoiceRec.stop();
+    UI.view = "bible";
+    render();
+  }
+
+  function bibleArt(v, big) {
+    var a = v.art || {};
+    var sky = a.sky || ["#eaf4ff", "#cfe6ff"];
+    var hill = a.hill || "#a8d48a";
+    var gid = "bg-" + v.id;
+    var small = a.small || [];
+    var svg = '<svg viewBox="0 0 320 150" aria-label="' + v.scene + '" role="img">' +
+      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="' + sky[0] + '"/><stop offset="1" stop-color="' + sky[1] + '"/></linearGradient></defs>' +
+      '<rect width="320" height="150" rx="18" fill="url(#' + gid + ')"/>' +
+      '<circle cx="262" cy="32" r="15" fill="#ffe082" opacity="0.85"/>' +
+      '<path d="M0 116 Q70 84 140 110 T320 100 V150 H0 Z" fill="' + hill + '" opacity="0.9"/>' +
+      '<path d="M0 132 Q90 104 180 126 T320 118 V150 H0 Z" fill="' + hill + '" opacity="0.6"/>' +
+      '<text x="160" y="96" font-size="46" text-anchor="middle">' + (a.icon || v.emoji) + '</text>' +
+      (small[0] ? '<text x="46" y="118" font-size="22" text-anchor="middle">' + small[0] + '</text>' : '') +
+      (small[1] ? '<text x="274" y="122" font-size="22" text-anchor="middle">' + small[1] + '</text>' : '') +
+      '</svg>';
+    return el("div", { class: "bible-art" + (big ? " is-big" : ""), id: "bibleArt", html: svg });
+  }
+
+  function viewBible() {
+    var all = BIB().verses;
+    var doneIds = S.bible.doneIds();
+    var done = doneIds.length;
+    var badges = BIB().badgesFor(doneIds);
+    var earned = badges.filter(function (b) { return b.earned; }).length;
+    var wrap = el("div", { class: "view view-bible" });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("영어성경 암송", "장면 단서로 듣고 → 빈칸 암송 → 내 말로 리텔링"));
+
+    wrap.appendChild(el("section", { class: "bible-summary" }, [
+      el("div", { class: "bible-stones" }, [
+        el("span", { class: "bible-stone-emoji", text: "🪨" }),
+        el("b", { class: "bible-stone-num", text: String(S.bible.stones()) }),
+        el("span", { class: "bible-stone-label", text: "암송 스톤" })
+      ]),
+      el("div", { class: "bible-summary-main" }, [
+        el("span", { class: "bible-summary-num", text: done + " / " + all.length }),
+        el("span", { class: "bible-summary-label", text: "암송 완료 · 배지 " + earned + "/" + badges.length })
+      ])
+    ]));
+
+    wrap.appendChild(el("div", { class: "bible-badges", role: "list" }, badges.map(function (b) {
+      return el("div", { class: "bible-badge" + (b.earned ? " is-earned" : ""), role: "listitem", "data-badge": b.id }, [
+        el("span", { class: "bible-badge-emoji", text: b.earned ? b.emoji : "🔒" }),
+        el("span", { class: "bible-badge-name", text: b.name }),
+        el("span", { class: "bible-badge-sub", text: b.got + "/" + b.need })
+      ]);
+    })));
+
+    var chips = el("div", { class: "chips" });
+    chips.appendChild(filterChip("전체", UI.bibleBook === "", function () { UI.bibleBook = ""; render(); }));
+    BIB().books.forEach(function (book) {
+      chips.appendChild(filterChip(book, UI.bibleBook === book, function () { UI.bibleBook = book; render(); }));
+    });
+    wrap.appendChild(chips);
+
+    var list = BIB().byBook(UI.bibleBook);
+    var rows = el("div", { class: "bible-list" });
+    list.forEach(function (v) {
+      var rec = S.bible.record(v.id);
+      var state = rec.done ? "암송 완료 ✓" : (rec.test ? "2단계까지" : rec.shadow ? "1단계 완료" : "시작");
+      rows.appendChild(el("button", {
+        class: "bible-row" + (rec.done ? " is-done" : ""),
+        type: "button", id: "bibleVerse-" + v.id,
+        on: { click: function () { startBible(v.id); } }
+      }, [
+        el("span", { class: "bible-row-emoji", text: v.emoji }),
+        el("span", { class: "bible-copy" }, [
+          el("span", { class: "bible-ref", text: v.ref + " · " + v.book }),
+          el("span", { class: "bible-en", lang: "en", text: BIB().en(v) }),
+          el("span", { class: "bible-ko", text: v.ko })
+        ]),
+        el("span", { class: "bible-state", text: state })
+      ]));
+    });
+    wrap.appendChild(rows);
+    wrap.appendChild(el("p", { class: "footnote", text: "한 구절은 3단계(쉐도잉 → 빈칸 암송 → 리텔링)로 익혀요. 인증하면 암송 스톤이 쌓이고, 빈칸 문제가 간격 반복 복습에 들어갑니다." }));
+    return wrap;
+  }
+
+  function startBible(id) {
+    var v = BIB().byId(id);
+    if (!v) { openBible(); return; }
+    UI.bibleRun = { id: id, step: 1, test: null, done: false, stones: 0, xp: 0 };
+    UI.view = "bibleLearn";
+    Speech.stop();
+    render();
+  }
+
+  function goBibleStep(step) {
+    var run = UI.bibleRun;
+    if (!run) return;
+    run.step = C.clamp(step, 1, 3);
+    Speech.stop();
+    render();
+  }
+
+  function ensureBibleTest(v) {
+    var run = UI.bibleRun;
+    if (run.test) return run.test;
+    var p = BIB().plan(v);
+    var items = [];
+    p.answers.forEach(function (w) { items.push({ word: w, ok: true }); });
+    (v.decoys || []).forEach(function (d) { items.push({ word: d, ok: false }); });
+    var order = C.shuffle(items.map(function (_, i) { return i; }));
+    run.test = { items: items, order: order, filled: [], check: null, wrong: 0, pass: false, awarded: false };
+    return run.test;
+  }
+
+  function bibleFillChip(itemIdx) {
+    var run = UI.bibleRun;
+    var v = BIB().byId(run.id);
+    var t = ensureBibleTest(v);
+    if (t.pass) return;
+    if (t.filled.indexOf(itemIdx) >= 0) return;
+    if (t.filled.length >= v.blanks.length) return;
+    t.filled.push(itemIdx);
+    t.check = null;
+    render();
+  }
+
+  function bibleClearSlot(slot) {
+    var run = UI.bibleRun;
+    var t = run && run.test;
+    if (!t || t.pass) return;
+    if (slot < 0 || slot >= t.filled.length) return;
+    t.filled.splice(slot, 1);
+    t.check = null;
+    render();
+  }
+
+  function bibleCheckTest() {
+    var run = UI.bibleRun;
+    var v = BIB().byId(run.id);
+    var t = ensureBibleTest(v);
+    var answers = v.blanks.map(function (b) { return String(b.word).toLowerCase(); });
+    var marks = answers.map(function (w, i) {
+      if (t.filled[i] === undefined || t.filled[i] === null) return false;
+      return String(t.items[t.filled[i]].word).toLowerCase() === w;
+    });
+    var full = t.filled.length === answers.length;
+    var ok = full && marks.every(function (m) { return m; });
+    t.check = { marks: marks, ok: ok };
+    if (ok) {
+      t.pass = true;
+      beep("win");
+      var rec = S.bible.record(v.id);
+      var firstTest = !rec.test;
+      S.bible.save(v.id, { test: true, perfect: t.wrong === 0 && !rec.perfect, stage: 2 });
+      if (!t.awarded) { t.awarded = true; if (firstTest) S.addXp(5); }
+      toast(firstTest ? "암송 테스트 통과! +5 XP" : "암송 테스트 다시 통과!");
+    } else {
+      t.wrong += 1;
+      beep("wrong");
+      toast(full ? "빨간 칸을 눌러 빼고 다시 놓아 보세요" : "빈칸을 모두 채워 주세요");
+    }
+    render();
+  }
+
+  function bibleResetTest() {
+    var run = UI.bibleRun;
+    if (!run || !run.test) return;
+    run.test.filled = [];
+    run.test.check = null;
+    render();
+  }
+
+  function finishBibleShadow() {
+    var run = UI.bibleRun;
+    var before = S.bible.record(run.id);
+    S.bible.save(run.id, { shadow: true, stage: 1 });
+    if (!before.shadow) {
+      S.addXp(3);
+      beep("correct");
+      toast("쉐도잉 완료! 이제 빈칸 암송으로 가요 (+3 XP)");
+    } else {
+      beep("correct");
+      toast("쉐도잉 한 번 더! 빈칸 암송으로 가요");
+    }
+    goBibleStep(2);
+  }
+
+  function bibleCertify() {
+    var run = UI.bibleRun;
+    var v = BIB().byId(run.id);
+    var rec = S.bible.record(v.id);
+    if (!rec.shadow || !rec.test) { toast("1·2단계를 먼저 마쳐 주세요"); return; }
+    if (run.done) return;
+
+    // 빈칸 문제를 간격 반복 복습 큐에 넣습니다.
+    var plan2 = BIB().plan(v);
+    var prompt = plan2.tokens.map(function (tk) { return tk.blank === 0 ? "____" : tk.text; }).join(" ");
+    var choices = C.shuffle(BIB().choicesFor(v, 0));
+    if (choices.indexOf(v.blanks[0].word) < 0) choices[0] = v.blanks[0].word;
+    S.sip.add({
+      id: "sip-bible-" + v.id, lang: "en", source: "bible", kind: "verse",
+      ask: "암송 구절의 빈칸에 들어갈 말은?",
+      prompt: prompt, sub: v.ref + " · " + v.ko,
+      answer: v.blanks[0].word, choices: choices,
+      note: v.ref + " 암송 구절", speak: v.en, at: C.dateKey()
+    });
+
+    if (rec.done) {
+      run.done = true;
+      run.again = true;
+      run.stones = 0;
+      run.xp = 0;
+      beep("correct");
+      render();
+      toast("이미 인증한 구절이에요. 복습 큐에 다시 담았어요");
+      return;
+    }
+
+    var t = run.test || {};
+    var perfect = !!(t.pass && t.wrong === 0);
+    var res = S.bible.save(v.id, { retell: true, done: true, stage: 3, perfect: perfect });
+    var xp = res.first ? (perfect ? 20 : 15) : 3;
+    S.addXp(xp);
+    if (PL().isWeekday(PL().today())) S.setMission(PL().today(), "verse", true);
+
+    run.done = true;
+    run.stones = res.stones;
+    run.xp = xp;
+    beep("win");
+    confetti();
+    render();
+    toast("암송 인증! 스톤 +" + res.stones + " · +" + xp + " XP");
+  }
+
+  function viewBibleLearn() {
+    var run = UI.bibleRun;
+    if (!run) { UI.view = "bible"; return viewBible(); }
+    var v = BIB().byId(run.id);
+    var rec = S.bible.record(v.id);
+    var wrap = el("div", { class: "view view-bible-learn" });
+
+    wrap.appendChild(el("div", { class: "biz-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "bibleQuit",
+        on: { click: function () { Speech.stop(); UI.bibleRun = null; UI.view = "bible"; render(); } } }, ["← 그만두기"]),
+      el("span", { class: "biz-nav-sum", text: v.ref })
+    ]));
+
+    var steps = ["① 쉐도잉", "② 암송 테스트", "③ 리텔링·인증"];
+    wrap.appendChild(el("div", { class: "bible-steps" }, steps.map(function (label, i) {
+      var no = i + 1;
+      return el("button", {
+        class: "bible-step" + (run.step === no ? " is-on" : "") + (rec.done || run.step > no ? " is-done" : ""),
+        type: "button", id: "bibleStep" + no, "aria-pressed": run.step === no ? "true" : "false",
+        on: { click: function () { if (no <= 3) goBibleStep(no); } }
+      }, [el("span", { text: label })]);
+    })));
+
+    if (run.step === 1) {
+      wrap.appendChild(bibleArt(v, true));
+      wrap.appendChild(el("p", { class: "bible-scene", text: "🖼️ " + v.scene }));
+      var verseBox = el("section", { class: "card bible-verse-card" });
+      verseBox.appendChild(el("p", { class: "bible-ref-line", text: v.ref }));
+      var line = el("p", { class: "bible-en-line", lang: "en" });
+      v.chunks.forEach(function (c) {
+        line.appendChild(el("button", {
+          class: "bible-chunk", type: "button", lang: "en",
+          on: { click: function () { playText(c.en, "en-US", 0.85); } }
+        }, [el("span", { text: c.en + " " })]));
+      });
+      verseBox.appendChild(line);
+      verseBox.appendChild(el("div", { class: "bible-chunk-ko" }, v.chunks.map(function (c) {
+        return el("span", { class: "bible-chunk-ko-item", text: c.ko });
+      })));
+      verseBox.appendChild(el("p", { class: "bible-ko", text: v.ko }));
+      verseBox.appendChild(el("div", { class: "audio-row" }, [
+        el("button", { class: "btn btn-blue btn-small", type: "button", id: "bibleListen",
+          on: { click: function () { playText(v.en, "en-US", 1); } } }, [icon("speaker", "btn-ico"), "보통 속도"]),
+        el("button", { class: "btn btn-ghost btn-small", type: "button", id: "bibleSlow",
+          on: { click: function () { playText(v.en, "en-US", 0.65); } } }, [icon("slow", "btn-ico"), "천천히"])
+      ]));
+      wrap.appendChild(verseBox);
+      wrap.appendChild(soriRecordCard(v.en, "en-US", 0.85));
+      wrap.appendChild(el("p", { class: "bible-tip", text: "🎧 끊어 읽기 조각을 눌러 한 조각씩 듣고, 그대로 따라 말해 보세요. 그림 장면을 떠올리면 문장이 더 오래 남아요." }));
+      wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "bibleShadowDone",
+        on: { click: finishBibleShadow } }, [rec.shadow ? "따라 말했어요 ✓ · 빈칸 암송으로" : "따라 말했어요 ✓ (+3 XP)"]));
+      return wrap;
+    }
+
+    if (run.step === 2) {
+      var t = ensureBibleTest(v);
+      wrap.appendChild(el("p", { class: "bible-step-note", text: "핵심 단어를 골라 빈칸에 넣어 보세요. 다 채우면 확인!" }));
+      var card = el("section", { class: "card bible-blank-card" });
+      card.appendChild(el("p", { class: "bible-ref-line", text: v.ref + " · " + v.book }));
+      var planT = BIB().plan(v);
+      var tokens = el("p", { class: "bible-blank-line", lang: "en" });
+      planT.tokens.forEach(function (tk) {
+        if (tk.blank < 0) { tokens.appendChild(el("span", { class: "bible-tok", text: tk.text + " " })); return; }
+        var slot = tk.blank;
+        var itemIdx = t.filled[slot];
+        var mark = t.check && t.check.marks ? (t.check.marks[slot] ? " is-correct" : " is-wrong") : "";
+        tokens.appendChild(el("button", {
+          class: "bible-blank" + (itemIdx !== undefined && itemIdx !== null ? " is-filled" : "") + mark,
+          type: "button", id: "bibleBlank-" + slot,
+          on: { click: function () { bibleClearSlot(slot); } }
+        }, [el("span", { text: itemIdx !== undefined && itemIdx !== null ? t.items[itemIdx].word : String(slot + 1) })]));
+        tokens.appendChild(el("span", { text: " " }));
+      });
+      card.appendChild(tokens);
+      if (UI.bibleShowKo) card.appendChild(el("p", { class: "bible-ko", text: v.ko }));
+      card.appendChild(el("button", { class: "bible-ko-toggle", type: "button", id: "bibleKoToggle",
+        on: { click: function () { UI.bibleShowKo = !UI.bibleShowKo; render(); } } }, [UI.bibleShowKo ? "뜻 가리기" : "뜻 보기"]));
+      wrap.appendChild(card);
+
+      var pool = el("div", { class: "bible-pool" });
+      t.order.forEach(function (itemIdx) {
+        if (t.filled.indexOf(itemIdx) >= 0) return;
+        pool.appendChild(el("button", {
+          class: "bible-chip" + (t.pass ? " is-off" : ""), type: "button", lang: "en",
+          "data-word": t.items[itemIdx].word,
+          on: { click: function () { bibleFillChip(itemIdx); } }
+        }, [el("span", { text: t.items[itemIdx].word })]));
+      });
+      wrap.appendChild(pool);
+
+      wrap.appendChild(el("div", { class: "biz-actions biz-actions-row" }, [
+        el("button", { class: "btn btn-primary btn-small", type: "button", id: "bibleCheck",
+          disabled: t.filled.length < v.blanks.length || t.pass ? "disabled" : null,
+          on: { click: bibleCheckTest } }, ["확인"]),
+        el("button", { class: "btn btn-ghost btn-small", type: "button", id: "bibleReset",
+          on: { click: bibleResetTest } }, ["다시 놓기"])
+      ]));
+
+      if (t.check) {
+        wrap.appendChild(el("div", { class: "bible-verdict " + (t.check.ok ? "is-good" : "is-bad"), id: "bibleVerdict" },
+          [el("b", { text: t.check.ok ? "암송 성공! " + (t.wrong === 0 ? "한 번에 맞혔어요 🎉" : "끝까지 맞혔어요") : "빨간 칸을 눌러 빼고 다시 놓아 보세요" })]));
+      }
+      if (t.pass) {
+        wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "bibleNext2",
+          on: { click: function () { goBibleStep(3); } } }, ["리텔링으로 →"]));
+      }
+      return wrap;
+    }
+
+    /* 3단계 · 리텔링 & 인증 */
+    wrap.appendChild(bibleArt(v, false));
+    var retellBox = el("section", { class: "card bible-retell-card" });
+    retellBox.appendChild(el("p", { class: "bible-ref-line", text: v.ref + " · " + v.book }));
+    retellBox.appendChild(el("p", { class: "bible-ko", text: v.ko }));
+    retellBox.appendChild(el("p", { class: "bible-ask-label", text: "내 말로 다시 말해 보세요" }));
+    retellBox.appendChild(el("p", { class: "bible-ask", text: "· " + v.retell.ask }));
+    retellBox.appendChild(el("p", { class: "bible-ask", text: "· " + v.retell.ask2 }));
+    retellBox.appendChild(el("p", { class: "bible-model", lang: "en", text: v.retell.model }));
+    retellBox.appendChild(el("div", { class: "audio-row" }, [
+      el("button", { class: "btn btn-blue btn-small", type: "button", id: "bibleModelListen",
+        on: { click: function () { playText(v.retell.model, "en-US", 0.9); } } }, [icon("speaker", "btn-ico"), "모범 리텔링 듣기"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "bibleVerseAgain",
+        on: { click: function () { playText(v.en, "en-US", 0.85); } } }, [icon("repeat", "btn-ico"), "구절 다시 듣기"])
+    ]));
+    var words = el("div", { class: "bible-words" });
+    v.words.forEach(function (w) {
+      words.appendChild(el("span", { class: "bible-word", lang: "en", text: w.en + " · " + w.ko }));
+    });
+    retellBox.appendChild(words);
+    wrap.appendChild(retellBox);
+    wrap.appendChild(soriRecordCard(v.retell.model, "en-US", 0.85));
+
+    if (!rec.shadow || !rec.test) {
+      wrap.appendChild(el("p", { class: "bible-tip", text: "🔒 인증은 1단계(쉐도잉)와 2단계(빈칸 암송)를 마치면 열려요." }));
+    }
+
+    if (run.done) {
+      var doneBox = el("section", { class: "bible-done-card", id: "bibleDone" });
+      doneBox.appendChild(el("span", { class: "bible-done-emoji", text: "🏅" }));
+      doneBox.appendChild(el("h2", { class: "bible-done-title", text: "암송 인증 완료!" }));
+      doneBox.appendChild(el("p", { class: "bible-done-sub", text: run.again ? v.ref + " · 이미 인증한 구절 · 복습 큐에 다시 담김" : v.ref + " · 스톤 +" + run.stones + " · +" + run.xp + " XP · 복습 큐에 담김" }));
+      doneBox.appendChild(el("p", { class: "bible-done-stones", text: "🪨 암송 스톤 " + S.bible.stones() + "개" }));
+      var earned = BIB().badgesFor(S.bible.doneIds()).filter(function (b) { return b.earned; });
+      if (earned.length) doneBox.appendChild(el("p", { class: "bible-done-badges", text: earned.map(function (b) { return b.emoji + " " + b.name; }).join(" · ") }));
+      doneBox.appendChild(el("div", { class: "biz-actions" }, [
+        el("button", { class: "btn btn-primary btn-wide", type: "button", id: "bibleToList",
+          on: { click: function () { UI.bibleRun = null; UI.view = "bible"; render(); } } }, ["목록으로"]),
+        el("button", { class: "btn btn-ghost btn-wide", type: "button", id: "bibleNextVerse",
+          on: { click: function () { startBible(BIB().nextId(v.id)); } } }, ["다음 구절"])
+      ]));
+      wrap.appendChild(doneBox);
+      return wrap;
+    }
+
+    wrap.appendChild(el("button", {
+      class: "btn btn-primary btn-wide", type: "button", id: "bibleCert",
+      disabled: (!rec.shadow || !rec.test) ? "disabled" : null,
+      on: { click: bibleCertify }
+    }, [rec.done ? "🔁 복습으로 다시 인증 (스톤·XP 없음)" : "🏅 암송 인증 받기 (스톤 + 복습 큐)"]));
+    return wrap;
+  }
+
   /* ---------- 탭바 ---------- */
   var TABS = [
     { id: "today", label: "오늘", icon: "home" },
@@ -14295,12 +17855,15 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     if (v === "run") return UI.run && UI.run.kind === "exam" ? "exam" : "bank";
     if (v === "report") return UI.report && UI.report.back === "exam" ? "exam" : "bank";
     if (v === "soritune" || v === "sorituneListen" || v === "sorituneBlock" || v === "sorituneEar") return "today";
+    if (v === "biz" || v === "bizDrill") return "today";
+    if (v === "bible" || v === "bibleLearn") return "library";
     return "today";
   }
 
   function immersiveView() {
     return ["lesson", "run", "report", "reader", "readerQuiz", "chainDrill", "pronDrill", "dictation", "shadow",
-      "sorituneListen", "sorituneBlock", "sorituneEar", "sheet", "sip", "sipResult", "roleplayTalk"].indexOf(UI.view) >= 0;
+      "sorituneListen", "sorituneBlock", "sorituneEar", "sheet", "sip", "sipResult", "roleplayTalk",
+      "bizDrill", "bibleLearn"].indexOf(UI.view) >= 0;
   }
 
   function goTab(id) {
@@ -14315,6 +17878,8 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     stopReader();
     stopRecognize();
     Speech.stop();
+    if (typeof OutRec !== "undefined") OutRec.stop();
+    UI.output.diaryNote = "";
     if (id === "exam") UI.view = "exam";
     else if (id === "bank") UI.view = "bank";
     else if (id === "library") UI.view = "library";
@@ -14330,6 +17895,8 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     else if (UI.view === "pronDrill" || UI.view === "dictation") UI.view = "pron";
     else if (UI.view === "sorituneListen" || UI.view === "sorituneBlock" || UI.view === "sorituneEar") UI.view = "soritune";
     else if (UI.view === "roleplayTalk") UI.view = (UI.rpRun && UI.rpRun.mate) ? "mate" : "roleplay";
+    else if (UI.view === "bizDrill") { UI.biz = null; UI.view = "biz"; }
+    else if (UI.view === "bibleLearn") { UI.bibleRun = null; UI.view = "bible"; }
     else UI.view = "today";
     render();
   }
@@ -14415,6 +17982,14 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     else if (UI.view === "roleplay") node = viewRoleplay();
     else if (UI.view === "roleplayTalk") node = viewRoleplayTalk();
     else if (UI.view === "mate") node = viewMate();
+    else if (UI.view === "output") node = viewOutput();
+    else if (UI.view === "outputTopic") node = viewOutputTopic();
+    else if (UI.view === "outputDiary") node = viewOutputDiary();
+    else if (UI.view === "outputPrint") node = viewOutputPrint();
+    else if (UI.view === "biz") node = viewBiz();
+    else if (UI.view === "bizDrill") node = viewBizDrill();
+    else if (UI.view === "bible") node = viewBible();
+    else if (UI.view === "bibleLearn") node = viewBibleLearn();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -14435,10 +18010,13 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       var hash = global.location && global.location.hash ? String(global.location.hash).replace("#", "") : "";
       if (hash === "today" || hash === "cards" || hash === "speak" || hash === "progress" ||
         hash === "exam" || hash === "bank" || hash === "library" ||
-        hash === "chain" || hash === "pron" || hash === "words" || hash === "mission" || hash === "soritune") UI.view = hash;
+        hash === "chain" || hash === "pron" || hash === "words" || hash === "mission" || hash === "soritune" ||
+        hash === "biz" || hash === "bible") UI.view = hash;
       if (hash === "sheet") UI.view = "sheet";
       if (hash === "roleplay") { UI.view = "roleplay"; UI.rpFilter = S.get().prefs.track; }
       if (hash === "mate") UI.view = "mate";
+      if (hash === "output") UI.view = "output";
+      if (hash === "outputDiary") UI.view = "outputDiary";
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {
@@ -14506,6 +18084,14 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     openMate: function () { Speech.stop(); UI.view = "mate"; render(); },
     mateBrief: function (mateId) { return RP().mateBrief(S.get(), trackId(), mateId); },
     buildMate: function (mateId) { return RP().buildMate(mateId, S.get(), trackId()); },
+    openBiz: openBiz,
+    startBiz: startBiz,
+    bizRun: function () { return UI.biz; },
+    openBible: openBible,
+    startBible: startBible,
+    bibleRun: function () { return UI.bibleRun; },
+    bibleCheck: bibleCheckTest,
+    bibleCertify: bibleCertify,
     prescription: function () { return PL().prescribe(S.get(), L(), S.sip.now()); },
     runPrescription: runPrescription,
     __ui: UI

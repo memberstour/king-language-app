@@ -12,6 +12,8 @@ FILES = [
     "js/data.js",
     "js/core.js",
     "js/chain.js",
+    "js/biz.js",
+    "js/bible.js",
     "js/words.js",
     "js/real.js",
     "js/plan.js",

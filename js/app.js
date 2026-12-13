@@ -143,6 +143,10 @@
     rpRun: null,
     rpSip: {},
     rpHint: null,
+    biz: null,
+    bibleRun: null,
+    bibleBook: "",
+    bibleShowKo: true,
     output: {
       topicId: null,
       step: "think",
@@ -650,6 +654,8 @@
       UI.view = "chain";
       render();
     }));
+    featureGrid.appendChild(featureTile("target", "비즈니스 사슬", "완료 " + S.biz.doneCount() + " / " + BIZ().topics.length + "주제", "blue", openBiz));
+    featureGrid.appendChild(featureTile("star", "영어성경 암송", "암송 " + S.bible.doneCount() + " / " + BIB().count + " · 스톤 " + S.bible.stones(), "yellow", openBible));
     featureGrid.appendChild(featureTile("speaker", "발음특강", "특강 " + PR().byLang(L()).length + "개", "orange", function () {
       UI.view = "pron";
       render();
@@ -2382,6 +2388,17 @@
       el("span", { class: "lib-stat" }, [el("b", { text: String(lib.books.length) }), el("span", { text: "권 보유" })]),
       el("span", { class: "lib-note", text: "🔊 아이폰 사파리·홈 화면 앱에서 소리가 나요" })
     ]));
+    wrap.appendChild(el("button", {
+      class: "biz-entry is-bible", type: "button", id: "bibleEntry",
+      on: { click: openBible }
+    }, [
+      el("span", { class: "biz-entry-emoji", text: "📖" }),
+      el("span", { class: "biz-entry-copy" }, [
+        el("span", { class: "biz-entry-title", text: "영어성경 암송·쉐도잉" }),
+        el("span", { class: "biz-entry-sub", text: "잠언·시편·복음서 " + BIB().count + "구절 · 암송 " + S.bible.doneCount() + " · 스톤 " + S.bible.stones() })
+      ]),
+      el("span", { class: "biz-entry-go", text: "열기" })
+    ]));
 
     var grid = el("div", { class: "book-grid" });
     lib.books.forEach(function (b) {
@@ -2944,6 +2961,17 @@
     var wrap = el("div", { class: "view view-chain" });
     wrap.appendChild(backLink());
     wrap.appendChild(viewHead("사슬 문장 잇기", "짧은 문장에 꼬리를 하나씩 붙여 길게 말해요"));
+    wrap.appendChild(el("button", {
+      class: "biz-entry", type: "button", id: "bizEntry",
+      on: { click: openBiz }
+    }, [
+      el("span", { class: "biz-entry-emoji", text: "💼" }),
+      el("span", { class: "biz-entry-copy" }, [
+        el("span", { class: "biz-entry-title", text: "비즈니스·실무 사슬영어" }),
+        el("span", { class: "biz-entry-sub", text: "해외 미팅·가격 협상·메일·회의 마무리 " + BIZ().topics.length + "주제 · 완료 " + S.biz.doneCount() })
+      ]),
+      el("span", { class: "biz-entry-go", text: "시작" })
+    ]));
 
     wrap.appendChild(el("section", { class: "chain-summary" }, [
       el("div", { class: "chain-summary-main" }, [
@@ -3712,6 +3740,17 @@
     var wrap = el("div", { class: "view view-mission" });
     wrap.appendChild(backLink());
     wrap.appendChild(viewHead("실전 미션 & 챌린지", "월~금 하루 한 가지 롤플레이 · 주말은 쉬어요"));
+    wrap.appendChild(el("button", {
+      class: "biz-entry", type: "button", id: "bizEntryMission",
+      on: { click: openBiz }
+    }, [
+      el("span", { class: "biz-entry-emoji", text: "💼" }),
+      el("span", { class: "biz-entry-copy" }, [
+        el("span", { class: "biz-entry-title", text: "실전 비즈니스 사슬" }),
+        el("span", { class: "biz-entry-sub", text: "회의·협상·이메일 문장을 3~4단계로 이어 말하기" })
+      ]),
+      el("span", { class: "biz-entry-go", text: "열기" })
+    ]));
 
     if (weekend) {
       wrap.appendChild(el("section", { class: "card daily-card is-weekend" }, [
@@ -6732,6 +6771,620 @@
     ]);
   }
 
+  /* ============================================================
+   * v19 — 비즈니스 사슬영어 · 영어성경 암송·쉐도잉
+   * ============================================================ */
+  function BIZ() { return global.KING_BIZ; }
+  function BIB() { return global.KING_BIBLE; }
+
+  /* ---------- 비즈니스 사슬영어 ---------- */
+  function openBiz() {
+    Speech.stop();
+    VoiceRec.stop();
+    UI.view = "biz";
+    render();
+  }
+
+  function bizSpokeCount(t) {
+    var rec = S.biz.record(t.id);
+    return Math.min(t.stages.length, rec.spoke || 0);
+  }
+
+  function viewBiz() {
+    var list = BIZ().topics;
+    var done = S.biz.doneCount();
+    var spoke = 0;
+    list.forEach(function (t) { spoke += bizSpokeCount(t); });
+    var wrap = el("div", { class: "view view-biz" });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("비즈니스 사슬영어", "해외 미팅·협상·메일·회의 문장을 3~4단계로 이어 말해요"));
+
+    wrap.appendChild(el("section", { class: "biz-summary" }, [
+      el("div", { class: "biz-summary-main" }, [
+        el("span", { class: "biz-summary-num", text: done + " / " + list.length }),
+        el("span", { class: "biz-summary-label", text: "완료한 주제" })
+      ]),
+      el("span", { class: "biz-summary-tag", text: "따라 말하기 " + spoke + "문장" })
+    ]));
+
+    var rows = el("div", { class: "biz-list" });
+    list.forEach(function (t) {
+      var rec = S.biz.record(t.id);
+      rows.appendChild(el("button", {
+        class: "biz-row" + (rec.done ? " is-done" : ""),
+        type: "button", id: "bizTopic-" + t.id,
+        on: { click: function () { startBiz(t.id); } }
+      }, [
+        el("span", { class: "biz-emoji", text: t.emoji }),
+        el("span", { class: "biz-copy" }, [
+          el("span", { class: "biz-tag", text: t.title + " · " + t.stages.length + "단계" }),
+          el("span", { class: "biz-text", lang: "en", text: t.stages[0].text }),
+          el("span", { class: "biz-ko", text: t.sub })
+        ]),
+        el("span", { class: "biz-state", text: rec.done ? "완료 ✓" : (rec.stages ? rec.stages + "/" + t.stages.length : "시작") })
+      ]));
+    });
+    wrap.appendChild(rows);
+    wrap.appendChild(el("p", { class: "footnote", text: "단계마다 블록을 순서대로 놓고, 문장을 듣고 따라 말해 보세요. 4단계를 다 붙이면 한 문단으로 이어집니다." + (L() !== "en" ? " 비즈니스 사슬은 영어 문장으로 진행돼요." : "") }));
+    return wrap;
+  }
+
+  function startBiz(id) {
+    var t = BIZ().byId(id);
+    if (!t) { openBiz(); return; }
+    UI.biz = { id: id, stage: 0, picked: [], solved: false, spoke: {}, done: false };
+    UI.view = "bizDrill";
+    Speech.stop();
+    render();
+  }
+
+  function pickBizBlock(bi) {
+    var d = UI.biz;
+    if (!d || d.solved) return;
+    var stage = BIZ().byId(d.id).stages[d.stage];
+    d.picked.push(bi);
+    if (d.picked.length === stage.blocks.length) {
+      var ok = true;
+      for (var i = 0; i < d.picked.length; i++) if (d.picked[i] !== i) ok = false;
+      if (ok) { d.solved = true; beep("correct"); }
+      else { beep("wrong"); toast("순서가 달라요. '하나 지우기'로 다시 놓아 보세요"); }
+    }
+    render();
+  }
+
+  function bizSaveProgress() {
+    var d = UI.biz;
+    if (!d) return;
+    var t = BIZ().byId(d.id);
+    var stages = d.stage + (d.solved ? 1 : 0);
+    S.biz.recordRun(d.id, stages, Object.keys(d.spoke).length);
+    return t;
+  }
+
+  function toggleBizSpeak() {
+    var d = UI.biz;
+    if (!d) return;
+    d.spoke[d.stage] = !d.spoke[d.stage];
+    bizSaveProgress();
+    if (d.spoke[d.stage]) { beep("correct"); toast("따라 말하기 체크! 다음 단계로 가요"); }
+    render();
+  }
+
+  function nextBizStage() {
+    var d = UI.biz;
+    var t = BIZ().byId(d.id);
+    if (d.stage >= t.stages.length - 1) { finishBiz(); return; }
+    d.stage += 1;
+    d.picked = [];
+    d.solved = false;
+    render();
+  }
+
+  function finishBiz() {
+    var d = UI.biz;
+    var t = BIZ().byId(d.id);
+    var spoke = Object.keys(d.spoke).length;
+    var res = S.biz.recordRun(t.id, t.stages.length, spoke);
+    var xp = res.first ? (spoke >= t.stages.length ? 25 : 18) : 5;
+    S.addXp(xp);
+    if (PL().isWeekday(PL().today())) S.setMission(PL().today(), "chain", true);
+    d.done = true;
+    d.xp = xp;
+    beep("win");
+    confetti();
+    render();
+    toast(res.first ? "비즈니스 사슬 완성! +" + xp + " XP" : "한 번 더 완성했어요 +5 XP");
+  }
+
+  function viewBizDrill() {
+    var d = UI.biz;
+    if (!d) { UI.view = "biz"; return viewBiz(); }
+    var t = BIZ().byId(d.id);
+    var stage = t.stages[d.stage];
+    var wrap = el("div", { class: "view view-biz-drill" });
+
+    wrap.appendChild(el("div", { class: "biz-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "bizQuit",
+        on: { click: function () { Speech.stop(); UI.biz = null; UI.view = "biz"; render(); } } }, ["← 그만두기"]),
+      el("span", { class: "biz-nav-sum", text: (d.done ? t.stages.length : d.stage + 1) + " / " + t.stages.length + " 단계" })
+    ]));
+
+    wrap.appendChild(el("div", { class: "biz-steps" }, t.stages.map(function (s, i) {
+      return el("span", { class: "biz-step" + (d.done || i < d.stage ? " is-done" : i === d.stage ? " is-on" : "") },
+        [el("b", { text: d.done || i < d.stage ? "✓" : String(i + 1) })]);
+    })));
+
+    if (d.done) {
+      var doneBox = el("section", { class: "biz-done-card" });
+      doneBox.appendChild(el("span", { class: "biz-done-emoji", text: t.emoji }));
+      doneBox.appendChild(el("h2", { class: "biz-done-title", text: "비즈니스 사슬 완성!" }));
+      doneBox.appendChild(el("p", { class: "biz-done-sub", text: t.title + " · " + Object.keys(d.spoke).length + "/" + t.stages.length + " 문장 따라 말함 · +" + (d.xp || 5) + " XP" }));
+      doneBox.appendChild(el("p", { class: "biz-chain-line", lang: "en", text: t.stages[t.stages.length - 1].text }));
+      doneBox.appendChild(el("p", { class: "biz-ko", text: t.stages[t.stages.length - 1].ko }));
+      doneBox.appendChild(el("div", { class: "biz-actions" }, [
+        el("button", { class: "btn btn-primary btn-wide", type: "button", id: "bizToList",
+          on: { click: function () { UI.biz = null; UI.view = "biz"; render(); } } }, ["목록으로"]),
+        el("button", { class: "btn btn-ghost btn-wide", type: "button", id: "bizNextTopic",
+          on: { click: function () { startBiz(BIZ().nextId(t.id)); } } }, ["다음 주제"])
+      ]));
+      wrap.appendChild(doneBox);
+      return wrap;
+    }
+
+    wrap.appendChild(el("section", { class: "card biz-hint-card" }, [
+      el("p", { class: "biz-hint-label", text: t.title + " · " + stage.label }),
+      el("p", { class: "biz-hint-ko", text: stage.ko }),
+      stage.tip ? el("p", { class: "biz-hint-tip", text: "💡 " + stage.tip }) : null,
+      el("div", { class: "audio-row" }, [
+        el("button", { class: "btn btn-blue btn-small", type: "button", id: "bizListen",
+          on: { click: function () { playText(stage.text, "en-US", 1); } } }, [icon("speaker", "btn-ico"), "문장 듣기"]),
+        el("button", { class: "btn btn-ghost btn-small", type: "button", id: "bizSlow",
+          on: { click: function () { playText(stage.text, "en-US", 0.72); } } }, [icon("slow", "btn-ico"), "천천히"])
+      ])
+    ]));
+
+    var built = el("div", { class: "biz-built" + (d.solved ? " is-solved" : "") });
+    if (!d.picked.length) built.appendChild(el("span", { class: "biz-empty", text: "아래 블록을 순서대로 눌러 보세요" }));
+    d.picked.forEach(function (bi) {
+      built.appendChild(el("span", { class: "biz-chip", text: stage.blocks[bi] }));
+    });
+    wrap.appendChild(built);
+
+    if (d.solved) {
+      wrap.appendChild(el("p", { class: "biz-answer", lang: "en", text: stage.text }));
+      wrap.appendChild(el("div", { class: "biz-actions" }, [
+        el("button", {
+          class: "btn " + (d.spoke[d.stage] ? "btn-primary" : "btn-ghost") + " btn-wide", type: "button", id: "bizSpeak",
+          on: { click: toggleBizSpeak }
+        }, [d.spoke[d.stage] ? "따라 말했어요 ✓" : "🎤 듣고 따라 말했어요"]),
+        el("button", { class: "btn btn-primary btn-wide", type: "button", id: "bizNext",
+          on: { click: nextBizStage } }, [d.stage < t.stages.length - 1 ? "다음 단계 →" : "사슬 완성!"])
+      ]));
+      return wrap;
+    }
+
+    wrap.appendChild(el("p", { class: "filter-label", text: "블록을 순서대로 골라요" }));
+    var pool = el("div", { class: "biz-pool" });
+    d.pool = d.pool && d.pool.length === stage.blocks.length ? d.pool : C.shuffle(stage.blocks.map(function (_, i) { return i; }));
+    d.pool.forEach(function (bi) {
+      if (d.picked.indexOf(bi) >= 0) return;
+      pool.appendChild(el("button", {
+        class: "biz-block", type: "button", lang: "en",
+        on: { click: function () { pickBizBlock(bi); } }
+      }, [el("span", { text: stage.blocks[bi] })]));
+    });
+    wrap.appendChild(pool);
+    wrap.appendChild(el("div", { class: "biz-actions biz-actions-row" }, [
+      el("button", {
+        class: "btn btn-ghost btn-small", type: "button", disabled: !d.picked.length,
+        on: { click: function () { d.picked.pop(); render(); } }
+      }, ["하나 지우기"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button",
+        on: { click: function () { d.picked = []; render(); } } }, ["다시 놓기"])
+    ]));
+    return wrap;
+  }
+
+  /* ---------- 영어성경 암송·쉐도잉 ---------- */
+  function openBible() {
+    Speech.stop();
+    VoiceRec.stop();
+    UI.view = "bible";
+    render();
+  }
+
+  function bibleArt(v, big) {
+    var a = v.art || {};
+    var sky = a.sky || ["#eaf4ff", "#cfe6ff"];
+    var hill = a.hill || "#a8d48a";
+    var gid = "bg-" + v.id;
+    var small = a.small || [];
+    var svg = '<svg viewBox="0 0 320 150" aria-label="' + v.scene + '" role="img">' +
+      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="' + sky[0] + '"/><stop offset="1" stop-color="' + sky[1] + '"/></linearGradient></defs>' +
+      '<rect width="320" height="150" rx="18" fill="url(#' + gid + ')"/>' +
+      '<circle cx="262" cy="32" r="15" fill="#ffe082" opacity="0.85"/>' +
+      '<path d="M0 116 Q70 84 140 110 T320 100 V150 H0 Z" fill="' + hill + '" opacity="0.9"/>' +
+      '<path d="M0 132 Q90 104 180 126 T320 118 V150 H0 Z" fill="' + hill + '" opacity="0.6"/>' +
+      '<text x="160" y="96" font-size="46" text-anchor="middle">' + (a.icon || v.emoji) + '</text>' +
+      (small[0] ? '<text x="46" y="118" font-size="22" text-anchor="middle">' + small[0] + '</text>' : '') +
+      (small[1] ? '<text x="274" y="122" font-size="22" text-anchor="middle">' + small[1] + '</text>' : '') +
+      '</svg>';
+    return el("div", { class: "bible-art" + (big ? " is-big" : ""), id: "bibleArt", html: svg });
+  }
+
+  function viewBible() {
+    var all = BIB().verses;
+    var doneIds = S.bible.doneIds();
+    var done = doneIds.length;
+    var badges = BIB().badgesFor(doneIds);
+    var earned = badges.filter(function (b) { return b.earned; }).length;
+    var wrap = el("div", { class: "view view-bible" });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("영어성경 암송", "장면 단서로 듣고 → 빈칸 암송 → 내 말로 리텔링"));
+
+    wrap.appendChild(el("section", { class: "bible-summary" }, [
+      el("div", { class: "bible-stones" }, [
+        el("span", { class: "bible-stone-emoji", text: "🪨" }),
+        el("b", { class: "bible-stone-num", text: String(S.bible.stones()) }),
+        el("span", { class: "bible-stone-label", text: "암송 스톤" })
+      ]),
+      el("div", { class: "bible-summary-main" }, [
+        el("span", { class: "bible-summary-num", text: done + " / " + all.length }),
+        el("span", { class: "bible-summary-label", text: "암송 완료 · 배지 " + earned + "/" + badges.length })
+      ])
+    ]));
+
+    wrap.appendChild(el("div", { class: "bible-badges", role: "list" }, badges.map(function (b) {
+      return el("div", { class: "bible-badge" + (b.earned ? " is-earned" : ""), role: "listitem", "data-badge": b.id }, [
+        el("span", { class: "bible-badge-emoji", text: b.earned ? b.emoji : "🔒" }),
+        el("span", { class: "bible-badge-name", text: b.name }),
+        el("span", { class: "bible-badge-sub", text: b.got + "/" + b.need })
+      ]);
+    })));
+
+    var chips = el("div", { class: "chips" });
+    chips.appendChild(filterChip("전체", UI.bibleBook === "", function () { UI.bibleBook = ""; render(); }));
+    BIB().books.forEach(function (book) {
+      chips.appendChild(filterChip(book, UI.bibleBook === book, function () { UI.bibleBook = book; render(); }));
+    });
+    wrap.appendChild(chips);
+
+    var list = BIB().byBook(UI.bibleBook);
+    var rows = el("div", { class: "bible-list" });
+    list.forEach(function (v) {
+      var rec = S.bible.record(v.id);
+      var state = rec.done ? "암송 완료 ✓" : (rec.test ? "2단계까지" : rec.shadow ? "1단계 완료" : "시작");
+      rows.appendChild(el("button", {
+        class: "bible-row" + (rec.done ? " is-done" : ""),
+        type: "button", id: "bibleVerse-" + v.id,
+        on: { click: function () { startBible(v.id); } }
+      }, [
+        el("span", { class: "bible-row-emoji", text: v.emoji }),
+        el("span", { class: "bible-copy" }, [
+          el("span", { class: "bible-ref", text: v.ref + " · " + v.book }),
+          el("span", { class: "bible-en", lang: "en", text: BIB().en(v) }),
+          el("span", { class: "bible-ko", text: v.ko })
+        ]),
+        el("span", { class: "bible-state", text: state })
+      ]));
+    });
+    wrap.appendChild(rows);
+    wrap.appendChild(el("p", { class: "footnote", text: "한 구절은 3단계(쉐도잉 → 빈칸 암송 → 리텔링)로 익혀요. 인증하면 암송 스톤이 쌓이고, 빈칸 문제가 간격 반복 복습에 들어갑니다." }));
+    return wrap;
+  }
+
+  function startBible(id) {
+    var v = BIB().byId(id);
+    if (!v) { openBible(); return; }
+    UI.bibleRun = { id: id, step: 1, test: null, done: false, stones: 0, xp: 0 };
+    UI.view = "bibleLearn";
+    Speech.stop();
+    render();
+  }
+
+  function goBibleStep(step) {
+    var run = UI.bibleRun;
+    if (!run) return;
+    run.step = C.clamp(step, 1, 3);
+    Speech.stop();
+    render();
+  }
+
+  function ensureBibleTest(v) {
+    var run = UI.bibleRun;
+    if (run.test) return run.test;
+    var p = BIB().plan(v);
+    var items = [];
+    p.answers.forEach(function (w) { items.push({ word: w, ok: true }); });
+    (v.decoys || []).forEach(function (d) { items.push({ word: d, ok: false }); });
+    var order = C.shuffle(items.map(function (_, i) { return i; }));
+    run.test = { items: items, order: order, filled: [], check: null, wrong: 0, pass: false, awarded: false };
+    return run.test;
+  }
+
+  function bibleFillChip(itemIdx) {
+    var run = UI.bibleRun;
+    var v = BIB().byId(run.id);
+    var t = ensureBibleTest(v);
+    if (t.pass) return;
+    if (t.filled.indexOf(itemIdx) >= 0) return;
+    if (t.filled.length >= v.blanks.length) return;
+    t.filled.push(itemIdx);
+    t.check = null;
+    render();
+  }
+
+  function bibleClearSlot(slot) {
+    var run = UI.bibleRun;
+    var t = run && run.test;
+    if (!t || t.pass) return;
+    if (slot < 0 || slot >= t.filled.length) return;
+    t.filled.splice(slot, 1);
+    t.check = null;
+    render();
+  }
+
+  function bibleCheckTest() {
+    var run = UI.bibleRun;
+    var v = BIB().byId(run.id);
+    var t = ensureBibleTest(v);
+    var answers = v.blanks.map(function (b) { return String(b.word).toLowerCase(); });
+    var marks = answers.map(function (w, i) {
+      if (t.filled[i] === undefined || t.filled[i] === null) return false;
+      return String(t.items[t.filled[i]].word).toLowerCase() === w;
+    });
+    var full = t.filled.length === answers.length;
+    var ok = full && marks.every(function (m) { return m; });
+    t.check = { marks: marks, ok: ok };
+    if (ok) {
+      t.pass = true;
+      beep("win");
+      var rec = S.bible.record(v.id);
+      var firstTest = !rec.test;
+      S.bible.save(v.id, { test: true, perfect: t.wrong === 0 && !rec.perfect, stage: 2 });
+      if (!t.awarded) { t.awarded = true; if (firstTest) S.addXp(5); }
+      toast(firstTest ? "암송 테스트 통과! +5 XP" : "암송 테스트 다시 통과!");
+    } else {
+      t.wrong += 1;
+      beep("wrong");
+      toast(full ? "빨간 칸을 눌러 빼고 다시 놓아 보세요" : "빈칸을 모두 채워 주세요");
+    }
+    render();
+  }
+
+  function bibleResetTest() {
+    var run = UI.bibleRun;
+    if (!run || !run.test) return;
+    run.test.filled = [];
+    run.test.check = null;
+    render();
+  }
+
+  function finishBibleShadow() {
+    var run = UI.bibleRun;
+    var before = S.bible.record(run.id);
+    S.bible.save(run.id, { shadow: true, stage: 1 });
+    if (!before.shadow) {
+      S.addXp(3);
+      beep("correct");
+      toast("쉐도잉 완료! 이제 빈칸 암송으로 가요 (+3 XP)");
+    } else {
+      beep("correct");
+      toast("쉐도잉 한 번 더! 빈칸 암송으로 가요");
+    }
+    goBibleStep(2);
+  }
+
+  function bibleCertify() {
+    var run = UI.bibleRun;
+    var v = BIB().byId(run.id);
+    var rec = S.bible.record(v.id);
+    if (!rec.shadow || !rec.test) { toast("1·2단계를 먼저 마쳐 주세요"); return; }
+    if (run.done) return;
+
+    // 빈칸 문제를 간격 반복 복습 큐에 넣습니다.
+    var plan2 = BIB().plan(v);
+    var prompt = plan2.tokens.map(function (tk) { return tk.blank === 0 ? "____" : tk.text; }).join(" ");
+    var choices = C.shuffle(BIB().choicesFor(v, 0));
+    if (choices.indexOf(v.blanks[0].word) < 0) choices[0] = v.blanks[0].word;
+    S.sip.add({
+      id: "sip-bible-" + v.id, lang: "en", source: "bible", kind: "verse",
+      ask: "암송 구절의 빈칸에 들어갈 말은?",
+      prompt: prompt, sub: v.ref + " · " + v.ko,
+      answer: v.blanks[0].word, choices: choices,
+      note: v.ref + " 암송 구절", speak: v.en, at: C.dateKey()
+    });
+
+    if (rec.done) {
+      run.done = true;
+      run.again = true;
+      run.stones = 0;
+      run.xp = 0;
+      beep("correct");
+      render();
+      toast("이미 인증한 구절이에요. 복습 큐에 다시 담았어요");
+      return;
+    }
+
+    var t = run.test || {};
+    var perfect = !!(t.pass && t.wrong === 0);
+    var res = S.bible.save(v.id, { retell: true, done: true, stage: 3, perfect: perfect });
+    var xp = res.first ? (perfect ? 20 : 15) : 3;
+    S.addXp(xp);
+    if (PL().isWeekday(PL().today())) S.setMission(PL().today(), "verse", true);
+
+    run.done = true;
+    run.stones = res.stones;
+    run.xp = xp;
+    beep("win");
+    confetti();
+    render();
+    toast("암송 인증! 스톤 +" + res.stones + " · +" + xp + " XP");
+  }
+
+  function viewBibleLearn() {
+    var run = UI.bibleRun;
+    if (!run) { UI.view = "bible"; return viewBible(); }
+    var v = BIB().byId(run.id);
+    var rec = S.bible.record(v.id);
+    var wrap = el("div", { class: "view view-bible-learn" });
+
+    wrap.appendChild(el("div", { class: "biz-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "bibleQuit",
+        on: { click: function () { Speech.stop(); UI.bibleRun = null; UI.view = "bible"; render(); } } }, ["← 그만두기"]),
+      el("span", { class: "biz-nav-sum", text: v.ref })
+    ]));
+
+    var steps = ["① 쉐도잉", "② 암송 테스트", "③ 리텔링·인증"];
+    wrap.appendChild(el("div", { class: "bible-steps" }, steps.map(function (label, i) {
+      var no = i + 1;
+      return el("button", {
+        class: "bible-step" + (run.step === no ? " is-on" : "") + (rec.done || run.step > no ? " is-done" : ""),
+        type: "button", id: "bibleStep" + no, "aria-pressed": run.step === no ? "true" : "false",
+        on: { click: function () { if (no <= 3) goBibleStep(no); } }
+      }, [el("span", { text: label })]);
+    })));
+
+    if (run.step === 1) {
+      wrap.appendChild(bibleArt(v, true));
+      wrap.appendChild(el("p", { class: "bible-scene", text: "🖼️ " + v.scene }));
+      var verseBox = el("section", { class: "card bible-verse-card" });
+      verseBox.appendChild(el("p", { class: "bible-ref-line", text: v.ref }));
+      var line = el("p", { class: "bible-en-line", lang: "en" });
+      v.chunks.forEach(function (c) {
+        line.appendChild(el("button", {
+          class: "bible-chunk", type: "button", lang: "en",
+          on: { click: function () { playText(c.en, "en-US", 0.85); } }
+        }, [el("span", { text: c.en + " " })]));
+      });
+      verseBox.appendChild(line);
+      verseBox.appendChild(el("div", { class: "bible-chunk-ko" }, v.chunks.map(function (c) {
+        return el("span", { class: "bible-chunk-ko-item", text: c.ko });
+      })));
+      verseBox.appendChild(el("p", { class: "bible-ko", text: v.ko }));
+      verseBox.appendChild(el("div", { class: "audio-row" }, [
+        el("button", { class: "btn btn-blue btn-small", type: "button", id: "bibleListen",
+          on: { click: function () { playText(v.en, "en-US", 1); } } }, [icon("speaker", "btn-ico"), "보통 속도"]),
+        el("button", { class: "btn btn-ghost btn-small", type: "button", id: "bibleSlow",
+          on: { click: function () { playText(v.en, "en-US", 0.65); } } }, [icon("slow", "btn-ico"), "천천히"])
+      ]));
+      wrap.appendChild(verseBox);
+      wrap.appendChild(soriRecordCard(v.en, "en-US", 0.85));
+      wrap.appendChild(el("p", { class: "bible-tip", text: "🎧 끊어 읽기 조각을 눌러 한 조각씩 듣고, 그대로 따라 말해 보세요. 그림 장면을 떠올리면 문장이 더 오래 남아요." }));
+      wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "bibleShadowDone",
+        on: { click: finishBibleShadow } }, [rec.shadow ? "따라 말했어요 ✓ · 빈칸 암송으로" : "따라 말했어요 ✓ (+3 XP)"]));
+      return wrap;
+    }
+
+    if (run.step === 2) {
+      var t = ensureBibleTest(v);
+      wrap.appendChild(el("p", { class: "bible-step-note", text: "핵심 단어를 골라 빈칸에 넣어 보세요. 다 채우면 확인!" }));
+      var card = el("section", { class: "card bible-blank-card" });
+      card.appendChild(el("p", { class: "bible-ref-line", text: v.ref + " · " + v.book }));
+      var planT = BIB().plan(v);
+      var tokens = el("p", { class: "bible-blank-line", lang: "en" });
+      planT.tokens.forEach(function (tk) {
+        if (tk.blank < 0) { tokens.appendChild(el("span", { class: "bible-tok", text: tk.text + " " })); return; }
+        var slot = tk.blank;
+        var itemIdx = t.filled[slot];
+        var mark = t.check && t.check.marks ? (t.check.marks[slot] ? " is-correct" : " is-wrong") : "";
+        tokens.appendChild(el("button", {
+          class: "bible-blank" + (itemIdx !== undefined && itemIdx !== null ? " is-filled" : "") + mark,
+          type: "button", id: "bibleBlank-" + slot,
+          on: { click: function () { bibleClearSlot(slot); } }
+        }, [el("span", { text: itemIdx !== undefined && itemIdx !== null ? t.items[itemIdx].word : String(slot + 1) })]));
+        tokens.appendChild(el("span", { text: " " }));
+      });
+      card.appendChild(tokens);
+      if (UI.bibleShowKo) card.appendChild(el("p", { class: "bible-ko", text: v.ko }));
+      card.appendChild(el("button", { class: "bible-ko-toggle", type: "button", id: "bibleKoToggle",
+        on: { click: function () { UI.bibleShowKo = !UI.bibleShowKo; render(); } } }, [UI.bibleShowKo ? "뜻 가리기" : "뜻 보기"]));
+      wrap.appendChild(card);
+
+      var pool = el("div", { class: "bible-pool" });
+      t.order.forEach(function (itemIdx) {
+        if (t.filled.indexOf(itemIdx) >= 0) return;
+        pool.appendChild(el("button", {
+          class: "bible-chip" + (t.pass ? " is-off" : ""), type: "button", lang: "en",
+          "data-word": t.items[itemIdx].word,
+          on: { click: function () { bibleFillChip(itemIdx); } }
+        }, [el("span", { text: t.items[itemIdx].word })]));
+      });
+      wrap.appendChild(pool);
+
+      wrap.appendChild(el("div", { class: "biz-actions biz-actions-row" }, [
+        el("button", { class: "btn btn-primary btn-small", type: "button", id: "bibleCheck",
+          disabled: t.filled.length < v.blanks.length || t.pass ? "disabled" : null,
+          on: { click: bibleCheckTest } }, ["확인"]),
+        el("button", { class: "btn btn-ghost btn-small", type: "button", id: "bibleReset",
+          on: { click: bibleResetTest } }, ["다시 놓기"])
+      ]));
+
+      if (t.check) {
+        wrap.appendChild(el("div", { class: "bible-verdict " + (t.check.ok ? "is-good" : "is-bad"), id: "bibleVerdict" },
+          [el("b", { text: t.check.ok ? "암송 성공! " + (t.wrong === 0 ? "한 번에 맞혔어요 🎉" : "끝까지 맞혔어요") : "빨간 칸을 눌러 빼고 다시 놓아 보세요" })]));
+      }
+      if (t.pass) {
+        wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "bibleNext2",
+          on: { click: function () { goBibleStep(3); } } }, ["리텔링으로 →"]));
+      }
+      return wrap;
+    }
+
+    /* 3단계 · 리텔링 & 인증 */
+    wrap.appendChild(bibleArt(v, false));
+    var retellBox = el("section", { class: "card bible-retell-card" });
+    retellBox.appendChild(el("p", { class: "bible-ref-line", text: v.ref + " · " + v.book }));
+    retellBox.appendChild(el("p", { class: "bible-ko", text: v.ko }));
+    retellBox.appendChild(el("p", { class: "bible-ask-label", text: "내 말로 다시 말해 보세요" }));
+    retellBox.appendChild(el("p", { class: "bible-ask", text: "· " + v.retell.ask }));
+    retellBox.appendChild(el("p", { class: "bible-ask", text: "· " + v.retell.ask2 }));
+    retellBox.appendChild(el("p", { class: "bible-model", lang: "en", text: v.retell.model }));
+    retellBox.appendChild(el("div", { class: "audio-row" }, [
+      el("button", { class: "btn btn-blue btn-small", type: "button", id: "bibleModelListen",
+        on: { click: function () { playText(v.retell.model, "en-US", 0.9); } } }, [icon("speaker", "btn-ico"), "모범 리텔링 듣기"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "bibleVerseAgain",
+        on: { click: function () { playText(v.en, "en-US", 0.85); } } }, [icon("repeat", "btn-ico"), "구절 다시 듣기"])
+    ]));
+    var words = el("div", { class: "bible-words" });
+    v.words.forEach(function (w) {
+      words.appendChild(el("span", { class: "bible-word", lang: "en", text: w.en + " · " + w.ko }));
+    });
+    retellBox.appendChild(words);
+    wrap.appendChild(retellBox);
+    wrap.appendChild(soriRecordCard(v.retell.model, "en-US", 0.85));
+
+    if (!rec.shadow || !rec.test) {
+      wrap.appendChild(el("p", { class: "bible-tip", text: "🔒 인증은 1단계(쉐도잉)와 2단계(빈칸 암송)를 마치면 열려요." }));
+    }
+
+    if (run.done) {
+      var doneBox = el("section", { class: "bible-done-card", id: "bibleDone" });
+      doneBox.appendChild(el("span", { class: "bible-done-emoji", text: "🏅" }));
+      doneBox.appendChild(el("h2", { class: "bible-done-title", text: "암송 인증 완료!" }));
+      doneBox.appendChild(el("p", { class: "bible-done-sub", text: run.again ? v.ref + " · 이미 인증한 구절 · 복습 큐에 다시 담김" : v.ref + " · 스톤 +" + run.stones + " · +" + run.xp + " XP · 복습 큐에 담김" }));
+      doneBox.appendChild(el("p", { class: "bible-done-stones", text: "🪨 암송 스톤 " + S.bible.stones() + "개" }));
+      var earned = BIB().badgesFor(S.bible.doneIds()).filter(function (b) { return b.earned; });
+      if (earned.length) doneBox.appendChild(el("p", { class: "bible-done-badges", text: earned.map(function (b) { return b.emoji + " " + b.name; }).join(" · ") }));
+      doneBox.appendChild(el("div", { class: "biz-actions" }, [
+        el("button", { class: "btn btn-primary btn-wide", type: "button", id: "bibleToList",
+          on: { click: function () { UI.bibleRun = null; UI.view = "bible"; render(); } } }, ["목록으로"]),
+        el("button", { class: "btn btn-ghost btn-wide", type: "button", id: "bibleNextVerse",
+          on: { click: function () { startBible(BIB().nextId(v.id)); } } }, ["다음 구절"])
+      ]));
+      wrap.appendChild(doneBox);
+      return wrap;
+    }
+
+    wrap.appendChild(el("button", {
+      class: "btn btn-primary btn-wide", type: "button", id: "bibleCert",
+      disabled: (!rec.shadow || !rec.test) ? "disabled" : null,
+      on: { click: bibleCertify }
+    }, [rec.done ? "🔁 복습으로 다시 인증 (스톤·XP 없음)" : "🏅 암송 인증 받기 (스톤 + 복습 큐)"]));
+    return wrap;
+  }
+
   /* ---------- 탭바 ---------- */
   var TABS = [
     { id: "today", label: "오늘", icon: "home" },
@@ -6751,12 +7404,15 @@
     if (v === "run") return UI.run && UI.run.kind === "exam" ? "exam" : "bank";
     if (v === "report") return UI.report && UI.report.back === "exam" ? "exam" : "bank";
     if (v === "soritune" || v === "sorituneListen" || v === "sorituneBlock" || v === "sorituneEar") return "today";
+    if (v === "biz" || v === "bizDrill") return "today";
+    if (v === "bible" || v === "bibleLearn") return "library";
     return "today";
   }
 
   function immersiveView() {
     return ["lesson", "run", "report", "reader", "readerQuiz", "chainDrill", "pronDrill", "dictation", "shadow",
-      "sorituneListen", "sorituneBlock", "sorituneEar", "sheet", "sip", "sipResult", "roleplayTalk"].indexOf(UI.view) >= 0;
+      "sorituneListen", "sorituneBlock", "sorituneEar", "sheet", "sip", "sipResult", "roleplayTalk",
+      "bizDrill", "bibleLearn"].indexOf(UI.view) >= 0;
   }
 
   function goTab(id) {
@@ -6788,6 +7444,8 @@
     else if (UI.view === "pronDrill" || UI.view === "dictation") UI.view = "pron";
     else if (UI.view === "sorituneListen" || UI.view === "sorituneBlock" || UI.view === "sorituneEar") UI.view = "soritune";
     else if (UI.view === "roleplayTalk") UI.view = (UI.rpRun && UI.rpRun.mate) ? "mate" : "roleplay";
+    else if (UI.view === "bizDrill") { UI.biz = null; UI.view = "biz"; }
+    else if (UI.view === "bibleLearn") { UI.bibleRun = null; UI.view = "bible"; }
     else UI.view = "today";
     render();
   }
@@ -6877,6 +7535,10 @@
     else if (UI.view === "outputTopic") node = viewOutputTopic();
     else if (UI.view === "outputDiary") node = viewOutputDiary();
     else if (UI.view === "outputPrint") node = viewOutputPrint();
+    else if (UI.view === "biz") node = viewBiz();
+    else if (UI.view === "bizDrill") node = viewBizDrill();
+    else if (UI.view === "bible") node = viewBible();
+    else if (UI.view === "bibleLearn") node = viewBibleLearn();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -6897,7 +7559,8 @@
       var hash = global.location && global.location.hash ? String(global.location.hash).replace("#", "") : "";
       if (hash === "today" || hash === "cards" || hash === "speak" || hash === "progress" ||
         hash === "exam" || hash === "bank" || hash === "library" ||
-        hash === "chain" || hash === "pron" || hash === "words" || hash === "mission" || hash === "soritune") UI.view = hash;
+        hash === "chain" || hash === "pron" || hash === "words" || hash === "mission" || hash === "soritune" ||
+        hash === "biz" || hash === "bible") UI.view = hash;
       if (hash === "sheet") UI.view = "sheet";
       if (hash === "roleplay") { UI.view = "roleplay"; UI.rpFilter = S.get().prefs.track; }
       if (hash === "mate") UI.view = "mate";
@@ -6970,6 +7633,14 @@
     openMate: function () { Speech.stop(); UI.view = "mate"; render(); },
     mateBrief: function (mateId) { return RP().mateBrief(S.get(), trackId(), mateId); },
     buildMate: function (mateId) { return RP().buildMate(mateId, S.get(), trackId()); },
+    openBiz: openBiz,
+    startBiz: startBiz,
+    bizRun: function () { return UI.biz; },
+    openBible: openBible,
+    startBible: startBible,
+    bibleRun: function () { return UI.bibleRun; },
+    bibleCheck: bibleCheckTest,
+    bibleCertify: bibleCertify,
     prescription: function () { return PL().prescribe(S.get(), L(), S.sip.now()); },
     runPrescription: runPrescription,
     __ui: UI
