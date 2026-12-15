@@ -1101,6 +1101,24 @@ def main():
                 page.locator(".egg-line.is-rhythm").count())
         if shots:
             page.screenshot(path=os.path.join(SHOT_DIR, "41-egg-chant.png"))
+
+        # 한 바퀴(5문장 × 4박자 = 12초)를 끝까지 듣고 챈트 횟수가 쌓이는지 봅니다.
+        try:
+            page.wait_for_function("() => !window.KingApp.__ui.egg.chant || !window.KingApp.__ui.egg.chant.on",
+                                   timeout=25000)
+        except Exception:  # noqa: BLE001
+            pass
+        r.check("챈트 한 바퀴 끝남", page.locator(".egg-line.is-rhythm").count() == 0)
+        r.check("챈트 횟수 기록", page.evaluate("() => window.KingStore.egg.chantStats().plays") == 1,
+                page.evaluate("() => window.KingStore.egg.chantStats().plays"))
+        r.check("챈트 문장 수 기록", page.evaluate("() => window.KingStore.egg.chantStats().lines") == 5,
+                page.evaluate("() => window.KingStore.egg.chantStats().lines"))
+        r.check("끝난 뒤 버튼 문구", "챈트 시작" in page.inner_text("#eggChant"), page.inner_text("#eggChant"))
+
+        # 다시 켰다가 바로 멈추는 길도 확인합니다.
+        page.click("#eggChant")
+        page.wait_for_timeout(250)
+        r.check("다시 켜짐", page.locator(".egg-line.is-rhythm").count() == 1)
         page.click("#eggChant")
         page.wait_for_timeout(250)
         r.check("챈트 멈춤", page.locator(".egg-line.is-rhythm").count() == 0)

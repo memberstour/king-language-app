@@ -10736,6 +10736,7 @@
         "aria-selected": on ? "true" : "false",
         on: {
           click: function () {
+            eggChantStop(false);
             UI.egg.tab = t.id;
             UI.view = "egg";
             render();
