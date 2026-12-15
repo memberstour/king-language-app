@@ -23,6 +23,7 @@ FILES = [
     "js/kessam.js",
     "js/twomentor.js",
     "js/nodetour.js",
+    "js/egg.js",
     "js/store.js",
     "js/sheet.js",
     "js/bank.js",

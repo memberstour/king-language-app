@@ -2609,6 +2609,219 @@
     check("영어로 복귀", store.get().lang === "en");
   }
 
+  /* ---------- v22: 🥚 에그 스토리 · 드라마 파닉스 · 그림 단어 ---------- */
+  function v22EggChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var E = g.KING_EGG;
+
+    check("에그 스토리 6편 이상", E.STORIES.length >= 6, E.STORIES.length);
+    var bad = [];
+    E.STORIES.forEach(function (st) {
+      if (st.lines.length < 4 || st.lines.length > 5) bad.push(st.id + ":장면수");
+      if (!st.title || !st.titleEn || !st.sub) bad.push(st.id + ":제목");
+      if (!st.bpm || st.bpm < 60 || st.bpm > 160) bad.push(st.id + ":BPM");
+      st.lines.forEach(function (l) {
+        if (!l.en || !l.ko || !l.who) bad.push(st.id + ":문장필드");
+        if (!/[.!?]$/.test(l.en)) bad.push(st.id + ":문장부호");
+      });
+      if (E.promptsOf(st).length < 2) bad.push(st.id + ":확장질문");
+      E.promptsOf(st).forEach(function (pr) {
+        if (!pr.ask || !pr.askKo) bad.push(st.id + ":질문필드");
+        if (pr.kind === "swap") {
+          if (!pr.base || !(pr.swaps || []).length) bad.push(st.id + ":바꾸기");
+          pr.swaps.forEach(function (sw) { if (!sw.from || !sw.to) bad.push(st.id + ":바꾸기필드"); });
+        } else if (pr.kind === "why") {
+          if (!(pr.options || []).length) bad.push(st.id + ":보기");
+          if (!pr.model) bad.push(st.id + ":모범답");
+        } else bad.push(st.id + ":질문종류");
+      });
+    });
+    check("스토리 구성 점검", bad.length === 0, bad.slice(0, 4).join(","));
+    check("확장 질문 14개 이상", E.expandCount() >= 14, E.expandCount());
+    check("파닉스 4세트", E.PHONICS.length === 4, E.PHONICS.length);
+    var phBad = [];
+    E.PHONICS.forEach(function (set) {
+      if (!set.a.ip || !set.b.ip || !set.a.ip || !set.b.ip) phBad.push(set.id + ":소리");
+      if ((set.a.words || []).length < 4 || (set.b.words || []).length < 4) phBad.push(set.id + ":낱말");
+      if ((set.pairs || []).length < 4) phBad.push(set.id + ":최소대립쌍");
+      if ((set.story || []).length < 4) phBad.push(set.id + ":미니대화");
+      if (!set.note) phBad.push(set.id + ":설명");
+      set.pairs.forEach(function (p) { if (!p.a || !p.b || !p.koA || !p.koB) phBad.push(set.id + ":쌍필드"); });
+    });
+    check("파닉스 구성 점검", phBad.length === 0, phBad.slice(0, 4).join(","));
+    check("그림 단어 12장", E.PICTURES.length === 12, E.PICTURES.length);
+    check("그림마다 문장", E.PICTURES.every(function (p) { return /^(a|an) /.test(p.a) && p.ko && p.emoji; }));
+
+    // 문장 바꾸기 · 채점
+    var swap = E.promptById(E.storyById("wakeup"), "wakeup-swap1");
+    var vars = E.variants(swap.base, swap.swaps);
+    check("바꾸기 조합 4가지", vars.length === 4, vars.length);
+    check("엄마→아빠 바꾸기", vars.some(function (v) { return v.text.indexOf("Dad") >= 0 && v.text.indexOf("Mom") < 0; }));
+    check("우유→주스 바꾸기", E.replaceWord(swap.base, "milk", "juice").indexOf("juice") >= 0);
+    check("낱말 일부는 안 바뀜", E.replaceWord("Good morning, Mom!", "Mom", "Dad") === "Good morning, Dad!");
+    var full = vars[vars.length - 1].text;
+    check("모범 문장 채점 만점", E.checkAnswer(full, swap, "en").ok === true, E.checkAnswer(full, swap, "en").score);
+    check("기본 문장도 통과", E.checkAnswer(swap.base, swap, "en").ok === true, E.checkAnswer(swap.base, swap, "en").score);
+    check("엉뚱한 문장은 다시", E.checkAnswer("I like apples.", swap, "en").ok === false, E.checkAnswer("I like apples.", swap, "en").score);
+    check("빈 답 empty", E.checkAnswer("   ", swap, "en").tone === "empty");
+    check("복습용 문장은 완성형", E.sipSentence(swap) === full, E.sipSentence(swap));
+
+    // 리듬 챈트 계획
+    var plan = E.chantPlan(E.storyById("wakeup"));
+    check("챈트 4박자 × 5문장", plan.steps.length === 20, plan.steps.length);
+    check("챈트 시작·끝 시각", plan.totalMs === 20 * plan.beatMs && plan.steps[0].atMs === 0, plan.totalMs);
+    check("한 문장씩 강박", plan.steps.filter(function (st) { return st.strong; }).length === 5);
+    check("챈트 멜로디 있음", plan.steps.every(function (st) { return st.freq > 200 && st.durMs > 0; }));
+
+    // 파닉스 퀴즈 · 그림 퀴즈
+    var set0 = E.phonicsById("ae");
+    var sq = E.soundQuiz(set0);
+    check("소리 퀴즈 8문항", sq.length === 8, sq.length);
+    check("소리 퀴즈 보기 2개", sq.every(function (q) { return q.options.length === 2; }));
+    check("소리 퀴즈 정답 소리", sq[0].options[sq[0].answer === "a" ? 0 : 1] === set0.a.ip, sq[0].options.join("/"));
+    var pq = E.pictureQuiz(8);
+    check("그림 퀴즈 8문항", pq.length === 8, pq.length);
+    check("그림 퀴즈 보기 4개", pq.every(function (q) { return q.options.length === 4; }));
+    check("그림 퀴즈 정답 포함", pq.every(function (q) { return q.options.indexOf(q.answer) >= 0; }));
+    check("그림 복습 항목 4보기", E.pictureSip(E.PICTURES[0]).choices.length === 4);
+    check("파닉스 복습 항목 2보기", E.phonicsSip(set0, "cat", "a").choices.length === 2);
+
+    // 화면: 오늘 타일 → 에그 홈
+    goTabId("오늘");
+    check("에그 스토리 타일", byClass("feature-tile").some(function (n) { return txt(n).indexOf("에그 스토리") >= 0; }));
+    tapText("🥚 에그 스토리");
+    check("에그 홈 열림", ui.view === "egg");
+    check("3분할 탭", byClass("egg-seg-btn").length === 3, byClass("egg-seg-btn").length);
+    check("스토리 목록 7편", byClass("egg-story").length === E.STORIES.length, byClass("egg-story").length);
+
+    clickNode(byId("eggStory-wakeup"), "일어나서 아침");
+    check("스토리 화면", ui.view === "eggStory" && ui.egg.storyId === "wakeup");
+    check("문장 카드 5장", byClass("egg-line").length === 5, byClass("egg-line").length);
+    check("챈트 버튼", !!byId("eggChant") && txt(byId("eggChant")).indexOf("챈트") >= 0);
+
+    clickNode(byId("eggLine-0"), "첫 문장 콕");
+    var rec0 = store.egg.story("wakeup");
+    check("들은 문장 기록", rec0.heard["0"] === 1, rec0.heard["0"]);
+    check("한국어 뜻 펼침", (byId("eggLine-0").className || "").indexOf("is-open") >= 0);
+    check("뜻 텍스트 있음", txt(byId("eggLine-0")).indexOf("좋은 아침") >= 0, txt(byId("eggLine-0")).slice(0, 30));
+    clickNode(byId("eggLine-2"), "세 번째 문장");
+    check("두 문장 들음", Object.keys(store.egg.story("wakeup").heard).length === 2);
+
+    clickNode(byId("eggChant"), "챈트 시작");
+    check("챈트 켜짐", !!ui.egg.chant && ui.egg.chant.on === true);
+    check("첫 문장 강조", ui.egg.chant && ui.egg.chant.line === 0, ui.egg.chant && ui.egg.chant.line);
+    check("문장에 리듬 표시", (byId("eggLine-0").className || "").indexOf("is-rhythm") >= 0);
+    clickNode(byId("eggChant"), "챈트 멈추기");
+    check("챈트 꺼짐", !ui.egg.chant || ui.egg.chant.on === false);
+    check("리듬 표시 사라짐", (byId("eggLine-0").className || "").indexOf("is-rhythm") < 0);
+
+    var xp0 = store.totalXp();
+    clickNode(byId("eggStoryDone"), "이야기 완료");
+    check("스토리 완료 저장", store.egg.story("wakeup").done === true);
+    check("스토리 +6 XP", store.totalXp() === xp0 + E.storyXp, store.totalXp() - xp0);
+    check("스토리 완료 1편", store.egg.doneCount() === 1, store.egg.doneCount());
+
+    // 「나라면?」 바꾸기
+    var swapInput = byId("eggExpIn-wakeup-swap1");
+    check("바꾸기 칸 있음", !!swapInput && swapInput.value === swap.base, swapInput && swapInput.value);
+    clickNode(byId("eggSwap-wakeup-swap1-1"), "우유→주스 칩");
+    check("칩으로 문장 바뀜", byId("eggExpIn-wakeup-swap1").value.indexOf("juice") >= 0, byId("eggExpIn-wakeup-swap1").value);
+    clickNode(byId("eggSwap-wakeup-swap1-0"), "엄마→아빠 칩");
+    check("칩 두 개 반영", byId("eggExpIn-wakeup-swap1").value === full, byId("eggExpIn-wakeup-swap1").value);
+    clickNode(byId("eggExpGo-wakeup-swap1"), "확인");
+    check("채점 통과", ui.egg.expFb["wakeup-swap1"] && ui.egg.expFb["wakeup-swap1"].ok === true);
+    check("피드백 칸", !!byId("eggExpFb-wakeup-swap1"));
+
+    var sip0 = store.sip.all().filter(function (it) { return it.source === "egg"; }).length;
+    clickNode(byId("eggExpSave-wakeup-swap1"), "복습 담기");
+    var sipEgg = store.sip.all().filter(function (it) { return it.source === "egg"; });
+    check("확장 문장 복습 담기", sipEgg.length === sip0 + 1, sipEgg.length);
+    check("복습 항목 4보기", !!sipEgg[0] && sipEgg[0].choices.length === 4, sipEgg[0] && sipEgg[0].choices.length);
+    check("복습 답은 완성 문장", !!sipEgg[0] && sipEgg[0].answer === full);
+
+    // 「나라면?」 열린 질문
+    clickNode(byId("eggWhyOpt-wakeup-why1-0"), "모범 답 고르기");
+    check("열린 질문 기록", store.egg.story("wakeup").answers["wakeup-why1"] && store.egg.story("wakeup").answers["wakeup-why1"].ok === true);
+    check("모범 답 보임", txt(byId("eggExp-wakeup-why1")).indexOf("brush my teeth") >= 0);
+
+    // 파닉스
+    clickNode(byId("eggBackHome"), "에그 홈으로");
+    clickNode(byId("eggTab-phonics"), "파닉스 탭");
+    check("파닉스 목록 4세트", byClass("egg-phset").length === 4, byClass("egg-phset").length);
+    clickNode(byId("eggPhSet-ae"), "/ae/ 세트");
+    check("파닉스 세트 화면", ui.view === "eggPhonicsSet" && ui.egg.phonicsId === "ae");
+    check("소리 카드 2개", byClass("egg-sound").length === 2, byClass("egg-sound").length);
+    check("소리 낱말 8개", byClass("egg-sound-word").length === 8, byClass("egg-sound-word").length);
+    check("미니 대화 4문장", byClass("egg-line", byClass("view-egg-phonics-set")[0]).length === 4);
+    check("최소대립쌍 4쌍", byClass("egg-pair").length === 4, byClass("egg-pair").length);
+    check("소리 퀴즈 8문항", byClass("egg-ph-q").length === 8, byClass("egg-ph-q").length);
+
+    clickNode(byId("eggSW-ae-a-0"), "cat 듣기");
+    check("낱말 들음 기록", store.egg.phonicsSet("ae").heard["cat"] === 1, store.egg.phonicsSet("ae").heard["cat"]);
+    check("들은 낱말 표시", (byId("eggSW-ae-a-0").className || "").indexOf("is-heard") >= 0);
+    clickNode(byId("eggPair-ae-0-b"), "cake 듣기");
+    check("최소대립쌍 듣기", store.egg.phonicsSet("ae").heard["cake"] === 1);
+
+    var sipPh0 = store.sip.all().filter(function (it) { return it.kind === "sound"; }).length;
+    var right0 = sq[0].answer === "a" ? 0 : 1;
+    clickNode(byId("eggPhOpt-0-" + (right0 === 0 ? 1 : 0)), "일부러 틀리기");
+    check("틀린 소리 복습 담기", store.sip.all().filter(function (it) { return it.kind === "sound"; }).length === sipPh0 + 1);
+    check("틀린 문항 표시", (byId("eggPhQ-0").className || "").indexOf("is-wrong") >= 0);
+    check("정답 표시", (byId("eggPhOpt-0-" + right0).className || "").indexOf("is-answer") >= 0);
+    clickNode(byId("eggPhOpt-1-" + (sq[1].answer === "a" ? 0 : 1)), "맞히기");
+    check("맞힌 문항 표시", (byId("eggPhQ-1").className || "").indexOf("is-right") >= 0);
+    check("퀴즈 채점 기록", store.egg.phonicsSet("ae").tries === 2 && store.egg.phonicsSet("ae").right === 1,
+      store.egg.phonicsSet("ae").tries + "/" + store.egg.phonicsSet("ae").right);
+
+    var xp1 = store.totalXp();
+    clickNode(byId("eggPhDone"), "세트 완료");
+    check("파닉스 완료 저장", store.egg.phonicsSet("ae").done === true);
+    check("파닉스 +5 XP", store.totalXp() === xp1 + E.phonicsXp, store.totalXp() - xp1);
+    clickNode(byId("eggPhBack"), "파닉스 목록");
+    check("파닉스 목록 복귀", ui.view === "egg" && ui.egg.tab === "phonics");
+
+    // 그림 단어
+    clickNode(byId("eggTab-pic"), "그림 단어 탭");
+    check("그림 카드 12장", byClass("egg-pic").length === 12, byClass("egg-pic").length);
+    clickNode(byId("eggPic-cat"), "고양이 카드");
+    check("그림 본 기록", store.egg.pictureSeenCount() === 1, store.egg.pictureSeenCount());
+    check("답 펼침", (byId("eggPic-cat").className || "").indexOf("is-open") >= 0);
+    check("답 문장 있음", txt(byId("eggPic-cat")).indexOf("It's a cat.") >= 0, txt(byId("eggPic-cat")).slice(0, 30));
+    clickNode(byId("eggPicSip-cat"), "그림 복습 담기");
+    check("그림 복습 담기", store.sip.all().filter(function (it) { return it.id === "egg-pic-cat"; }).length === 1);
+
+    clickNode(byId("eggPicQuiz"), "그림 퀴즈");
+    check("그림 퀴즈 화면", ui.view === "eggPicQuiz" && !!ui.egg.picQuiz);
+    check("퀴즈 8문항", ui.egg.picQuiz.items.length === 8, ui.egg.picQuiz.items.length);
+    check("보기 4개", byClass("egg-pq-opt").length === 4, byClass("egg-pq-opt").length);
+    var firstQ = ui.egg.picQuiz.items[0];
+    var wrongOpt = firstQ.options.filter(function (o) { return o !== firstQ.answer; })[0];
+    var wrongIdx = firstQ.options.indexOf(wrongOpt);
+    clickNode(byId("eggPqOpt-" + wrongIdx), "틀린 보기");
+    check("틀린 그림 복습 담기", store.sip.all().filter(function (it) { return it.id === "egg-pic-" + firstQ.id; }).length === 1);
+    check("정답 보기 표시", (byId("eggPqOpt-" + firstQ.options.indexOf(firstQ.answer)).className || "").indexOf("is-answer") >= 0);
+    check("다음 문제 버튼", !!byId("eggPqNext"));
+    clickNode(byId("eggPqNext"), "다음 그림");
+    check("두 번째 문제", ui.egg.picQuiz.idx === 1);
+    for (var qi = 1; qi < 8; qi++) {
+      var it = ui.egg.picQuiz.items[ui.egg.picQuiz.idx];
+      clickNode(byId("eggPqOpt-" + it.options.indexOf(it.answer)), "정답 " + qi);
+      if (byId("eggPqNext")) clickNode(byId("eggPqNext"), "다음 " + qi);
+    }
+    check("퀴즈 결과", ui.egg.picQuiz.phase === "result", ui.egg.picQuiz.phase);
+    check("결과 점수", txt(byId("eggPqScore")).indexOf("7 / 8") >= 0, txt(byId("eggPqScore")));
+    check("퀴즈 기록 저장", store.egg.quizStats().tries === 1 && store.egg.quizStats().best === 88, store.egg.quizStats().best);
+    var xp2 = store.totalXp();
+    clickNode(byId("eggPqBoard"), "그림 카드로");
+    check("그림 카드 복귀", ui.view === "egg" && ui.egg.tab === "pic");
+    check("퀴즈 보상은 한 번", xp2 === store.totalXp(), store.totalXp() - xp2);
+
+    check("에그 저장 정리", store.get().egg && typeof store.get().egg.chant.plays === "number");
+    goTabId("오늘");
+    check("오늘로 복귀", ui.view === "today");
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -2658,6 +2871,7 @@
       v21KessamChecks();
       v21TwoBodyChecks();
       v21NodetourChecks();
+      v22EggChecks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

@@ -42,6 +42,12 @@
       kessam: { items: {}, pairs: {} },
       two: { last: null, notes: 0 },
       nodetour: { maps: {} },
+      egg: {
+        stories: {}, chant: { plays: 0, lines: 0 },
+        expand: { tries: 0, good: 0, saved: 0 },
+        phonics: { sets: {} },
+        pictures: { seen: {}, quiz: { tries: 0, best: 0, at: null } }
+      },
       createdAt: C.dateKey()
     };
   }
@@ -97,6 +103,7 @@
     st.kessam = normalizeKessam(st.kessam);
     st.two = normalizeTwo(st.two);
     st.nodetour = normalizeNodetour(st.nodetour);
+    st.egg = normalizeEgg(st.egg);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -1999,6 +2006,294 @@
     return Object.keys(m).filter(function (k) { return m[k] && m[k].spoke > 0; }).length;
   }
 
+  /* ---------- 🥚 에그 스토리 · 파닉스 ---------- */
+  function normalizeEgg(raw) {
+    var out = {
+      stories: {}, chant: { plays: 0, lines: 0 },
+      expand: { tries: 0, good: 0, saved: 0 },
+      phonics: { sets: {} },
+      pictures: { seen: {}, quiz: { tries: 0, best: 0, at: null } }
+    };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.chant)) {
+      out.chant.plays = Math.max(0, Math.floor(Number(raw.chant.plays) || 0));
+      out.chant.lines = Math.max(0, Math.floor(Number(raw.chant.lines) || 0));
+    }
+    if (isObj(raw.expand)) {
+      out.expand.tries = Math.max(0, Math.floor(Number(raw.expand.tries) || 0));
+      out.expand.good = Math.max(0, Math.floor(Number(raw.expand.good) || 0));
+      out.expand.saved = Math.max(0, Math.floor(Number(raw.expand.saved) || 0));
+    }
+    if (isObj(raw.stories)) {
+      Object.keys(raw.stories).forEach(function (k) {
+        var r = raw.stories[k];
+        if (!isObj(r) || !k) return;
+        var heard = {};
+        if (isObj(r.heard)) {
+          Object.keys(r.heard).forEach(function (i) {
+            var n = Math.floor(Number(i));
+            if (n >= 0) heard[String(n)] = Math.max(0, Math.floor(Number(r.heard[i]) || 0));
+          });
+        }
+        var answers = {};
+        if (isObj(r.answers)) {
+          Object.keys(r.answers).forEach(function (id) {
+            var a = r.answers[id];
+            if (!isObj(a)) return;
+            answers[id.slice(0, 40)] = {
+              text: str(a.text).slice(0, 300),
+              score: C.clamp(Math.floor(Number(a.score) || 0), 0, 100),
+              ok: !!a.ok,
+              at: str(a.at) || null
+            };
+          });
+        }
+        out.stories[k.slice(0, 40)] = {
+          heard: heard,
+          answers: answers,
+          chant: Math.max(0, Math.floor(Number(r.chant) || 0)),
+          done: !!r.done,
+          xp: Math.max(0, Math.floor(Number(r.xp) || 0)),
+          at: str(r.at) || null
+        };
+      });
+    }
+    if (isObj(raw.phonics) && isObj(raw.phonics.sets)) {
+      Object.keys(raw.phonics.sets).forEach(function (k) {
+        var r = raw.phonics.sets[k];
+        if (!isObj(r) || !k) return;
+        var heard = {};
+        if (isObj(r.heard)) {
+          Object.keys(r.heard).forEach(function (w) {
+            if (r.heard[w]) heard[w.slice(0, 30)] = Math.max(0, Math.floor(Number(r.heard[w]) || 0));
+          });
+        }
+        out.phonics.sets[k.slice(0, 40)] = {
+          heard: heard,
+          right: Math.max(0, Math.floor(Number(r.right) || 0)),
+          tries: Math.max(0, Math.floor(Number(r.tries) || 0)),
+          done: !!r.done,
+          xp: Math.max(0, Math.floor(Number(r.xp) || 0)),
+          at: str(r.at) || null
+        };
+      });
+    }
+    if (isObj(raw.pictures)) {
+      if (isObj(raw.pictures.seen)) {
+        Object.keys(raw.pictures.seen).forEach(function (k) {
+          out.pictures.seen[k.slice(0, 40)] = Math.max(0, Math.floor(Number(raw.pictures.seen[k]) || 0));
+        });
+      }
+      if (isObj(raw.pictures.quiz)) {
+        out.pictures.quiz.tries = Math.max(0, Math.floor(Number(raw.pictures.quiz.tries) || 0));
+        out.pictures.quiz.best = C.clamp(Math.floor(Number(raw.pictures.quiz.best) || 0), 0, 100);
+        out.pictures.quiz.at = str(raw.pictures.quiz.at) || null;
+      }
+    }
+    return out;
+  }
+
+  function eggStory(id) {
+    var r = get().egg && get().egg.stories ? get().egg.stories[id] : null;
+    if (!isObj(r)) return { heard: {}, answers: {}, chant: 0, done: false, xp: 0, at: null };
+    return r;
+  }
+
+  function eggStoryState(id) {
+    var st = get();
+    if (!isObj(st.egg)) st.egg = normalizeEgg(null);
+    if (!isObj(st.egg.stories)) st.egg.stories = {};
+    if (!isObj(st.egg.stories[id])) {
+      st.egg.stories[id] = { heard: {}, answers: {}, chant: 0, done: false, xp: 0, at: null };
+    }
+    var r = st.egg.stories[id];
+    if (!isObj(r.heard)) r.heard = {};
+    if (!isObj(r.answers)) r.answers = {};
+    return r;
+  }
+
+  /** 문장 카드를 콕 눌러 들었을 때 그 줄을 기록합니다. */
+  function eggLineHeard(id, index) {
+    if (!id) return null;
+    var r = eggStoryState(id);
+    var key = String(Math.max(0, Math.floor(Number(index) || 0)));
+    r.heard[key] = Math.max(0, Math.floor(Number(r.heard[key]) || 0)) + 1;
+    r.at = new Date().toISOString();
+    save();
+    return r.heard;
+  }
+
+  /** 리듬 챈트를 끝까지 들은 횟수를 셉니다. */
+  function eggChantPlayed(id, lines) {
+    var st = get();
+    if (!isObj(st.egg)) st.egg = normalizeEgg(null);
+    if (!isObj(st.egg.chant)) st.egg.chant = { plays: 0, lines: 0 };
+    st.egg.chant.plays = Math.max(0, Math.floor(Number(st.egg.chant.plays) || 0)) + 1;
+    st.egg.chant.lines = Math.max(0, Math.floor(Number(st.egg.chant.lines) || 0)) + Math.max(0, Math.floor(Number(lines) || 0));
+    if (id) {
+      var r = eggStoryState(id);
+      r.chant = Math.max(0, Math.floor(Number(r.chant) || 0)) + 1;
+      r.at = new Date().toISOString();
+    }
+    save();
+    return st.egg.chant;
+  }
+
+  /** 「나라면?」 답 한 번을 기록합니다. */
+  function eggExpandTried(id, promptId, result) {
+    var d = result || {};
+    var st = get();
+    if (!isObj(st.egg)) st.egg = normalizeEgg(null);
+    if (!isObj(st.egg.expand)) st.egg.expand = { tries: 0, good: 0, saved: 0 };
+    st.egg.expand.tries = Math.max(0, Math.floor(Number(st.egg.expand.tries) || 0)) + 1;
+    if (d.ok) st.egg.expand.good = Math.max(0, Math.floor(Number(st.egg.expand.good) || 0)) + 1;
+    if (id && promptId) {
+      var r = eggStoryState(id);
+      r.answers[String(promptId).slice(0, 40)] = {
+        text: str(d.text).slice(0, 300),
+        score: C.clamp(Math.floor(Number(d.score) || 0), 0, 100),
+        ok: !!d.ok,
+        at: new Date().toISOString()
+      };
+      r.at = new Date().toISOString();
+    }
+    save();
+    return st.egg.expand;
+  }
+
+  function eggExpandSaved() {
+    var st = get();
+    if (!isObj(st.egg)) st.egg = normalizeEgg(null);
+    if (!isObj(st.egg.expand)) st.egg.expand = { tries: 0, good: 0, saved: 0 };
+    st.egg.expand.saved = Math.max(0, Math.floor(Number(st.egg.expand.saved) || 0)) + 1;
+    save();
+    return st.egg.expand;
+  }
+
+  /** 스토리를 끝까지 봤을 때 한 번만 XP를 줍니다. */
+  function eggFinish(id, xp) {
+    if (!id) return { first: false, xp: 0 };
+    var r = eggStoryState(id);
+    var first = !r.done;
+    var got = 0;
+    if (first) {
+      got = Math.max(0, Math.floor(Number(xp) || 0));
+      r.xp = got;
+    }
+    r.done = true;
+    r.at = new Date().toISOString();
+    save();
+    if (got) addXp(got);
+    return { first: first, xp: got };
+  }
+
+  function eggDoneCount() {
+    var s = (get().egg && get().egg.stories) || {};
+    return Object.keys(s).filter(function (k) { return s[k] && s[k].done; }).length;
+  }
+
+  function eggChantStats() {
+    var e = get().egg || {};
+    var c = e.chant || {};
+    return { plays: Math.max(0, Math.floor(Number(c.plays) || 0)), lines: Math.max(0, Math.floor(Number(c.lines) || 0)) };
+  }
+
+  function eggPhonicsSet(id) {
+    var r = get().egg && get().egg.phonics && get().egg.phonics.sets ? get().egg.phonics.sets[id] : null;
+    if (!isObj(r)) return { heard: {}, right: 0, tries: 0, done: false, xp: 0, at: null };
+    return r;
+  }
+
+  function eggPhonicsState(id) {
+    var st = get();
+    if (!isObj(st.egg)) st.egg = normalizeEgg(null);
+    if (!isObj(st.egg.phonics)) st.egg.phonics = { sets: {} };
+    if (!isObj(st.egg.phonics.sets)) st.egg.phonics.sets = {};
+    if (!isObj(st.egg.phonics.sets[id])) {
+      st.egg.phonics.sets[id] = { heard: {}, right: 0, tries: 0, done: false, xp: 0, at: null };
+    }
+    var r = st.egg.phonics.sets[id];
+    if (!isObj(r.heard)) r.heard = {};
+    return r;
+  }
+
+  function eggPhonicsHeard(setId, word) {
+    if (!setId || !word) return null;
+    var r = eggPhonicsState(setId);
+    r.heard[String(word).slice(0, 30)] = Math.max(0, Math.floor(Number(r.heard[word]) || 0)) + 1;
+    r.at = new Date().toISOString();
+    save();
+    return r.heard;
+  }
+
+  /** 소리 고르기 정답/오답을 셉니다. */
+  function eggPhonicsAnswer(setId, ok) {
+    if (!setId) return null;
+    var r = eggPhonicsState(setId);
+    r.tries = Math.max(0, Math.floor(Number(r.tries) || 0)) + 1;
+    if (ok) r.right = Math.max(0, Math.floor(Number(r.right) || 0)) + 1;
+    r.at = new Date().toISOString();
+    save();
+    return r;
+  }
+
+  function eggPhonicsFinish(setId, xp) {
+    if (!setId) return { first: false, xp: 0 };
+    var r = eggPhonicsState(setId);
+    var first = !r.done;
+    var got = 0;
+    if (first) {
+      got = Math.max(0, Math.floor(Number(xp) || 0));
+      r.xp = got;
+    }
+    r.done = true;
+    r.at = new Date().toISOString();
+    save();
+    if (got) addXp(got);
+    return { first: first, xp: got };
+  }
+
+  function eggPhonicsDoneCount() {
+    var s = (get().egg && get().egg.phonics && get().egg.phonics.sets) || {};
+    return Object.keys(s).filter(function (k) { return s[k] && s[k].done; }).length;
+  }
+
+  function eggPictureSeen(id) {
+    if (!id) return null;
+    var st = get();
+    if (!isObj(st.egg)) st.egg = normalizeEgg(null);
+    if (!isObj(st.egg.pictures)) st.egg.pictures = { seen: {}, quiz: { tries: 0, best: 0, at: null } };
+    if (!isObj(st.egg.pictures.seen)) st.egg.pictures.seen = {};
+    st.egg.pictures.seen[id] = Math.max(0, Math.floor(Number(st.egg.pictures.seen[id]) || 0)) + 1;
+    save();
+    return st.egg.pictures.seen;
+  }
+
+  function eggPictureSeenCount() {
+    var s = (get().egg && get().egg.pictures && get().egg.pictures.seen) || {};
+    return Object.keys(s).length;
+  }
+
+  function eggPictureQuizDone(score, total) {
+    var st = get();
+    if (!isObj(st.egg)) st.egg = normalizeEgg(null);
+    if (!isObj(st.egg.pictures)) st.egg.pictures = { seen: {}, quiz: { tries: 0, best: 0, at: null } };
+    if (!isObj(st.egg.pictures.quiz)) st.egg.pictures.quiz = { tries: 0, best: 0, at: null };
+    var pct = total ? Math.round((Math.max(0, Number(score) || 0) / Number(total)) * 100) : 0;
+    pct = C.clamp(pct, 0, 100);
+    var q = st.egg.pictures.quiz;
+    q.tries = Math.max(0, Math.floor(Number(q.tries) || 0)) + 1;
+    q.best = Math.max(C.clamp(Math.floor(Number(q.best) || 0), 0, 100), pct);
+    q.at = new Date().toISOString();
+    save();
+    return q;
+  }
+
+  function eggPictureQuizStats() {
+    var q = (get().egg && get().egg.pictures && get().egg.pictures.quiz) || {};
+    return { tries: Math.max(0, Math.floor(Number(q.tries) || 0)), best: C.clamp(Math.floor(Number(q.best) || 0), 0, 100) };
+  }
+
   function resetAll() {
     var track = get().prefs.track;
     state = defaults();
@@ -2152,6 +2447,25 @@
       mark: nodetourMark,
       doneCount: nodetourDoneCount,
       spokenCount: nodetourSpokenCount
+    },
+    egg: {
+      story: eggStory,
+      lineHeard: eggLineHeard,
+      chantPlayed: eggChantPlayed,
+      chantStats: eggChantStats,
+      expandTried: eggExpandTried,
+      expandSaved: eggExpandSaved,
+      finish: eggFinish,
+      doneCount: eggDoneCount,
+      phonicsSet: eggPhonicsSet,
+      phonicsHeard: eggPhonicsHeard,
+      phonicsAnswer: eggPhonicsAnswer,
+      phonicsFinish: eggPhonicsFinish,
+      phonicsDoneCount: eggPhonicsDoneCount,
+      pictureSeen: eggPictureSeen,
+      pictureSeenCount: eggPictureSeenCount,
+      quizDone: eggPictureQuizDone,
+      quizStats: eggPictureQuizStats
     },
     output: {
       topic: outputTopic,

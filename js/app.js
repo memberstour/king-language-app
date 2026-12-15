@@ -164,6 +164,11 @@
     kessam: null,
     two: null,
     nodetour: null,
+    egg: {
+      tab: "story", storyId: null, chant: null,
+      exp: {}, expFb: {}, why: {}, saved: {},
+      ph: {}, pic: {}, picQuiz: null
+    },
     v20Recog: null
   };
   var roots = { top: null, main: null, tab: null };
@@ -659,6 +664,7 @@
     if (L() === "en") {
       featureGrid.appendChild(featureTile("pencil", "케쌤 5형식 영작", "완료 " + S.kessam.doneCount() + " / " + KS().items.length + "문장", "blue", openKessam));
       featureGrid.appendChild(featureTile("target", "영어인바디 진단", "9단계 · " + (S.two.last() ? S.two.last().step + "단계" : "진단 전"), "green", openTwoBody));
+      featureGrid.appendChild(featureTile("book", "🥚 에그 스토리", "스토리 " + S.egg.doneCount() + " / " + EG().STORIES.length + " · 파닉스 " + S.egg.phonicsDoneCount() + " / " + EG().PHONICS.length, "orange", function () { openEgg("story"); }));
     }
     if (L() === "zh") {
       featureGrid.appendChild(featureTile("book", "한 장 중국어 지도", "학습 " + S.nodetour.doneCount() + " / " + NT().maps.length + "장", "orange", openNodetour));
@@ -9719,6 +9725,1032 @@
     return wrap;
   }
 
+/* eslint-disable */
+  /* ============================================================
+   * 🥚 에그 스토리 · 드라마 파닉스 · 그림 단어 (v22)
+   * ============================================================ */
+
+  function EG() { return global.KING_EGG; }
+
+  var eggNodes = {};
+
+  /** 화면에 그린 요소를 id로 찾습니다. (브라우저에서는 getElementById, 시험용 DOM에서는 색인) */
+  function eggDom(id) {
+    if (document && typeof document.getElementById === "function") {
+      var found = document.getElementById(id);
+      if (found) return found;
+    }
+    return eggNodes[id] || null;
+  }
+
+  function eggIndex(root) {
+    eggNodes = {};
+    (function walk(node) {
+      if (!node) return;
+      if (node.getAttribute) {
+        var id = node.getAttribute("id");
+        if (id) eggNodes[id] = node;
+      }
+      var kids = node.children;
+      if (kids && kids.length) {
+        for (var i = 0; i < kids.length; i++) walk(kids[i]);
+      }
+    })(root);
+    return root;
+  }
+
+  function eggTone(freq, durMs, strong) {
+    if (!S.get().prefs.sound) return;
+    try {
+      var Ctor = global.AudioContext || global.webkitAudioContext;
+      if (!Ctor) return;
+      audioCtx = audioCtx || new Ctor();
+      if (audioCtx.state === "suspended" && audioCtx.resume) audioCtx.resume();
+      var now = audioCtx.currentTime;
+      var secs = Math.max(0.08, (Number(durMs) || 120) / 1000);
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = strong ? "triangle" : "sine";
+      osc.frequency.value = Number(freq) || 523.25;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(strong ? 0.13 : 0.07, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + secs);
+      osc.start(now);
+      osc.stop(now + secs + 0.03);
+    } catch (e) { /* 소리는 없어도 됩니다 */ }
+  }
+
+  function openEgg(tab) {
+    Speech.stop();
+    VoiceRec.stop();
+    OutRec.stop();
+    v20StopRecog();
+    v20ClearTimers();
+    eggChantStop(false);
+    UI.egg.tab = tab || UI.egg.tab || "story";
+    UI.view = "egg";
+    render();
+  }
+
+  /* ---------- 리듬 챈트 ---------- */
+
+  function eggChantStop(keepLine) {
+    var ch = UI.egg && UI.egg.chant;
+    if (ch && ch.timers && typeof clearTimeout === "function") {
+      ch.timers.forEach(function (t) { clearTimeout(t); });
+    }
+    if (ch) ch.timers = [];
+    if (ch) ch.on = false;
+    if (!keepLine && UI.egg) UI.egg.chant = null;
+  }
+
+  function eggPaintChant() {
+    var ch = UI.egg.chant;
+    var story = EG().storyById(UI.egg.storyId);
+    if (!story) return;
+    story.lines.forEach(function (line, i) {
+      var node = eggDom("eggLine-" + i);
+      if (!node || !node.classList) return;
+      if (ch && ch.on && ch.line === i) node.classList.add("is-rhythm");
+      else node.classList.remove("is-rhythm");
+    });
+    var state = eggDom("eggChantState");
+    if (state) {
+      state.textContent = !ch || !ch.on
+        ? "4박자로 한 문장씩 · " + ((story && story.bpm) || 100) + " BPM"
+        : "▶ " + (ch.line + 1) + "번째 문장 · " + ch.plan.bpm + " BPM";
+    }
+    var btn = eggDom("eggChant");
+    if (btn && btn.classList) {
+      if (ch && ch.on) btn.classList.add("is-on");
+      else btn.classList.remove("is-on");
+    }
+  }
+
+  function eggChantStart(story) {
+    var plan = EG().chantPlan(story);
+    eggChantStop(false);
+    UI.egg.chant = { on: true, plan: plan, line: 0, step: 0, timers: [] };
+    eggTone(plan.steps[0].freq, plan.steps[0].durMs, true);
+    render();
+    eggPaintChant();
+    if (typeof setTimeout !== "function") return;
+
+    plan.steps.slice(1).forEach(function (st) {
+      var t = setTimeout(function () {
+        if (!UI.egg.chant || !UI.egg.chant.on) return;
+        UI.egg.chant.step = st.lineIndex * 4 + st.beat;
+        eggTone(st.freq, st.durMs, st.strong);
+        if (st.strong) {
+          UI.egg.chant.line = st.lineIndex;
+          eggPaintChant();
+        }
+      }, st.atMs);
+      UI.egg.chant.timers.push(t);
+    });
+    var end = setTimeout(function () {
+      if (!UI.egg.chant || !UI.egg.chant.on) return;
+      eggChantStop(false);
+      S.egg.chantPlayed(story.id, story.lines.length);
+      toast("리듬 챈트 한 바퀴! " + story.lines.length + "문장을 따라 말했어요");
+      render();
+    }, plan.totalMs + 150);
+    UI.egg.chant.timers.push(end);
+  }
+
+  function eggChantToggle(story) {
+    if (UI.egg.chant && UI.egg.chant.on) {
+      eggChantStop(false);
+      render();
+      return;
+    }
+    eggChantStart(story);
+  }
+
+  /* ---------- 스토리북 ---------- */
+
+  function eggStoryList() {
+    var E = EG();
+    var wrap = el("div", { class: "egg-list" });
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "생활 장면 스토리" }),
+      el("span", { class: "section-right", text: E.STORIES.length + "편" })
+    ]));
+    E.STORIES.forEach(function (story) {
+      var rec = S.egg.story(story.id);
+      var heard = Object.keys(rec.heard || {}).length;
+      var bits = [story.lines.length + "장면"];
+      if (heard) bits.push("들은 문장 " + heard + "/" + story.lines.length);
+      if (rec.chant) bits.push("챈트 " + rec.chant + "회");
+      if (rec.done) bits.push("완료 ✓");
+      wrap.appendChild(el("button", {
+        class: "egg-story" + (rec.done ? " is-done" : ""),
+        type: "button",
+        id: "eggStory-" + story.id,
+        on: { click: function () { openEggStory(story.id); } }
+      }, [
+        el("span", { class: "egg-story-emoji", text: story.emoji }),
+        el("span", { class: "egg-story-copy" }, [
+          el("span", { class: "egg-story-title", text: story.title + " · " + story.titleEn }),
+          el("span", { class: "egg-story-sub", text: story.sub }),
+          el("span", { class: "egg-story-meta", text: bits.join(" · ") })
+        ]),
+        el("span", { class: "egg-story-state", text: rec.done ? "다시 보기" : "콕!" })
+      ]));
+    });
+    wrap.appendChild(el("p", { class: "footnote", text: "문장 카드를 누르면 원어민 발음이 바로 나오고 한국어 뜻이 펼쳐져요. 「리듬 챈트」를 켜면 4박자에 맞춰 한 문장씩 불이 들어옵니다." }));
+    return eggIndex(wrap);
+  }
+
+  function openEggStory(id) {
+    Speech.stop();
+    eggChantStop(false);
+    UI.egg.storyId = id;
+    UI.view = "eggStory";
+    render();
+  }
+
+  function viewEggStory() {
+    var E = EG();
+    var story = E.storyById(UI.egg.storyId) || E.STORIES[0];
+    var rec = S.egg.story(story.id);
+    var heard = Object.keys(rec.heard || {}).length;
+    var wrap = el("div", { class: "view view-egg-story" });
+
+    wrap.appendChild(el("div", { class: "egg-crumb" }, [
+      el("button", {
+        class: "back-link", type: "button", id: "eggBackHome",
+        on: { click: function () { eggChantStop(false); UI.egg.tab = "story"; UI.view = "egg"; render(); } }
+      }, [icon("back", "back-ico"), el("span", { text: "에그 스토리" })]),
+      el("button", {
+        class: "btn btn-ghost btn-tiny", type: "button", id: "eggNextStory",
+        on: {
+          click: function () {
+            var idx = E.STORIES.indexOf(story);
+            var next = E.STORIES[(idx + 1) % E.STORIES.length];
+            openEggStory(next.id);
+          }
+        }
+      }, ["다음 이야기 →"])
+    ]));
+
+    wrap.appendChild(el("div", { class: "view-head egg-story-head" }, [
+      el("span", { class: "egg-story-big", text: story.emoji }),
+      el("div", {}, [
+        el("h1", { class: "view-title", text: story.title }),
+        el("p", { class: "view-sub", text: story.titleEn + " · " + story.sub })
+      ])
+    ]));
+
+    wrap.appendChild(el("section", { class: "card egg-chant-card" }, [
+      el("div", { class: "egg-chant-top" }, [
+        el("div", {}, [
+          el("p", { class: "egg-chant-title", text: "🎵 리듬 챈트" }),
+          el("p", { class: "egg-chant-state", id: "eggChantState", text: "4박자로 한 문장씩 · " + story.bpm + " BPM" })
+        ]),
+        el("button", {
+          class: "btn btn-blue btn-small egg-chant-btn" + (UI.egg.chant && UI.egg.chant.on ? " is-on" : ""),
+          type: "button", id: "eggChant",
+          on: { click: function () { eggChantToggle(story); } }
+        }, [UI.egg.chant && UI.egg.chant.on ? "■ 챈트 멈추기" : "▶ 챈트 시작"])
+      ]),
+      el("p", { class: "egg-chant-help", text: "멜로디에 맞춰 문장이 하나씩 켜져요. 켜진 문장을 같이 소리 내어 말해 보세요." })
+    ]));
+
+    var lines = el("div", { class: "egg-lines" });
+    var activeLine = UI.egg.chant && UI.egg.chant.on ? UI.egg.chant.line : -1;
+    story.lines.forEach(function (line, i) {
+      var heardIt = !!(rec.heard && rec.heard[String(i)]);
+      lines.appendChild(el("button", {
+        class: "egg-line" + (heardIt ? " is-heard is-open" : "") + (activeLine === i ? " is-rhythm" : ""),
+        type: "button",
+        id: "eggLine-" + i,
+        on: { click: function (e) { eggLineTap(story, i, e && e.target); } }
+      }, [
+        el("span", { class: "egg-line-who" }, [
+          el("span", { class: "egg-line-emoji", text: line.emoji }),
+          el("span", { class: "egg-line-name", text: line.who })
+        ]),
+        el("span", { class: "egg-line-body" }, [
+          el("span", { class: "egg-line-en", lang: "en", text: line.en }),
+          el("span", { class: "egg-line-ko", text: line.ko }),
+          el("span", { class: "egg-line-tap", text: "콕 눌러 듣기" })
+        ])
+      ]));
+    });
+    wrap.appendChild(lines);
+
+    wrap.appendChild(el("div", { class: "egg-line-foot" }, [
+      el("span", { class: "egg-heard", id: "eggHeard", text: "들은 문장 " + heard + " / " + story.lines.length }),
+      el("button", {
+        class: "btn " + (rec.done ? "btn-ghost" : "btn-primary") + " btn-small",
+        type: "button", id: "eggStoryDone",
+        on: { click: function () { eggFinishStory(story); } }
+      }, [rec.done ? "완료 ✓" : "이야기 완료 · +" + E.storyXp + " XP"])
+    ]));
+
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "🙋 나라면? — 이야기 이어 말하기" }),
+      el("span", { class: "section-right", text: E.promptsOf(story).length + "질문" })
+    ]));
+    var ex = el("div", { class: "egg-exps" });
+    E.promptsOf(story).forEach(function (prompt) {
+      ex.appendChild(prompt.kind === "why" ? eggWhyCard(story, prompt) : eggSwapCard(story, prompt));
+    });
+    wrap.appendChild(ex);
+    return eggIndex(wrap);
+  }
+
+  function eggLineTap(story, index, target) {
+    var line = story.lines[index];
+    if (!line) return;
+    playEn(line.en, 0.9);
+    S.egg.lineHeard(story.id, index);
+    var card = eggDom("eggLine-" + index);
+    if (card && card.classList) {
+      card.classList.add("is-open");
+      card.classList.add("is-heard");
+    }
+    var label = eggDom("eggHeard");
+    if (label) {
+      var rec = S.egg.story(story.id);
+      label.textContent = "들은 문장 " + Object.keys(rec.heard || {}).length + " / " + story.lines.length;
+    }
+  }
+
+  function eggFinishStory(story) {
+    var E = EG();
+    var res = S.egg.finish(story.id, E.storyXp);
+    if (res.first) {
+      confetti();
+      beep("win");
+      toast("「" + story.title + "」 완료 +" + res.xp + " XP");
+    } else {
+      toast("이미 완료한 이야기예요. 몇 번이든 다시 들어도 좋아요!");
+    }
+    render();
+  }
+
+  /* ---------- 「나라면?」 ---------- */
+
+  function eggFbNode(prompt) {
+    var fb = UI.egg.expFb[prompt.id];
+    if (!fb) return null;
+    var tone = fb.tone === "great" ? "is-great" : fb.tone === "good" ? "is-good"
+      : fb.tone === "close" ? "is-close" : "is-again";
+    var title = fb.tone === "great" ? "완벽해요! 원어민처럼 말했어요"
+      : fb.tone === "good" ? "좋아요! 그대로 써도 돼요"
+        : fb.tone === "close" ? "거의 다 왔어요" : "다시 한 번 해 볼까요?";
+    return el("div", { class: "egg-exp-fb " + tone, id: "eggExpFb-" + prompt.id }, [
+      el("p", { class: "egg-fb-title", text: title + " (" + fb.score + "점)" }),
+      el("p", { class: "egg-fb-desc", text: fb.best ? "모범 문장: " + fb.best : "" }),
+      el("div", { class: "egg-fb-actions" }, [
+        el("button", {
+          class: "btn btn-ghost btn-tiny", type: "button", id: "eggExpPlay-" + prompt.id,
+          on: { click: function () { playEn(fb.best || prompt.base); } }
+        }, ["🔊 모범 문장 듣기"]),
+        el("button", {
+          class: "btn " + (UI.egg.saved[prompt.id] ? "btn-ghost" : "btn-blue") + " btn-tiny",
+          type: "button", id: "eggExpSave-" + prompt.id,
+          on: { click: function () { eggSaveSip(prompt); } }
+        }, [UI.egg.saved[prompt.id] ? "복습에 담김 ✓" : "🔁 복습에 담기"])
+      ])
+    ]);
+  }
+
+  function eggInput(prompt, typed) {
+    var input = el("input", {
+      class: "egg-exp-input", id: "eggExpIn-" + prompt.id, type: "text",
+      placeholder: "여기에 영어로 말해 보세요",
+      autocomplete: "off", autocapitalize: "off", spellcheck: "false",
+      "aria-label": "내가 말한 문장"
+    });
+    input.value = typed;
+    if (input.setAttribute) input.setAttribute("value", typed);
+    return input;
+  }
+
+  function eggSwapCard(story, prompt) {
+    var E = EG();
+    var typed = typeof UI.egg.exp[prompt.id] === "string" ? UI.egg.exp[prompt.id] : prompt.base;
+    var card = el("section", { class: "card egg-exp", id: "eggExp-" + prompt.id });
+    card.appendChild(el("p", { class: "egg-exp-badge", text: "🔁 단어만 바꿔 말하기" }));
+    card.appendChild(el("p", { class: "egg-exp-ask", text: prompt.ask }));
+    card.appendChild(el("p", { class: "egg-exp-askko", text: prompt.askKo }));
+
+    card.appendChild(el("div", { class: "egg-exp-base" }, [
+      el("span", { class: "egg-exp-base-label", text: "기본 문장" }),
+      el("span", { class: "egg-exp-base-en", lang: "en", text: prompt.base }),
+      el("button", {
+        class: "btn btn-ghost btn-tiny", type: "button", id: "eggExpHear-" + prompt.id,
+        on: { click: function () { playEn(prompt.base); } }
+      }, ["🔊"])
+    ]));
+
+    var chips = el("div", { class: "egg-swaps" });
+    (prompt.swaps || []).forEach(function (sw, i) {
+      chips.appendChild(el("button", {
+        class: "egg-swap", type: "button", id: "eggSwap-" + prompt.id + "-" + i,
+        on: { click: function (e) { eggSwapChip(prompt, sw, e && e.target); } }
+      }, ["🔁 " + (sw.label || sw.from + " → " + sw.to)]));
+    });
+    card.appendChild(chips);
+
+    card.appendChild(el("div", { class: "egg-exp-row" }, [
+      eggInput(prompt, typed),
+      el("button", {
+        class: "btn btn-primary btn-small", type: "button", id: "eggExpGo-" + prompt.id,
+        on: { click: function () { eggCheckExpand(story, prompt); } }
+      }, ["확인"])
+    ]));
+
+    card.appendChild(el("div", { class: "egg-exp-row egg-exp-row-sub" }, [
+      el("button", {
+        class: "btn btn-ghost btn-small", type: "button", id: "eggExpMic-" + prompt.id,
+        on: { click: function () { eggListen(prompt); } }
+      }, [icon("mic", "btn-ico"), "말해보기"]),
+      el("button", {
+        class: "btn btn-ghost btn-small", type: "button", id: "eggExpReset-" + prompt.id,
+        on: { click: function () { UI.egg.exp[prompt.id] = prompt.base; UI.egg.expFb[prompt.id] = null; render(); } }
+      }, ["처음 문장으로"])
+    ]));
+
+    var fb = eggFbNode(prompt);
+    if (fb) card.appendChild(fb);
+    else card.appendChild(el("p", { class: "egg-exp-tip", text: "칩을 누르면 문장이 바뀌어요. 바꾼 문장을 소리 내어 읽고 확인을 눌러 보세요." }));
+    return card;
+  }
+
+  function eggSwapChip(prompt, sw, target) {
+    var input = eggDom("eggExpIn-" + prompt.id);
+    var cur = input && typeof input.value === "string" && input.value ? input.value : (UI.egg.exp[prompt.id] || prompt.base);
+    var next = EG().replaceWord(cur, sw.from, sw.to);
+    UI.egg.exp[prompt.id] = next;
+    UI.egg.expFb[prompt.id] = null;
+    if (input) input.value = next;
+    if (target && target.classList) target.classList.add("is-on");
+    var fb = eggDom("eggExpFb-" + prompt.id);
+    if (fb && fb.parentNode) {
+      var tip = el("p", { class: "egg-exp-tip", text: "문장을 바꿨어요. 확인을 눌러 채점해 보세요." });
+      fb.parentNode.replaceChild(tip, fb);
+    }
+  }
+
+  function eggCheckExpand(story, prompt) {
+    var input = eggDom("eggExpIn-" + prompt.id);
+    var typed = input && typeof input.value === "string" ? input.value : (UI.egg.exp[prompt.id] || "");
+    var res = EG().checkAnswer(typed, prompt, "en");
+    UI.egg.exp[prompt.id] = typed;
+    UI.egg.expFb[prompt.id] = res;
+    S.egg.expandTried(story.id, prompt.id, { text: typed, score: res.score, ok: res.ok });
+    if (res.ok) beep("win");
+    if (res.tone === "empty") toast("영어로 한 문장을 써 보거나 칩을 눌러 바꿔 보세요");
+    render();
+  }
+
+  function eggListen(prompt) {
+    var Ctor = global.SpeechRecognition || global.webkitSpeechRecognition;
+    if (!Ctor) {
+      toast("이 브라우저는 말하기 인식을 지원하지 않아요. 칩을 누르거나 직접 써 보세요.");
+      return;
+    }
+    stopRecognize();
+    var rec;
+    try {
+      rec = new Ctor();
+      rec.lang = "en-US";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.continuous = false;
+      rec.onresult = function (ev) {
+        var said = "";
+        try { said = ev.results[0][0].transcript || ""; } catch (e) { said = ""; }
+        UI.egg.exp[prompt.id] = said;
+        var input = eggDom("eggExpIn-" + prompt.id);
+        if (input) input.value = said;
+        UI.egg.expFb[prompt.id] = EG().checkAnswer(said, prompt, "en");
+        render();
+      };
+      rec.onerror = function (ev) {
+        var msg = micErrorMessage(ev && ev.error);
+        if (msg) toast(msg);
+      };
+      UI.recog = rec;
+      rec.start();
+      toast("듣고 있어요… 영어로 말해 보세요");
+    } catch (e) {
+      toast("마이크를 시작하지 못했어요. 직접 써 보세요.");
+    }
+  }
+
+  function eggWhyCard(story, prompt) {
+    var picked = UI.egg.why[prompt.id];
+    var card = el("section", { class: "card egg-exp", id: "eggExp-" + prompt.id });
+    card.appendChild(el("p", { class: "egg-exp-badge is-why", text: "🙋 열린 질문" }));
+    card.appendChild(el("p", { class: "egg-exp-ask", text: prompt.ask }));
+    card.appendChild(el("p", { class: "egg-exp-askko", text: prompt.askKo }));
+
+    var opts = el("div", { class: "egg-whys" });
+    (prompt.options || []).forEach(function (opt, i) {
+      var on = picked === i;
+      opts.appendChild(el("button", {
+        class: "egg-why-opt" + (on ? (opt.good ? " is-good" : " is-bad") : ""),
+        type: "button", id: "eggWhyOpt-" + prompt.id + "-" + i,
+        on: { click: function () { eggWhyPick(story, prompt, i); } }
+      }, [
+        el("span", { class: "egg-why-en", lang: "en", text: opt.en }),
+        el("span", { class: "egg-why-ko", text: opt.ko })
+      ]));
+    });
+    card.appendChild(opts);
+
+    if (typeof picked === "number") {
+      var opt = prompt.options[picked] || {};
+      card.appendChild(el("div", { class: "egg-exp-fb " + (opt.good ? "is-great" : "is-close") }, [
+        el("p", { class: "egg-fb-title", text: opt.good ? "좋은 생각이에요! 이야기와 딱 맞아요" : "이야기와 조금 달라요 — 모범 답을 확인해 보세요" }),
+        el("p", { class: "egg-fb-desc", text: "모범 답: " + prompt.model + " (" + prompt.modelKo + ")" }),
+        el("div", { class: "egg-fb-actions" }, [
+          el("button", {
+            class: "btn btn-ghost btn-tiny", type: "button", id: "eggWhyPlay-" + prompt.id,
+            on: { click: function () { playEn(prompt.model); } }
+          }, ["🔊 듣기"]),
+          el("button", {
+            class: "btn " + (UI.egg.saved[prompt.id] ? "btn-ghost" : "btn-blue") + " btn-tiny",
+            type: "button", id: "eggExpSave-" + prompt.id,
+            on: { click: function () { eggSaveSip(prompt); } }
+          }, [UI.egg.saved[prompt.id] ? "복습에 담김 ✓" : "🔁 복습에 담기"])
+        ])
+      ]));
+    } else {
+      card.appendChild(el("p", { class: "egg-exp-tip", text: "내 생각과 가장 가까운 답을 골라 보세요. 정답은 하나가 아니에요." }));
+    }
+    return card;
+  }
+
+  function eggWhyPick(story, prompt, idx) {
+    UI.egg.why[prompt.id] = idx;
+    var opt = prompt.options[idx] || {};
+    S.egg.expandTried(story.id, prompt.id, {
+      text: opt.en || "", score: opt.good ? 100 : 60, ok: !!opt.good
+    });
+    if (opt.good) beep("win");
+    render();
+  }
+
+  function eggSaveSip(prompt) {
+    var E = EG();
+    var answer = E.sipSentence(prompt);
+    var pool = prompt.kind === "swap"
+      ? E.variants(prompt.base, prompt.swaps).map(function (v) { return v.text; })
+      : [prompt.model].concat((prompt.options || []).map(function (o) { return o.en; }));
+    var choices = [answer];
+    pool.forEach(function (t) {
+      if (t && choices.indexOf(t) < 0 && choices.length < 4) choices.push(t);
+    });
+    var item = S.sip.add({
+      id: "egg-" + prompt.id,
+      lang: "en",
+      source: "egg",
+      kind: "sentence",
+      ask: "이렇게 말해 보세요",
+      prompt: prompt.askKo || prompt.ask,
+      sub: "에그 스토리 · 나라면?",
+      answer: answer,
+      choices: choices,
+      speak: answer,
+      note: prompt.modelKo || ""
+    });
+    if (!item) {
+      toast("복습에 담지 못했어요");
+      return;
+    }
+    S.egg.expandSaved();
+    UI.egg.saved[prompt.id] = true;
+    toast("복습 큐에 담았어요 · 1일 뒤에 다시 만나요");
+    render();
+  }
+
+  /* ---------- 드라마 파닉스 ---------- */
+
+  function eggPhonicsList() {
+    var E = EG();
+    var wrap = el("div", { class: "egg-list" });
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "드라마 파닉스" }),
+      el("span", { class: "section-right", text: E.PHONICS.length + "세트" })
+    ]));
+    E.PHONICS.forEach(function (set) {
+      var rec = S.egg.phonicsSet(set.id);
+      var done = E.phonicsDone(set, rec.heard);
+      wrap.appendChild(el("button", {
+        class: "egg-phset" + (rec.done ? " is-done" : ""),
+        type: "button",
+        id: "eggPhSet-" + set.id,
+        on: { click: function () { openEggPhonics(set.id); } }
+      }, [
+        el("span", { class: "egg-phset-emoji", text: set.emoji }),
+        el("span", { class: "egg-phset-copy" }, [
+          el("span", { class: "egg-phset-title", text: set.title }),
+          el("span", { class: "egg-phset-sub", text: set.sub }),
+          el("span", { class: "egg-phset-meta", text: "들은 소리 " + done.heard + "/" + done.total + (rec.done ? " · 완료 ✓" : "") })
+        ]),
+        el("span", { class: "egg-phset-state", text: rec.done ? "다시" : "열기" })
+      ]));
+    });
+    wrap.appendChild(el("p", { class: "footnote", text: "비슷하게 들리는 두 소리를 미니 대화로 익혀요. 소리 카드를 누르면 그 낱말만 따로 들을 수 있어요." }));
+    return eggIndex(wrap);
+  }
+
+  function openEggPhonics(id) {
+    Speech.stop();
+    UI.egg.phonicsId = id;
+    UI.view = "eggPhonicsSet";
+    render();
+  }
+
+  function viewEggPhonicsSet() {
+    var E = EG();
+    var set = E.phonicsById(UI.egg.phonicsId) || E.PHONICS[0];
+    var rec = S.egg.phonicsSet(set.id);
+    var st = UI.egg.ph[set.id] || { answers: {} };
+    UI.egg.ph[set.id] = st;
+    var done = E.phonicsDone(set, rec.heard);
+    var wrap = el("div", { class: "view view-egg-phonics-set" });
+
+    wrap.appendChild(el("button", {
+      class: "back-link", type: "button", id: "eggPhBack",
+      on: { click: function () { UI.egg.tab = "phonics"; UI.view = "egg"; render(); } }
+    }, [icon("back", "back-ico"), el("span", { text: "드라마 파닉스" })]));
+
+    wrap.appendChild(el("div", { class: "view-head egg-story-head" }, [
+      el("span", { class: "egg-story-big", text: set.emoji }),
+      el("div", {}, [
+        el("h1", { class: "view-title", text: set.title }),
+        el("p", { class: "view-sub", text: set.sub })
+      ])
+    ]));
+
+    var sounds = el("div", { class: "egg-sounds" });
+    ["a", "b"].forEach(function (which) {
+      var s = E.soundOf(set, which);
+      var words = el("div", { class: "egg-sound-words" });
+      (s.words || []).forEach(function (w, i) {
+        words.appendChild(el("button", {
+          class: "egg-sound-word" + (rec.heard && rec.heard[w] ? " is-heard" : ""),
+          type: "button", id: "eggSW-" + set.id + "-" + which + "-" + i,
+          on: { click: function () { eggSoundWord(set, w); } }
+        }, [el("span", { lang: "en", text: w })]));
+      });
+      sounds.appendChild(el("section", { class: "card egg-sound is-" + which }, [
+        el("div", { class: "egg-sound-top" }, [
+          el("span", { class: "egg-sound-ip", text: s.ip }),
+          el("span", { class: "egg-sound-ko", text: s.ko })
+        ]),
+        el("p", { class: "egg-sound-tip", text: s.tip }),
+        words
+      ]));
+    });
+    wrap.appendChild(sounds);
+
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "🎭 미니 대화로 듣기" }),
+      el("span", { class: "section-right", text: set.story.length + "문장" })
+    ]));
+    var story = el("div", { class: "egg-lines" });
+    set.story.forEach(function (line, i) {
+      story.appendChild(el("button", {
+        class: "egg-line", type: "button", id: "eggPL-" + i,
+        on: { click: function (e) { eggPhLine(line, e && e.target); } }
+      }, [
+        el("span", { class: "egg-line-who" }, [
+          el("span", { class: "egg-line-emoji", text: line.emoji }),
+          el("span", { class: "egg-line-name", text: line.who })
+        ]),
+        el("span", { class: "egg-line-body" }, [
+          el("span", { class: "egg-line-en", lang: "en", text: line.en }),
+          el("span", { class: "egg-line-ko", text: line.ko }),
+          el("span", { class: "egg-line-tap", text: "콕 눌러 듣기" })
+        ])
+      ]));
+    });
+    wrap.appendChild(story);
+
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "👂 최소대립쌍 — 한 글자만 다르다" }),
+      el("span", { class: "section-right", text: set.pairs.length + "쌍" })
+    ]));
+    var pairs = el("div", { class: "egg-pairs" });
+    set.pairs.forEach(function (p, i) {
+      pairs.appendChild(el("div", { class: "egg-pair" }, [
+        el("button", {
+          class: "egg-pair-word", type: "button", id: "eggPair-" + set.id + "-" + i + "-a",
+          on: { click: function () { eggSoundWord(set, p.a); } }
+        }, [el("b", { lang: "en", text: p.a }), el("span", { text: p.koA })]),
+        el("span", { class: "egg-pair-vs", text: "↔" }),
+        el("button", {
+          class: "egg-pair-word", type: "button", id: "eggPair-" + set.id + "-" + i + "-b",
+          on: { click: function () { eggSoundWord(set, p.b); } }
+        }, [el("b", { lang: "en", text: p.b }), el("span", { text: p.koB })])
+      ]));
+    });
+    wrap.appendChild(pairs);
+
+    wrap.appendChild(el("p", { class: "egg-note", text: "💡 " + set.note }));
+
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "🎯 소리 고르기" }),
+      el("span", { class: "section-right", text: set.pairs.length * 2 + "문항" })
+    ]));
+    var quiz = el("div", { class: "egg-ph-quiz" });
+    E.soundQuiz(set).forEach(function (q, qi) {
+      var picked = st.answers[qi];
+      var answered = typeof picked === "number";
+      var rightIdx = q.answer === "a" ? 0 : 1;
+      var ok = answered && picked === rightIdx;
+      var card = el("div", { class: "egg-ph-q" + (answered ? (ok ? " is-right" : " is-wrong") : ""), id: "eggPhQ-" + qi }, [
+        el("div", { class: "egg-ph-q-top" }, [
+          el("b", { class: "egg-ph-word", lang: "en", text: q.word }),
+          el("span", { class: "egg-ph-ko", text: q.ko }),
+          el("button", {
+            class: "btn btn-ghost btn-tiny", type: "button", id: "eggPhPlay-" + qi,
+            on: { click: function () { playEn(q.word, 0.85); } }
+          }, ["🔊"])
+        ])
+      ]);
+      var opts = el("div", { class: "egg-ph-opts" });
+      q.options.forEach(function (ip, oi) {
+        var on = answered && picked === oi;
+        opts.appendChild(el("button", {
+          class: "egg-ph-opt" + (on ? (ok ? " is-right" : " is-wrong") : "") + (answered && oi === rightIdx ? " is-answer" : ""),
+          type: "button", id: "eggPhOpt-" + qi + "-" + oi,
+          on: { click: function () { eggPhPick(set, qi, oi); } }
+        }, [ip]));
+      });
+      card.appendChild(opts);
+      quiz.appendChild(card);
+    });
+    wrap.appendChild(quiz);
+
+    wrap.appendChild(el("div", { class: "egg-line-foot" }, [
+      el("span", { class: "egg-heard", text: "들은 소리 " + done.heard + " / " + done.total }),
+      el("button", {
+        class: "btn " + (rec.done ? "btn-ghost" : "btn-primary") + " btn-small",
+        type: "button", id: "eggPhDone",
+        on: { click: function () { eggFinishPhonics(set); } }
+      }, [rec.done ? "완료 ✓" : "이 세트 완료 · +" + E.phonicsXp + " XP"])
+    ]));
+
+    wrap.appendChild(el("div", { class: "egg-foot-row" }, [
+      el("button", {
+        class: "btn btn-ghost btn-small", type: "button", id: "eggPhNext",
+        on: {
+          click: function () {
+            var idx = E.PHONICS.indexOf(set);
+            openEggPhonics(E.PHONICS[(idx + 1) % E.PHONICS.length].id);
+          }
+        }
+      }, ["다음 세트 →"])
+    ]));
+    return eggIndex(wrap);
+  }
+
+  function eggSoundWord(set, word) {
+    playEn(word, 0.82);
+    S.egg.phonicsHeard(set.id, word);
+    var rec = S.egg.phonicsSet(set.id);
+    var node = eggDom("eggSW-" + set.id + "-a-" + (set.a.words || []).indexOf(word));
+    if (!node) node = eggDom("eggSW-" + set.id + "-b-" + (set.b.words || []).indexOf(word));
+    if (node && node.classList) node.classList.add("is-heard");
+    var E = EG();
+    var done = E.phonicsDone(set, rec.heard);
+    var label = document && typeof document.querySelector === "function"
+      ? document.querySelector(".view-egg-phonics-set .egg-heard") : null;
+    if (label) label.textContent = "들은 소리 " + done.heard + " / " + done.total;
+  }
+
+  function eggPhLine(line, target) {
+    playEn(line.en, 0.9);
+    if (target && target.classList) target.classList.add("is-open");
+  }
+
+  function eggPhPick(set, qi, oi) {
+    var st = UI.egg.ph[set.id] || { answers: {} };
+    UI.egg.ph[set.id] = st;
+    if (typeof st.answers[qi] === "number") return;
+    var q = EG().soundQuiz(set)[qi];
+    var rightIdx = q.answer === "a" ? 0 : 1;
+    var ok = oi === rightIdx;
+    st.answers[qi] = oi;
+    S.egg.phonicsAnswer(set.id, ok);
+    if (!ok) S.sip.add(EG().phonicsSip(set, q.word, q.answer));
+    beep(ok ? "win" : "wrong");
+    render();
+  }
+
+  function eggFinishPhonics(set) {
+    var E = EG();
+    var res = S.egg.phonicsFinish(set.id, E.phonicsXp);
+    if (res.first) {
+      confetti();
+      beep("win");
+      toast(set.title + " 완료 +" + res.xp + " XP");
+    } else {
+      toast("이미 완료한 세트예요. 소리만 다시 들어 봐도 좋아요!");
+    }
+    render();
+  }
+
+  /* ---------- 그림 단어 Q&A ---------- */
+
+  function eggPictureBoard() {
+    var E = EG();
+    var wrap = el("div", { class: "egg-list" });
+    var seen = S.egg.pictureSeenCount();
+    var qs = S.egg.quizStats();
+
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "그림 단어 Q&A" }),
+      el("span", { class: "section-right", text: "본 그림 " + seen + " / " + E.PICTURES.length })
+    ]));
+    wrap.appendChild(el("section", { class: "card egg-pic-intro" }, [
+      el("p", { class: "egg-pic-intro-q", text: "What is this?" }),
+      el("p", { class: "egg-pic-intro-desc", text: "그림을 누르면 “It’s a …” 문장을 들려주고 뜻이 펼쳐져요." }),
+      el("div", { class: "egg-pic-intro-row" }, [
+        el("button", {
+          class: "btn btn-primary btn-small", type: "button", id: "eggPicQuiz",
+          on: { click: function () { eggStartPicQuiz(); } }
+        }, ["🎯 4지선다 " + Math.min(8, E.PICTURES.length) + "문항"]),
+        el("span", { class: "egg-pic-best", text: qs.tries ? "최고 " + qs.best + "점 · " + qs.tries + "회" : "아직 퀴즈 전" })
+      ])
+    ]));
+
+    var grid = el("div", { class: "egg-pics" });
+    E.PICTURES.forEach(function (p) {
+      var open = !!UI.egg.pic[p.id];
+      var card = el("div", {
+        class: "egg-pic" + (open ? " is-open" : ""),
+        id: "eggPic-" + p.id,
+        role: "button",
+        tabindex: "0",
+        "aria-label": p.ko + " 그림 카드",
+        on: {
+          click: function (e) {
+            if (e && e.target && e.target.classList && e.target.classList.contains("egg-pic-sip")) return;
+            eggPicOpen(p);
+          }
+        }
+      }, [
+        el("span", { class: "egg-pic-emoji", text: p.emoji }),
+        el("span", { class: "egg-pic-ask", text: "What is this?" }),
+        el("span", { class: "egg-pic-kid" }, [
+          el("span", { class: "egg-pic-en", lang: "en", text: "It's " + p.a + "." })
+        ]),
+        el("span", { class: "egg-pic-ko", text: p.ko + " · " + p.hint }),
+        el("button", {
+          class: "btn btn-ghost btn-tiny egg-pic-sip",
+          type: "button", id: "eggPicSip-" + p.id,
+          on: {
+            click: function (e) {
+              if (e && e.stopPropagation) e.stopPropagation();
+              eggPicSaveSip(p);
+            }
+          }
+        }, [UI.egg.saved["pic-" + p.id] ? "담김 ✓" : "🔁 복습"])
+      ]);
+      grid.appendChild(card);
+    });
+    wrap.appendChild(grid);
+    wrap.appendChild(el("p", { class: "footnote", text: "카드를 한 번 누르면 발음과 함께 답이 열려요. 틀린 퀴즈 문제는 간격 반복 복습에 담깁니다." }));
+    return eggIndex(wrap);
+  }
+
+  function eggPicOpen(p) {
+    playEn("It's " + p.a + ".", 0.88);
+    S.egg.pictureSeen(p.id);
+    UI.egg.pic[p.id] = true;
+    var node = eggDom("eggPic-" + p.id);
+    if (node && node.classList) node.classList.add("is-open");
+    var label = document && typeof document.querySelector === "function"
+      ? document.querySelector(".view-egg .section-right") : null;
+    if (label) label.textContent = "본 그림 " + S.egg.pictureSeenCount() + " / " + EG().PICTURES.length;
+  }
+
+  function eggPicSaveSip(p) {
+    var item = S.sip.add(EG().pictureSip(p));
+    if (!item) { toast("복습에 담지 못했어요"); return; }
+    UI.egg.saved["pic-" + p.id] = true;
+    S.egg.expandSaved();
+    toast("「It's " + p.a + ".」 복습 큐에 담았어요");
+    render();
+  }
+
+  function eggStartPicQuiz() {
+    Speech.stop();
+    UI.egg.picQuiz = {
+      items: EG().pictureQuiz(8), idx: 0, right: 0, picked: null, phase: "quiz"
+    };
+    UI.view = "eggPicQuiz";
+    render();
+  }
+
+  function viewEggPicQuiz() {
+    var E = EG();
+    var run = UI.egg.picQuiz;
+    var wrap = el("div", { class: "view view-egg-pic-quiz" });
+    if (!run) {
+      wrap.appendChild(el("p", { class: "footnote", text: "퀴즈를 시작해 주세요." }));
+      return wrap;
+    }
+    wrap.appendChild(el("button", {
+      class: "back-link", type: "button", id: "eggPqBack",
+      on: { click: function () { UI.egg.tab = "pic"; UI.view = "egg"; render(); } }
+    }, [icon("back", "back-ico"), el("span", { text: "그림 단어" })]));
+
+    if (run.phase === "result") {
+      var pct = Math.round((run.right / run.items.length) * 100);
+      wrap.appendChild(el("section", { class: "card egg-pq-result" }, [
+        el("p", { class: "egg-pq-result-label", text: "그림 단어 Q&A" }),
+        el("p", { class: "egg-pq-result-score", id: "eggPqScore", text: run.right + " / " + run.items.length }),
+        el("p", { class: "egg-pq-result-copy", text: pct >= 80 ? "그림만 봐도 영어가 튀어나오네요!" : "틀린 그림은 복습 큐에서 다시 만나요." }),
+        el("div", { class: "egg-pq-result-actions" }, [
+          el("button", {
+            class: "btn btn-primary btn-small", type: "button", id: "eggPqAgain",
+            on: { click: function () { eggStartPicQuiz(); } }
+          }, ["한 번 더"]),
+          el("button", {
+            class: "btn btn-ghost btn-small", type: "button", id: "eggPqBoard",
+            on: { click: function () { UI.egg.tab = "pic"; UI.view = "egg"; render(); } }
+          }, ["그림 카드로"])
+        ])
+      ]));
+      return eggIndex(wrap);
+    }
+
+    var item = run.items[run.idx];
+    wrap.appendChild(el("div", { class: "egg-pq-progress" }, [
+      el("span", { text: (run.idx + 1) + " / " + run.items.length }),
+      el("span", { text: "맞힌 그림 " + run.right })
+    ]));
+    wrap.appendChild(el("section", { class: "card egg-pq-card" }, [
+      el("span", { class: "egg-pq-emoji", text: item.emoji }),
+      el("p", { class: "egg-pq-ask", text: item.ask }),
+      el("div", { class: "egg-pq-opts" }, item.options.map(function (op, oi) {
+        var on = run.picked === op;
+        var cls = "egg-pq-opt" + (on ? (op === item.answer ? " is-right" : " is-wrong") : "");
+        if (run.picked !== null && op === item.answer) cls += " is-answer";
+        return el("button", {
+          class: cls, type: "button", id: "eggPqOpt-" + oi,
+          on: { click: function () { eggPicPick(op); } }
+        }, [el("span", { lang: "en", text: "It's " + op + "." })]);
+      }))
+    ]));
+
+    if (run.picked !== null) {
+      var ok = run.picked === item.answer;
+      wrap.appendChild(el("div", { class: "egg-exp-fb " + (ok ? "is-great" : "is-again") }, [
+        el("p", { class: "egg-fb-title", text: ok ? "딱 맞았어요!" : "아쉬워요 — 정답은 “It's " + item.answer + ".”" }),
+        el("p", { class: "egg-fb-desc", text: item.ko + " · 복습 큐에 담아 두었어요" })
+      ]));
+      wrap.appendChild(el("button", {
+        class: "btn btn-primary btn-wide", type: "button", id: "eggPqNext",
+        on: { click: function () { eggPicNext(); } }
+      }, [run.idx + 1 >= run.items.length ? "결과 보기" : "다음 그림 →"]));
+    }
+    return eggIndex(wrap);
+  }
+
+  function eggPicPick(op) {
+    var run = UI.egg.picQuiz;
+    if (!run || run.picked !== null) return;
+    var item = run.items[run.idx];
+    var ok = op === item.answer;
+    run.picked = op;
+    if (ok) run.right += 1;
+    else S.sip.add(EG().pictureSip({ id: item.id, emoji: item.emoji, ko: item.ko, a: item.answer }));
+    beep(ok ? "win" : "wrong");
+    render();
+  }
+
+  function eggPicNext() {
+    var run = UI.egg.picQuiz;
+    if (!run) return;
+    if (run.idx + 1 >= run.items.length) {
+      run.phase = "result";
+      var q = S.egg.quizDone(run.right, run.items.length);
+      if (q.tries === 1) {
+        S.addXp(EG().pictureXp);
+        confetti();
+        toast("그림 단어 퀴즈 완료 +" + EG().pictureXp + " XP");
+      }
+      render();
+      return;
+    }
+    run.idx += 1;
+    run.picked = null;
+    render();
+  }
+
+  /* ---------- 🥚 홈 ---------- */
+
+  function viewEgg() {
+    var E = EG();
+    var wrap = el("div", { class: "view view-egg" });
+    var done = S.egg.doneCount();
+    var chant = S.egg.chantStats();
+    var phDone = S.egg.phonicsDoneCount();
+    var seen = S.egg.pictureSeenCount();
+
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("🥚 에그 스토리 · 파닉스", "생활 장면 이야기를 콕 눌러 듣고, 리듬 챈트로 따라 말하고, 그림 단어로 확인해요"));
+
+    wrap.appendChild(el("section", { class: "card egg-summary" }, [
+      el("div", { class: "egg-summary-row" }, [
+        el("div", { class: "egg-summary-main" }, [
+          el("b", { class: "egg-summary-num", text: done + " / " + E.STORIES.length }),
+          el("span", { class: "egg-summary-label", text: "스토리 완료" })
+        ]),
+        el("div", { class: "egg-summary-side" }, [
+          el("b", { text: String(chant.plays) }),
+          el("span", { text: "챈트 들은 횟수" })
+        ]),
+        el("div", { class: "egg-summary-side" }, [
+          el("b", { text: phDone + " / " + E.PHONICS.length }),
+          el("span", { text: "파닉스 세트" })
+        ])
+      ]),
+      bar(C.percent(done + phDone, E.STORIES.length + E.PHONICS.length), "green")
+    ]));
+
+    var seg = el("div", { class: "egg-seg", role: "tablist", "aria-label": "에그 스토리 메뉴" });
+    [
+      { id: "story", emoji: "📖", label: "스토리북" },
+      { id: "phonics", emoji: "🔁", label: "드라마 파닉스" },
+      { id: "pic", emoji: "🖼️", label: "그림 단어" }
+    ].forEach(function (t) {
+      var on = (UI.egg.tab || "story") === t.id;
+      seg.appendChild(el("button", {
+        class: "egg-seg-btn" + (on ? " is-active" : ""),
+        type: "button", role: "tab", id: "eggTab-" + t.id,
+        "aria-selected": on ? "true" : "false",
+        on: {
+          click: function () {
+            UI.egg.tab = t.id;
+            UI.view = "egg";
+            render();
+          }
+        }
+      }, [el("span", { class: "egg-seg-emoji", text: t.emoji }), el("span", { class: "egg-seg-label", text: t.label })]));
+    });
+    wrap.appendChild(seg);
+
+    if (UI.egg.tab === "phonics") wrap.appendChild(eggPhonicsList());
+    else if (UI.egg.tab === "pic") wrap.appendChild(eggPictureBoard());
+    else wrap.appendChild(eggStoryList());
+    return eggIndex(wrap);
+  }
+
   /* ---------- 탭바 ---------- */
   var TABS = [
     { id: "today", label: "오늘", icon: "home" },
@@ -9763,6 +10795,7 @@
     stopRecognize();
     Speech.stop();
     if (typeof OutRec !== "undefined") OutRec.stop();
+    if (typeof eggChantStop === "function") eggChantStop(false);
     if (typeof v20StopRecog === "function") v20StopRecog();
     UI.output.diaryNote = "";
     if (id === "exam") UI.view = "exam";
@@ -9887,6 +10920,10 @@
     else if (UI.view === "nodetour") node = viewNodetour();
     else if (UI.view === "nodetourMap") node = viewNodetourMap();
     else if (UI.view === "nodetourPrint") node = viewNodetourPrint();
+    else if (UI.view === "egg") node = viewEgg();
+    else if (UI.view === "eggStory") node = viewEggStory();
+    else if (UI.view === "eggPhonicsSet") node = viewEggPhonicsSet();
+    else if (UI.view === "eggPicQuiz") node = viewEggPicQuiz();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;

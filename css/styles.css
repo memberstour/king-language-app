@@ -3788,3 +3788,220 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
   body[data-screen="nodetourPrint"] .nd-paper-foot { font-size: 7pt; }
   body[data-screen="nodetourPrint"] .nd-paper-mistake { break-inside: avoid; page-break-inside: avoid; }
 }
+
+/* ============================================================
+ *  v22 — 🥚 에그 스토리 · 드라마 파닉스 · 그림 단어
+ * ============================================================ */
+
+.view-egg, .view-egg-story, .view-egg-phonics-set, .view-egg-pic-quiz { padding-bottom: 10px; }
+
+/* 요약 카드 */
+.egg-summary { background: #fffdf5; border-color: #ffeec2; }
+.egg-summary-row { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 9px; }
+.egg-summary-main { flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px; }
+.egg-summary-num { font-size: 22px; font-weight: 900; color: #b35c00; line-height: 1.1; }
+.egg-summary-label { font-size: 10.5px; font-weight: 800; color: #a1743a; }
+.egg-summary-side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.egg-summary-side b { font-size: 13px; font-weight: 900; color: var(--ink); }
+.egg-summary-side span { font-size: 9.5px; font-weight: 800; color: var(--muted-2); }
+
+/* 3분할 탭 */
+.egg-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 4px; }
+.egg-seg-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 2px;
+  border: 2px solid var(--line); border-radius: 14px; background: #fff; cursor: pointer;
+}
+.egg-seg-emoji { font-size: 16px; line-height: 1; }
+.egg-seg-label { font-size: 10.5px; font-weight: 900; color: var(--muted); letter-spacing: -0.3px; }
+.egg-seg-btn.is-active { border-color: #ffd3a3; background: #fff5e9; }
+.egg-seg-btn.is-active .egg-seg-label { color: #b35c00; }
+
+/* 목록 */
+.egg-list { display: flex; flex-direction: column; gap: 9px; }
+.egg-story, .egg-phset {
+  display: flex; align-items: center; gap: 11px; width: 100%; padding: 13px;
+  border: 2px solid var(--line); border-radius: 18px; background: #fff; text-align: left; cursor: pointer;
+}
+.egg-story.is-done, .egg-phset.is-done { border-color: #d9f2c0; background: #fafff4; }
+.egg-story-emoji, .egg-phset-emoji { font-size: 25px; flex: 0 0 auto; }
+.egg-story-copy, .egg-phset-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.egg-story-title, .egg-phset-title { font-size: 13.5px; font-weight: 900; color: var(--ink); }
+.egg-story-sub, .egg-phset-sub { font-size: 10.5px; font-weight: 700; color: var(--muted-2); line-height: 1.4; overflow-wrap: anywhere; }
+.egg-story-meta, .egg-phset-meta { font-size: 10.5px; font-weight: 800; color: #b35c00; }
+.egg-story-state, .egg-phset-state { flex: 0 0 auto; font-size: 11px; font-weight: 900; color: var(--green-dark); }
+
+/* 스토리 머리 */
+.egg-crumb { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.egg-story-head { display: flex; align-items: flex-start; gap: 10px; }
+.egg-story-big { font-size: 30px; line-height: 1; flex: 0 0 auto; }
+
+/* 리듬 챈트 카드 */
+.egg-chant-card { background: #f4f8ff; border-color: #d8e8ff; }
+.egg-chant-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.egg-chant-title { margin: 0; font-size: 13px; font-weight: 900; color: var(--ink); }
+.egg-chant-state { margin: 3px 0 0; font-size: 10.5px; font-weight: 800; color: var(--blue-dark); }
+.egg-chant-btn.is-on { background: #ff9600; border-color: #ff9600; }
+.egg-chant-help { margin: 9px 0 0; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.5; }
+
+/* 문장 카드 */
+.egg-lines { display: flex; flex-direction: column; gap: 8px; }
+.egg-line {
+  display: flex; align-items: flex-start; gap: 9px; width: 100%; padding: 11px 12px;
+  border: 2px solid var(--line); border-radius: 16px; background: #fff; text-align: left; cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.egg-line.is-heard { border-color: #e6f5d5; }
+.egg-line.is-open { background: #fbfdff; border-color: #cfe6f8; }
+.egg-line.is-rhythm { border-color: #ffb84d; background: #fff7e8; box-shadow: 0 0 0 3px #ffe9c2; }
+.egg-line-who { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 44px; }
+.egg-line-emoji { font-size: 19px; line-height: 1.1; }
+.egg-line-name { font-size: 9px; font-weight: 900; color: var(--muted-2); letter-spacing: -0.2px; }
+.egg-line-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.egg-line-en { font-size: 13.5px; font-weight: 800; color: var(--ink); line-height: 1.45; overflow-wrap: anywhere; }
+.egg-line-ko { display: none; font-size: 11px; font-weight: 700; color: #2b7fbf; line-height: 1.45; overflow-wrap: anywhere; }
+.egg-line.is-open .egg-line-ko { display: block; }
+.egg-line-tap { font-size: 9.5px; font-weight: 800; color: #b9c2cf; }
+.egg-line.is-open .egg-line-tap { display: none; }
+.egg-line-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 10px 2px 4px;
+}
+.egg-heard { font-size: 11px; font-weight: 800; color: var(--muted); }
+
+/* 「나라면?」 확장 질문 */
+.egg-exps { display: flex; flex-direction: column; gap: 10px; }
+.egg-exp { padding: 13px; }
+.egg-exp-badge {
+  display: inline-block; margin: 0 0 7px; padding: 3px 8px; border-radius: 9px;
+  background: #f1f7ff; color: #1f7fc0; font-size: 9.5px; font-weight: 900;
+}
+.egg-exp-badge.is-why { background: #fff6e6; color: #b35c00; }
+.egg-exp-ask { margin: 0 0 3px; font-size: 13px; font-weight: 900; color: var(--ink); line-height: 1.4; }
+.egg-exp-askko { margin: 0 0 9px; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.5; }
+.egg-exp-base {
+  display: flex; align-items: center; gap: 7px; padding: 9px 10px; margin-bottom: 8px;
+  background: var(--bg-soft); border-radius: 12px; border: 1.5px solid var(--line);
+}
+.egg-exp-base-label { flex: 0 0 auto; font-size: 9.5px; font-weight: 900; color: var(--muted-2); }
+.egg-exp-base-en { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 800; color: var(--ink); line-height: 1.4; overflow-wrap: anywhere; }
+.egg-swaps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
+.egg-swap {
+  padding: 6px 10px; border-radius: 11px; border: 1.5px solid #d8e8ff; background: #f4f9ff;
+  color: #1f7fc0; font-size: 10.5px; font-weight: 900; cursor: pointer;
+}
+.egg-swap.is-on { background: #1cb0f6; border-color: #1cb0f6; color: #fff; }
+.egg-exp-row { display: flex; align-items: center; gap: 6px; }
+.egg-exp-row-sub { margin-top: 7px; }
+.egg-exp-input {
+  flex: 1 1 auto; min-width: 0; padding: 9px 11px; border-radius: 12px;
+  border: 2px solid var(--line-2); background: #fff; font-size: 12.5px; font-weight: 700;
+  color: var(--ink); font-family: inherit;
+}
+.egg-exp-input:focus { outline: none; border-color: #8fd3fb; }
+.egg-exp-tip { margin: 9px 0 0; font-size: 10px; font-weight: 700; color: var(--muted-2); line-height: 1.5; }
+.egg-exp-fb { margin-top: 9px; padding: 10px 11px; border-radius: 13px; border: 1.5px solid var(--line); background: var(--bg-soft); }
+.egg-exp-fb.is-great { background: var(--green-soft); border-color: var(--green-line); }
+.egg-exp-fb.is-good { background: #f3fbff; border-color: #cdeafd; }
+.egg-exp-fb.is-close { background: #fffaf0; border-color: #ffe3b0; }
+.egg-exp-fb.is-again { background: #fff5f5; border-color: #ffd6d6; }
+.egg-fb-title { margin: 0; font-size: 11.5px; font-weight: 900; color: var(--ink); line-height: 1.4; }
+.egg-fb-desc { margin: 4px 0 0; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+.egg-fb-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.egg-whys { display: flex; flex-direction: column; gap: 6px; }
+.egg-why-opt {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 9px 11px;
+  border: 2px solid var(--line); border-radius: 13px; background: #fff; text-align: left; cursor: pointer;
+}
+.egg-why-opt.is-good { border-color: var(--green-line); background: var(--green-soft); }
+.egg-why-opt.is-bad { border-color: #ffd6d6; background: #fff7f7; }
+.egg-why-en { font-size: 12px; font-weight: 800; color: var(--ink); line-height: 1.4; overflow-wrap: anywhere; }
+.egg-why-ko { font-size: 10px; font-weight: 700; color: var(--muted); }
+
+/* 드라마 파닉스 */
+.egg-sounds { display: flex; flex-direction: column; gap: 9px; margin-top: 4px; }
+.egg-sound { padding: 12px 13px; }
+.egg-sound.is-a { background: #f4f9ff; border-color: #d8e8ff; }
+.egg-sound.is-b { background: #fff8f2; border-color: #ffdfc2; }
+.egg-sound-top { display: flex; align-items: baseline; gap: 8px; }
+.egg-sound-ip { font-size: 18px; font-weight: 900; color: var(--ink); letter-spacing: 0.5px; }
+.egg-sound-ko { font-size: 11px; font-weight: 800; color: var(--muted); }
+.egg-sound-tip { margin: 5px 0 9px; font-size: 10.5px; font-weight: 700; color: var(--ink-2); line-height: 1.5; }
+.egg-sound-words { display: flex; flex-wrap: wrap; gap: 6px; }
+.egg-sound-word {
+  padding: 6px 11px; border-radius: 11px; border: 1.5px solid var(--line-2); background: #fff;
+  font-size: 12px; font-weight: 900; color: var(--ink); cursor: pointer;
+}
+.egg-sound-word.is-heard { border-color: var(--green-line); background: var(--green-soft); color: var(--green-dark); }
+.egg-pairs { display: flex; flex-direction: column; gap: 7px; }
+.egg-pair { display: grid; grid-template-columns: 1fr 22px 1fr; align-items: center; gap: 4px; }
+.egg-pair-word {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px;
+  border: 2px solid var(--line); border-radius: 13px; background: #fff; cursor: pointer;
+}
+.egg-pair-word b { font-size: 12.5px; font-weight: 900; color: var(--ink); }
+.egg-pair-word span { font-size: 9.5px; font-weight: 700; color: var(--muted-2); }
+.egg-pair-vs { text-align: center; font-size: 12px; font-weight: 900; color: var(--muted-2); }
+.egg-note {
+  margin: 10px 0 4px; padding: 10px 12px; border-radius: 13px;
+  background: #fffaf0; border: 1.5px solid #ffe3b0; font-size: 10.5px; font-weight: 700;
+  color: #8a6a2f; line-height: 1.55;
+}
+.egg-ph-quiz { display: flex; flex-direction: column; gap: 8px; }
+.egg-ph-q { padding: 11px 12px; border: 2px solid var(--line); border-radius: 15px; background: #fff; }
+.egg-ph-q.is-right { border-color: var(--green-line); background: var(--green-soft); }
+.egg-ph-q.is-wrong { border-color: #ffd6d6; background: #fff7f7; }
+.egg-ph-q-top { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+.egg-ph-word { font-size: 14px; font-weight: 900; color: var(--ink); }
+.egg-ph-ko { flex: 1 1 auto; font-size: 10px; font-weight: 700; color: var(--muted-2); }
+.egg-ph-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.egg-ph-opt {
+  padding: 8px 6px; border-radius: 11px; border: 2px solid var(--line-2); background: #fff;
+  font-size: 12.5px; font-weight: 900; color: var(--ink); cursor: pointer;
+}
+.egg-ph-opt.is-answer { border-color: var(--green-line); }
+.egg-ph-opt.is-right { background: var(--green); border-color: var(--green); color: #fff; }
+.egg-ph-opt.is-wrong { background: #ff4b4b; border-color: #ff4b4b; color: #fff; }
+.egg-foot-row { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+/* 그림 단어 */
+.egg-pic-intro { background: #f4fbff; border-color: #d8eefb; }
+.egg-pic-intro-q { margin: 0; font-size: 15px; font-weight: 900; color: var(--ink); }
+.egg-pic-intro-desc { margin: 4px 0 10px; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.5; }
+.egg-pic-intro-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.egg-pic-best { font-size: 10px; font-weight: 800; color: var(--muted-2); }
+.egg-pics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.egg-pic {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 148px; gap: 3px; padding: 12px 8px;
+  border: 2px solid var(--line); border-radius: 16px; background: #fff; cursor: pointer; text-align: center;
+}
+.egg-pic-emoji { font-size: 30px; line-height: 1.1; }
+.egg-pic-ask { font-size: 10px; font-weight: 800; color: var(--muted-2); }
+.egg-pic-kid { display: none; }
+.egg-pic.is-open { border-color: #cfe6f8; background: #f7fcff; }
+.egg-pic.is-open .egg-pic-ask { display: none; }
+.egg-pic.is-open .egg-pic-kid { display: block; }
+.egg-pic-en { display: block; font-size: 12px; font-weight: 900; color: #1f7fc0; line-height: 1.35; overflow-wrap: anywhere; }
+.egg-pic-ko { display: none; font-size: 9.5px; font-weight: 700; color: var(--muted-2); line-height: 1.35; }
+.egg-pic.is-open .egg-pic-ko { display: block; }
+.egg-pic-sip { margin-top: 5px; opacity: 0.55; }
+.egg-pic.is-open .egg-pic-sip { opacity: 1; }
+
+/* 그림 단어 퀴즈 */
+.egg-pq-progress { display: flex; justify-content: space-between; margin: 6px 2px 8px; font-size: 11px; font-weight: 800; color: var(--muted); }
+.egg-pq-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 14px; }
+.egg-pq-emoji { font-size: 58px; line-height: 1.1; }
+.egg-pq-ask { margin: 0 0 6px; font-size: 14px; font-weight: 900; color: var(--ink); }
+.egg-pq-opts { display: flex; flex-direction: column; gap: 7px; width: 100%; }
+.egg-pq-opt {
+  padding: 11px 12px; border-radius: 13px; border: 2px solid var(--line-2); background: #fff;
+  font-size: 12.5px; font-weight: 800; color: var(--ink); text-align: left; cursor: pointer;
+}
+.egg-pq-opt.is-answer { border-color: var(--green-line); background: var(--green-soft); }
+.egg-pq-opt.is-right { background: var(--green); border-color: var(--green); color: #fff; }
+.egg-pq-opt.is-wrong { background: #ff4b4b; border-color: #ff4b4b; color: #fff; }
+.egg-pq-result { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 22px 16px; }
+.egg-pq-result-label { margin: 0; font-size: 11px; font-weight: 800; color: var(--muted); }
+.egg-pq-result-score { margin: 0; font-size: 30px; font-weight: 900; color: var(--green-dark); }
+.egg-pq-result-copy { margin: 2px 0 12px; font-size: 11.5px; font-weight: 700; color: var(--muted); text-align: center; line-height: 1.5; }
+.egg-pq-result-actions { display: flex; gap: 8px; }

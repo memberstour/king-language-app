@@ -14,6 +14,9 @@
   · 입문·한자: 쓰기 연습장(A4) 문제지와 인쇄 뷰
   · v21: 케쌤 5형식 방 채우기·직역vs의역, 영어인바디 9단계 진단·듀얼 멘토 노트,
     한 장 중국어 지도 22장·단골 실수·따라 말하기·A4 요약지/문제지 인쇄
+  · v22: 🥚 에그 스토리 7편 — 문장 카드 콕 눌러 듣기, 리듬 챈트 4박자 강조,
+    「나라면?」 단어 칩 바꾸기·직접 입력 채점·복습 담기, 드라마 파닉스 4세트
+    (소리 쪼개기·최소대립쌍·소리 고르기), 그림 단어 Q&A 12장과 4지선다 8문항
   · 가로 넘침 0건, 콘솔 에러 0건
 """
 import functools
@@ -1054,6 +1057,197 @@ def main():
         page.evaluate("() => { window.KingApp.__ui.view='today'; window.KingApp.render(); }")
         page.wait_for_timeout(200)
         r.check("영어 복귀", page.evaluate("() => window.KingStore.get().lang") == "en")
+
+        # ---------------- v22: 🥚 에그 스토리 · 드라마 파닉스 · 그림 단어 ----------------
+        page.evaluate("() => { window.KingApp.__ui.view='today'; window.KingApp.render(); }")
+        page.wait_for_timeout(250)
+        r.check("에그 스토리 타일", page.locator(".feature-tile", has_text="에그 스토리").count() == 1)
+        r.overflow("v22 오늘")
+        page.locator(".feature-tile", has_text="에그 스토리").click()
+        page.wait_for_timeout(300)
+        r.check("에그 홈", page.evaluate("() => window.KingApp.__ui.view") == "egg")
+        r.check("3분할 탭", page.locator(".egg-seg-btn").count() == 3,
+                page.locator(".egg-seg-btn").count())
+        r.check("스토리 7편", page.locator(".egg-story").count() == 7, page.locator(".egg-story").count())
+        r.check("에그 요약 카드", page.locator(".egg-summary").count() == 1)
+        r.overflow("에그 홈")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "40-egg-home.png"), full_page=True)
+
+        page.click("#eggStory-wakeup")
+        page.wait_for_timeout(300)
+        r.check("스토리 화면", page.evaluate("() => window.KingApp.__ui.view") == "eggStory")
+        r.check("문장 카드 5장", page.locator(".egg-line").count() == 5, page.locator(".egg-line").count())
+        r.check("챈트 카드", page.locator("#eggChant").count() == 1)
+        page.click("#eggLine-0")
+        page.wait_for_timeout(250)
+        r.check("콕 누르면 뜻 펼침", page.locator("#eggLine-0.is-open").count() == 1)
+        r.check("한국어 뜻 보임", page.locator("#eggLine-0 .egg-line-ko").is_visible())
+        r.check("들은 문장 기록", page.evaluate("() => window.KingStore.egg.story('wakeup').heard['0']") == 1)
+        r.check("들은 문장 표시", "1 / 5" in page.inner_text("#eggHeard"), page.inner_text("#eggHeard"))
+        r.overflow("스토리 화면")
+
+        # 리듬 챈트: 켜면 첫 문장이 4박자로 켜지고, 잠시 뒤 다음 문장으로 넘어갑니다.
+        page.click("#eggChant")
+        page.wait_for_timeout(200)
+        r.check("챈트 켜짐", page.evaluate("() => !!(window.KingApp.__ui.egg.chant && window.KingApp.__ui.egg.chant.on)"))
+        r.check("첫 문장 강조", page.locator(".egg-line.is-rhythm").count() == 1,
+                page.locator(".egg-line.is-rhythm").count())
+        page.wait_for_timeout(2200)
+        chant_line = page.evaluate("() => window.KingApp.__ui.egg.chant ? window.KingApp.__ui.egg.chant.line : -1")
+        r.check("챈트가 다음 문장으로", chant_line >= 1, chant_line)
+        r.check("챈트 상태 문구", "번째 문장" in page.inner_text("#eggChantState"), page.inner_text("#eggChantState"))
+        r.check("강조는 한 문장만", page.locator(".egg-line.is-rhythm").count() == 1,
+                page.locator(".egg-line.is-rhythm").count())
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "41-egg-chant.png"))
+        page.click("#eggChant")
+        page.wait_for_timeout(250)
+        r.check("챈트 멈춤", page.locator(".egg-line.is-rhythm").count() == 0)
+        r.check("멈춘 뒤 버튼 문구", "챈트 시작" in page.inner_text("#eggChant"), page.inner_text("#eggChant"))
+
+        # 「나라면?」 — 단어 칩으로 문장 바꾸기 → 채점 → 복습 담기
+        base_val = page.input_value("#eggExpIn-wakeup-swap1")
+        r.check("기본 문장 채워짐", "Good morning, Mom" in base_val, base_val)
+        page.click("#eggSwap-wakeup-swap1-1")
+        page.wait_for_timeout(150)
+        r.check("칩으로 주스로 바뀜", "juice" in page.input_value("#eggExpIn-wakeup-swap1"),
+                page.input_value("#eggExpIn-wakeup-swap1"))
+        page.click("#eggSwap-wakeup-swap1-0")
+        page.wait_for_timeout(150)
+        filled = page.input_value("#eggExpIn-wakeup-swap1")
+        r.check("칩 두 개 반영", filled == "Good morning, Dad! I want some juice.", filled)
+        page.click("#eggExpGo-wakeup-swap1")
+        page.wait_for_timeout(250)
+        r.check("채점 피드백", page.locator("#eggExpFb-wakeup-swap1.is-great").count() == 1)
+        sip_before_egg = page.evaluate("() => window.KingStore.sip.all().filter(i => i.source === 'egg').length")
+        page.click("#eggExpSave-wakeup-swap1")
+        page.wait_for_timeout(250)
+        sip_after_egg = page.evaluate("() => window.KingStore.sip.all().filter(i => i.source === 'egg').length")
+        r.check("확장 문장 복습 담기", sip_after_egg == sip_before_egg + 1, sip_after_egg)
+        r.check("담김 표시", "담김" in page.inner_text("#eggExpSave-wakeup-swap1"),
+                page.inner_text("#eggExpSave-wakeup-swap1"))
+
+        # 직접 써서 채점
+        page.fill("#eggExpIn-wakeup-swap2", "I'm still hungry. Ten more minutes, please.")
+        page.click("#eggExpGo-wakeup-swap2")
+        page.wait_for_timeout(250)
+        r.check("직접 쓴 문장 채점", page.locator("#eggExpFb-wakeup-swap2.is-great").count() == 1)
+        page.click("#eggWhyOpt-wakeup-why1-0")
+        page.wait_for_timeout(250)
+        r.check("열린 질문 피드백", page.locator("#eggExp-wakeup-why1 .egg-exp-fb.is-great").count() == 1)
+        r.check("모범 답 보임", "brush my teeth" in page.inner_text("#eggExp-wakeup-why1"))
+        r.overflow("나라면 확장 질문")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "42-egg-expand.png"), full_page=True)
+
+        page.click("#eggStoryDone")
+        page.wait_for_timeout(250)
+        r.check("스토리 완료 저장", page.evaluate("() => window.KingStore.egg.story('wakeup').done") is True)
+
+        # 드라마 파닉스
+        page.click("#eggBackHome")
+        page.wait_for_timeout(250)
+        page.click("#eggTab-phonics")
+        page.wait_for_timeout(250)
+        r.check("파닉스 목록", page.locator(".egg-phset").count() == 4, page.locator(".egg-phset").count())
+        r.overflow("파닉스 목록")
+        page.click("#eggPhSet-ae")
+        page.wait_for_timeout(300)
+        r.check("파닉스 세트", page.evaluate("() => window.KingApp.__ui.view") == "eggPhonicsSet")
+        r.check("소리 카드 2개", page.locator(".egg-sound").count() == 2)
+        r.check("소리 낱말 8개", page.locator(".egg-sound-word").count() == 8)
+        r.check("최소대립쌍 4쌍", page.locator(".egg-pair").count() == 4)
+        r.check("소리 퀴즈 8문항", page.locator(".egg-ph-q").count() == 8)
+        page.click("#eggSW-ae-a-0")
+        page.wait_for_timeout(200)
+        r.check("소리 낱말 들음 표시", page.locator("#eggSW-ae-a-0.is-heard").count() == 1)
+        r.check("들은 소리 기록", page.evaluate("() => window.KingStore.egg.phonicsSet('ae').heard['cat']") == 1)
+        page.click("#eggPair-ae-1-b")
+        page.wait_for_timeout(150)
+        r.check("최소대립쌍 듣기", page.evaluate("() => window.KingStore.egg.phonicsSet('ae').heard['plane']") == 1)
+        r.overflow("파닉스 세트")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "43-egg-phonics.png"), full_page=True)
+
+        correct0 = page.evaluate("""() => {
+          const set = window.KING_EGG.phonicsById('ae');
+          const q = window.KING_EGG.soundQuiz(set)[0];
+          return q.answer === 'a' ? 0 : 1;
+        }""")
+        page.locator("#eggPhOpt-0-%d" % (1 - correct0)).click()
+        page.wait_for_timeout(250)
+        r.check("틀린 소리 표시", page.locator("#eggPhQ-0.is-wrong").count() == 1)
+        r.check("정답 소리 표시", page.locator("#eggPhOpt-0-%d.is-answer" % correct0).count() == 1)
+        r.check("틀린 소리 복습 담기",
+                page.evaluate("() => window.KingStore.sip.all().filter(i => i.kind === 'sound').length") == 1)
+        page.locator("#eggPhOpt-1-%d" % page.evaluate(
+            "() => { const s = window.KING_EGG.phonicsById('ae'); const q = window.KING_EGG.soundQuiz(s)[1]; return q.answer === 'a' ? 0 : 1; }")).click()
+        page.wait_for_timeout(250)
+        r.check("맞힌 소리 표시", page.locator("#eggPhQ-1.is-right").count() == 1)
+        page.click("#eggPhDone")
+        page.wait_for_timeout(250)
+        r.check("파닉스 완료 저장", page.evaluate("() => window.KingStore.egg.phonicsSet('ae').done") is True)
+
+        # 그림 단어 Q&A
+        page.click("#eggPhBack")
+        page.wait_for_timeout(250)
+        page.click("#eggTab-pic")
+        page.wait_for_timeout(300)
+        r.check("그림 카드 12장", page.locator(".egg-pic").count() == 12, page.locator(".egg-pic").count())
+        r.check("그림 카드 질문", "What is this?" in page.inner_text("#eggPic-cat"))
+        page.locator("#eggPic-cat").click()
+        page.wait_for_timeout(300)
+        r.check("그림 답 펼침", page.locator("#eggPic-cat.is-open").count() == 1)
+        r.check("그림 답 문장", "It's a cat." in page.inner_text("#eggPic-cat"), page.inner_text("#eggPic-cat"))
+        r.check("그림 본 기록", page.evaluate("() => window.KingStore.egg.pictureSeenCount()") == 1)
+        r.overflow("그림 단어")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "44-egg-pictures.png"), full_page=True)
+
+        page.click("#eggPicQuiz")
+        page.wait_for_timeout(300)
+        r.check("그림 퀴즈 화면", page.evaluate("() => window.KingApp.__ui.view") == "eggPicQuiz")
+        r.check("그림 퀴즈 보기 4개", page.locator(".egg-pq-opt").count() == 4)
+        r.check("그림 퀴즈 이모지", page.locator(".egg-pq-emoji").count() == 1)
+        wrong_pq = page.evaluate("""() => {
+          const run = window.KingApp.__ui.egg.picQuiz;
+          const it = run.items[run.idx];
+          return it.options.findIndex(o => o !== it.answer);
+        }""")
+        page.locator(".egg-pq-opt").nth(wrong_pq).click()
+        page.wait_for_timeout(250)
+        r.check("틀린 그림 피드백", page.locator(".egg-exp-fb.is-again").count() == 1)
+        r.check("틀린 그림 복습 담기",
+                page.evaluate("() => window.KingStore.sip.all().filter(i => i.id.indexOf('egg-pic-') === 0).length") == 1)
+        r.overflow("그림 퀴즈")
+        page.click("#eggPqNext")
+        page.wait_for_timeout(200)
+        for _ in range(7):
+            right_pq = page.evaluate("""() => {
+              const run = window.KingApp.__ui.egg.picQuiz;
+              if (!run || run.phase === 'result') return -1;
+              const it = run.items[run.idx];
+              return it.options.indexOf(it.answer);
+            }""")
+            if right_pq < 0:
+                break
+            page.locator(".egg-pq-opt").nth(right_pq).click()
+            page.wait_for_timeout(140)
+            page.click("#eggPqNext")
+            page.wait_for_timeout(160)
+        r.check("그림 퀴즈 결과", page.evaluate("() => window.KingApp.__ui.egg.picQuiz.phase") == "result")
+        r.check("그림 퀴즈 점수", "7 / 8" in page.inner_text("#eggPqScore"), page.inner_text("#eggPqScore"))
+        r.check("그림 퀴즈 기록", page.evaluate("() => window.KingStore.egg.quizStats().best") == 88,
+                page.evaluate("() => window.KingStore.egg.quizStats().best"))
+        r.overflow("그림 퀴즈 결과")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "45-egg-picture-quiz.png"))
+        page.click("#eggPqBoard")
+        page.wait_for_timeout(250)
+        r.check("그림 카드 복귀", page.evaluate("() => window.KingApp.__ui.view") == "egg")
+        page.click(".view-egg .back-link")
+        page.wait_for_timeout(300)
 
         page.wait_for_timeout(200)
         r.check("콘솔 에러 없음", not console_errors, console_errors[:3])
