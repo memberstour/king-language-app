@@ -448,8 +448,10 @@
     var photo = String(o.photo || "");
     var sc = sceneById(o.sceneId);
     // 골고른 상황이 있으면 그것, 사진이 있으면 사진 묘사, 아니면 메모 낱말로 장면을 고릅니다.
+    // 내가 쓴 메모가 먼저, 사진만 있으면 사진 묘사, 어느 장면에도 안 걸리는 메모는 '내 주제'.
+    if (!sc && memo) sc = classify(memo);
     if (!sc && photo) sc = sceneById("photo");
-    if (!sc && memo) sc = classify(memo) || MEMO_SCENE;
+    if (!sc && memo) sc = MEMO_SCENE;
     if (!sc && !memo) return null;
     if (!sc) sc = sceneById("photo");
     return {

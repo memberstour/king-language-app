@@ -992,6 +992,8 @@ def main():
         page.click("#ttBack")
         page.wait_for_timeout(300)
         r.check("v23 프리토크 홈 복귀", page.evaluate("() => window.KingApp.__ui.view") == "tutor")
+        page.fill("#pkMemo", "")
+        page.wait_for_timeout(150)
         page.set_input_files("#pkPhoto", os.path.join(ROOT, "icon-192.png"))
         page.wait_for_timeout(500)
         r.check("v23 사진 미리보기", page.locator(".pk-photo-img").count() == 1)
