@@ -28,6 +28,7 @@ SEED = r"""
   g.localStorage.setItem(key, JSON.stringify({
     version: 1,
     lang: g.APP_DATA.courses[0].code,
+    grade: "basic",
     unit: 1,
     xp: 42,
     daily: {},
@@ -202,7 +203,7 @@ TESTS = r"""
 
   /* --- 2. 첫 화면 --- */
   check("브랜드", txt(ids.topbar).indexOf(D.name) >= 0, txt(ids.topbar).slice(0, 40));
-  check("탭 4개", byClass("tab", ids.tabbar).length === 4, byClass("tab", ids.tabbar).length);
+  check("탭 수", byClass("tab", ids.tabbar).length === (D.mode === "hanja" ? 6 : 4), byClass("tab", ids.tabbar).length);
   var icons = byClass("ico");
   check("아이콘 렌더", icons.length > 0 && icons.some(function (n) { return (n.innerHTML || "").indexOf("<svg") >= 0; }), icons.length);
   check("단원 pill", byClass("pill").length === 14, byClass("pill").length);
@@ -372,7 +373,7 @@ TESTS = r"""
   check("연습 범위 고르기", !!wsSel);
   if (wsSel) {
     if (D.mode === "hanja") {
-      wsSel.value = "all";
+      wsSel.value = "gall";
       wsSel.dispatch("change");
       check("전체 한자 연습장", byClass("ws-item").length === 70, byClass("ws-item").length);
       check("전체 제목", txt(first("ws-title-main")).indexOf("전체") >= 0, txt(first("ws-title-main")));

@@ -64,7 +64,7 @@ def build_zip():
                "beginner/css/styles.css", "beginner/js/data.js", "beginner/js/app.js",
                "beginner/icon-192.png", "beginner/icon-512.png", "beginner/icon-180.png",
                "hanja/index.html", "hanja/manifest.json", "hanja/sw.js",
-               "hanja/css/styles.css", "hanja/js/data.js", "hanja/js/app.js",
+               "hanja/css/styles.css", "hanja/js/data.js", "hanja/js/grades.js", "hanja/js/strokes.js", "hanja/js/app.js",
                "hanja/icon-192.png", "hanja/icon-512.png", "hanja/icon-180.png",
                "tools/make_icons.py", "tools/make_app_icons.py", "tools/deploy.sh"]
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

@@ -6,6 +6,32 @@
 
   var D = global.APP_DATA;
   var KEY = D.storageKey;
+  var G = global.HANJA_GRADES || { grades: [], chars: [], gradeOf: function () { return null; } };
+  // 간격 반복 복습: 맞힐 때마다 다음 복습일이 1·3·7·14·30·60일로 늘어납니다.
+  var SRS_STEPS = [1, 3, 7, 14, 30, 60];
+  // 한국어문회 모의고사 구성 (문항 종류별 개수)
+  var EXAM_PLAN = [
+    ["hunum", 5], ["char", 5], ["reading", 5], ["hun", 3],
+    ["radical", 2], ["strokes", 2], ["anton", 2], ["write", 1]
+  ];
+  var EXAM_PASS = 70;
+  // 반의어(뜻이 반대인 한자) — 두 글자 모두 배정한자에 있을 때만 문제로 냅니다.
+  var ANTONYMS = {
+    "大": "小", "小": "大", "上": "下", "下": "上", "前": "後", "後": "前",
+    "內": "外", "外": "內", "多": "少", "少": "多", "高": "低", "低": "高",
+    "長": "短", "短": "長", "新": "舊", "舊": "新", "強": "弱", "弱": "強",
+    "明": "暗", "暗": "明", "生": "死", "死": "生", "男": "女", "女": "男",
+    "出": "入", "入": "出", "加": "減", "減": "加", "勝": "負", "負": "勝",
+    "富": "貧", "貧": "富", "始": "終", "終": "始", "開": "閉", "閉": "開",
+    "遠": "近", "近": "遠", "早": "晩", "晩": "早", "重": "輕", "輕": "重",
+    "白": "黑", "黑": "白", "東": "西", "西": "東", "南": "北", "北": "南",
+    "左": "右", "右": "左", "天": "地", "地": "天", "買": "賣", "賣": "買",
+    "問": "答", "答": "問", "得": "失", "失": "得", "有": "無", "無": "有",
+    "是": "非", "非": "是", "動": "靜", "靜": "動", "甘": "苦", "苦": "甘",
+    "熱": "寒", "寒": "熱", "深": "淺", "淺": "深", "主": "客", "客": "主",
+    "進": "退", "退": "進", "實": "虛", "虛": "實", "增": "減", "繁": "簡",
+    "簡": "繁", "優": "劣", "劣": "優", "強": "弱", "弱": "強", "親": "疏"
+  };
 
   /* ---------- 날짜·계산 ---------- */
   function pad2(n) { return n < 10 ? "0" + n : String(n); }
@@ -43,12 +69,16 @@
     return {
       version: 1,
       lang: D.courses[0].code,
+      grade: D.defaultGrade || (G.grades[0] && G.grades[0].code) || "basic",
+      newOnly: false,
       unit: 1,
       xp: 0,
       daily: {},
       streak: { count: 0, best: 0, last: null },
       progress: {},
       mastered: {},
+      srs: {},
+      exam: {},
       prefs: {
         sound: true, slow: false, guide: true, gridMode: "ta",
         pen: { width: 9, color: "#1f2937", tool: "pen" },
@@ -63,8 +93,34 @@
     if (!isObj(st)) st = d;
     var codes = D.courses.map(function (c) { return c.code; });
     if (codes.indexOf(st.lang) < 0) st.lang = d.lang;
-    var us = courseOf(st.lang).units;
+    // 급수: 없거나 모르는 값이면 기본(7급)으로 돌아갑니다.
+    var gcodes = gradeOptions().map(function (g) { return g.code; });
+    if (gcodes.indexOf(st.grade) < 0) st.grade = d.grade;
+    if (typeof st.newOnly !== "boolean") st.newOnly = false;
+    if (st.grade === "basic") st.newOnly = false;
+    var us = unitsOfGrade(st);
     st.unit = clamp(Math.floor(Number(st.unit) || 1), 1, us.length);
+    // 간격 반복 복습 기록
+    if (!isObj(st.srs)) st.srs = {};
+    Object.keys(st.srs).forEach(function (ch) {
+      var r = st.srs[ch];
+      if (!isObj(r)) { delete st.srs[ch]; return; }
+      r.box = clamp(Math.floor(Number(r.box) || 0), 0, SRS_STEPS.length);
+      r.wrong = Math.max(0, Math.floor(Number(r.wrong) || 0));
+      r.right = Math.max(0, Math.floor(Number(r.right) || 0));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(r.due || ""))) r.due = dateKey();
+      if (r.last !== "right" && r.last !== "wrong") r.last = null;
+    });
+    if (!isObj(st.exam)) st.exam = {};
+    Object.keys(st.exam).forEach(function (code) {
+      var e = st.exam[code];
+      if (!isObj(e)) { delete st.exam[code]; return; }
+      e.best = clamp(Math.floor(Number(e.best) || 0), 0, 100);
+      e.last = clamp(Math.floor(Number(e.last) || 0), 0, 100);
+      e.total = Math.max(0, Math.floor(Number(e.total) || 0));
+      e.correct = Math.max(0, Math.floor(Number(e.correct) || 0));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(e.at || ""))) e.at = null;
+    });
     st.xp = Math.max(0, Math.floor(Number(st.xp) || 0));
     if (!isObj(st.streak)) st.streak = d.streak;
     st.streak.count = Math.max(0, Math.floor(Number(st.streak.count) || 0));
@@ -132,20 +188,58 @@
     return D.courses[0];
   }
   function course() { return courseOf(get().lang); }
+
+  /* 급수 — 기초 70자 + 한국어문회 7급~3급 */
+  function gradeOptions() {
+    var opts = [{ code: "basic", name: "기초", total: basicItems().length, newTotal: 0, desc: "맛보기 " + basicItems().length + "자" }];
+    (G.grades || []).forEach(function (g) {
+      opts.push({ code: g.code, name: g.name, total: g.total, newTotal: g.newTotal, desc: g.desc });
+    });
+    return opts;
+  }
+  function gradeOption(code) {
+    var opts = gradeOptions();
+    for (var i = 0; i < opts.length; i++) if (opts[i].code === code) return opts[i];
+    return opts[0];
+  }
+  function basicUnits() { return D.courses[0].units; }
+  function basicItems() {
+    var out = [];
+    basicUnits().forEach(function (u) { u.items.forEach(function (it) { out.push(it); }); });
+    return out;
+  }
+  function gradeUnits() { return unitsOfGrade(get()); }
+  function unitsOfGrade(st) {
+    if (!st || st.grade === "basic") return basicUnits();
+    var g = G.gradeOf(st.grade);
+    if (!g) return basicUnits();
+    return st.newOnly && g.unitsNew ? g.unitsNew : g.unitsAll;
+  }
+  function gradeWholeItems(which) {
+    // which: "all" | "new" — 급수 전체(누적) 또는 신습 한자
+    var st = get();
+    if (st.grade === "basic") return basicItems();
+    var g = G.gradeOf(st.grade);
+    if (!g) return basicItems();
+    var units = which === "new" && g.unitsNew ? g.unitsNew : g.unitsAll;
+    var out = [];
+    units.forEach(function (u) { u.items.forEach(function (it) { out.push(it); }); });
+    return out;
+  }
   function unitOf(no) {
-    var us = course().units;
+    var us = gradeUnits();
     return us[clamp(Math.floor(Number(no) || 1), 1, us.length) - 1];
   }
   function unit() { return unitOf(get().unit); }
   function allItems(c) {
     var out = [];
-    (c || course()).units.forEach(function (u) {
+    gradeUnits().forEach(function (u) {
       u.items.forEach(function (it) { out.push(it); });
     });
     return out;
   }
   function learnedCount() {
-    return course().units.filter(function (u) { return !!(get().progress[u.id] && get().progress[u.id].learned); }).length;
+    return gradeUnits().filter(function (u) { return !!(get().progress[u.id] && get().progress[u.id].learned); }).length;
   }
   function markLearned(unitId) {
     var st = get();
@@ -163,7 +257,7 @@
     save();
   }
   function masteredCount(c) {
-    var prefix = (c || course()).code + "-";
+    var prefix = (get().grade === "basic" ? "hanja" : get().grade) + "-";
     return Object.keys(get().mastered).filter(function (k) {
       return k.indexOf(prefix) === 0 && get().mastered[k];
     }).length;
@@ -193,6 +287,66 @@
     };
   }
   function todayXp() { return get().daily[dateKey()] || 0; }
+
+  /* ---------- 간격 반복 복습·오답노트 ---------- */
+  function srsRec(ch) {
+    var st = get();
+    if (!isObj(st.srs[ch])) {
+      st.srs[ch] = { box: 0, due: dateKey(), wrong: 0, right: 0, last: null };
+    }
+    return st.srs[ch];
+  }
+  function srsMark(ch, ok) {
+    if (!ch) return null;
+    var r = srsRec(ch);
+    var today = dateKey();
+    r.last = ok ? "right" : "wrong";
+    if (ok) {
+      r.right += 1;
+      r.box = Math.min(r.box + 1, SRS_STEPS.length);
+      var step = SRS_STEPS[Math.max(0, Math.min(r.box - 1, SRS_STEPS.length - 1))];
+      r.due = addDays(today, step);
+    } else {
+      r.wrong += 1;
+      r.box = 0;
+      r.due = addDays(today, 1);
+    }
+    save();
+    return r;
+  }
+  function charItem(ch) {
+    var c = G.byChar && G.byChar[ch];
+    if (c) return G.itemOf(c, "srs-" + ch);
+    var basics = basicItems();
+    for (var i = 0; i < basics.length; i++) {
+      if (basics[i].text === ch) return basics[i];
+    }
+    return null;
+  }
+  function dueChars() {
+    var st = get();
+    var today = dateKey();
+    return Object.keys(st.srs).filter(function (ch) {
+      var r = st.srs[ch];
+      return r && r.due && r.due <= today && r.wrong + r.right > 0 && charItem(ch);
+    });
+  }
+  function wrongChars() {
+    var st = get();
+    return Object.keys(st.srs).filter(function (ch) {
+      var r = st.srs[ch];
+      return r && r.wrong > 0 && r.last === "wrong" && charItem(ch);
+    }).sort(function (a, b) {
+      return (st.srs[b].wrong - st.srs[a].wrong) || (st.srs[a].due < st.srs[b].due ? -1 : 1);
+    });
+  }
+  function srsStats() {
+    var st = get();
+    var keys = Object.keys(st.srs);
+    var right = 0, wrong = 0;
+    keys.forEach(function (ch) { right += st.srs[ch].right || 0; wrong += st.srs[ch].wrong || 0; });
+    return { studied: keys.length, right: right, wrong: wrong, due: dueChars().length };
+  }
 
   /* ---------- 소리 ---------- */
   var speechOk = !!(global.speechSynthesis && global.SpeechSynthesisUtterance);
@@ -253,6 +407,8 @@
       pen: '<path d="M4 20l4-1 10-10-3-3L5 16l-1 4Z"/><path d="M14 6l3 3"/>',
       cards: '<rect x="3.5" y="6.5" width="12" height="14" rx="2.5"/><path d="M8 4.2h9.5A2.5 2.5 0 0 1 20 6.7V16"/>',
       quiz: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.2 2.4c-.7.3-1 .9-1 1.6"/><path d="M12 17h.01"/>',
+      exam: '<rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 11h7"/><path d="M8.5 15h4.5"/>',
+      review: '<path d="M4 11a8 8 0 0 1 13.7-5.6L20 8"/><path d="M20 4v4h-4"/><path d="M20 13a8 8 0 0 1-13.7 5.6L4 16"/><path d="M4 20v-4h4"/>',
       flame: '<path d="M12 3s5 4.2 5 8.4A5 5 0 0 1 7 11.4C7 7.2 12 3 12 3Z"/>',
       bolt: '<path d="M13 3 5 14h5l-1 7 8-11h-5l1-7Z"/>',
       undo: '<path d="M9 7 5 11l4 4"/><path d="M5 11h8a5 5 0 0 1 0 10"/>',
@@ -1162,8 +1318,62 @@
     if (!top) return;
     clear(top);
     top.appendChild(header());
+    top.appendChild(el("div", { class: "top-row top-row-2" }, [gradeSeg()]));
+    top.appendChild(gradeStatus());
     var seg = courseSeg();
     if (seg) top.appendChild(el("div", { class: "top-row top-row-2" }, [seg]));
+  }
+  function gradeSeg() {
+    return el("div", { class: "seg seg-grade", role: "tablist", "aria-label": "급수 선택" }, gradeOptions().map(function (g) {
+      var active = g.code === get().grade;
+      return el("button", {
+        class: "seg-btn" + (active ? " is-active" : ""), type: "button", role: "tab",
+        "aria-selected": active ? "true" : "false",
+        on: {
+          click: function () {
+            if (g.code === get().grade) return;
+            get().grade = g.code;
+            if (g.code === "basic") get().newOnly = false;
+            get().unit = 1;
+            UI.cardIdx = 0;
+            UI.quiz = null;
+            UI.exam = null;
+            UI.view = "";
+            save();
+            render();
+          }
+        }
+      }, [el("span", { class: "seg-grade-name", text: g.name })]);
+    }));
+  }
+  function gradeStatus() {
+    var g = gradeOption(get().grade);
+    var st = get();
+    var row = el("div", { class: "grade-status" });
+    row.appendChild(el("p", { class: "grade-note", text: g.desc }));
+    if (g.newTotal && g.newTotal < g.total) {
+      var box = el("div", { class: "seg seg-mini", role: "group", "aria-label": "한자 범위" });
+      [[false, "전체 누적 " + g.total + "자"], [true, "신습 " + g.newTotal + "자"]].forEach(function (pair) {
+        var on = !!st.newOnly === pair[0];
+        box.appendChild(el("button", {
+          class: "seg-btn" + (on ? " is-active" : ""), type: "button", "aria-pressed": on ? "true" : "false",
+          on: {
+            click: function () {
+              if (!!get().newOnly === pair[0]) return;
+              get().newOnly = pair[0];
+              get().unit = 1;
+              UI.cardIdx = 0;
+              UI.quiz = null;
+              UI.exam = null;
+              save();
+              render();
+            }
+          }
+        }, [el("span", { text: pair[1] })]));
+      });
+      row.appendChild(box);
+    }
+    return row;
   }
   function renderTab() {
     var tab = roots.tab;
@@ -1179,7 +1389,7 @@
     });
   }
   function unitPills(onPick) {
-    return el("div", { class: "pills", role: "group", "aria-label": "단원 선택" }, course().units.map(function (u) {
+    return el("div", { class: "pills", role: "group", "aria-label": "단원 선택" }, gradeUnits().map(function (u) {
       var active = u.no === get().unit;
       var done = !!(get().progress[u.id] && get().progress[u.id].learned);
       return el("button", {
@@ -1188,6 +1398,27 @@
         on: { click: function () { get().unit = u.no; save(); UI.cardIdx = 0; UI.quiz = null; render(); } }
       }, [el("span", { class: "pill-num", text: done ? "✓" : String(u.no) }), el("span", { class: "pill-emoji", text: u.emoji })]);
     }));
+  }
+  function unitPicker() {
+    var us = gradeUnits();
+    if (us.length <= 24) return unitPills();
+    var sel = el("select", { class: "ws-select unit-jump", id: "unitJump", "aria-label": "단원 찾기" });
+    us.forEach(function (u) {
+      sel.appendChild(el("option", { value: String(u.no), text: "DAY " + u.no + " · " + u.title + (get().progress[u.id] && get().progress[u.id].learned ? " ✓" : "") }));
+    });
+    sel.value = String(get().unit);
+    sel.addEventListener("change", function () {
+      get().unit = clamp(Number(sel.value) || 1, 1, us.length);
+      UI.cardIdx = 0;
+      UI.quiz = null;
+      UI.exam = null;
+      save();
+      render();
+    });
+    return el("div", { class: "unit-picker" }, [
+      el("span", { class: "unit-picker-label", text: us.length + "단원" }),
+      sel
+    ]);
   }
   function audioRow(it) {
     return el("div", { class: "audio-row" }, [
@@ -1199,13 +1430,28 @@
   /* 오늘 */
   function viewToday() {
     var u = unit();
+    var g = gradeOption(get().grade);
     var wrap = el("div", { class: "view" });
     wrap.appendChild(el("div", { class: "day-head" }, [
-      el("p", { class: "eyebrow", text: "DAY " + u.no + " / " + course().units.length }),
+      el("p", { class: "eyebrow", text: g.name + (get().newOnly ? " 신습" : "") + " · DAY " + u.no + " / " + gradeUnits().length }),
       el("h1", { class: "day-title", text: u.title }),
       el("p", { class: "day-goal", text: u.goal })
     ]));
-    wrap.appendChild(unitPills());
+    wrap.appendChild(unitPicker());
+    var due = dueChars().length;
+    var wrongN = wrongChars().length;
+    if (due || wrongN) {
+      wrap.appendChild(el("section", { class: "card review-banner" }, [
+        el("div", { class: "review-banner-copy" }, [
+          el("b", { text: "🔁 오늘 복습 " + due + "자" }),
+          el("span", { text: wrongN ? "오답노트 " + wrongN + "자 · 1·3·7·14·30일 간격으로 다시 봐요" : "틀린 한자를 간격을 두고 다시 봐요" })
+        ]),
+        el("button", {
+          class: "btn btn-blue btn-small", type: "button",
+          on: { click: function () { UI.tab = "review"; UI.view = ""; UI.review = null; render(); } }
+        }, ["복습하기"])
+      ]));
+    }
 
     var listWrap = el("div", { class: "items" });
     u.items.forEach(function (it, i) {
@@ -1215,9 +1461,10 @@
             el("span", { class: "hanja-char", text: it.text }),
             el("div", { class: "hanja-meta" }, [
               el("p", { class: "hanja-read", text: it.read }),
-              el("p", { class: "hanja-ko", text: it.ko }),
-              el("p", { class: "hanja-sub", text: it.radical + " · " + it.strokes + "획" })
-            ])
+              it.ko && it.ko !== it.hun ? el("p", { class: "hanja-ko", text: it.ko }) : null,
+              el("p", { class: "hanja-sub", text: it.radical + " · " + it.strokes + "획" + (it.level ? " · " + it.level : "") })
+            ]),
+            it.level ? el("span", { class: "lv-chip", text: it.level }) : null
           ]),
           el("div", { class: "ex-row" }, (it.ex || []).map(function (w) { return el("span", { class: "ex-chip", text: w }); })),
           el("p", { class: "item-tip", text: it.tip }),
@@ -1396,11 +1643,11 @@
     var cur = u.items[idx];
     var wrap = el("div", { class: "view" });
     wrap.appendChild(el("div", { class: "day-head" }, [
-      el("p", { class: "eyebrow", text: "따라 쓰기 · DAY " + u.no }),
+      el("p", { class: "eyebrow", text: gradeOption(get().grade).name + " · 따라 쓰기 · DAY " + u.no }),
       el("h1", { class: "day-title", text: cur.read + " (" + cur.ko + ")" }),
       el("p", { class: "day-goal", text: u.title + " 단원의 한자를 손으로 익혀요" })
     ]));
-    wrap.appendChild(unitPills());
+    wrap.appendChild(unitPicker());
     wrap.appendChild(el("div", { class: "char-chips" }, u.items.map(function (it, i) {
       return el("button", {
         class: "char-chip" + (i === idx ? " is-active" : ""), type: "button",
@@ -1414,7 +1661,7 @@
         el("span", { class: "focus-ch hanja", text: cur.text }),
         el("div", { class: "focus-meta" }, [
           el("p", { class: "focus-read", text: cur.read }),
-          el("p", { class: "focus-ko", text: cur.ko + " · " + cur.radical + " · " + cur.strokes + "획" }),
+          el("p", { class: "focus-ko", text: cur.ko + " · " + cur.radical + " · " + cur.strokes + "획" + (cur.level ? " · " + cur.level : "") }),
           el("div", { class: "ex-row" }, (cur.ex || []).map(function (w) { return el("span", { class: "ex-chip", text: w }); })),
           el("button", {
             class: "btn btn-blue btn-small", type: "button",
@@ -1457,23 +1704,35 @@
     return best || String(text || "");
   }
   function defaultSheetState() {
-    return { lang: get().lang, scope: D.mode === "hanja" ? "unit" : "letters", group: 0, unit: get().unit };
+    return { lang: get().lang, scope: D.mode === "hanja" ? "unit" : "letters", group: 0, unit: get().unit, page: 0, which: "all" };
   }
+  var SHEET_PER_PAGE = 14;  // A4 한 장(두 단 7줄)에 맞는 칸 수
   function openWriteSheet() {
     UI.sheet = defaultSheetState();
     UI.view = "sheet";
     render();
   }
+  function sheetSetItems() {
+    var s = UI.sheet || defaultSheetState();
+    if (D.mode !== "hanja") return unitOf(Number(s.unit) || 1).items;
+    if (s.scope === "grade" || s.scope === "all") return gradeWholeItems(s.scope === "grade" ? (s.which || "all") : "all");
+    return unitOf(Number(s.unit) || 1).items;
+  }
   function sheetBlocks() {
     var c = course();
     var s = UI.sheet || defaultSheetState();
     if (D.mode === "hanja") {
-      var list = s.scope === "all" ? allItems(c) : unitOf(Number(s.unit) || 1).items;
+      var full = sheetSetItems();
+      var per = get().grade === "basic" ? 1000 : SHEET_PER_PAGE;
+      var pages = Math.max(1, Math.ceil(full.length / per));
+      var page = clamp(Math.floor(Number(s.page) || 0), 0, pages - 1);
+      s.page = page;
+      var list = full.slice(page * per, (page + 1) * per);
       return list.map(function (it) {
         return {
           main: it.text, pair: false,
           title: it.read + " · " + it.ko,
-          meta: "부수 " + it.radical + " · " + it.strokes + "획",
+          meta: "부수 " + it.radical + " · " + it.strokes + "획" + (it.level ? " · " + it.level : ""),
           foot: (it.ex || []).join(" · ")
         };
       });
@@ -1500,9 +1759,17 @@
   function sheetTitle() {
     var c = course(), s = UI.sheet || defaultSheetState();
     if (D.mode === "hanja") {
-      if (s.scope === "all") return "한자 " + allItems(c).length + "자 전체 쓰기 연습장";
+      var full = sheetSetItems();
+      var per = get().grade === "basic" ? 1000 : SHEET_PER_PAGE;
+      var pages = Math.max(1, Math.ceil(full.length / per));
+      var page = clamp(Math.floor(Number(s.page) || 0), 0, pages - 1);
+      var pageTxt = pages > 1 ? " · " + (page + 1) + "/" + pages + "장" : "";
+      if (s.scope === "grade" || s.scope === "all") {
+        var which = s.scope === "grade" ? (s.which || "all") : "all";
+        return gradeOption(get().grade).name + (which === "new" ? " 신습" : " 누적") + " 전체 " + full.length + "자 쓰기 연습장" + pageTxt;
+      }
       var u = unitOf(Number(s.unit) || 1);
-      return "DAY " + u.no + " " + u.title + " 쓰기 연습장";
+      return gradeOption(get().grade).name + " DAY " + u.no + " " + u.title + " 쓰기 연습장" + pageTxt;
     }
     if (s.scope === "unit") {
       var un = unitOf(Number(s.unit) || 1);
@@ -1516,31 +1783,60 @@
     var c = course(), s = UI.sheet || defaultSheetState();
     var sel = el("select", { class: "ws-select", id: "wsScope", "aria-label": "연습 범위" });
     if (D.mode === "hanja") {
+      var g = gradeOption(get().grade);
       var og = el("optgroup", { label: "단원" });
-      c.units.forEach(function (u) {
+      gradeUnits().forEach(function (u) {
         og.appendChild(el("option", { value: "u" + u.no, text: "DAY " + u.no + " · " + u.title + " (" + u.items.length + "자)" }));
       });
       sel.appendChild(og);
-      sel.appendChild(el("option", { value: "all", text: "전체 " + allItems(c).length + "자" }));
-      sel.value = s.scope === "all" ? "all" : "u" + (Number(s.unit) || 1);
-    } else {
-      var g = el("optgroup", { label: "글자 세트" });
-      ((D.writing && D.writing[c.code] ? D.writing[c.code].groups : []) || []).forEach(function (grp, i) {
-        g.appendChild(el("option", { value: "g" + i, text: grp.title + " · " + grp.letters.length + "자" }));
-      });
-      sel.appendChild(g);
-      var og2 = el("optgroup", { label: "단원 낱말" });
-      c.units.forEach(function (u) {
-        og2.appendChild(el("option", { value: "u" + u.no, text: "DAY " + u.no + " · " + u.title }));
-      });
+      var og2 = el("optgroup", { label: g.name + " 전체" });
+      og2.appendChild(el("option", { value: "gall", text: "누적 전체 " + gradeWholeItems("all").length + "자" }));
+      if (g.newTotal && g.newTotal < g.total) {
+        og2.appendChild(el("option", { value: "gnew", text: "이번 급수 신습 " + gradeWholeItems("new").length + "자" }));
+      }
       sel.appendChild(og2);
+      if (s.scope === "grade" || s.scope === "all") sel.value = s.scope === "grade" && s.which === "new" ? "gnew" : "gall";
+      else sel.value = "u" + (Number(s.unit) || 1);
+    } else {
+      var grp = el("optgroup", { label: "글자 세트" });
+      ((D.writing && D.writing[c.code] ? D.writing[c.code].groups : []) || []).forEach(function (gg, i) {
+        grp.appendChild(el("option", { value: "g" + i, text: gg.title + " · " + gg.letters.length + "자" }));
+      });
+      sel.appendChild(grp);
+      var og3 = el("optgroup", { label: "단원 낱말" });
+      c.units.forEach(function (u) {
+        og3.appendChild(el("option", { value: "u" + u.no, text: "DAY " + u.no + " · " + u.title }));
+      });
+      sel.appendChild(og3);
       sel.value = s.scope === "unit" ? "u" + (Number(s.unit) || 1) : "g" + (Number(s.group) || 0);
     }
     sel.addEventListener("change", function () {
       var v = String(sel.value);
-      if (v === "all") { UI.sheet.scope = "all"; }
+      UI.sheet.page = 0;
+      if (v === "gall") { UI.sheet.scope = "grade"; UI.sheet.which = "all"; }
+      else if (v === "gnew") { UI.sheet.scope = "grade"; UI.sheet.which = "new"; }
       else if (v.charAt(0) === "g") { UI.sheet.scope = "letters"; UI.sheet.group = Number(v.slice(1)) || 0; }
       else { UI.sheet.scope = "unit"; UI.sheet.unit = Number(v.slice(1)) || 1; }
+      render();
+    });
+    return sel;
+  }
+  function sheetPageSelect() {
+    var s = UI.sheet || defaultSheetState();
+    if (D.mode !== "hanja") return null;
+    var full = sheetSetItems();
+    var per = get().grade === "basic" ? 1000 : SHEET_PER_PAGE;
+    var pages = Math.max(1, Math.ceil(full.length / per));
+    if (pages <= 1) return null;
+    var sel = el("select", { class: "ws-select", id: "wsPage", "aria-label": "인쇄 장" });
+    for (var i = 0; i < pages; i++) {
+      var from = i * per + 1;
+      var to = Math.min(full.length, (i + 1) * per);
+      sel.appendChild(el("option", { value: String(i), text: (i + 1) + "장 · " + from + "~" + to + "자" }));
+    }
+    sel.value = String(clamp(Math.floor(Number(s.page) || 0), 0, pages - 1));
+    sel.addEventListener("change", function () {
+      UI.sheet.page = Number(sel.value) || 0;
       render();
     });
     return sel;
@@ -1600,12 +1896,17 @@
     ]));
     var opt = el("section", { class: "card ws-options" }, [
       el("p", { class: "ws-opt-label", text: "연습 범위" }),
-      sheetSelect(),
-      el("p", { class: "ws-opt-label", text: "연습 언어" })
+      sheetSelect()
     ]);
+    var pageSel = sheetPageSelect();
+    if (pageSel) {
+      opt.appendChild(el("p", { class: "ws-opt-label", text: "인쇄 장" }));
+      opt.appendChild(pageSel);
+    }
+    opt.appendChild(el("p", { class: "ws-opt-label", text: "연습 언어" }));
     var seg = sheetLangSeg();
     if (seg) opt.appendChild(seg);
-    else opt.appendChild(el("p", { class: "ws-opt-note", text: D.mode === "hanja" ? "한자 14단원 " + allItems(c).length + "자" : c.name }));
+    else opt.appendChild(el("p", { class: "ws-opt-note", text: D.mode === "hanja" ? gradeOption(get().grade).name + " " + gradeUnits().length + "단원 " + allItems(c).length + "자" : c.name }));
     opt.appendChild(el("button", {
       class: "btn btn-primary btn-wide ws-print", type: "button", id: "wsPrint",
       on: { click: function () { try { if (global.print) global.print(); } catch (e) { /* 인쇄를 못 여는 브라우저 */ } } }
@@ -1626,7 +1927,7 @@
     blocks.forEach(function (b, i) { grid.appendChild(writeBlock(b, i)); });
     paper.appendChild(grid);
     wrap.appendChild(paper);
-    wrap.appendChild(el("p", { class: "ws-note", text: "💡 인쇄하면 A4 두 단으로 나와요. 아이폰 사파리에서는 공유 → 프린트 → PDF로 저장하면 파일로 남길 수 있어요." }));
+    wrap.appendChild(el("p", { class: "ws-note", text: "💡 인쇄하면 A4 두 단으로 나와요. 한 장에 " + SHEET_PER_PAGE + "자씩, 급수가 크면 장을 골라 뽑으세요. 아이폰 사파리에서는 공유 → 프린트 → PDF로 저장하면 파일로 남길 수 있어요." }));
     return wrap;
   }
 
@@ -1684,13 +1985,14 @@
     wrap.appendChild(el("div", { class: "flash-actions" }, [
       el("button", {
         class: "btn btn-ghost", type: "button",
-        on: { click: function () { UI.cardIdx = (idx + 1) % u.items.length; UI.flipped = false; render(); } }
+        on: { click: function () { srsMark(it.text, false); UI.cardIdx = (idx + 1) % u.items.length; UI.flipped = false; render(); } }
       }, ["아직 몰라요"]),
       el("button", {
         class: "btn btn-primary", type: "button",
         on: {
           click: function () {
             markMastered(it.id, true);
+            srsMark(it.text, true);
             UI.cardIdx = (idx + 1) % u.items.length;
             UI.flipped = false;
             render();
@@ -1745,7 +2047,7 @@
         el("button", { class: "btn btn-ghost", type: "button", on: { click: function () { UI.quiz = null; render(); } } }, ["다시 풀기"]),
         el("button", {
           class: "btn btn-primary", type: "button",
-          on: { click: function () { get().unit = Math.min(course().units.length, u.no + 1); UI.quiz = null; UI.tab = "today"; save(); render(); } }
+          on: { click: function () { get().unit = Math.min(gradeUnits().length, u.no + 1); UI.quiz = null; UI.tab = "today"; save(); render(); } }
         }, ["다음 단원"])
       ]));
       return wrap;
@@ -1783,6 +2085,7 @@
             cur.correct = !!o.correct;
             q.total += 1;
             if (o.correct) { q.correct += 1; addXp(2); }
+            srsMark(it.text, !!o.correct);
             render();
           }
         }
@@ -1811,18 +2114,591 @@
     return wrap;
   }
 
+  /* ---------- 실전 모의고사 ---------- */
+  var EXAM_TYPES = {
+    hunum: "훈·음 고르기", char: "한자 고르기", reading: "독음 고르기",
+    hun: "훈 고르기", radical: "부수 고르기", strokes: "획수 고르기",
+    anton: "반의어", write: "직접 쓰기"
+  };
+
+  function uniqueElse(correct, values) {
+    var out = [];
+    values.forEach(function (v) {
+      if (v && v !== correct && out.indexOf(v) < 0) out.push(v);
+    });
+    return out.slice(0, 3);
+  }
+  function buildOptions(correct, values) {
+    var opts = uniqueElse(correct, shuffle(values)).map(function (t) { return { text: t, correct: false }; });
+    opts.push({ text: correct, correct: true });
+    return shuffle(opts);
+  }
+  function radicalLabel(r) {
+    return G.radicalLabel ? G.radicalLabel(r) : r;
+  }
+
+  function makeExam() {
+    var pool = allItems();
+    if (!pool.length) return [];
+    var byCh = {};
+    pool.forEach(function (it) { byCh[it.text] = it; });
+    var chars = pool.map(function (it) { return it.text; });
+    var reads = pool.map(function (it) { return it.read; });
+    var huns = pool.map(function (it) { return it.hun; });
+    var radicals = pool.map(function (it) { return radicalLabel(it.radical); });
+    var strokes = pool.map(function (it) { return it.strokes + "획"; });
+    var words = [], seenWord = {};
+    pool.forEach(function (it) {
+      (it.exj || []).forEach(function (w) {
+        if (!seenWord[w.j] && w.j.length >= 2 && w.j.length <= 3) { seenWord[w.j] = 1; words.push(w); }
+      });
+    });
+    var qs = [], used = {};
+    function take() {
+      var cand = shuffle(pool.filter(function (it) { return !used[it.text]; }));
+      if (!cand.length) cand = shuffle(pool);
+      return cand[0] || null;
+    }
+    function push(q) {
+      if (!q) return;
+      if (q.item) used[q.item.text] = 1;
+      q.answered = false;
+      q.picked = null;
+      q.correct = null;
+      qs.push(q);
+    }
+    EXAM_PLAN.forEach(function (pair) {
+      var type = pair[0], n = pair[1];
+      for (var k = 0; k < n; k++) {
+        var it, q = null;
+        if (type === "reading") {
+          var wl = words.filter(function (w) { return !used["w:" + w.j]; });
+          var w = shuffle(wl)[0];
+          if (w) {
+            used["w:" + w.j] = 1;
+            q = {
+              type: type, item: null, word: w,
+              prompt: w.j, sub: "다음 한자어의 독음(읽는 소리)을 고르세요",
+              options: buildOptions(w.h, words.map(function (x) { return x.h; }))
+            };
+          }
+        } else if (type === "anton") {
+          var cands = pool.filter(function (x) { return ANTONYMS[x.text] && byCh[ANTONYMS[x.text]] && !used[x.text]; });
+          it = shuffle(cands)[0];
+          if (it) {
+            q = {
+              type: type, item: it,
+              prompt: it.text + " (" + it.read + ")",
+              sub: "뜻이 반대인 한자를 고르세요",
+              options: buildOptions(ANTONYMS[it.text], chars)
+            };
+          }
+        } else {
+          it = take();
+          if (!it) break;
+          if (type === "hunum") {
+            q = { type: type, item: it, prompt: it.text, sub: "이 한자의 훈과 음은?", options: buildOptions(it.read, reads) };
+          } else if (type === "char") {
+            q = { type: type, item: it, prompt: it.read, sub: "훈과 음에 맞는 한자를 고르세요", options: buildOptions(it.text, chars) };
+          } else if (type === "hun") {
+            q = { type: type, item: it, prompt: it.text, sub: "이 한자의 훈(뜻)은?", options: buildOptions(it.hun, huns) };
+          } else if (type === "radical") {
+            q = { type: type, item: it, prompt: it.text, sub: "이 한자의 부수는?", options: buildOptions(radicalLabel(it.radical), radicals) };
+          } else if (type === "strokes") {
+            q = { type: type, item: it, prompt: it.text, sub: "이 한자의 총 획수는?", options: buildOptions(it.strokes + "획", strokes) };
+          } else if (type === "write") {
+            q = { type: type, item: it, prompt: it.read, sub: "훈과 음에 맞는 한자를 손으로 써 보세요", options: [] };
+          }
+        }
+        push(q);
+      }
+    });
+    return shuffle(qs);
+  }
+
+  function startExam() {
+    var qs = makeExam();
+    UI.exam = {
+      qs: qs, idx: 0, total: qs.length, correct: 0, done: false,
+      wrong: [], grade: get().grade, newOnly: !!get().newOnly
+    };
+    UI.view = "";
+    UI.tab = "exam";
+    render();
+  }
+  function examAnswer(q, ok) {
+    var ex = UI.exam;
+    if (!ex || q.answered) return;
+    q.answered = true;
+    q.correct = !!ok;
+    if (ok) { ex.correct += 1; addXp(2); } else if (q.item) { ex.wrong.push(q); }
+    if (q.item) srsMark(q.item.text, !!ok);
+    if (ex.idx + 1 >= ex.total) {
+      ex.done = true;
+      var pct = ex.total ? Math.round((ex.correct / ex.total) * 100) : 0;
+      var st = get();
+      var key = ex.grade + (ex.newOnly ? "-new" : "");
+      var prev = isObj(st.exam[key]) ? st.exam[key] : { best: 0, last: 0 };
+      st.exam[key] = {
+        best: Math.max(prev.best || 0, pct), last: pct,
+        total: ex.total, correct: ex.correct, at: dateKey()
+      };
+      save();
+    } else {
+      ex.idx += 1;
+    }
+    render();
+  }
+  function examScore(ex) {
+    return ex.total ? Math.round((ex.correct / ex.total) * 100) : 0;
+  }
+
+  function viewExam() {
+    if (!UI.exam) return viewExamIntro();
+    if (UI.exam.done) return viewExamResult();
+    var ex = UI.exam;
+    var q = ex.qs[ex.idx];
+    var wrap = el("div", { class: "view" });
+    wrap.appendChild(el("div", { class: "day-head" }, [
+      el("p", { class: "eyebrow", text: "실전 모의고사 · " + gradeOption(ex.grade).name + (ex.newOnly ? " 신습" : "") + " · 합격 70%" }),
+      el("h1", { class: "day-title", text: (ex.idx + 1) + " / " + ex.total + " 문제" }),
+      el("p", { class: "day-goal", text: (EXAM_TYPES[q.type] || "문제") + " · 지금까지 " + ex.correct + "문제 정답" })
+    ]));
+    var prompt = el("section", { class: "quiz-card exam-card" });
+    prompt.appendChild(el("p", { class: "exam-type", text: EXAM_TYPES[q.type] || "" }));
+    if (q.type === "reading") {
+      prompt.appendChild(el("p", { class: "exam-word", text: q.prompt }));
+      prompt.appendChild(el("button", {
+        class: "btn btn-blue btn-small", type: "button",
+        on: { click: function () { speak(q.prompt, 0.8, "ko-KR"); } }
+      }, [ico("speaker"), "한자어 읽기"]));
+    } else if (q.type === "char" || q.type === "write") {
+      prompt.appendChild(el("p", { class: "exam-read", text: q.prompt }));
+    } else {
+      prompt.appendChild(el("p", { class: "quiz-char", text: q.prompt }));
+      prompt.appendChild(el("button", {
+        class: "btn btn-blue btn-small", type: "button",
+        on: { click: function () { speak(q.item.read, 0.8, "ko-KR"); } }
+      }, [ico("speaker"), "훈·음 듣기"]));
+    }
+    prompt.appendChild(el("p", { class: "quiz-q", text: q.sub }));
+    wrap.appendChild(prompt);
+
+    if (q.type === "write") {
+      var box = el("div", { class: "write-box" }, [el("span", { class: "write-box-hint", text: "여기에 손가락으로 써 보세요" })]);
+      if (!q.answered && !q.reveal) {
+        var canvas = el("canvas", { class: "write-canvas", width: "320", height: "320" });
+        box.appendChild(canvas);
+        hookWriteCanvas(canvas);
+      } else {
+        box.appendChild(el("span", { class: "write-answer-char", text: q.item.text }));
+      }
+      wrap.appendChild(box);
+      if (!q.answered) {
+        wrap.appendChild(el("button", {
+          class: "btn btn-primary btn-wide", type: "button",
+          on: { click: function () { q.answered = false; q.reveal = true; render(); } }
+        }, ["정답 보기"]));
+        if (q.reveal) {
+          wrap.appendChild(el("p", { class: "reveal", text: q.item.text + " · " + q.item.read + " · " + q.item.strokes + "획" }));
+          wrap.appendChild(el("div", { class: "flash-actions" }, [
+            el("button", { class: "btn btn-ghost", type: "button", on: { click: function () { examAnswer(q, false); } } }, ["틀렸어요"]),
+            el("button", { class: "btn btn-primary", type: "button", on: { click: function () { examAnswer(q, true); } } }, ["맞았어요 ✓"])
+          ]));
+        }
+      } else {
+        wrap.appendChild(el("div", { class: "banner " + (q.correct ? "good" : "bad") }, [q.correct ? "정답이에요! +2 XP" : "아쉬워요. 정답을 확인해 보세요."]));
+        wrap.appendChild(el("p", { class: "reveal", text: q.item.text + " · " + q.item.read }));
+      }
+    } else {
+      var opts = el("div", { class: "options" }, q.options.map(function (o) {
+        return el("button", {
+          class: "option" + (q.answered ? " is-locked" : "") + (q.answered && o.correct ? " is-correct" : "") +
+            (q.answered && !o.correct && q.picked === o.text ? " is-wrong" : ""),
+          type: "button",
+          on: {
+            click: function () {
+              if (q.answered) return;
+              q.picked = o.text;
+              examAnswer(q, !!o.correct);
+            }
+          }
+        }, [el("span", { class: "option-text", text: o.text }), q.answered && o.correct ? ico("check") : null]);
+      }));
+      wrap.appendChild(opts);
+    }
+    return wrap;
+  }
+
+  // 시험지에서 손으로 쓴 글씨는 채점하지 않습니다. 연습용 빈 판만 그려 줍니다.
+  function hookWriteCanvas(canvas) {
+    if (!canvas || !canvas.getContext) return;
+    var ctx;
+    try { ctx = canvas.getContext("2d"); } catch (e) { return; }
+    if (!ctx) return;
+    var dpr = Math.min(global.devicePixelRatio || 1, 3);
+    var size = 300;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    canvas.style.width = "100%";
+    canvas.style.maxWidth = "300px";
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, size, size);
+    ctx.strokeStyle = "#e5e7eb";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(size / 2, 0); ctx.lineTo(size / 2, size);
+    ctx.moveTo(0, size / 2); ctx.lineTo(size, size / 2);
+    ctx.moveTo(0, 0); ctx.lineTo(size, size);
+    ctx.moveTo(size, 0); ctx.lineTo(0, size);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "#1f2937";
+    ctx.lineWidth = 7;
+    ctx.lineCap = "round";
+    var drawing = false;
+    function pos(e) {
+      var r = canvas.getBoundingClientRect();
+      var x = (e.clientX - r.left) * (size / (r.width || size));
+      var y = (e.clientY - r.top) * (size / (r.height || size));
+      return { x: x, y: y };
+    }
+    canvas.addEventListener("pointerdown", function (e) { drawing = true; var p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+    canvas.addEventListener("pointermove", function (e) { if (!drawing) return; var p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+    canvas.addEventListener("pointerup", function () { drawing = false; });
+    canvas.addEventListener("pointerleave", function () { drawing = false; });
+  }
+
+  function viewExamIntro() {
+    var g = gradeOption(get().grade);
+    var key = get().grade + (get().newOnly ? "-new" : "");
+    var rec = get().exam[key];
+    var pool = allItems();
+    var wrap = el("div", { class: "view" });
+    wrap.appendChild(el("div", { class: "day-head" }, [
+      el("p", { class: "eyebrow", text: "한국어문회 유형 · " + g.name }),
+      el("h1", { class: "day-title", text: "실전 모의고사" }),
+      el("p", { class: "day-goal", text: (get().newOnly ? "신습" : "누적") + " " + pool.length + "자에서 25문항 · 70% 이상이면 합격이에요" })
+    ]));
+    wrap.appendChild(el("section", { class: "card exam-intro" }, [
+      el("div", { class: "exam-stat" }, [
+        el("div", {}, [el("b", { text: String(pool.length) }), el("span", { text: "출제 범위" })]),
+        el("div", {}, [el("b", { text: "25" }), el("span", { text: "문항" })]),
+        el("div", {}, [el("b", { text: "70%" }), el("span", { text: "합격선" })]),
+        el("div", {}, [el("b", { text: rec ? rec.best + "%" : "-" }), el("span", { text: "최고 점수" })])
+      ]),
+      el("p", { class: "item-tip", text: rec ? "지난번 " + rec.last + "% · " + rec.correct + "/" + rec.total + " (" + rec.at + ")" : "처음 치르는 모의고사예요. 시간 제한 없이 풀 수 있어요." }),
+      el("div", { class: "exam-types" }, Object.keys(EXAM_TYPES).map(function (k) {
+        return el("span", { class: "ex-chip", text: EXAM_TYPES[k] });
+      }))
+    ]));
+    wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", on: { click: startExam } }, ["모의고사 시작 · 25문항"]));
+    wrap.appendChild(el("button", {
+      class: "btn btn-ghost btn-wide", type: "button",
+      on: { click: function () { openExamPaper(); } }
+    }, [ico("printer"), "A4 모의시험지 뽑기 (문제지 + 정답지)"]));
+    wrap.appendChild(el("p", { class: "foot-note", text: "틀린 문제는 자동으로 오답노트에 담기고, 1·3·7·14·30일 간격으로 다시 나옵니다." }));
+    return wrap;
+  }
+
+  function viewExamResult() {
+    var ex = UI.exam;
+    var pct = examScore(ex);
+    var pass = pct >= EXAM_PASS;
+    var wrap = el("div", { class: "view" });
+    wrap.appendChild(el("div", { class: "day-head" }, [
+      el("p", { class: "eyebrow", text: "모의고사 결과 · " + gradeOption(ex.grade).name }),
+      el("h1", { class: "day-title", text: pass ? "합격권이에요 🎉" : "조금 더 다듬어요" }),
+      el("p", { class: "day-goal", text: ex.correct + " / " + ex.total + "문항 정답 · 합격 기준 70%" })
+    ]));
+    wrap.appendChild(el("div", { class: "result-card" }, [
+      el("p", { class: "result-score", text: pct + "%" }),
+      el("p", { class: "result-copy" + (pass ? "" : " is-bad"), text: pass ? "실제 시험에서도 이 정도면 합격선을 넘어요." : "70%까지 " + Math.max(0, Math.ceil(ex.total * 0.7) - ex.correct) + "문항이 모자라요." })
+    ]));
+    if (ex.wrong.length) {
+      wrap.appendChild(el("div", { class: "section-head" }, [el("h2", { class: "group-title", text: "틀린 한자 " + ex.wrong.length + "개" })]));
+      wrap.appendChild(el("div", { class: "wrong-list" }, ex.wrong.map(function (q) {
+        return el("div", { class: "wrong-row" }, [
+          el("span", { class: "wrong-char", text: q.item ? q.item.text : q.prompt }),
+          el("span", { class: "wrong-read", text: q.item ? q.item.read + " · " + q.item.strokes + "획" : "" }),
+          el("span", { class: "wrong-tag", text: EXAM_TYPES[q.type] || "" })
+        ]);
+      })));
+    }
+    if (ex.wrong.length) {
+      wrap.appendChild(el("button", {
+        class: "btn btn-primary btn-wide", type: "button",
+        on: {
+          click: function () {
+            var wrong = ex.wrong;
+            UI.exam = {
+              qs: wrong.map(function (q) { return { type: q.type, item: q.item, prompt: q.prompt, sub: q.sub, options: q.options, word: q.word, answered: false, picked: null, correct: null }; }),
+              idx: 0, total: wrong.length, correct: 0, done: false, wrong: [], grade: ex.grade, newOnly: ex.newOnly
+            };
+            render();
+          }
+        }
+      }, ["틀린 문제만 다시 풀기 (" + ex.wrong.length + ")"]));
+    }
+    wrap.appendChild(el("div", { class: "flash-actions" }, [
+      el("button", { class: "btn btn-ghost", type: "button", on: { click: function () { UI.exam = null; startExam(); } } }, ["새 모의고사"]),
+      el("button", { class: "btn btn-ghost", type: "button", on: { click: function () { UI.tab = "review"; UI.view = ""; UI.review = null; render(); } } }, ["복습 탭"])
+    ]));
+    wrap.appendChild(el("button", { class: "btn btn-ghost btn-wide", type: "button", on: { click: openExamPaper } }, [ico("printer"), "이 급수 A4 시험지 뽑기"]));
+    return wrap;
+  }
+
+  /* ---------- A4 모의시험지 ---------- */
+  function openExamPaper() {
+    UI.paper = { grade: get().grade, newOnly: !!get().newOnly, qs: makeExam(), answers: true };
+    UI.view = "paper";
+    render();
+  }
+  function paperAnswerText(q) {
+    if (q.type === "write") return q.item ? q.item.text : "";
+    var o = (q.options || []).filter(function (x) { return x.correct; })[0];
+    return o ? o.text : "";
+  }
+  function viewExamPaper() {
+    if (!UI.paper) UI.paper = { grade: get().grade, newOnly: !!get().newOnly, qs: makeExam(), answers: true };
+    var p = UI.paper;
+    var g = gradeOption(p.grade);
+    var wrap = el("div", { class: "view view-sheet" });
+    wrap.appendChild(el("div", { class: "sheet-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "paperBack", on: { click: function () { UI.view = ""; UI.tab = "exam"; render(); } } }, [ico("back"), "시험 탭"]),
+      el("span", { class: "sheet-nav-sum", text: p.qs.length + "문항" })
+    ]));
+    wrap.appendChild(el("div", { class: "day-head" }, [
+      el("p", { class: "eyebrow", text: D.name + " · A4 모의시험지" }),
+      el("h1", { class: "day-title", text: "🖨️ 문제지 + 정답지" }),
+      el("p", { class: "day-goal", text: "한국어문회 유형 25문항. 인쇄하거나 PDF로 저장해 종이에서 풀어 보세요." })
+    ]));
+    wrap.appendChild(el("div", { class: "card ws-options" }, [
+      el("p", { class: "ws-opt-label", text: "출제 범위" }),
+      el("p", { class: "ws-opt-note", text: g.name + (p.newOnly ? " 신습" : " 누적") + " " + (p.newOnly ? g.newTotal : g.total) + "자 중 25문항 · 합격 70%" }),
+      el("label", { class: "paper-toggle" }, [
+        el("input", {
+          type: "checkbox", checked: p.answers ? "checked" : null,
+          on: { change: function (e) { p.answers = !!e.target.checked; render(); } }
+        }),
+        el("span", { text: "정답지 포함" })
+      ]),
+      el("button", {
+        class: "btn btn-primary btn-wide ws-print", type: "button", id: "paperPrint",
+        on: { click: function () { try { if (global.print) global.print(); } catch (e) { /* 인쇄를 못 여는 브라우저 */ } } }
+      }, [ico("printer"), "인쇄 / PDF 저장"])
+    ]));
+
+    var paper = el("section", { class: "ws-paper exam-paper", id: "examPaper" });
+    paper.appendChild(el("div", { class: "ws-head" }, [
+      el("p", { class: "ws-brand", text: D.name + " · 한국어문회 " + g.name }),
+      el("h2", { class: "ws-title-main", text: g.name + " 실전 모의고사" }),
+      el("p", { class: "ws-sub", text: p.qs.length + "문항 · 70% 이상 합격 · 권장 시간 20분" }),
+      el("div", { class: "ws-meta-row" }, [
+        el("span", {}, [el("i", { text: "이름" }), el("b", { class: "ws-blank" })]),
+        el("span", {}, [el("i", { text: "날짜" }), el("b", { class: "ws-blank is-short" })]),
+        el("span", {}, [el("i", { text: "점수" }), el("b", { class: "ws-blank is-short" })])
+      ])
+    ]));
+    var body = el("div", { class: "paper-body" });
+    p.qs.forEach(function (q, i) {
+      var row = el("div", { class: "paper-q" }, [
+        el("p", { class: "paper-q-head" }, [
+          el("b", { class: "paper-no", text: String(i + 1) + ". " }),
+          el("span", { text: q.sub })
+        ])
+      ]);
+      if (q.type === "reading") row.appendChild(el("p", { class: "paper-word", text: q.prompt }));
+      else if (q.type === "char") row.appendChild(el("p", { class: "paper-read", text: q.prompt }));
+      else if (q.type === "write") {
+        row.appendChild(el("p", { class: "paper-read", text: q.prompt }));
+        row.appendChild(el("div", { class: "paper-write-box" }, [el("span", { text: "한자를 써 보세요" })]));
+      }
+      else row.appendChild(el("p", { class: "paper-char", text: q.prompt }));
+      if (q.type !== "write") {
+        row.appendChild(el("p", { class: "paper-opts", text: q.options.map(function (o, k) {
+          return "①②③④".charAt(k) + " " + o.text;
+        }).join("   ") }));
+      }
+      body.appendChild(row);
+    });
+    paper.appendChild(body);
+    wrap.appendChild(paper);
+    if (p.answers) {
+      var key = el("section", { class: "ws-paper exam-paper exam-key", id: "examKey" });
+      key.appendChild(el("div", { class: "ws-head" }, [
+        el("p", { class: "ws-brand", text: D.name + " · " + g.name + " 모의고사" }),
+        el("h2", { class: "ws-title-main", text: "정답지" })
+      ]));
+      key.appendChild(el("div", { class: "paper-key-grid" }, p.qs.map(function (q, i) {
+        return el("div", { class: "paper-key-row" }, [
+          el("span", { class: "paper-key-no", text: String(i + 1) }),
+          el("span", { class: "paper-key-ans", text: paperAnswerText(q) })
+        ]);
+      })));
+      wrap.appendChild(key);
+    }
+    return wrap;
+  }
+
+  /* ---------- 복습·오답노트 ---------- */
+  function reviewItem(it, mode) {
+    var card = el("div", { class: "review-card" + (UI.review.revealed ? " is-open" : ""), role: "button", tabindex: "0" });
+    card.appendChild(el("p", { class: "review-char", text: it.text }));
+    if (UI.review.revealed) {
+      card.appendChild(el("p", { class: "review-read", text: it.read }));
+      card.appendChild(el("p", { class: "review-meta", text: it.radical + " · " + it.strokes + "획 · " + (it.level || "") }));
+      card.appendChild(el("div", { class: "ex-row" }, (it.ex || []).map(function (w) { return el("span", { class: "ex-chip", text: w }); })));
+    } else {
+      card.appendChild(el("p", { class: "card-hint", text: "탭해서 훈·음 보기" }));
+    }
+    card.addEventListener("click", function () { UI.review.revealed = true; render(); });
+    return card;
+  }
+  function viewReview() {
+    if (UI.review) return viewReviewSession();
+    var due = dueChars();
+    var wrong = wrongChars();
+    var stat = srsStats();
+    var wrap = el("div", { class: "view" });
+    wrap.appendChild(el("div", { class: "day-head" }, [
+      el("p", { class: "eyebrow", text: "간격 반복 복습 · 1·3·7·14·30일" }),
+      el("h1", { class: "day-title", text: "복습과 오답노트" }),
+      el("p", { class: "day-goal", text: "외운 한자는 간격을 늘려 다시 보고, 틀린 한자는 오답노트에 모아요" })
+    ]));
+    wrap.appendChild(el("div", { class: "exam-stat" }, [
+      el("div", {}, [el("b", { text: String(stat.studied) }), el("span", { text: "학습한 한자" })]),
+      el("div", {}, [el("b", { text: String(due.length) }), el("span", { text: "오늘 복습" })]),
+      el("div", {}, [el("b", { text: String(stat.wrong) }), el("span", { text: "누적 오답" })]),
+      el("div", {}, [el("b", { text: stat.right + stat.wrong ? Math.round((stat.right / (stat.right + stat.wrong)) * 100) + "%" : "-" }), el("span", { text: "정답률" })])
+    ]));
+    var empty = !due.length && !wrong.length;
+    wrap.appendChild(el("button", {
+      class: "btn btn-wide " + (empty ? "btn-ghost" : "btn-primary"), type: "button",
+      "aria-disabled": empty ? "true" : "false",
+      on: {
+        click: function () {
+          if (empty) return;
+          var list = due.length ? due : wrong.slice(0, 20);
+          UI.review = { list: list, idx: 0, revealed: false, done: false, right: 0, wrong: 0, mode: due.length ? "due" : "wrong" };
+          render();
+        }
+      }
+    }, [due.length ? "오늘 복습 시작 (" + due.length + "자)" : wrong.length ? "오답 다시 보기 (" + Math.min(20, wrong.length) + "자)" : "복습할 한자가 없어요 — 퀴즈·모의고사를 먼저 풀어 보세요"]));
+    if (wrong.length) {
+      wrap.appendChild(el("div", { class: "section-head" }, [el("h2", { class: "group-title", text: "오답노트 " + wrong.length + "자" })]));
+      wrap.appendChild(el("div", { class: "wrong-list" }, wrong.slice(0, 30).map(function (ch) {
+        var it = charItem(ch);
+        return el("div", { class: "wrong-row" }, [
+          el("span", { class: "wrong-char", text: ch }),
+          el("span", { class: "wrong-read", text: it.read + " · " + it.strokes + "획" }),
+          el("span", { class: "wrong-tag", text: get().srs[ch].wrong + "번 틀림" })
+        ]);
+      })));
+      wrap.appendChild(el("button", {
+        class: "btn btn-ghost btn-wide", type: "button",
+        on: {
+          click: function () {
+            UI.review = { list: wrong.slice(0, 20), idx: 0, revealed: false, done: false, right: 0, wrong: 0, mode: "wrong" };
+            render();
+          }
+        }
+      }, ["오답만 집중 복습 (" + Math.min(20, wrong.length) + "자)"]));
+    }
+    wrap.appendChild(el("div", { class: "section-head" }, [el("h2", { class: "group-title", text: "급수별 시험 기록" })]));
+    var rows = G.grades.map(function (g) {
+      var rec = get().exam[g.code];
+      var recNew = get().exam[g.code + "-new"];
+      return el("div", { class: "wrong-row" }, [
+        el("span", { class: "wrong-char small-char", text: g.name }),
+        el("span", { class: "wrong-read", text: "누적 " + g.total + "자" }),
+        el("span", { class: "wrong-tag", text: rec ? "최고 " + rec.best + "% · 최근 " + rec.last + "%" : "기록 없음" + (recNew ? " · 신습 최고 " + recNew.best + "%" : "") })
+      ]);
+    });
+    wrap.appendChild(el("div", { class: "wrong-list" }, rows));
+    wrap.appendChild(el("p", { class: "foot-note", text: "퀴즈·모의고사·카드에서 고른 답이 그대로 복습 일정에 쌓여요." }));
+    return wrap;
+  }
+  function viewReviewSession() {
+    var r = UI.review;
+    var wrap = el("div", { class: "view" });
+    if (r.done) {
+      wrap.appendChild(el("div", { class: "day-head" }, [
+        el("p", { class: "eyebrow", text: "복습 완료" }),
+        el("h1", { class: "day-title", text: "오늘 복습을 마쳤어요" }),
+        el("p", { class: "day-goal", text: r.right + "자 맞힘 · " + r.wrong + "자 다시 외우기" })
+      ]));
+      wrap.appendChild(el("div", { class: "result-card" }, [
+        el("p", { class: "result-score", text: r.list.length ? Math.round((r.right / r.list.length) * 100) + "%" : "-" }),
+        el("p", { class: "result-copy", text: "맞힌 한자는 다음 복습일이 1·3·7·14·30일로 늘어나요." })
+      ]));
+      wrap.appendChild(el("button", {
+        class: "btn btn-primary btn-wide", type: "button",
+        on: { click: function () { UI.review = null; render(); } }
+      }, ["복습 목록으로"]));
+      return wrap;
+    }
+    var it = charItem(r.list[r.idx]);
+    if (!it) { UI.review = null; return viewReview(); }
+    wrap.appendChild(el("div", { class: "day-head" }, [
+      el("p", { class: "eyebrow", text: (r.mode === "due" ? "오늘 복습" : "오답 집중") + " · " + (r.idx + 1) + " / " + r.list.length }),
+      el("h1", { class: "day-title", text: r.revealed ? "훈과 음을 확인해요" : "한자를 보고 떠올려 보세요" }),
+      el("p", { class: "day-goal", text: "맞았어요를 누르면 다음 복습일이 늘어나요" })
+    ]));
+    wrap.appendChild(reviewItem(it, r.mode));
+    if (r.revealed) {
+      wrap.appendChild(el("div", { class: "flash-actions" }, [
+        el("button", {
+          class: "btn btn-ghost", type: "button",
+          on: {
+            click: function () {
+              srsMark(it.text, false); r.wrong += 1; r.idx += 1; r.revealed = false;
+              if (r.idx >= r.list.length) r.done = true;
+              render();
+            }
+          }
+        }, ["틀렸어요"]),
+        el("button", {
+          class: "btn btn-primary", type: "button",
+          on: {
+            click: function () {
+              srsMark(it.text, true); r.right += 1; r.idx += 1; r.revealed = false;
+              if (r.idx >= r.list.length) r.done = true;
+              render();
+            }
+          }
+        }, ["맞았어요 ✓"])
+      ]));
+    } else {
+      wrap.appendChild(el("button", {
+        class: "btn btn-primary btn-wide", type: "button",
+        on: { click: function () { r.revealed = true; render(); } }
+      }, ["훈·음 보기"]));
+    }
+    wrap.appendChild(el("button", {
+      class: "btn btn-ghost btn-wide", type: "button",
+      on: { click: function () { UI.review = null; render(); } }
+    }, ["복습 그만두기"]));
+    return wrap;
+  }
+
   /* ---------- 렌더 ---------- */
   function render() {
     if (!roots.main) return;
     renderTop();
     renderTab();
     clear(roots.main);
-    if (document.body && document.body.setAttribute) document.body.setAttribute("data-screen", UI.view === "sheet" ? "sheet" : "tab");
+    if (document.body && document.body.setAttribute) document.body.setAttribute("data-screen", (UI.view === "sheet" || UI.view === "paper") ? "sheet" : "tab");
     var node;
     if (UI.view === "sheet") node = viewSheet();
+    else if (UI.view === "paper") node = viewExamPaper();
     else if (UI.tab === "write") node = D.mode === "hanja" ? viewWriteHanja() : viewWriteBeginner();
     else if (UI.tab === "cards") node = viewCards();
     else if (UI.tab === "quiz") node = viewQuiz();
+    else if (UI.tab === "exam") node = viewExam();
+    else if (UI.tab === "review") node = viewReview();
     else node = viewToday();
     roots.main.appendChild(node);
     if (roots.main.scrollTop !== undefined) roots.main.scrollTop = 0;
@@ -1850,6 +2726,9 @@
   global.KingApp = {
     boot: boot, render: render, get: get, save: save,
     course: course, unit: unit, addXp: addXp, speak: speak,
+    units: gradeUnits, gradeOption: gradeOption, gradeOptions: gradeOptions,
+    unitOf: unitOf, allItems: allItems, srsMark: srsMark, dueChars: dueChars,
+    wrongChars: wrongChars, startExam: startExam, makeExam: makeExam, charItem: charItem,
     markLearned: markLearned, markMastered: markMastered, isMastered: isMastered,
     openWriteSheet: openWriteSheet, sheetBlocks: sheetBlocks, sheetTitle: sheetTitle,
     __ui: UI, __data: D

@@ -7,7 +7,7 @@
 | --- | --- | --- |
 | **킹링고** | <https://memberstour.github.io/king-language-app/> | 영어 · 중국어 · 일본어 14일 코스 + 사슬훈련 · 비즈니스 사슬영어 · 영어성경 암송·쉐도잉 · 발음특강 · 단어집 · 실전미션 · 쉐도잉 · 딕테이션 · 원어민 표현 · 평일 과제/챌린지 · 단원평가 · 문제은행/오답노트 · 영어원서 도서관 |
 | **킹링고 입문** | <https://memberstour.github.io/king-language-app/beginner/> | 러시아어 · 스페인어 · 베트남어 **완전 처음** 과정 · 읽기·쓰기(문자/성조) + 손글씨 연습장 |
-| **킹한자** | <https://memberstour.github.io/king-language-app/hanja/> | 기초 한자 70자 · 훈과 음 · 획수/부수 · 격자 연습장에 따라 쓰기 |
+| **킹한자** | <https://memberstour.github.io/king-language-app/hanja/> | 한국어문회 7급~3급 배정한자 1,817자 · 훈과 음 · 부수/획수 · 격자 연습장 · 실전 모의고사 · A4 학습지 |
 | **킹아카데미** | <https://memberstour.github.io/king-language-app/academy/> | 7과목 통합 학습 허브 · 국어/과학/사회/한국사 학습관 · 개뼈노트 · 약점 클리닉 · 오늘의 미션 · D-Day · 교과 문해력 · 전 영역 평가와 리포트 |
 
 세 앱은 각각 독립된 PWA입니다. `manifest.json`, `sw.js`, 아이콘, `localStorage` 키가
@@ -205,18 +205,28 @@ GitHub Pages의 `/<저장소>/` 하위 경로에서도 그대로 실행됩니다
 **글자 세트** 또는 **단원 낱말**을 골라 A4 연습장을 인쇄/PDF로 저장할 수 있습니다.
 한 글자마다 발음·뜻 안내와 **흐린 본보기 1칸 + 빈 연습 칸 5칸**이 격자로 놓입니다.
 
-## 앱 3 — 킹한자
+## 앱 3 — 킹한자 (v14: 한국어문회 7급~3급)
+
+<https://memberstour.github.io/king-language-app/hanja/>
 
 | 탭 | 내용 |
 | --- | --- |
-| 오늘 | 14단원 × 5자(70자), 한자 · 훈과 음 · 뜻 · 부수 · 획수 · 예시 낱말 · 읽기(ko-KR) |
-| 따라 쓰기 | 田자 격자/米자 격자 위에 한자를 손으로 따라 쓰는 연습장 · 펜/지우개 · 5회 반복(1/5~5/5) · 획순 애니메이션 · 순서 번호 |
-| 카드 | 훈·음 + 예시 낱말 → 한자 |
-| 퀴즈 | 한자 → 훈·음 4지선다 |
+| 오늘 | 급수별 단원(10자), 한자 · 훈과 음 · 부수 · 획수 · 급수 · 대표 어휘 2~3개 · 읽기(ko-KR) · 오늘 복습 알림 |
+| 쓰기 | 田자 격자/米자 격자 위에 한자를 손으로 따라 쓰는 연습장 · 펜/지우개 · 5회 반복(1/5~5/5) · 획순 애니메이션 · 순서 번호 |
+| 카드 | 훈·음 + 예시 낱말 → 한자, 복습 일정(1·3·7·14·30일)에 기록 |
+| 퀴즈 | 단원 10자 퀴즈(한자 → 훈·음 4지선다), 틀린 글자는 오답노트로 |
+| 시험 | 한국어문회 유형 실전 모의고사 25문항(훈·음·한자·독음·훈·부수·획수·반의어·직접 쓰기), 70% 합격, 오답만 다시 풀기 |
+| 복습 | 오늘 복습·오답노트·급수별 시험 기록, 간격 반복 복습 세션 |
 
-따라 쓰기 화면의 **🖨️ 쓰기 연습장 뽑기**에서는 단원(5자) 또는 **전체 70자**를 골라
-A4 연습장을 인쇄/PDF로 저장할 수 있습니다. 한자마다 훈·음·뜻·부수·획수와 예시 낱말을
-안내하고, **흐린 본보기 1칸 + 빈 연습 칸 5칸**을 격자로 놓아 연필로 다섯 번씩 씁니다.
+**급수**는 기초(맛보기 70자) · 7급(누적 150자) · 6급(300자) · 5급(500자) · 4급(1,000자) · 3급(1,817자)이고
+처음 열면 **7급**부터 시작합니다. 급수마다 **전체 누적 / 이번 급수 신습**을 골라 볼 수 있습니다.
+자료는 사단법인 한국어문회 배정한자(급수·훈음·부수·획수)를 바탕으로 했고, 대표 어휘는 한자어 사전 자료를
+쓰며, 획순은 Make Me a Hanzi 중심선을 압축해 담았습니다(자료가 없는 `畓`은 격자 안내로만 연습).
+
+**A4 인쇄**는 두 가지입니다. 쓰기 연습장은 단원 또는 급수 전체를 14칸씩 장을 골라 인쇄하고,
+모의시험지는 문제지 2장 + 정답지 1장으로 인쇄하거나 PDF로 저장합니다.
+
+기초 70자 코스(14단원 × 5자)는 그대로 남아 있어 처음 시작할 때 맛보기로 쓸 수 있습니다.
 
 ## 킹홈트 — 홈트레이닝 앱
 
@@ -333,6 +343,15 @@ python3 tools/make_academy_icons.py
 python3 tools/build_beginner_strokes.py
 python3 tools/build_hanja_strokes.py /tmp/graphics.txt
 
+# 킹한자 급수별 자료·획순 다시 만들기 (한국어문회 배정한자 CSV + okpyeon 사전 + Make Me a Hanzi)
+python3 tools/build_hanja_grades.py /tmp/hanja.csv /tmp/okpyeon /tmp/graphics.txt
+
+# 킹한자 급수 확장 점검 (자료 무결성 · 급수 전환 · 모의고사 · 복습 · A4)
+python3 tools/test_hanja_grades.py
+
+# 킹한자 급수 화면·인쇄물 (390×844 스크린샷 + A4 PDF)
+python3 tools/hanja_grades_shots.py
+
 # 아이콘 다시 만들기 (Pillow)
 python3 tools/make_icons.py      # 앱 1
 python3 tools/make_app_icons.py  # 앱 2·3
@@ -341,7 +360,7 @@ python3 tools/make_app_icons.py  # 앱 2·3
 python3 tools/build_standalone.py
 
 # 배포 전에 각 sw.js의 CACHE_NAME을 올려 주세요
-# (현재 앱 1은 kinglingo-v23, 앱 2는 v12, 앱 3은 v13, 아카데미는 kinglingo-academy-v1).
+# (현재 앱 1은 kinglingo-v23, 앱 2는 v12, 앱 3은 v14, 아카데미는 kinglingo-academy-v1).
 # 올리지 않으면 이미 설치한 홈 화면 앱이 예전 파일을 계속 씁니다.
 sw.js, beginner/sw.js, hanja/sw.js, academy/sw.js
 
@@ -351,11 +370,12 @@ bash tools/deploy.sh
 
 ## 획순 자료
 
-`beginner/js/strokes.js`(139자)와 `hanja/js/strokes.js`(78자)는 획 순서대로 찍은
+`beginner/js/strokes.js`(139자)와 `hanja/js/strokes.js`(1,818자)는 획 순서대로 찍은
 중심선 좌표만 담은 작은 파일이라, 인터넷 없이 홈 화면 앱에서도 바로 재생됩니다.
 
 - 한자: [Make Me a Hanzi](https://github.com/skishore/makemeahanzi)의 중심선 자료(Arphic Public License)를
-  `tools/build_hanja_strokes.py`로 줄여 씁니다. 한국 자형 자료가 없는 `晩`·`顚`은 모양이 같은 `晚`·`顛` 자료로 대신합니다.
+  `tools/build_hanja_grades.py`로 90글자 알파벳에 압축해 넣습니다(앱에서 풀어 씀). 한국 자형 자료가 없는
+  `晩`·`顚`·`敎` 등은 모양이 같은 중국 자형(`晚`·`顛`·`教`) 자료로 대신하고, 대신할 자형이 없는 `畓`은 격자 안내로만 연습합니다.
 - 입문 문자: `tools/build_beginner_strokes.py`에 손으로 적은 키릴·라틴 문자 획과 점·성조 획을 조합합니다.
 
 ## 기록

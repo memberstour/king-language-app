@@ -166,11 +166,15 @@
     name: "킹한자",
     mark: "漢",
     storageKey: "kinglingo.hanja.v1",
+    // 기본 급수는 한국어문회 7급(누적 150자). 기초 70자는 맛보기 단원입니다.
+    defaultGrade: "g7",
     tabs: [
       { id: "today", label: "오늘", icon: "home" },
-      { id: "write", label: "따라 쓰기", icon: "pen" },
+      { id: "write", label: "쓰기", icon: "pen" },
       { id: "cards", label: "카드", icon: "cards" },
-      { id: "quiz", label: "퀴즈", icon: "quiz" }
+      { id: "quiz", label: "퀴즈", icon: "quiz" },
+      { id: "exam", label: "시험", icon: "exam" },
+      { id: "review", label: "복습", icon: "review" }
     ],
     courses: [
       {

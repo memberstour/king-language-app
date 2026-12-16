@@ -492,3 +492,122 @@ body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC"
   .ws-cell.is-long .ws-glyph { font-size: 4.2mm; }
   .ws-foot { margin-top: 1.2mm; font-size: 6.8pt; }
 }
+
+/* ---------- 급수 선택 (v14) ---------- */
+.seg-grade { margin-top: 8px; }
+.seg-grade .seg-btn { padding: 8px 2px; font-size: 12.5px; min-height: 36px; }
+.seg-grade-name { letter-spacing: -0.3px; white-space: nowrap; }
+.grade-status { display: flex; align-items: center; gap: 8px; margin: 6px 2px 2px; }
+.grade-note { margin: 0; flex: 1; font-size: 11px; font-weight: 800; color: var(--muted-2); line-height: 1.3; }
+.seg-mini { width: auto; padding: 3px; border-radius: 11px; }
+.seg-mini .seg-btn { padding: 5px 9px; font-size: 11px; min-height: 28px; border-radius: 9px; }
+.lv-chip {
+  margin-left: auto; align-self: flex-start; padding: 3px 8px; border-radius: 999px;
+  background: #eef0f4; color: var(--muted); font-size: 10.5px; font-weight: 900; white-space: nowrap;
+}
+.review-banner { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.review-banner-copy { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.review-banner-copy b { font-size: 14px; }
+.review-banner-copy span { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+.tab-label { white-space: nowrap; font-size: 10px; }
+
+/* ---------- 실전 모의고사 (v14) ---------- */
+.exam-intro { margin-bottom: 4px; }
+.exam-stat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 10px; }
+.exam-stat > div {
+  background: #fff; border-radius: 14px; padding: 10px 4px; text-align: center;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+.exam-stat b { display: block; font-size: 19px; font-weight: 900; letter-spacing: -0.5px; }
+.exam-stat span { font-size: 10.5px; color: var(--muted-2); font-weight: 700; }
+.exam-types { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.exam-type {
+  margin: 0 0 6px; font-size: 11px; font-weight: 900; color: var(--brand-dark);
+  background: var(--brand-soft); display: inline-block; padding: 3px 9px; border-radius: 999px;
+}
+.exam-word {
+  margin: 8px 0 10px; text-align: center; font-size: 40px; font-weight: 600; letter-spacing: 2px;
+  font-family: "Noto Serif CJK KR", "Songti SC", serif;
+}
+.exam-read { margin: 8px 0 6px; text-align: center; font-size: 26px; font-weight: 900; }
+.result-copy.is-bad { color: #b91c1c; }
+.write-box {
+  position: relative; display: grid; place-items: center; min-height: 200px;
+  margin: 10px 0; padding: 10px; background: #fff; border: 2px dashed var(--line); border-radius: 16px;
+}
+.write-box-hint {
+  position: absolute; top: 8px; left: 0; right: 0; text-align: center;
+  font-size: 10.5px; color: var(--muted-2); font-weight: 700;
+}
+.write-canvas { touch-action: none; border-radius: 10px; }
+.write-answer-char {
+  font-family: "Noto Serif CJK KR", "Songti SC", serif; font-size: 110px; line-height: 1.05;
+}
+.wrong-list { display: grid; gap: 6px; }
+.wrong-row {
+  display: flex; align-items: center; gap: 10px; background: #fff;
+  border-radius: 12px; padding: 10px 12px; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+}
+.wrong-char {
+  font-family: "Noto Serif CJK KR", "Songti SC", serif; font-size: 26px; font-weight: 600; min-width: 36px;
+}
+.wrong-char.small-char { font-family: inherit; font-size: 14px; font-weight: 900; min-width: 48px; }
+.wrong-read { flex: 1; font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.wrong-tag {
+  font-size: 10.5px; font-weight: 800; color: var(--brand-dark);
+  background: var(--brand-soft); border-radius: 999px; padding: 4px 8px; white-space: nowrap;
+}
+.review-card {
+  background: #fff; border-radius: 18px; padding: 24px 16px; text-align: center;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.08);
+}
+.review-char {
+  margin: 0; font-family: "Noto Serif CJK KR", "Songti SC", serif;
+  font-size: 96px; font-weight: 600; line-height: 1.08;
+}
+.review-read { margin: 8px 0 0; font-size: 21px; font-weight: 900; }
+.review-meta { margin: 4px 0 0; font-size: 12px; color: var(--muted-2); font-weight: 700; }
+.review-card .ex-row { justify-content: center; }
+
+/* ---------- A4 모의시험지 (v14) ---------- */
+.paper-toggle { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 12.5px; font-weight: 800; }
+.paper-body { margin-top: 10px; display: grid; gap: 8px; }
+.paper-q { border-top: 1px dashed #e5e7eb; padding-top: 6px; break-inside: avoid; page-break-inside: avoid; }
+.paper-q-head { margin: 0; font-size: 11px; color: #374151; font-weight: 800; }
+.paper-no { color: var(--brand-dark); }
+.paper-char {
+  margin: 4px 0 0; font-family: "Noto Serif CJK KR", "Songti SC", serif;
+  font-size: 26px; font-weight: 600;
+}
+.paper-read { margin: 4px 0 0; font-size: 15px; font-weight: 900; }
+.paper-word {
+  margin: 4px 0 0; font-family: "Noto Serif CJK KR", "Songti SC", serif;
+  font-size: 22px; font-weight: 600; letter-spacing: 1px;
+}
+.paper-opts { margin: 4px 0 0; font-size: 12px; color: #111827; word-break: keep-all; }
+.paper-write-box {
+  margin-top: 4px; height: 24mm; border: 1px dashed #cbd5e1; border-radius: 4px;
+  display: grid; place-items: center; font-size: 10.5px; color: #6b7280;
+}
+.paper-key-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px 8px; margin-top: 8px; }
+.paper-key-row { display: flex; gap: 6px; align-items: baseline; font-size: 11px; }
+.paper-key-no { font-weight: 900; color: var(--brand-dark); min-width: 14px; }
+.paper-key-ans { font-weight: 700; word-break: keep-all; }
+.exam-key { page-break-before: always; break-before: page; margin-top: 14px; }
+
+@media print {
+  .exam-paper .paper-body { gap: 1.6mm; margin-top: 3mm; }
+  .exam-paper .paper-q { padding-top: 1.4mm; }
+  .exam-paper .paper-q-head { font-size: 7.8pt; }
+  .exam-paper .paper-char { font-size: 11pt; margin-top: 1mm; }
+  .exam-paper .paper-word { font-size: 11pt; }
+  .exam-paper .paper-read { font-size: 10pt; }
+  .exam-paper .paper-opts { font-size: 7.8pt; margin-top: 1mm; }
+  .exam-paper .paper-write-box { height: 15mm; margin-top: 1mm; }
+  .exam-paper .paper-key-grid { grid-template-columns: repeat(5, 1fr); }
+  .exam-paper .paper-key-row { font-size: 9pt; }
+}
+
+.unit-picker { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; }
+.unit-picker-label { font-size: 11px; font-weight: 900; color: var(--muted-2); white-space: nowrap; }
+.unit-jump { margin: 0; }
