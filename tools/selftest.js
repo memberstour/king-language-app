@@ -2853,6 +2853,9 @@
     check("메모 분류 여행", (P.classify("제주도 여행") || {}).id === "trip", (P.classify("제주도 여행") || {}).id);
     check("메모 분류 회사", (P.classify("회사 발표 준비") || {}).id === "office");
     check("빈 메모는 시작 안 함", P.buildCustom({ memo: "   " }) === null);
+    check("낱말이 안 걸리는 메모는 내 주제 회화", (P.buildCustom({ memo: "오늘 기분이 좋아요" }) || {}).sceneId === "memo",
+      (P.buildCustom({ memo: "오늘 기분이 좋아요" }) || {}).sceneId);
+    check("내 주제 회화도 3턴", ((P.buildCustom({ memo: "오늘 기분이 좋아요" }) || {}).turns || []).length === 3);
 
     var bad = {
       text: "i very good", total: 40, pron: 55, grammar: 60, fluency: 55,

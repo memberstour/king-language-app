@@ -384,6 +384,30 @@
     }
   ];
 
+  /* 메모의 낱말이 어느 장면에도 걸리지 않을 때 — 내가 쓴 주제 그대로 이야기하는 3턴 */
+  var MEMO_SCENE = {
+    id: "memo", emoji: "🗒", title: "내 주제", ko: "내가 쓴 주제로 이야기", tint: "gray",
+    keywords: [],
+    greet: { en: "You picked a topic today. Let's talk about it in English.", ko: "오늘 주제를 골랐어요. 영어로 이야기해 봐요." },
+    turns: [
+      turn("Let's start with your topic. What happened?", "주제부터 시작해요. 무슨 일이 있었어요?",
+        ["Something happened today.", "I want to talk about my day.", "Something happened today, and I want to tell you about it."],
+        "Something happened today, and I want to tell you about it.", "오늘 있었던 일을 이야기하고 싶어요.",
+        "말문을 여는 한 문장이에요. 뒤에 무엇을 말할지 붙이면 좋아요.",
+        "I see. How did you feel about it?", "그렇군요. 그 일에 대해 어떻게 느꼈어요?"),
+      turn("How did you feel about it?", "그 일에 대해 어떻게 느꼈어요?",
+        ["I felt good.", "It was a little hard.", "I felt good at first, but it was harder than I thought."],
+        "I felt good at first, but it was harder than I thought.", "처음엔 좋았는데 생각보다 어려웠어요.",
+        "but으로 감정이 바뀐 지점을 말하면 훨씬 자연스러워요.",
+        "Thanks for sharing. What do you want to say about it in English?", "말해 줘서 고마워요. 이 일을 영어로 어떻게 말하고 싶어요?"),
+      turn("What do you want to do next time?", "다음에는 어떻게 하고 싶어요?",
+        ["I want to try again.", "I'll prepare more next time.", "I'll prepare more next time, so it goes better."],
+        "I'll prepare more next time, so it goes better.", "다음에는 더 준비해서 더 잘 되게 하고 싶어요.",
+        "다음 계획을 so로 이어 말하면 문장이 완성돼요.",
+        "That sounds like a good plan. Well done today!", "좋은 계획이에요. 오늘 잘했어요!")
+    ]
+  };
+
   function sceneById(id) {
     for (var i = 0; i < SCENES.length; i++) if (SCENES[i].id === id) return SCENES[i];
     return null;
@@ -425,7 +449,7 @@
     var sc = sceneById(o.sceneId);
     // 골고른 상황이 있으면 그것, 사진이 있으면 사진 묘사, 아니면 메모 낱말로 장면을 고릅니다.
     if (!sc && photo) sc = sceneById("photo");
-    if (!sc && memo) sc = classify(memo);
+    if (!sc && memo) sc = classify(memo) || MEMO_SCENE;
     if (!sc && !memo) return null;
     if (!sc) sc = sceneById("photo");
     return {
@@ -574,6 +598,7 @@
     strictIssues: strictIssues,
     hintChips: hintChips,
     scenes: SCENES,
+    memoScene: MEMO_SCENE,
     sceneById: sceneById,
     classify: classify,
     buildCustom: buildCustom,
