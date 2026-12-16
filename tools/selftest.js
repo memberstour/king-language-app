@@ -2955,6 +2955,244 @@
     check("v23 뒤 오늘로 복귀", ui.view === "today");
   }
 
+
+  /* ============================================================
+   * v24 — 링글식 CAFP 진단 · 패러프레이징 · 브리핑 토론 · 3초 스피드 입트기
+   * ============================================================ */
+
+  function v24RingleChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var R = g.KING_RINGLE;
+    var SU = g.KING_SPEAKUP;
+
+    check("CAFP 4영역", R.AREAS.length === 4 && R.AREAS.map(function (a) { return a.id; }).join("") === "CAFP");
+    check("브리핑 6편", R.BRIEFS.length === 6, R.BRIEFS.length);
+    var badBrief = 0;
+    R.BRIEFS.forEach(function (b) {
+      if (b.questions.length !== 3 || b.vocab.length < 5 || !b.body.length || !b.summary) badBrief += 1;
+    });
+    check("브리핑마다 질문 3개·어휘 5개 이상·요약", badBrief === 0, badBrief);
+    check("브리핑 카테고리 3종", R.CATS.length === 4 &&
+      R.briefsByCat("business").length >= 2 && R.briefsByCat("news").length >= 2 && R.briefsByCat("daily").length >= 2);
+    check("브리핑 질문에 모범 답안", R.BRIEFS.every(function (b) {
+      return b.questions.every(function (q) { return q.model && q.model.en && q.ko && q.hints.length === 3; });
+    }));
+    check("패러프레이징 통문장 30개", R.PHRASES.length === 30, R.PHRASES.length);
+    check("업그레이드 규칙 30개 이상", R.RULES.length >= 30, R.RULES.length);
+    check("스피드 문장 60개", SU.ITEMS.length === 60, SU.ITEMS.length);
+    check("스피드 주제 8종", SU.TAGS.length === 9, SU.TAGS.length);
+    var badItem = 0;
+    SU.ITEMS.forEach(function (it) {
+      if (!it.ko || !it.en || !it.alt || !it.tip || !SU.tagById(it.tag) || it.level < 1 || it.level > 3) badItem += 1;
+    });
+    check("스피드 문장마다 한국어·영어·다른 말·팁", badItem === 0, badItem);
+    var ids = {};
+    SU.ITEMS.forEach(function (it) { ids[it.id] = 1; });
+    check("스피드 문장 id 중복 없음", Object.keys(ids).length === SU.ITEMS.length);
+
+    // --- CAFP 분석 ---
+    var rep = R.analyze({
+      turns: [
+        { text: "I think this is very good.", pron: 80, grammar: 85, fluency: 70, seconds: 4 },
+        { text: "I go to home yesterday.", pron: 65, grammar: 60, fluency: 60, seconds: 5 },
+        { text: "Because it is very important for my job, I want to improve my English.", pron: 72, grammar: 88, fluency: 75, seconds: 8 }
+      ],
+      mode: "tutor", title: "테스트"
+    });
+    check("CAFP 영역 4개 점수", rep.areas.length === 4 && rep.areas.every(function (a) { return a.score > 0 && a.level >= 1 && a.level <= 9; }));
+    check("CAFP 종합 레벨 1~9", rep.level >= 1 && rep.level <= 9, rep.level);
+    check("예상 OPIc 등급", /^(NL|NM|NH|IL|IM1|IM2|IM3|IH|AL)$/.test(rep.grades.opic.grade), rep.grades.opic.grade);
+    check("예상 토익스피킹 1~8급", rep.grades.toeic.grade >= 1 && rep.grades.toeic.grade <= 8, rep.grades.toeic.grade);
+    check("Ringle's Tip 3가지", rep.tips.length === 3, rep.tips.length);
+    check("팁이 내 문장·숫자를 인용", rep.tips.some(function (t) { return /단어|점|발음/.test(t.text); }));
+    check("문법 문제를 짚음", rep.notes.some(function (n) { return n.indexOf("home") >= 0; }), rep.notes.join(" | "));
+    var noMic = R.analyze({ turns: [{ text: "I like coffee and tea." }] });
+    check("마이크 없으면 발음은 추정", noMic.areas[3].estimated === true && noMic.areas[1].estimated === true);
+    var shortRep = R.analyze({ turns: [{ text: "I like it." }] });
+    check("짧은 문장은 복잡성 점수가 낮음", shortRep.areas[0].score < rep.areas[0].score, shortRep.areas[0].score + " < " + rep.areas[0].score);
+
+    // --- 패러프레이징 ---
+    var up1 = R.upgrade("I think this is very good.");
+    check("통문장 업그레이드", up1.text === "I'd say it's excellent." && up1.ko, up1.text);
+    var up2 = R.upgrade("i dont like very busy days");
+    check("규칙 업그레이드 + 문법 교정", up2.text.indexOf("swamped") >= 0 && up2.text.indexOf("don't") >= 0, up2.text);
+    check("바뀐 이유를 남김", up2.changes.length >= 1 && !!up2.changes[0].why);
+    var cmp = R.compare("i dont like very busy days");
+    check("문법 교정안", cmp.grammar.text === "I don't like very busy days.", cmp.grammar.text);
+    check("문법 교정 이유", cmp.grammar.notes.length >= 2, cmp.grammar.notes.length);
+    check("이미 자연스러운 문장", R.upgrade("I had a busy day at work.").changes.length === 0);
+
+    // --- 스피드 덱 ---
+    var deck = SU.buildDeck({ tag: "food", count: 5 });
+    check("주제별 덱", deck.length === 5 && deck.every(function (it) { return it.tag === "food"; }), deck.length);
+    check("속도 단계 2·3·5초", SU.SPEEDS.map(function (s) { return s.id; }).join(",") === "2,3,5");
+    check("카운트다운 3단계", SU.countdown(3).join("") === "321");
+    var gradeGood = SU.grade(SU.itemById("d01"), "I've got to run");
+    check("따라 말하기 채점", gradeGood.ok === true, gradeGood.ratio);
+    var gradeBad = SU.grade(SU.itemById("d01"), "completely different words here");
+    check("다른 말은 다시", gradeBad.ok === false);
+    var sum = SU.summary([{ ok: true }, { ok: true }, { ok: false, again: true }, { ok: false, skipped: true }]);
+    check("드릴 요약", sum.total === 4 && sum.good === 2 && sum.again === 1 && sum.skipped === 1 && sum.hit === 50, JSON.stringify(sum));
+
+    // --- UI: 오늘 타일 → 링글 홈 ---
+    ui.view = "today";
+    g.KingApp.render();
+    check("링글 타일 3개", byClass("feature-tile").filter(function (n) {
+      var t = n.textContent || "";
+      return t.indexOf("링글") >= 0 || t.indexOf("브리핑") >= 0 || t.indexOf("스피드 입트기") >= 0;
+    }).length === 3);
+    tapText("링글 CAFP");
+    check("링글 홈 열림", ui.view === "ringle", ui.view);
+    check("진단 코스 4개", byClass("rn-act").length === 4, byClass("rn-act").length);
+
+    // --- 패러프레이징 화면 (교정 모드 3단계) ---
+    tapText("패러프레이징 노트");
+    check("패러프레이징 열림", ui.view === "ringlePara", ui.view);
+    check("교정 모드 버튼 3개", byClass("rn-mode").length === 3, byClass("rn-mode").length);
+    clickNode(byId("rnMode-grammar"), "문법 교정 모드");
+    check("모드 저장", store.ringle.prefs().mode === "grammar", store.ringle.prefs().mode);
+    clickNode(byId("rnMode-native"), "원어민식 모드");
+    check("원어민식 모드 저장", store.ringle.prefs().mode === "native");
+    clickNode(byId("rnMode-both"), "둘 다 보기");
+    check("둘 다 모드 저장", store.ringle.prefs().mode === "both");
+    var inp = byId("rnParaInput");
+    inp.value = "Please give me the file.";
+    inp.dispatch("input");
+    clickNode(byId("rnParaGo"), "비교하기");
+    check("비교 결과 문법 카드", !!byId("rnParaUpGrammar") || byClass("rn-g").length >= 1, byClass("rn-g").length);
+    check("비교 결과 원어민 카드", byClass("rn-up").length === 1, byClass("rn-up").length);
+    var sipBefore = store.sip.count("en");
+    clickNode(byId("rnParaUpSave"), "복습 큐에 담기");
+    check("패러프레이징 복습 큐", store.sip.count("en") === sipBefore + 1, store.sip.count("en") - sipBefore);
+
+    // --- 프리토크 → CAFP 리포트 ---
+    ui.view = "today";
+    g.KingApp.render();
+    tapText("베더스피크 프리토크");
+    check("튜터 홈(v24)", ui.view === "tutor");
+    check("튜터 교정 방식 카드", !!byId("rnSetting"));
+    clickNode(byId("ttStart"), "프리토크 시작");
+    check("프리토크 시작(v24)", ui.view === "tutorTalk");
+    g.KingApp.setRingleMode("native");
+    var input = byId("ttInput");
+    input.value = "I think this is very good.";
+    input.dispatch("input");
+    clickNode(byId("ttSend"), "1턴 보내기");
+    check("1턴 원어민식 카드", byClass("rn-up").length === 1, byClass("rn-up").length);
+    check("원어민식 모드에서는 문법 카드 숨김", byClass("pk-fb").length === 0, byClass("pk-fb").length);
+    clickNode(byId("ttNext"), "2턴으로");
+    g.KingApp.setRingleMode("grammar");
+    var input2 = byId("ttInput");
+    input2.value = "i go to home yesterday and i very tired";
+    input2.dispatch("input");
+    clickNode(byId("ttSend"), "2턴 보내기");
+    check("문법 모드에서 문법 카드", byClass("pk-fb").length === 1, byClass("pk-fb").length);
+    check("문법 모드에서 원어민 카드 숨김", byClass("rn-up").length === 0, byClass("rn-up").length);
+    clickNode(byId("ttNext"), "3턴으로");
+    g.KingApp.setRingleMode("both");
+    var input3 = byId("ttInput");
+    input3.value = "Because it is very important for my job, I want to improve my English.";
+    input3.dispatch("input");
+    clickNode(byId("ttSend"), "3턴 보내기");
+    check("둘 다 모드에서 문법 카드", byClass("pk-fb").length === 1, byClass("pk-fb").length);
+    check("둘 다 모드에서 원어민 카드", byClass("rn-up").length === 1, byClass("rn-up").length);
+    clickNode(byId("ttNext"), "대화 마치기");
+    check("튜터 대화 완료", ui.tutor.phase === "done");
+    check("CAFP 미리보기", !!byId("rnCafpPreview"));
+    check("CAFP 리포트 저장", !!store.ringle.last() && !!ui.tutor.cafpId, ui.tutor.cafpId);
+    clickNode(byId("rnOpenReport"), "CAFP 리포트 열기");
+    check("리포트 화면", ui.view === "ringleReport", ui.view);
+    check("리포트 레벨", /Ringle Level/.test(txt(byId("rnReportLevel"))), txt(byId("rnReportLevel")));
+    check("리포트 영역 막대 4개", byClass("rn-area").length >= 4, byClass("rn-area").length);
+    check("리포트 팁 3개", byClass("rn-tip").length === 3, byClass("rn-tip").length);
+    check("리포트 문장 비교", byClass("rn-turn").length >= 3, byClass("rn-turn").length);
+
+    // --- 브리핑 토론 ---
+    clickNode(byId("rnAgainBrief"), "브리핑으로");
+    check("브리핑 목록", ui.view === "briefing", ui.view);
+    check("브리핑 카드 6개", byClass("rn-brief").length === 6, byClass("rn-brief").length);
+    clickNode(byId("rnBrief-ai-office"), "AI 사무실 아티클");
+    check("아티클 화면", ui.view === "briefingArticle", ui.view);
+    check("핵심 어휘 6개", byClass("rn-vocab-row").length === 6, byClass("rn-vocab-row").length);
+    check("질문 3개", byClass("rn-question").length === 3, byClass("rn-question").length);
+    clickNode(byId("rnBriefStart"), "토론 시작");
+    check("토론 화면", ui.view === "briefingTalk", ui.view);
+    check("힌트 3개", byClass("rn-hint").length === 3, byClass("rn-hint").length);
+    var ti = byId("rnTalkInput");
+    ti.value = "I would delegate scheduling, because it takes my morning.";
+    ti.dispatch("input");
+    clickNode(byId("rnTalkSend"), "1번 답");
+    check("토론 답 결과", !!byId("rnTalkResult"));
+    check("토론 원어민 업그레이드", byClass("rn-up").length === 1, byClass("rn-up").length);
+    check("모범 답안", byClass("rn-talk-model").length === 1);
+    clickNode(byId("rnTalkNext"), "2번 질문");
+    check("2번 질문", ui.briefRun.i === 1, ui.briefRun.i);
+    var ti2 = byId("rnTalkInput");
+    ti2.value = "Pay decisions should never be delegated to AI.";
+    ti2.dispatch("input");
+    clickNode(byId("rnTalkSend"), "2번 답");
+    clickNode(byId("rnTalkNext"), "3번 질문");
+    var ti3 = byId("rnTalkInput");
+    ti3.value = "It has. Long emails used to take ten minutes, now I get a summary in seconds.";
+    ti3.dispatch("input");
+    clickNode(byId("rnTalkSend"), "3번 답");
+    clickNode(byId("rnTalkNext"), "토론 마치기");
+    check("브리핑 토론 리포트", ui.view === "ringleReport", ui.view);
+    check("브리핑 완료 저장", store.ringle.brief("ai-office").done === true &&
+      store.ringle.brief("ai-office").answers.length === 3);
+    check("브리핑 완료 수 1", store.ringle.briefCount() === 1, store.ringle.briefCount());
+
+    // --- 3초 스피드 입트기 ---
+    ui.view = "speakup";
+    g.KingApp.render();
+    check("스피드 설정 화면", ui.view === "speakup");
+    check("주제 칩 9개", byClass("rn-su-tag").length === 9, byClass("rn-su-tag").length);
+    check("스피드 통계 4칸", byClass("rn-su-stat").length === 4);
+    clickNode(byId("rnSuTag-food"), "식당 주제");
+    check("주제 선택", ui.su.tag === "food");
+    clickNode(byId("rnSuSpeed-2"), "2초 속도");
+    check("속도 선택", ui.su.speed === 2 && byId("rnSuSpeed-2").getAttribute("aria-pressed") === "true");
+    ui.su.count = 3;
+    g.KingApp.render();
+    clickNode(byId("rnSuStart"), "드릴 시작");
+    check("드릴 화면", ui.view === "speakupRun", ui.view);
+    check("탭바 숨김", ui.view === "speakupRun" && first("tabbar") === null);
+    check("한국어 카드", !!byId("suKo") && txt(byId("suKo")).length > 0, txt(byId("suKo")));
+    check("카운트다운 숫자", txt(byId("suCount")) === "2", txt(byId("suCount")));
+    g.KingApp.speakTick();
+    check("카운트다운 감소", ui.suRun.count === 1, ui.suRun.count);
+    clickNode(byId("suShow"), "답 보기");
+    check("답 공개", ui.suRun.phase === "reveal" && !!byId("suEn"), ui.suRun.phase);
+    check("다른 말·팁", byClass("rn-su-alt").length === 1 && byClass("rn-su-tip").length === 1);
+    clickNode(byId("suPlay"), "발음 듣기");
+    clickNode(byId("suGood"), "따라 말했어요");
+    check("다음 문장 카운트다운", ui.suRun.i === 1 && ui.suRun.phase === "count", ui.suRun.i + "/" + ui.suRun.phase);
+    clickNode(byId("suPause"), "일시정지");
+    check("일시정지", ui.suRun.paused === true && txt(byId("suCount")) === "❚❚");
+    clickNode(byId("suPause"), "계속");
+    check("계속", ui.suRun.paused === false);
+    clickNode(byId("suShow"), "답 보기2");
+    clickNode(byId("suAgain"), "한 번 더");
+    clickNode(byId("suShow"), "답 보기3");
+    clickNode(byId("suGood"), "마지막 따라 말하기");
+    check("드릴 끝", ui.suRun && ui.suRun.finished === true, ui.suRun ? ui.suRun.phase : "none");
+    check("드릴 결과 카드", !!byId("suDone") && /%/.test(txt(first("rn-su-done-hit"))), txt(first("rn-su-done-hit")));
+    check("스피드 기록 저장", store.ringle.speakStats().runs === 1 && store.ringle.speakStats().done === 3,
+      store.ringle.speakStats().runs + "/" + store.ringle.speakStats().done);
+    check("어려웠던 표현 저장", Object.keys(store.ringle.speakStats().wrong).length === 1);
+    clickNode(byId("suAgainRound"), "한 번 더 라운드");
+    check("새 드릴 시작", ui.view === "speakupRun" && ui.suRun && ui.suRun.finished === false);
+    clickNode(byId("suQuit"), "드릴 그만두기");
+    check("드릴에서 나옴", ui.view === "speakup", ui.view);
+
+    // --- 홈 타일 요약 ---
+    ui.view = "today";
+    g.KingApp.render();
+    check("v24 뒤 오늘로 복귀", ui.view === "today");
+    check("오늘 타일에 진단 레벨", byClass("feature-tile").some(function (n) { return (n.textContent || "").indexOf("레벨") >= 0; }));
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -3006,6 +3244,7 @@
       v21NodetourChecks();
       v22EggChecks();
       v23PraktikaChecks();
+      v24RingleChecks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

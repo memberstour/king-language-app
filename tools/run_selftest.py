@@ -25,6 +25,8 @@ FILES = [
     "js/twomentor.js",
     "js/nodetour.js",
     "js/egg.js",
+    "js/ringle.js",
+    "js/speakup.js",
     "js/store.js",
     "js/sheet.js",
     "js/bank.js",

@@ -48,6 +48,12 @@
         phonics: { sets: {} },
         pictures: { seen: {}, quiz: { tries: 0, best: 0, at: null } }
       },
+      ringle: {
+        reports: [],
+        prefs: { mode: "both" },
+        briefs: {},
+        speak: { runs: 0, done: 0, wrong: {}, last: null, bestStreak: 0 }
+      },
       createdAt: C.dateKey()
     };
   }
@@ -104,6 +110,7 @@
     st.two = normalizeTwo(st.two);
     st.nodetour = normalizeNodetour(st.nodetour);
     st.egg = normalizeEgg(st.egg);
+    st.ringle = normalizeRingle(st.ringle);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -2320,6 +2327,196 @@
     return { tries: Math.max(0, Math.floor(Number(q.tries) || 0)), best: C.clamp(Math.floor(Number(q.best) || 0), 0, 100) };
   }
 
+  /* ============================================================
+   * v24 — 링글식 CAFP 진단 · 패러프레이징 · 브리핑 토론 · 3초 스피드 입트기
+   * ============================================================ */
+
+  var RINGLE_MODES = ["grammar", "native", "both"];
+
+  function normalizeRingle(raw) {
+    var out = {
+      reports: [],
+      prefs: { mode: "both" },
+      briefs: {},
+      speak: { runs: 0, done: 0, wrong: {}, last: null, bestStreak: 0 }
+    };
+    if (!isObj(raw)) return out;
+    if (Array.isArray(raw.reports)) {
+      out.reports = raw.reports.filter(function (r) {
+        return isObj(r) && Array.isArray(r.areas) && r.areas.length === 4;
+      }).slice(0, 20).map(function (r) {
+        return {
+          id: str(r.id) || String(Math.random()).slice(2),
+          at: /^\d{4}-\d{2}-\d{2}$/.test(str(r.at)) ? r.at : C.dateKey(),
+          mode: str(r.mode) || "tutor",
+          title: str(r.title),
+          overall: C.clamp(Math.floor(Number(r.overall) || 0), 0, 100),
+          level: C.clamp(Number(r.level) || 1, 1, 9),
+          areas: r.areas.map(function (a) {
+            return {
+              id: str(a.id),
+              ko: str(a.ko),
+              emoji: str(a.emoji),
+              score: C.clamp(Math.floor(Number(a.score) || 0), 0, 100),
+              level: C.clamp(Number(a.level) || 1, 1, 9),
+              estimated: !!a.estimated
+            };
+          }),
+          grades: isObj(r.grades) ? r.grades : {},
+          tips: Array.isArray(r.tips) ? r.tips.filter(isObj).slice(0, 3) : [],
+          turns: Array.isArray(r.turns) ? r.turns.filter(isObj).slice(0, 12) : [],
+          note: str(r.note)
+        };
+      });
+    }
+    if (isObj(raw.prefs) && RINGLE_MODES.indexOf(raw.prefs.mode) >= 0) out.prefs.mode = raw.prefs.mode;
+    if (isObj(raw.briefs)) {
+      Object.keys(raw.briefs).forEach(function (id) {
+        var b = raw.briefs[id];
+        if (!isObj(b)) return;
+        out.briefs[id] = {
+          done: !!b.done,
+          answers: Array.isArray(b.answers) ? b.answers.slice(0, 5).map(function (a) { return str(a); }) : [],
+          score: C.clamp(Math.floor(Number(b.score) || 0), 0, 100),
+          at: /^\d{4}-\d{2}-\d{2}$/.test(str(b.at)) ? b.at : C.dateKey()
+        };
+      });
+    }
+    if (isObj(raw.speak)) {
+      out.speak.runs = Math.max(0, Math.floor(Number(raw.speak.runs) || 0));
+      out.speak.done = Math.max(0, Math.floor(Number(raw.speak.done) || 0));
+      out.speak.bestStreak = Math.max(0, Math.floor(Number(raw.speak.bestStreak) || 0));
+      if (isObj(raw.speak.wrong)) {
+        Object.keys(raw.speak.wrong).forEach(function (k) {
+          if (raw.speak.wrong[k]) out.speak.wrong[k] = 1;
+        });
+      }
+      if (isObj(raw.speak.last)) out.speak.last = raw.speak.last;
+    }
+    return out;
+  }
+
+  function ringlePrefs() {
+    return get().ringle.prefs;
+  }
+
+  function setRinglePrefs(patch) {
+    var p = get().ringle.prefs;
+    var n = patch || {};
+    if (RINGLE_MODES.indexOf(n.mode) >= 0) p.mode = n.mode;
+    save();
+    return p;
+  }
+
+  function ringleReports() {
+    return get().ringle.reports.slice();
+  }
+
+  function ringleLast() {
+    var list = get().ringle.reports;
+    return list.length ? list[0] : null;
+  }
+
+  function ringleReportById(id) {
+    var list = get().ringle.reports;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  /** CAFP 리포트를 저장합니다. 같은 날 같은 모드·제목의 리포트는 새로 쌓습니다. */
+  function addRingleReport(rep) {
+    if (!isObj(rep) || !Array.isArray(rep.areas) || rep.areas.length !== 4) return null;
+    var st = get();
+    var cur = st.ringle.reports;
+    var same = null;
+    if (cur.length && rep.id && cur[0].id === rep.id) same = cur[0];
+    if (same) return same;
+    var rec = {
+      id: str(rep.id) || String(Date.now()),
+      at: str(rep.at) || C.dateKey(),
+      mode: str(rep.mode) || "tutor",
+      title: str(rep.title),
+      overall: C.clamp(Math.floor(Number(rep.overall) || 0), 0, 100),
+      level: C.clamp(Number(rep.level) || 1, 1, 9),
+      areas: rep.areas.map(function (a) {
+        return {
+          id: str(a.id), ko: str(a.ko), emoji: str(a.emoji),
+          score: C.clamp(Math.floor(Number(a.score) || 0), 0, 100),
+          level: C.clamp(Number(a.level) || 1, 1, 9),
+          estimated: !!a.estimated
+        };
+      }),
+      grades: isObj(rep.grades) ? rep.grades : {},
+      tips: Array.isArray(rep.tips) ? rep.tips.filter(isObj).slice(0, 3) : [],
+      turns: Array.isArray(rep.turns) ? rep.turns.filter(isObj).slice(0, 12) : [],
+      note: str(rep.note)
+    };
+    cur.unshift(rec);
+    st.ringle.reports = cur.slice(0, 20);
+    save();
+    return rec;
+  }
+
+  function ringleBrief(id) {
+    var b = get().ringle.briefs[str(id)];
+    return b || { done: false, answers: [], score: 0, at: null };
+  }
+
+  function ringleBriefDone(id, patch) {
+    var st = get();
+    var cur = st.ringle.briefs[str(id)] || { done: false, answers: [], score: 0, at: null };
+    var p = patch || {};
+    cur.done = true;
+    if (Array.isArray(p.answers)) cur.answers = p.answers.slice(0, 5).map(function (a) { return str(a); });
+    if (typeof p.score === "number") cur.score = C.clamp(Math.floor(p.score), 0, 100);
+    cur.at = C.dateKey();
+    st.ringle.briefs[str(id)] = cur;
+    save();
+    return cur;
+  }
+
+  function ringleBriefCount() {
+    var briefs = get().ringle.briefs;
+    return Object.keys(briefs).filter(function (k) { return briefs[k] && briefs[k].done; }).length;
+  }
+
+  function ringleSpeakItem(id, ok) {
+    var st = get();
+    var sp = st.ringle.speak;
+    sp.done = Math.max(0, Math.floor(Number(sp.done) || 0)) + 1;
+    if (ok) delete sp.wrong[str(id)];
+    else sp.wrong[str(id)] = 1;
+    save();
+    return sp;
+  }
+
+  function ringleSpeakRun(sum) {
+    var st = get();
+    var sp = st.ringle.speak;
+    var s = sum || {};
+    sp.runs = Math.max(0, Math.floor(Number(sp.runs) || 0)) + 1;
+    sp.last = {
+      at: C.dateKey(),
+      total: Math.max(0, Math.floor(Number(s.total) || 0)),
+      good: Math.max(0, Math.floor(Number(s.good) || 0)),
+      hit: C.clamp(Math.floor(Number(s.hit) || 0), 0, 100)
+    };
+    sp.bestStreak = Math.max(sp.bestStreak || 0, Math.floor(Number(s.good) || 0));
+    save();
+    return sp;
+  }
+
+  function ringleSpeakStats() {
+    var sp = get().ringle.speak;
+    return {
+      runs: Math.max(0, Math.floor(Number(sp.runs) || 0)),
+      done: Math.max(0, Math.floor(Number(sp.done) || 0)),
+      bestStreak: Math.max(0, Math.floor(Number(sp.bestStreak) || 0)),
+      last: sp.last || null,
+      wrong: sp.wrong || {}
+    };
+  }
+
   function resetAll() {
     var track = get().prefs.track;
     state = defaults();
@@ -2475,6 +2672,20 @@
       mark: nodetourMark,
       doneCount: nodetourDoneCount,
       spokenCount: nodetourSpokenCount
+    },
+    ringle: {
+      prefs: ringlePrefs,
+      setPrefs: setRinglePrefs,
+      reports: ringleReports,
+      last: ringleLast,
+      report: ringleReportById,
+      addReport: addRingleReport,
+      brief: ringleBrief,
+      briefDone: ringleBriefDone,
+      briefCount: ringleBriefCount,
+      speakItem: ringleSpeakItem,
+      speakRun: ringleSpeakRun,
+      speakStats: ringleSpeakStats
     },
     egg: {
       story: eggStory,
