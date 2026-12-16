@@ -1528,6 +1528,7 @@ def main():
                 page.evaluate("() => window.KingApp.__ui.suRun.phase"))
         r.check("v24 영어 답", page.locator("#suEn").count() == 1 and len(page.inner_text("#suEn")) > 2)
         r.check("v24 다른 말·팁", page.locator(".rn-su-alt").count() == 1 and page.locator(".rn-su-tip").count() == 1)
+        r.check("v24 마이크 따라 말하기 버튼", page.locator("#suMic").count() == 1)
         r.check("v24 속도 선택", page.locator(".rn-su-speed.is-active", has_text="2초").count() == 1)
         r.overflow("v24 스피드 답 공개")
         if shots:

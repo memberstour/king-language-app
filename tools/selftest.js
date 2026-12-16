@@ -3165,6 +3165,9 @@
     clickNode(byId("suShow"), "답 보기");
     check("답 공개", ui.suRun.phase === "reveal" && !!byId("suEn"), ui.suRun.phase);
     check("다른 말·팁", byClass("rn-su-alt").length === 1 && byClass("rn-su-tip").length === 1);
+    check("마이크 따라 말하기 버튼", !!byId("suMic"));
+    clickNode(byId("suMic"), "마이크 따라 말하기");
+    check("마이크가 없으면 그대로 답 공개", ui.suRun.phase === "reveal", ui.suRun.phase);
     clickNode(byId("suPlay"), "발음 듣기");
     clickNode(byId("suGood"), "따라 말했어요");
     check("다음 문장 카운트다운", ui.suRun.i === 1 && ui.suRun.phase === "count", ui.suRun.i + "/" + ui.suRun.phase);

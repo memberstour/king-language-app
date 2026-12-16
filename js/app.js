@@ -10447,6 +10447,28 @@
     render();
   }
 
+  /** 마이크로 따라 말하면 원어민 문장과 비교해 바로 채점합니다. */
+  function suMicTry() {
+    var run = UI.suRun;
+    if (!run || run.phase !== "reveal") return;
+    var it = run.items[run.i];
+    var started = v20Listen("en-US", function (text) {
+      var said = String(text || "").trim();
+      if (!said) {
+        toast("잘 안 들렸어요. 버튼을 누르고 조금 크게 다시 말해 보세요.");
+        return;
+      }
+      var g = SU().grade(it, said);
+      if (g.ok) {
+        toast("들린 말: " + RN().trunc(said, 30) + " · 바로 말했어요!");
+        suGood();
+      } else {
+        toast("들린 말: " + RN().trunc(said, 30) + " · 원어민 발음과 비교해 한 번 더!");
+      }
+    });
+    if (!started) toast("이 브라우저에서는 마이크 인식을 지원하지 않아요. '따라 말했어요 ✓'로 이어 가세요.");
+  }
+
   function suSaveCurrent() {
     var run = UI.suRun;
     if (!run) return;
@@ -10553,6 +10575,10 @@
       card.appendChild(el("p", { class: "rn-su-alt", lang: "en", text: "다른 말로: " + it.alt }));
       card.appendChild(el("p", { class: "rn-su-tip", text: "💡 " + it.tip }));
       card.appendChild(el("div", { class: "rn-su-play" }, [
+        el("button", {
+          class: "btn btn-rose btn-small", type: "button", id: "suMic",
+          on: { click: suMicTry }
+        }, [icon("mic", "btn-ico"), "마이크로 따라 말하기"]),
         el("button", {
           class: "btn btn-blue btn-small", type: "button", id: "suPlay",
           on: { click: function () { playText(it.en, "en-US", 0.95); } }
