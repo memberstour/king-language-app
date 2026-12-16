@@ -5,11 +5,12 @@
 - 급수별 배정한자·훈음·부수·획수: 한국어문회 홈페이지 배정한자 XLS를 CSV로 옮긴
   rycont/hanja-grade-dataset (데이터 저작권은 사단법인 한국어문회).
 - 대표 어휘(한자어 + 한글): jjm4000/okpyeon 사전 자료 (CC BY-SA 4.0,
-  한국어 위키낱말사전·우리말샘 등에서 모은 것).
+  한국어 위키낱말사전·우리말샘 등에서 모은 것)와 국립국어원 표준국어대사전 낱말
+  (ongocompany/hanjadict-data, CC BY-SA 4.0).
 - 획순 중심선: Make Me a Hanzi graphics.txt (Arphic Public License).
 
 사용
-  python3 tools/build_hanja_grades.py <hanja.csv> <okpyeon-data-dir> <graphics.txt>
+  python3 tools/build_hanja_grades.py <hanja.csv> <okpyeon-data-dir> <graphics.txt> [ko_words.tsv]
 """
 import csv
 import json
@@ -83,99 +84,41 @@ ALIAS = {
     "眞": "真", "汚": "污",
 }
 
-# 손으로 채운 예시 낱말 (자료에 없거나 하나뿐인 글자)
+# 손으로 채운 예시 낱말 — 실제로 그 한자를 쓰는 한자어만 넣습니다.
+# (자료에 낱말이 없거나 하나뿐인 글자를 위해)
 MANUAL_EX = {
-    "愈": [("치유", "治癒")],
-    "禾": [("화곡", "禾穀")],
     "汝": [("여등", "汝等")],
-    "隷": [("노예", "奴隷")],
     "雁": [("안서", "雁書")],
     "鴻": [("홍수", "鴻水")],
+    "禾": [("화곡", "禾穀")],
     "雖": [("수연", "雖然")],
-    "毁": [("훼손", "毁損")],
     "聘": [("초빙", "招聘")],
-    "粟": [("조속", "鳥粟")],
-    "予": [("여여", "予予")],
-    "矣": [("이의", "已矣")],
-    "巷": [("항간", "巷間")],
-    "臥": [("와병", "臥病")],
-    "也": [("야호", "也乎")],
-    "焉": [("종언", "終焉")],
-    "哉": [("오哉", "오哉")],
-    "兮": [("혜혜", "兮兮")],
-    "孰": [("숙숙", "孰孰")],
-    "誰": [("수하", "誰何")],
-    "皆": [("개개", "皆皆")],
-    "且": [("차차", "且且")],
-    "已": [("이미", "已未")],
-    "斤": [("근량", "斤兩")],
-    "隆": [("융성", "隆盛")],
-    "儉": [("검소", "儉素")],
-    "慙": [("부끄", "慙愧")],
-    "墮": [("타락", "墮落")],
-    "憫": [("연민", "憐憫")],
-    "踐": [("실천", "實踐")],
-    "惜": [("애석", "哀惜")],
-    "忽": [("홀연", "忽然")],
-    "云": [("운운", "云云")],
-    "曉": [("효성", "曉星")],
-    "抄": [("초록", "抄錄")],
-    "絹": [("견직", "絹織")],
-    "諒": [("양해", "諒解")],
-    "昔": [("석일", "昔日")],
-    "欄": [("난간", "欄干")],
-    "獎": [("장려", "獎勵")],
-    "豈": [("기탄", "豈憚")],
-    "遣": [("파견", "派遣")],
-    "努": [("노력", "努力")],
-    "仰": [("앙모", "仰慕")],
-    "頃": [("경년", "頃年")],
-    "祿": [("녹봉", "祿俸")],
-    "僅": [("근근", "僅僅")],
-    "苟": [("구차", "苟且")],
+    "勉": [("면학", "勉學")],
+    "兼": [("겸비", "兼備")],
+    "惜": [("석별", "惜別")],
+    "訟": [("송사", "訟事")],
+    "殆": [("위태", "危殆")],
+    "諒": [("양찰", "諒察")],
+    "隷": [("예속", "隷屬")],
+    "茫": [("망망", "茫茫")],
+    "朔": [("삭일", "朔日")],
+    "匹": [("마필", "馬匹")],
+    "毁": [("훼방", "毁謗")],
+    "玆": [("자산어보", "玆山魚譜")],
     "慙": [("참괴", "慙愧")],
-    "倣": [("모방", "模倣")],
-    "頗": [("자못", "頗")],
-    "匹": [("필적", "匹敵")],
-    "昭": [("소명", "昭明")],
-    "嘗": [("시도", "嘗試")],
-    "悠": [("유유", "悠悠")],
-    "栗": [("율곡", "栗谷")],
-    "兔": [("옥토", "玉兔")],
-    "殆": [("태반", "殆半")],
+    "朋": [("붕당", "朋黨")],
+    "崩": [("붕락", "崩落")],
+    "貪": [("탐관", "貪官")],
+    "墮": [("타각", "墮角")],
+    "抄": [("초출", "抄出")],
     "該": [("해당", "該當")],
-    "墻": [("장벽", "墻壁")],
-    "捉": [("포착", "捕捉")],
-    "余": [("여생", "余生")],
     "亨": [("형통", "亨通")],
-    "泣": [("곡읍", "哭泣")],
-    "又": [("우연", "又然")],
-    "敦": [("돈후", "敦厚")],
-    "朔": [("삭풍", "朔風")],
-    "掛": [("현掛", "懸掛")],
-    "乎": [("호연", "乎然")],
-    "屢": [("누차", "屢次")],
-    "尋": [("추구", "追求")],
-    "塗": [("도장", "塗裝")],
-    "茫": [("망연", "茫然")],
-    "毫": [("호발", "毫髮")],
-    "卜": [("점복", "占卜")],
-    "俱": [("구비", "俱備")],
-    "貪": [("탐욕", "貪慾")],
-    "兼": [("겸용", "兼用")],
-    "崩": [("붕괴", "崩壞")],
-    "予": [("부여", "賦與")],
-    "朋": [("붕우", "朋友")],
+    "曉": [("효달", "曉達")],
+    "捉": [("착어", "捉魚")],
     "恕": [("용서", "容恕")],
     "裳": [("의상", "衣裳")],
-    "軒": [("초헌", "軺軒")],
-    "奚": [("해금", "奚琴")],
-    "勉": [("근면", "勤勉")],
-    "訟": [("소송", "訴訟")],
-    "忙": [("망월", "忙月")],
-    "郭": [("성곽", "城郭")],
-    "亦": [("역시", "亦是")],
-    "樑": [("대들보", "大들樑")],
+    "榮": [("영화", "榮華")],
+    "獎": [("장려", "獎勵")],
 }
 
 
@@ -207,9 +150,28 @@ def parse_meanings(text):
     return out
 
 
-def build_words(known_chars, okpyeon_dir):
+def load_ko_words(path):
+    """국립국어원 사전 낱말(한자 표기 포함) → 한자별 후보 목록."""
+    index = {}
+    if not path or not os.path.exists(path):
+        return index
+    with open(path, encoding="utf-8") as f:
+        for row in csv.DictReader(f, delimiter="\t"):
+            h = row.get("hanja") or ""
+            head = row.get("headword") or ""
+            if not h or len(h) < 2 or len(h) > 3 or len(head) != len(h):
+                continue
+            lv = int(row["level"]) if (row.get("level") or "").isdigit() else 0
+            rank = row.get("rank") or "9999999"
+            for ch in set(h):
+                index.setdefault(ch, []).append((head, h, lv, rank))
+    return index
+
+
+def build_words(known_chars, okpyeon_dir, ko_words_path=None):
     hj = json.load(open(os.path.join(okpyeon_dir, "hanja.json"), encoding="utf-8"))["chars"]
     wd = json.load(open(os.path.join(okpyeon_dir, "words.json"), encoding="utf-8"))["words"]
+    ko = load_ko_words(ko_words_path)
     winfo = {}
     for h, lst in wd.items():
         if isinstance(lst, list) and lst and lst[0].get("hangul"):
@@ -228,6 +190,7 @@ def build_words(known_chars, okpyeon_dir):
         )
 
     def pick(ch):
+        # 1) 한자사전의 뜻풀이 낱말을 먼저 (사전이 뜻에 맞춰 골라 둔 것)
         out = []
         comps = [c for c in (hj.get(ch, {}).get("compounds") or []) if ok(c["hanja"], ch)]
         comps.sort(key=lambda c: (len(c["hanja"]), winfo.get(c["hanja"], ("", 99))[1]))
@@ -236,6 +199,7 @@ def build_words(known_chars, okpyeon_dir):
                 out.append((c["hangul"], c["hanja"]))
             if len(out) >= 3:
                 break
+        # 2) 한자 낱말 사전에서 흔한 두 글자 낱말
         if len(out) < 3:
             cand = [w for w in index.get(ch, []) if ok(w, ch, 4) and winfo[w][1] < 90]
             cand.sort(key=lambda w: (len(w), winfo[w][1]))
@@ -245,8 +209,20 @@ def build_words(known_chars, okpyeon_dir):
                     out.append((hh, w))
                 if len(out) >= 3:
                     break
+        # 3) 국립국어원 사전 낱말 — 학습용 어휘를 먼저
+        if len(out) < 3:
+            cand2 = [w for w in ko.get(ch, []) if ch in w[1]]
+            cand2.sort(key=lambda w: (len(w[1]), -w[2], w[3]))
+            for head, h, _lv, _rank in cand2:
+                if head not in [o[0] for o in out] and h not in [o[1] for o in out]:
+                    out.append((head, h))
+                if len(out) >= 3:
+                    break
+        # 4) 손으로 채운 낱말
         for pair in MANUAL_EX.get(ch, []):
-            if pair[0] not in [o[0] for o in out]:
+            if ch not in pair[1]:
+                raise SystemExit("손 예시에 글자 없음: " + ch + " " + pair[1])
+            if len(out) < 3 and pair[0] not in [o[0] for o in out]:
                 out.append(pair)
         return out[:3]
 
@@ -290,9 +266,9 @@ def js_str(s):
     return json.dumps(s, ensure_ascii=False)
 
 
-def main(csv_path, okpyeon_dir, graphics_path):
+def main(csv_path, okpyeon_dir, graphics_path, ko_words=None):
     by_level = load_known(csv_path)
-    pick = build_words(None, okpyeon_dir)
+    pick = build_words(None, okpyeon_dir, ko_words or os.path.join(okpyeon_dir, "ko_words.tsv"))
 
     ordered = []  # (level, row) in 급수 → 음 순서
     for lv in LEVELS:
@@ -352,7 +328,8 @@ def main(csv_path, okpyeon_dir, graphics_path):
  * 자료
  * - 한자·훈음·부수·획수·급수: 사단법인 한국어문회 배정한자 (배정한자 XLS를 CSV로 옮긴
  *   rycont/hanja-grade-dataset). 데이터 저작권은 한국어문회에 있습니다.
- * - 대표 어휘: jjm4000/okpyeon 사전 자료 (CC BY-SA 4.0 · 한국어 위키낱말사전·우리말샘 등).
+ * - 대표 어휘: jjm4000/okpyeon 사전 자료와 국립국어원 표준국어대사전 낱말
+ *   (ongocompany/hanjadict-data) — 모두 CC BY-SA 4.0.
  * - 획순: Make Me a Hanzi (Arphic Public License), strokes.js에 따로 있습니다.
  *
  * 각 줄: 한자|훈|음|부수|총획수|급수|다른훈음(음:훈;…)|낱말(한글:한자,…)
@@ -516,4 +493,4 @@ def main(csv_path, okpyeon_dir, graphics_path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], sys.argv[3])
+    main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)

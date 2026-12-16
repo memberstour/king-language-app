@@ -88,7 +88,9 @@ TESTS = r"""
   check("필수 항목", bad.length === 0, bad.slice(0, 6).join(","));
   check("부수 이름 모두 있음", radicalMissing.length === 0, radicalMissing.join(""));
   check("대표 어휘 2개 이상 95%", ex2 / G.chars.length >= 0.95, Math.round((ex2 / G.chars.length) * 100) + "%");
-  check("대표 어휘 0개 2자 이하", noEx.length <= 2, noEx.join(""));
+  // 豈·孰·予는 사전에 낱말이 거의 없는 허사(어조사)라 대표 어휘 없이 훈·음으로 익힙니다.
+  var ALLOW_NO_EX = "豈孰予";
+  check("대표 어휘 0개 허용 3자", noEx.every(function (ch) { return ALLOW_NO_EX.indexOf(ch) >= 0; }), noEx.join(""));
   function sample(ch, hun, eum, radical, strokes, level) {
     var c = G.byChar[ch];
     return c && c.hun === hun && c.eum === eum && c.radical === radical &&
