@@ -868,9 +868,13 @@ def main():
         page.click("#ttStart")
         page.wait_for_timeout(300)
         r.check("프리토크 대화", page.evaluate("() => window.KingApp.__ui.view") == "tutorTalk")
-        r.check("질문·추천 답변", page.locator(".tt-q-en").count() == 1 and page.locator(".tt-chip").count() == 3)
+        r.check("질문·힌트 칩", page.locator(".tt-q-en").count() == 1 and page.locator(".tt-chip").count() == 3)
         r.overflow("프리토크 질문")
         page.click("#ttChip-0")
+        page.wait_for_timeout(200)
+        r.check("힌트 칩이 입력창으로", page.input_value("#ttInput") == "I want to go to Jeju.", page.input_value("#ttInput"))
+        r.check("힌트만으로는 채점 전", page.evaluate("() => window.KingApp.__ui.tutor.phase") == "ask")
+        page.click("#ttSend")
         page.wait_for_timeout(400)
         r.check("발음·문법·유창성 3점수", page.locator(".tt-result .v20-axis").count() == 3)
         r.check("Better Way to Say", page.locator(".tt-way").count() == 1 and
@@ -890,6 +894,8 @@ def main():
         page.click("#ttNext")
         page.wait_for_timeout(250)
         page.click("#ttChip-1")
+        page.wait_for_timeout(150)
+        page.click("#ttSend")
         page.wait_for_timeout(300)
         page.click("#ttNext")
         page.wait_for_timeout(400)
@@ -901,9 +907,137 @@ def main():
             page.wait_for_timeout(1200)
             page.screenshot(path=os.path.join(SHOT_DIR, "27-tutor-report.png"))
 
-        page.evaluate("() => { window.KingApp.__ui.view='today'; window.KingApp.render(); }")
-        page.wait_for_timeout(200)
+        # ---------------- v23: 프락티카 3종 ----------------
+        page.evaluate("() => { window.KingApp.openTutor(); }")
+        page.wait_for_timeout(300)
+        r.check("v23 교정 톤 3단계", page.locator(".pk-tone").count() == 3,
+                page.locator(".pk-tone").count())
+        r.check("v23 한국어 설명 토글", page.get_attribute("#pkKo", "aria-pressed") == "true")
+        r.check("v23 내 사진·주제 카드", page.locator("#pkCustom .pk-scene").count() == 8)
+        r.overflow("v23 튜터 홈")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "46-v23-tutor-home.png"))
 
+        page.click("#pkTone-strict")
+        page.wait_for_timeout(220)
+        r.check("v23 엄격 톤 저장", page.evaluate("() => window.KingStore.tutor.prefs().tone") == "strict")
+        r.check("v23 엄격 톤 표시", page.get_attribute("#pkTone-strict", "aria-pressed") == "true")
+        if shots:
+            page.wait_for_timeout(2400)
+            page.screenshot(path=os.path.join(SHOT_DIR, "47-v23-tone-settings.png"))
+
+        page.fill("#pkMemo", "제주도 여행")
+        page.click("#pkStart")
+        page.wait_for_timeout(350)
+        r.check("v23 내 주제 회화 시작", page.evaluate("() => window.KingApp.__ui.view") == "tutorTalk")
+        r.check("v23 메모가 여행 장면으로", page.evaluate("() => window.KingApp.__ui.tutor.topic.sceneId") == "trip",
+                page.evaluate("() => window.KingApp.__ui.tutor.topic.sceneId"))
+        r.check("v23 내 주제 카드", page.locator("#pkRunTopic").count() == 1)
+        r.check("v23 힌트 칩 + 그대로", page.locator(".tt-chip").count() == 3 and page.locator(".tt-chip-go").count() == 3)
+        r.check("v23 누를 수 있는 단어", page.locator(".tt-word").count() >= 8,
+                page.locator(".tt-word").count())
+        r.overflow("v23 내 주제 회화")
+
+        page.click("#ttChip-0")
+        page.wait_for_timeout(200)
+        r.check("v23 힌트가 입력창으로", page.input_value("#ttInput") == "For three days.",
+                page.input_value("#ttInput"))
+        page.click("#ttSend")
+        page.wait_for_timeout(450)
+        r.check("v23 엄격 교정 카드", page.locator("#pkFb.is-strict").count() == 1)
+        r.check("v23 엄격 교정 항목", page.locator("#pkFb .pk-fb-line").count() >= 2,
+                page.locator("#pkFb .pk-fb-line").count())
+        r.overflow("v23 엄격 교정")
+        if shots:
+            page.wait_for_timeout(2000)
+            page.screenshot(path=os.path.join(SHOT_DIR, "48-v23-strict-feedback.png"))
+
+        page.click("#pkTalkTone-soft")
+        page.wait_for_timeout(300)
+        r.check("v23 대화 중 톤 변경", page.evaluate("() => window.KingStore.tutor.prefs().tone") == "soft" and
+                page.locator("#pkFb.is-soft").count() == 1)
+        soft_lines = page.locator("#pkFb .pk-fb-line").count()
+        r.check("v23 부드럽게는 교정이 적음", soft_lines < 3, soft_lines)
+        if shots:
+            page.wait_for_timeout(2200)
+            page.screenshot(path=os.path.join(SHOT_DIR, "49-v23-soft-feedback.png"))
+
+        page.locator('.tt-word[data-word="stay"]').first.click()
+        page.wait_for_timeout(300)
+        r.check("v23 단어장에 담김",
+                page.evaluate("() => window.KingStore.sip.all().some(w => w.id === 'tt-word-stay')") is True)
+        r.check("v23 담긴 배지", page.locator('.tt-word[data-word="stay"].is-saved').count() >= 1)
+        r.check("v23 담은 단어 수", "1개" in page.inner_text("#pkWordCount"), page.inner_text("#pkWordCount"))
+        r.check("v23 단어 문제 형태", page.evaluate("""() => {
+          const it = window.KingStore.sip.all().find(w => w.id === 'tt-word-stay');
+          return !!it && it.source === 'tutor' && it.answer === 'stay' && it.choices.indexOf('stay') >= 0 && it.choices.length === 3;
+        }""") is True)
+        r.overflow("v23 단어 담기")
+
+        page.click("#pkTalkKo")
+        page.wait_for_timeout(250)
+        r.check("v23 한국어 OFF면 해석 숨김", page.locator(".pk-fb-ko").count() == 0 and
+                page.locator("#pkFbKo").count() == 1)
+        page.click("#pkFbKo")
+        page.wait_for_timeout(250)
+        r.check("v23 해석 보기", page.locator(".pk-fb-ko").count() >= 1)
+        page.click("#pkTalkKo")
+        page.wait_for_timeout(250)
+        r.check("v23 한국어 다시 ON", page.evaluate("() => window.KingStore.tutor.prefs().ko") is True)
+
+        page.click("#ttNext")
+        page.wait_for_timeout(300)
+        r.check("v23 다음 턴 질문 해석", page.locator(".tt-q-ko").count() == 1)
+
+        page.click("#ttBack")
+        page.wait_for_timeout(300)
+        r.check("v23 프리토크 홈 복귀", page.evaluate("() => window.KingApp.__ui.view") == "tutor")
+        page.set_input_files("#pkPhoto", os.path.join(ROOT, "icon-192.png"))
+        page.wait_for_timeout(500)
+        r.check("v23 사진 미리보기", page.locator(".pk-photo-img").count() == 1)
+        r.check("v23 사진 파일 이름", "icon-192.png" in page.inner_text(".pk-photo-name"),
+                page.inner_text(".pk-photo-name"))
+        r.overflow("v23 사진 미리보기")
+        if shots:
+            page.wait_for_timeout(2200)
+            page.screenshot(path=os.path.join(SHOT_DIR, "50-v23-photo-pick.png"))
+
+        page.click("#pkStart")
+        page.wait_for_timeout(350)
+        r.check("v23 사진 회화 시작", page.evaluate("() => window.KingApp.__ui.tutor.topic.sceneId") == "photo")
+        r.check("v23 사진이 회화에 보임", page.locator("#pkRunTopic .pk-run-photo").count() == 1)
+        r.check("v23 사진 장면 질문", "What do you see" in page.inner_text(".tt-q-en"),
+                page.inner_text(".tt-q-en"))
+        r.overflow("v23 사진 회화")
+        if shots:
+            page.wait_for_timeout(2200)
+            page.screenshot(path=os.path.join(SHOT_DIR, "51-v23-photo-talk.png"))
+
+        page.click("#pkTalkKo")
+        page.wait_for_timeout(250)
+        r.check("v23 몰입 모드 질문", page.locator(".tt-q-ko").count() == 0 and page.locator("#pkQKo").count() == 1)
+        page.click("#pkQKo")
+        page.wait_for_timeout(250)
+        r.check("v23 뜻 보기 버튼", page.locator(".tt-q-ko").count() == 1)
+        page.click("#pkTalkKo")
+        page.wait_for_timeout(250)
+
+        # 3턴을 마쳐 리포트까지 (사진 회화)
+        for _ in range(3):
+            page.click(".tt-chip-go")
+            page.wait_for_timeout(320)
+            page.click("#ttNext")
+            page.wait_for_timeout(280)
+        r.check("v23 사진 회화 리포트", page.locator("#ttReport").count() == 1)
+        r.check("v23 리포트 교정 방식", page.locator("#pkReportTone").count() == 1)
+        r.check("v23 리포트 단어 수", page.locator("#pkReportWord #pkWordCount").count() == 1)
+        r.overflow("v23 리포트")
+        if shots:
+            page.wait_for_timeout(2200)
+            page.screenshot(path=os.path.join(SHOT_DIR, "52-v23-report.png"))
+
+        page.evaluate("() => { window.KingStore.tutor.setPrefs({ tone: 'balanced', ko: true }); window.KingApp.__ui.view='today'; window.KingApp.render(); }")
+        page.wait_for_timeout(250)
         # ---------------- v21: 케쌤 5형식 영작 · 영어인바디 진단 · 한 장 중국어 지도 ----------------
         page.evaluate("() => { window.KingStore.resetAll(); window.KingApp.__ui.view='today'; window.KingApp.render(); }")
         page.wait_for_timeout(300)

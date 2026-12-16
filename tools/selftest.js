@@ -2304,7 +2304,10 @@
     check("추천 답변 3개", byClass("tt-chip").length === 3, byClass("tt-chip").length);
 
     var sip0 = store.sip.all().length;
-    clickNode(byId("ttChip-0"), "추천 답변 1");
+    clickNode(byId("ttChip-0"), "힌트 칩 1");
+    check("힌트 칩이 입력창으로", ui.tutor.input === "I want to go to Jeju.", ui.tutor.input);
+    check("힌트만으로는 채점 전", ui.tutor.phase === "ask");
+    clickNode(byId("ttSend"), "힌트 그대로 보내기");
     check("채점 결과", ui.tutor.phase === "result" && !!ui.tutor.result);
     var r = ui.tutor.result;
     check("3개 점수", typeof r.pron === "number" && typeof r.grammar === "number" && typeof r.fluency === "number");
@@ -2324,7 +2327,9 @@
     check("직접 입력 채점", ui.tutor.phase === "result");
     check("내 말이 대화에 남음", ui.tutor.log.some(function (m) { return m.who === "me"; }));
     clickNode(byId("ttNext"), "다음 턴");
-    clickNode(byId("ttChip-1"), "추천 답변 2");
+    clickNode(byId("ttChip-1"), "힌트 칩 2");
+    clickNode(byId("ttSend"), "힌트 그대로 보내기 2");
+    check("3턴째 채점", ui.tutor.phase === "result");
 
     var xp0 = store.totalXp();
     clickNode(byId("ttNext"), "대화 마치기");
@@ -2822,6 +2827,131 @@
     check("오늘로 복귀", ui.view === "today");
   }
 
+  /* ---------- v23: 프락티카 3종 — 교정 톤 · 한국어 보조/힌트 칩 · 내 사진·주제 + 단어 담기 ---------- */
+  function v23PraktikaChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var P = g.KING_PRAKTIKA;
+
+    function wordNode(w) {
+      return collect(ids.main).filter(function (n) {
+        return n.className && (" " + n.className + " ").indexOf(" tt-word ") >= 0 &&
+          n.getAttribute("data-word") === w;
+      })[0] || null;
+    }
+
+    check("교정 톤 3단계", P.tones.length === 3 &&
+      P.tones.map(function (t) { return t.id; }).join(",") === "soft,balanced,strict");
+    check("기본 톤은 균형", store.tutor.prefs().tone === "balanced", store.tutor.prefs().tone);
+    check("상황 사진 8장", P.scenes.length === 8, P.scenes.length);
+    var badScene = 0;
+    P.scenes.forEach(function (sc) { if (!sc.turns || sc.turns.length !== 3) badScene += 1; });
+    check("장면마다 3턴", badScene === 0, badScene);
+    check("단어 사전 150개 이상", Object.keys(P.glossary).length >= 150, Object.keys(P.glossary).length);
+    check("단어 뜻", (P.wordInfo("coffee") || {}).ko === "커피");
+    check("단어 활용형", (P.wordInfo("meetings") || {}).base === "meeting");
+    check("메모 분류 여행", (P.classify("제주도 여행") || {}).id === "trip", (P.classify("제주도 여행") || {}).id);
+    check("메모 분류 회사", (P.classify("회사 발표 준비") || {}).id === "office");
+    check("빈 메모는 시작 안 함", P.buildCustom({ memo: "   " }) === null);
+
+    var bad = {
+      text: "i very good", total: 40, pron: 55, grammar: 60, fluency: 55,
+      notes: [{ kind: "grammar", text: "I 뒤에는 동사원형을 써요." }],
+      way: { mine: "i very good", better: "I'm doing really well.", ko: "저는 아주 잘 지내요.", why: "be동사를 써요." }
+    };
+    var fSoft = P.feedback(bad, "soft");
+    var fBal = P.feedback(bad, "balanced");
+    var fStr = P.feedback(bad, "strict");
+    check("부드럽게는 교정이 적음", fSoft.lines.length < fStr.lines.length, fSoft.lines.length + " / " + fStr.lines.length);
+    check("엄격은 문장부호·어휘까지", fStr.lines.some(function (l) { return l.kind === "punct"; }) &&
+      fStr.lines.some(function (l) { return l.kind === "vocab"; }));
+    check("톤마다 첫말이 다름", fSoft.head !== fBal.head && fBal.head !== fStr.head);
+    check("깔끔한 문장은 통과", P.feedback({ text: "I had a busy day at work.", total: 90, notes: [] }, "strict").lines[0].kind === "good");
+
+    goTabId("오늘");
+    tapText("베더스피크 프리토크");
+    check("튜터 홈(v23)", ui.view === "tutor");
+    check("교정 톤 버튼 3개", byClass("pk-tone").length === 3, byClass("pk-tone").length);
+    check("한국어 설명 기본 ON", byId("pkKo").getAttribute("aria-pressed") === "true");
+    clickNode(byId("pkTone-strict"), "엄격 톤 고르기");
+    check("고른 톤 저장", store.tutor.prefs().tone === "strict");
+    check("고른 톤 표시", byId("pkTone-strict").getAttribute("aria-pressed") === "true" &&
+      byId("pkTone-balanced").getAttribute("aria-pressed") === "false");
+    clickNode(byId("pkKo"), "한국어 설명 끄기");
+    check("한국어 OFF 저장", store.tutor.prefs().ko === false);
+    clickNode(byId("pkKo"), "한국어 설명 켜기");
+    check("한국어 ON 저장", store.tutor.prefs().ko === true);
+
+    check("내 사진·주제 카드", !!byId("pkCustom") && byClass("pk-scene").length === 8, byClass("pk-scene").length);
+    var memo = byId("pkMemo");
+    memo.value = "제주도 여행";
+    memo.dispatch("input");
+    clickNode(byId("pkStart"), "내 주제로 시작");
+    check("내 주제 회화 시작", ui.view === "tutorTalk" && !!ui.tutor.topic, ui.view);
+    check("메모가 주제로", ui.tutor.topic.memo === "제주도 여행", ui.tutor.topic.memo);
+    check("여행 장면으로 분류", ui.tutor.topic.sceneId === "trip", ui.tutor.topic.sceneId);
+    check("내 주제 카드 보임", !!byId("pkRunTopic"));
+    check("장면에 맞는 첫 질문", txt(first("tt-q-en")).indexOf("How long are you staying") >= 0, txt(first("tt-q-en")));
+    check("힌트 칩 3개 + 그대로 보내기", byClass("tt-chip").length === 3 && byClass("tt-chip-go").length === 3);
+    check("누를 수 있는 단어", byClass("tt-word").length >= 5, byClass("tt-word").length);
+
+    var input = byId("ttInput");
+    input.value = "i very good";
+    input.dispatch("input");
+    clickNode(byId("ttSend"), "엄격 모드 채점");
+    check("엄격 교정 카드", byClass("pk-fb").length === 1 && byClass("pk-fb-line").length >= 3, byClass("pk-fb-line").length);
+    check("엄격 톤 표시", byClass("pk-fb").length === 1 && byClass("pk-fb")[0].className.indexOf("is-strict") >= 0);
+    clickNode(byId("pkTalkTone-soft"), "대화 중 부드럽게");
+    check("대화 중 톤 바꿈", store.tutor.prefs().tone === "soft" && byClass("pk-fb-line").length < 3, byClass("pk-fb-line").length);
+
+    var wn = wordNode("good");
+    clickNode(wn, "문장 속 단어 누르기");
+    check("단어장에 담김", store.sip.all().some(function (w) { return w.id === "tt-word-good"; }));
+    check("담긴 배지", !!wn && wn.className.indexOf("is-saved") >= 0, wn ? wn.className : "none");
+    check("단어가 복습 문제로", (function () {
+      var it = store.sip.all().filter(function (w) { return w.id === "tt-word-good"; })[0];
+      return !!it && it.answer === "good" && it.prompt === "좋은" && it.choices.length === 3 && it.source === "tutor";
+    })());
+    check("한국어 해석 있음", byClass("pk-fb-ko").length >= 1);
+    clickNode(byId("pkTalkKo"), "대화 중 한국어 끄기");
+    check("한국어 끄면 해석 사라짐", byClass("pk-fb-ko").length === 0 && byClass("pk-fb-why").length === 0);
+
+    clickNode(byId("ttBack"), "프리토크로");
+    check("프리토크 홈 복귀", ui.view === "tutor");
+    g.KingApp.setTutorCustom({ memo: "" });
+    clickNode(byId("pkScene-cafe"), "카페 상황 고르기");
+    check("상황 사진 선택됨", ui.tutorCustom.sceneId === "cafe", ui.tutorCustom.sceneId);
+    clickNode(byId("pkStart"), "카페로 시작");
+    check("상황 사진 회화", ui.tutor.topic.sceneId === "cafe" && ui.tutor.topic.title === "카페에서", ui.tutor.topic.title);
+    check("카페 첫 질문", txt(first("tt-q-en")).indexOf("What can I get for you") >= 0, txt(first("tt-q-en")));
+    check("한국어 OFF면 질문 해석 숨김", !first("tt-q-ko") && !!byId("pkQKo"));
+    clickNode(byId("pkQKo"), "뜻 보기");
+    check("뜻 보기는 이번만", !!first("tt-q-ko") && store.tutor.prefs().ko === false);
+    clickNode(byId("pkTalkKo"), "한국어 켜기");
+    check("한국어 ON이면 질문 해석", !!first("tt-q-ko") && store.tutor.prefs().ko === true);
+    clickNode(byId("ttChip-0"), "힌트 칩");
+    check("힌트가 입력창으로", ui.tutor.input === "A latte, please.", ui.tutor.input);
+    check("힌트만으로는 채점 전", ui.tutor.phase === "ask");
+    clickNode(byId("ttChipGo-1"), "힌트 그대로 보내기");
+    check("힌트 바로 보내기 채점", ui.tutor.phase === "result" &&
+      ui.tutor.log.some(function (m) { return m.who === "me"; }));
+
+    clickNode(byId("ttBack"), "프리토크로");
+    g.KingApp.setTutorCustom({ memo: "", sceneId: "", photo: "data:image/png;base64,iVBORw0KGgo=" });
+    g.KingApp.render();
+    check("사진 미리보기", !!first("pk-photo-img"));
+    clickNode(byId("pkStart"), "사진으로 시작");
+    check("사진 회화 시작", ui.tutor.topic.sceneId === "photo" && !!ui.tutor.topic.photo, ui.tutor.topic.sceneId);
+    check("사진이 회화에 보임", !!first("pk-run-photo"));
+    check("사진 장면 질문", txt(first("tt-q-en")).indexOf("What do you see in this picture") >= 0, txt(first("tt-q-en")));
+
+    g.KingApp.setTutorCustom({ memo: "", sceneId: "", photo: "" });
+    store.tutor.setPrefs({ tone: "balanced", ko: true });
+    ui.view = "today";
+    g.KingApp.render();
+    check("v23 뒤 오늘로 복귀", ui.view === "today");
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -2872,6 +3002,7 @@
       v21TwoBodyChecks();
       v21NodetourChecks();
       v22EggChecks();
+      v23PraktikaChecks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

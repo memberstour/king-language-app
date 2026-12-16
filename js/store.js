@@ -38,7 +38,7 @@
       biz: {},
       baegot: { scenes: {} },
       grammar: { items: {}, structures: {} },
-      tutor: { turns: 0, sessions: 0, log: [], tutors: {} },
+      tutor: { turns: 0, sessions: 0, log: [], tutors: {}, prefs: { tone: "balanced", ko: true } },
       kessam: { items: {}, pairs: {} },
       two: { last: null, notes: 0 },
       nodetour: { maps: {} },
@@ -1743,8 +1743,13 @@
 
   /* ---------- 3인 AI 튜터 프리토크 ---------- */
   function normalizeTutor(raw) {
-    var out = { turns: 0, sessions: 0, log: [], tutors: {} };
+    var out = { turns: 0, sessions: 0, log: [], tutors: {}, prefs: { tone: "balanced", ko: true } };
     if (!isObj(raw)) return out;
+    if (isObj(raw.prefs)) {
+      var tn = str(raw.prefs.tone);
+      if (tn === "soft" || tn === "balanced" || tn === "strict") out.prefs.tone = tn;
+      if (typeof raw.prefs.ko === "boolean") out.prefs.ko = raw.prefs.ko;
+    }
     out.turns = Math.max(0, Math.floor(Number(raw.turns) || 0));
     out.sessions = Math.max(0, Math.floor(Number(raw.sessions) || 0));
     if (Array.isArray(raw.log)) {
@@ -1825,6 +1830,27 @@
   function tutorLog(tutorId) {
     var log = (get().tutor && get().tutor.log) || [];
     return tutorId ? log.filter(function (e) { return e.tutor === tutorId; }) : log.slice();
+  }
+
+  /** v23 — 프리토크 교정 톤(soft·balanced·strict)과 한국어 설명 ON/OFF */
+  function tutorPrefs() {
+    var t = get().tutor;
+    var p = (t && isObj(t.prefs)) ? t.prefs : null;
+    return {
+      tone: p && (p.tone === "soft" || p.tone === "balanced" || p.tone === "strict") ? p.tone : "balanced",
+      ko: p && typeof p.ko === "boolean" ? p.ko : true
+    };
+  }
+
+  function setTutorPrefs(patch) {
+    var st = get();
+    if (!isObj(st.tutor)) st.tutor = { turns: 0, sessions: 0, log: [], tutors: {}, prefs: { tone: "balanced", ko: true } };
+    if (!isObj(st.tutor.prefs)) st.tutor.prefs = { tone: "balanced", ko: true };
+    var p = patch || {};
+    if (p.tone === "soft" || p.tone === "balanced" || p.tone === "strict") st.tutor.prefs.tone = p.tone;
+    if (typeof p.ko === "boolean") st.tutor.prefs.ko = p.ko;
+    save();
+    return tutorPrefs();
   }
 
   /* ---------- 케쌤 5형식 영작 · 직역 vs 의역 ---------- */
@@ -2428,7 +2454,9 @@
     tutor: {
       record: tutorRecord,
       session: tutorSession,
-      log: tutorLog
+      log: tutorLog,
+      prefs: tutorPrefs,
+      setPrefs: setTutorPrefs
     },
     kessam: {
       record: kessamRecord,

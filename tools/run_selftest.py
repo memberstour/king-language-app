@@ -20,6 +20,7 @@ FILES = [
     "js/baegot.js",
     "js/grammar.js",
     "js/tutor.js",
+    "js/praktika.js",
     "js/kessam.js",
     "js/twomentor.js",
     "js/nodetour.js",

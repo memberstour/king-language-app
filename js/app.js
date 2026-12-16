@@ -161,6 +161,7 @@
     grammar: null,
     tutor: null,
     tutorCfg: { tutorId: "jade", topicId: "today" },
+    tutorCustom: { memo: "", sceneId: "", photo: "", photoName: "", err: "" },
     kessam: null,
     two: null,
     nodetour: null,
@@ -8487,7 +8488,7 @@
     var cfg = UI.tutorCfg;
     var log = S.tutor.log();
     wrap.appendChild(backLink());
-    wrap.appendChild(viewHead("🤖 AI 튜터 프리토크", "3명의 튜터와 3턴씩 자유롭게 말해요. 매 턴 발음·문법·유창성 점수와 더 자연스러운 표현을 받아요."));
+    wrap.appendChild(viewHead("🤖 AI 튜터 프리토크", "3명의 튜터와 3턴씩 자유롭게 말해요. 매 턴 발음·문법·유창성 점수와 고른 톤의 교정을 받고, 막히면 힌트 칩, 내 사진·주제로도 바로 시작해요."));
 
     var cards = el("div", { class: "tt-tutors" });
     TU().tutors.forEach(function (t) {
@@ -8529,10 +8530,28 @@
 
     var tutor = TU().tutorById(cfg.tutorId) || TU().tutors[0];
     var topic = TU().topicById(cfg.topicId) || TU().topics[0];
+
+    // v23 — 교정 톤 · 한국어 설명 설정
+    var p = tp();
+    var toneNow = PK().toneById(p.tone);
+    var setting = el("div", { class: "pk-settings" }, [
+      el("div", { class: "pk-settings-head" }, [
+        el("b", { class: "pk-settings-title", text: "교정 방식" }),
+        el("span", { class: "pk-settings-now", text: toneNow.emoji + " " + toneNow.ko + " · " + toneNow.short })
+      ]),
+      pkToneRow("pkTone-", false),
+      el("p", { class: "pk-settings-desc", text: toneNow.desc + " 점수는 같은 기준으로 매기고, 교정 설명의 양과 세기가 달라져요." }),
+      pkKoBtn("pkKo")
+    ]);
+    wrap.appendChild(setting);
+
     wrap.appendChild(el("button", {
       class: "btn btn-primary btn-wide", type: "button", id: "ttStart",
       on: { click: function () { startTutor(tutor.id, topic.id); } }
     }, ["「" + tutor.ko + "」와 '" + topic.title + "' 이야기 시작"]));
+
+    // v23 — 내 사진·주제 즉석 회화
+    wrap.appendChild(pkCustomCard());
 
     if (log.length) {
       wrap.appendChild(el("div", { class: "section-head" }, [
@@ -8550,25 +8569,35 @@
       });
       wrap.appendChild(rows);
     }
-    wrap.appendChild(el("p", { class: "speech-note", text: "🔊 아이폰 사파리·홈 화면 앱에서 소리가 나요. 마이크 인식이 안 되는 기기에서는 추천 답변 칩이나 직접 입력으로도 점수를 받을 수 있어요." }));
+    wrap.appendChild(el("p", { class: "speech-note", text: "🔊 아이폰 사파리·홈 화면 앱에서 소리가 나요. 마이크 인식이 안 되는 기기에서는 힌트 칩이나 직접 입력으로도 점수를 받을 수 있어요. 말풍선·교정 문장의 단어를 누르면 내 단어장(복습 큐)에 담겨요." }));
     return wrap;
   }
 
   function startTutor(tutorId, topicId) {
     var tutor = TU().tutorById(tutorId || (UI.tutorCfg && UI.tutorCfg.tutorId)) || TU().tutors[0];
     var topic = TU().topicById(topicId || (UI.tutorCfg && UI.tutorCfg.topicId)) || TU().topics[0];
+    startTutorTopic(tutor, topic);
+  }
+
+  /** v23 — 기본 주제든 내 사진·주제로 만든 회화든 같은 흐름으로 시작합니다. */
+  function startTutorTopic(tutor, topic) {
+    if (!tutor || !topic) return;
     Speech.stop();
     OutRec.stop();
     v20StopRecog();
     v20ClearTimers();
     UI.tutorCfg = { tutorId: tutor.id, topicId: topic.id };
+    var greet = topic.greet || tutor.greet;
     UI.tutor = {
       tutorId: tutor.id,
       topicId: topic.id,
+      topic: topic,
       turn: 0,
       phase: "ask",
-      log: [{ who: "tutor", text: tutor.greet.en, ko: tutor.greet.ko }],
+      log: [{ who: "tutor", text: greet.en, ko: greet.ko }],
       result: null,
+      feedback: null,
+      reveal: false,
       scores: [],
       rec: { status: "idle", sec: 0, transcript: "", mic: false, timer: null },
       input: ""
@@ -8576,6 +8605,13 @@
     S.tutor.session(tutor.id);
     UI.view = "tutorTalk";
     render();
+  }
+
+  /** 진행 중인 세션의 주제 — 내 사진·주제 회화는 주제 객체를 그대로 씁니다. */
+  function runTopic(run) {
+    if (!run) return TU().topics[0];
+    if (run.topic) return run.topic;
+    return TU().topicById(run.topicId) || TU().topics[0];
   }
 
   function tutorAvg(scores) {
@@ -8593,7 +8629,10 @@
   function viewTutorTalk() {
     var run = UI.tutor;
     var tutor = TU().tutorById(run.tutorId);
-    var topic = TU().topicById(run.topicId);
+    var topic = runTopic(run);
+    var p = tp();
+    var showKo = !!p.ko || !!run.reveal;
+    var saved = pkSavedSet();
     var wrap = el("div", { class: "view view-tutor-talk is-" + tutor.tone });
 
     wrap.appendChild(el("div", { class: "out-nav" }, [
@@ -8601,7 +8640,7 @@
         class: "btn btn-ghost btn-small", type: "button", id: "ttBack",
         on: { click: function () { Speech.stop(); OutRec.stop(); v20StopRecog(); v20ClearTimers(); openTutor(); } }
       }, ["← 프리토크"]),
-      el("span", { class: "out-nav-topic", text: tutor.emoji + " " + tutor.ko + " · " + topic.title })
+      el("span", { class: "out-nav-topic", text: tutor.emoji + " " + tutor.ko + " · " + PK().trunc(topic.title, 14) })
     ]));
 
     wrap.appendChild(el("div", { class: "tt-head" }, [
@@ -8616,6 +8655,27 @@
       }, [icon("speaker", "btn-ico"), "인사"])
     ]));
 
+    // v23 — 대화 중에도 교정 톤과 한국어 설명을 그 자리에서 바꿉니다.
+    wrap.appendChild(el("div", { class: "pk-talk-bar" }, [
+      pkToneRow("pkTalkTone-", true),
+      pkKoBtn("pkTalkKo")
+    ]));
+
+    if (topic.memo || topic.photo) {
+      wrap.appendChild(el("div", { class: "pk-run-topic", id: "pkRunTopic" }, [
+        topic.photo
+          ? el("img", { class: "pk-run-photo", alt: "내가 올린 사진", src: topic.photo })
+          : el("span", { class: "pk-run-emoji", text: topic.emoji }),
+        el("div", { class: "pk-run-copy" }, [
+          el("b", { class: "pk-run-title", text: topic.memo || "내 사진으로 하는 회화" }),
+          el("span", {
+            class: "pk-run-sub",
+            text: (PK().sceneById(topic.sceneId) ? PK().sceneById(topic.sceneId).title + " 장면 · " : "") + tutor.ko + "와 3턴"
+          })
+        ])
+      ]));
+    }
+
     if (run.phase === "done") {
       wrap.appendChild(tutorReport(run, tutor, topic));
       return wrap;
@@ -8626,12 +8686,16 @@
       chat.appendChild(el("div", { class: "tt-bubble is-" + m.who }, [
         m.who === "tutor" ? el("span", { class: "tt-bubble-avatar", text: tutor.emoji }) : null,
         el("div", { class: "tt-bubble-body" }, [
-          el("p", { class: "tt-bubble-text", lang: "en", text: m.text }),
-          m.ko ? el("p", { class: "tt-bubble-ko", text: m.ko }) : null
+          el("p", { class: "tt-bubble-text", lang: "en" }, pkWordNodes(m.text, m.text, saved)),
+          m.ko && showKo ? el("p", { class: "tt-bubble-ko", text: m.ko }) : null
         ])
       ]));
     });
     wrap.appendChild(chat);
+    wrap.appendChild(el("p", { class: "pk-word-hint" }, [
+      el("span", { text: "👆 영어 단어를 누르면 내 단어장에 담겨요 · 담은 단어 " }),
+      el("b", { id: "pkWordCount", text: pkWordCount() + "개" })
+    ]));
 
     var turn = topic.turns[run.turn];
     if (!turn) return wrap;
@@ -8645,19 +8709,33 @@
             on: { click: function () { Speech.speak(turn.q, "en-US", tutor.rate); } }
           }, [icon("speaker", "btn-ico"), "듣기"])
         ]),
-        el("p", { class: "tt-q-en", lang: "en", text: turn.q }),
-        el("p", { class: "tt-q-ko", text: turn.ko })
+        el("p", { class: "tt-q-en", lang: "en" }, pkWordNodes(turn.q, turn.q, saved)),
+        showKo
+          ? el("p", { class: "tt-q-ko", text: turn.ko })
+          : el("button", {
+            class: "btn btn-ghost btn-small pk-qko", type: "button", id: "pkQKo",
+            on: { click: function () { run.reveal = true; render(); } }
+          }, [icon("book", "btn-ico"), "뜻 보기"])
       ]));
 
-      var chipsRow = el("div", { class: "tt-chips", role: "group", "aria-label": "추천 답변" });
-      turn.chips.forEach(function (c, ci) {
-        chipsRow.appendChild(el("button", {
-          class: "tt-chip", type: "button", id: "ttChip-" + ci,
-          on: { click: function () { tutorSend(c, "chip"); } }
-        }, [el("span", { lang: "en", text: c })]));
+      // v23 — 막혔을 때 누르는 답변 힌트 칩 (누르면 입력창으로, 그대로 보내기도 가능)
+      var hints = PK().hintChips(turn, { max: 3 });
+      var chipsRow = el("div", { class: "tt-chips", role: "group", "aria-label": "답변 힌트" });
+      hints.forEach(function (h, ci) {
+        chipsRow.appendChild(el("div", { class: "tt-chip-row" }, [
+          el("button", {
+            class: "tt-chip", type: "button", id: "ttChip-" + ci,
+            on: { click: function () { tutorUseHint(h.hint); } }
+          }, [el("span", { class: "tt-chip-ico", text: "💡" }), el("span", { lang: "en", text: h.hint })]),
+          el("button", {
+            class: "tt-chip-go", type: "button", id: "ttChipGo-" + ci,
+            "aria-label": "이 답변 그대로 보내기",
+            on: { click: function () { tutorSend(h.hint, "chip"); } }
+          }, ["→"])
+        ]));
       });
       wrap.appendChild(chipsRow);
-      wrap.appendChild(el("p", { class: "tt-chips-label", text: "추천 답변을 골라도 되고, 아래에 직접 써도 돼요." }));
+      wrap.appendChild(el("p", { class: "tt-chips-label", text: "힌트를 누르면 입력창에 들어가요. 내 상황에 맞게 고쳐 말하거나 그대로 보내도 돼요." }));
 
       var rec = run.rec;
       var micRow = el("div", { class: "tt-mic-row" });
@@ -8673,7 +8751,7 @@
           on: { click: tutorMicStart }
         }, [icon("mic", "btn-ico"), "마이크로 5~15초 말하기"]));
         if (rec.status === "ready") {
-          micRow.appendChild(el("p", { class: "tt-mic-note", text: rec.transcript ? "들린 말: “" + rec.transcript + "” — 아래 보내기를 누르면 채점해요." : "녹음은 됐지만 들린 말이 없어요. 직접 입력하거나 추천 답변을 골라 주세요." }));
+          micRow.appendChild(el("p", { class: "tt-mic-note", text: rec.transcript ? "들린 말: “" + rec.transcript + "” — 아래 보내기를 누르면 채점해요." : "녹음은 됐지만 들린 말이 없어요. 직접 입력하거나 힌트를 골라 주세요." }));
         }
       }
       wrap.appendChild(micRow);
@@ -8699,6 +8777,7 @@
 
     var res = run.result;
     if (res) {
+      var fb = run.feedback || PK().feedback(res, p.tone);
       var panel = el("div", { class: "tt-result" + (res.total >= 70 ? " is-good" : "") });
       panel.appendChild(el("div", { class: "tt-result-top" }, [
         el("b", { class: "tt-result-title", text: "이번 턴 점수" }),
@@ -8707,26 +8786,50 @@
       panel.appendChild(el("div", { class: "tt-axes" }, [
         v20Axis("발음", res.pron, 100, "들린 말이 또렷했는지"),
         v20Axis("문법", res.grammar, 100, "문장이 바른지"),
-        v20Axis("유창성", res.fluency, 100, "끊기지 않고 이어졌는지")
+        v20Axis("유창성", res.fluency, 100, "말이 끊기지 않고 이어졌는지")
       ]));
+
+      // v23 — 고른 톤의 교정. 대화 흐름을 끊지 않고 결과 칸에 조용히 붙습니다.
+      var fbBox = el("div", { class: "pk-fb is-" + fb.tone.id, id: "pkFb" }, [
+        el("div", { class: "pk-fb-head" }, [
+          el("span", { class: "pk-fb-tone", text: fb.tone.emoji + " " + fb.tone.ko + " 교정" }),
+          el("span", { class: "pk-fb-count", text: fb.lines.length + "가지" })
+        ]),
+        el("p", { class: "pk-fb-lead", text: fb.head })
+      ]);
+      var fbList = el("div", { class: "pk-fb-lines" });
+      fb.lines.forEach(function (ln) {
+        var row = el("div", { class: "pk-fb-line is-" + ln.kind }, [
+          el("span", { class: "pk-fb-label", text: ln.label }),
+          el("p", {
+            class: "pk-fb-text" + (ln.kind === "way" ? " is-en" : ""),
+            lang: ln.kind === "way" ? "en" : null
+          }, ln.kind === "way" ? pkWordNodes(ln.text, ln.text, saved) : [ln.text])
+        ]);
+        if (ln.ko && showKo) row.appendChild(el("p", { class: "pk-fb-ko", text: ln.ko }));
+        if (ln.why && showKo) row.appendChild(el("p", { class: "pk-fb-why", text: "왜? " + ln.why }));
+        fbList.appendChild(row);
+      });
+      fbBox.appendChild(fbList);
+      if (!showKo) {
+        fbBox.appendChild(el("button", {
+          class: "btn btn-ghost btn-small", type: "button", id: "pkFbKo",
+          on: { click: function () { run.reveal = true; render(); } }
+        }, ["🇰🇷 한국어 해석 보기"]));
+      }
+      panel.appendChild(fbBox);
+
       if (res.way) {
         panel.appendChild(el("div", { class: "tt-way" }, [
           el("p", { class: "tt-way-label", text: "💡 Better Way to Say · 이 질문에 더 자연스러운 답" }),
-          el("p", { class: "tt-way-mine" }, [el("span", { text: "내 답: " }), el("span", { lang: "en", text: res.way.mine })]),
-          el("p", { class: "tt-way-better" }, [el("span", { text: "추천 표현: " }), el("b", { lang: "en", text: res.way.better })]),
+          el("p", { class: "tt-way-mine" }, [el("span", { text: "내 답: " }), el("span", { lang: "en" }, pkWordNodes(res.way.mine, res.way.mine, saved))]),
+          el("p", { class: "tt-way-better" }, [el("span", { text: "추천 표현: " }), el("b", { lang: "en" }, pkWordNodes(res.way.better, res.way.better, saved))]),
           el("p", { class: "tt-way-why", text: res.way.why }),
           el("button", {
             class: "btn btn-blue btn-small", type: "button", id: "ttWayPlay",
             on: { click: function () { playText(res.way.better, "en-US", 0.95); } }
           }, [icon("speaker", "btn-ico"), "듣고 따라 말하기"])
         ]));
-      }
-      if (res.notes && res.notes.length) {
-        var notes = el("ul", { class: "tt-notes" });
-        res.notes.slice(0, 3).forEach(function (n) {
-          notes.appendChild(el("li", { class: "tt-note", text: n.text }));
-        });
-        panel.appendChild(notes);
       }
       panel.appendChild(el("button", {
         class: "btn btn-primary btn-wide", type: "button", id: "ttNext",
@@ -8735,6 +8838,275 @@
       wrap.appendChild(panel);
     }
     return wrap;
+  }
+
+  /* ------------------------------------------------------------
+   * v23 도우미 — 교정 톤 · 한국어 설명 · 힌트 칩 · 내 사진·주제 · 단어 담기
+   * ------------------------------------------------------------ */
+
+  function PK() { return global.KING_PRAKTIKA; }
+
+  function tp() {
+    try { return S.tutor.prefs(); } catch (e) { return { tone: "balanced", ko: true }; }
+  }
+
+  function pkSetTone(id) {
+    if (!PK().toneById(id)) return;
+    S.tutor.setPrefs({ tone: id });
+    var run = UI.tutor;
+    if (run && run.result) run.feedback = PK().feedback(run.result, id);
+    render();
+  }
+
+  function pkSetKo(on) {
+    S.tutor.setPrefs({ ko: !!on });
+    var run = UI.tutor;
+    if (run && on) run.reveal = false;
+    render();
+  }
+
+  function pkToneRow(prefix, compact) {
+    var p = tp();
+    var row = el("div", { class: "pk-tones" + (compact ? " is-compact" : ""), role: "group", "aria-label": "교정 톤" });
+    PK().tones.forEach(function (t) {
+      var on = p.tone === t.id;
+      row.appendChild(el("button", {
+        class: "pk-tone is-" + t.id + (on ? " is-active" : ""),
+        type: "button",
+        id: prefix + t.id,
+        "aria-pressed": on ? "true" : "false",
+        on: { click: function () { pkSetTone(t.id); } }
+      }, [
+        el("span", { class: "pk-tone-emoji", text: t.emoji }),
+        el("span", { class: "pk-tone-ko", text: t.ko }),
+        compact ? null : el("span", { class: "pk-tone-en", text: t.en })
+      ]));
+    });
+    return row;
+  }
+
+  function pkKoBtn(id) {
+    var p = tp();
+    return el("button", {
+      class: "pk-ko" + (p.ko ? " is-on" : ""), type: "button", id: id,
+      "aria-pressed": p.ko ? "true" : "false",
+      on: { click: function () { pkSetKo(!p.ko); } }
+    }, [
+      el("span", { class: "pk-ko-flag", text: p.ko ? "가" : "EN" }),
+      el("span", { class: "pk-ko-label", text: "한국어 설명" }),
+      el("b", { class: "pk-ko-state", text: p.ko ? "ON" : "OFF" })
+    ]);
+  }
+
+  function pkCustom() {
+    if (!UI.tutorCustom) UI.tutorCustom = { memo: "", sceneId: "", photo: "", photoName: "", err: "" };
+    return UI.tutorCustom;
+  }
+
+  function pkCustomCard() {
+    var cur = pkCustom();
+    var box = el("div", { class: "pk-custom", id: "pkCustom" });
+    box.appendChild(el("div", { class: "pk-custom-head" }, [
+      el("b", { class: "pk-custom-title", text: "내 사진·주제로 바로 말하기" }),
+      el("span", { class: "pk-custom-sub", text: "메모 한 줄이나 사진을 올리면 그 주제로 3턴 회화를 시작해요" })
+    ]));
+    box.appendChild(el("input", {
+      class: "pk-memo", type: "text", id: "pkMemo",
+      placeholder: "짧은 주제나 메모 (예: 제주도 여행, 회사 발표, 카페 주문)",
+      value: cur.memo || "",
+      on: {
+        input: function (ev) { cur.memo = String(ev.target.value || ""); },
+        keydown: function (ev) { if (ev && ev.key === "Enter") pkStartCustom(); }
+      }
+    }));
+
+    var scenes = el("div", { class: "pk-scenes", role: "group", "aria-label": "상황 사진" });
+    PK().scenes.forEach(function (sc) {
+      var on = cur.sceneId === sc.id;
+      scenes.appendChild(el("button", {
+        class: "pk-scene is-" + sc.tint + (on ? " is-active" : ""),
+        type: "button",
+        id: "pkScene-" + sc.id,
+        "aria-pressed": on ? "true" : "false",
+        on: { click: function () { cur.sceneId = on ? "" : sc.id; render(); } }
+      }, [
+        el("span", { class: "pk-scene-photo", text: sc.emoji }),
+        el("span", { class: "pk-scene-title", text: sc.title })
+      ]));
+    });
+    box.appendChild(scenes);
+
+    var photoRow = el("div", { class: "pk-photo-row" }, [
+      el("label", { class: "pk-photo-pick", for: "pkPhoto" }, [
+        el("span", { class: "pk-photo-ico", text: "＋" }),
+        el("span", { text: cur.photo ? "다른 사진" : "내 사진 올리기" })
+      ]),
+      el("input", {
+        class: "pk-photo-input", type: "file", id: "pkPhoto", accept: "image/*",
+        "aria-label": "내 사진 올리기",
+        on: { change: pkPickPhoto }
+      })
+    ]);
+    if (cur.photo) {
+      photoRow.appendChild(el("div", { class: "pk-photo-prev" }, [
+        el("img", { class: "pk-photo-img", alt: cur.photoName || "내가 올린 사진", src: cur.photo }),
+        el("span", { class: "pk-photo-name", text: cur.photoName || "내 사진" }),
+        el("button", {
+          class: "btn btn-ghost btn-small", type: "button", id: "pkPhotoClear",
+          on: { click: pkClearPhoto }
+        }, ["빼기"])
+      ]));
+    }
+    box.appendChild(photoRow);
+    if (cur.err) box.appendChild(el("p", { class: "pk-photo-err", text: cur.err }));
+    box.appendChild(el("p", { class: "pk-custom-note", text: "사진만 올리면 사진 속 장면을 영어로 묘사하는 회화로, 메모를 쓰면 그 낱말에 맞는 장면(카페·공항·회사·식당·여행·집·공부)으로 이어져요." }));
+    box.appendChild(el("button", {
+      class: "btn btn-blue btn-wide", type: "button", id: "pkStart",
+      on: { click: pkStartCustom }
+    }, ["이 주제·사진으로 대화 시작"]));
+    return box;
+  }
+
+  function pkPickPhoto(ev) {
+    var cur = pkCustom();
+    var input = ev && ev.target;
+    var file = input && input.files && input.files[0];
+    if (!file) return;
+    if (file.type && String(file.type).indexOf("image/") !== 0) {
+      cur.err = "사진 파일(jpg·png)만 올릴 수 있어요.";
+      render();
+      return;
+    }
+    if (typeof global.FileReader === "undefined") {
+      cur.err = "이 브라우저에서는 사진을 읽지 못해요.";
+      render();
+      return;
+    }
+    try {
+      var reader = new global.FileReader();
+      reader.onload = function () {
+        cur.photo = String(reader.result || "");
+        cur.photoName = String(file.name || "내 사진");
+        cur.err = "";
+        cur.sceneId = "";
+        render();
+      };
+      reader.onerror = function () {
+        cur.err = "사진을 읽지 못했어요. 다른 사진으로 해 보세요.";
+        render();
+      };
+      reader.readAsDataURL(file);
+    } catch (e) {
+      cur.err = "사진을 읽지 못했어요.";
+      render();
+    }
+  }
+
+  function pkClearPhoto() {
+    var cur = pkCustom();
+    cur.photo = "";
+    cur.photoName = "";
+    render();
+  }
+
+  function pkStartCustom() {
+    var cur = pkCustom();
+    var topic = PK().buildCustom({ memo: cur.memo, sceneId: cur.sceneId, photo: cur.photo });
+    if (!topic) {
+      toast("짧은 주제를 쓰거나 사진·상황을 골라 주세요.");
+      return;
+    }
+    var tutor = TU().tutorById(UI.tutorCfg.tutorId) || TU().tutors[0];
+    startTutorTopic(tutor, topic);
+  }
+
+  /** 힌트 칩을 누르면 입력창에 넣고 그 자리에서 고쳐 쓸 수 있게 합니다. */
+  function tutorUseHint(text) {
+    var run = UI.tutor;
+    if (!run || run.phase !== "ask") return;
+    run.input = String(text || "");
+    render();
+    var input = document.getElementById("ttInput");
+    if (input) {
+      try {
+        input.focus();
+        if (input.setSelectionRange) input.setSelectionRange(run.input.length, run.input.length);
+      } catch (e) { /* noop */ }
+    }
+    toast("힌트를 입력창에 넣었어요. 내 상황에 맞게 고쳐 보세요.");
+  }
+
+  function pkWordCount() {
+    return S.sip.items("en").filter(function (w) { return w && w.id && w.id.indexOf("tt-word-") === 0; }).length;
+  }
+
+  function pkSavedSet() {
+    var out = {};
+    S.sip.items("en").forEach(function (w) {
+      if (w && w.id && w.id.indexOf("tt-word-") === 0) out[w.id.slice(8)] = 1;
+    });
+    return out;
+  }
+
+  function pkWordNodes(text, sentence, saved) {
+    var M = PK();
+    if (!M || !M.tokenize) return [String(text || "")];
+    var nodes = [];
+    M.tokenize(text).forEach(function (tok) {
+      if (!tok.word) { nodes.push(tok.text); return; }
+      var info = M.wordInfo(tok.text);
+      var base = info ? info.base : "";
+      var done = base && saved && saved[base];
+      var node = el("span", {
+        class: "tt-word" + (done ? " is-saved" : ""),
+        role: "button",
+        tabindex: "0",
+        dataset: base ? { word: base } : null,
+        title: info ? "눌러서 내 단어장에 담기 · " + info.ko : "눌러서 내 단어장에 담기"
+      }, [tok.text]);
+      node.addEventListener("click", function () { pkTapWord(tok.text, sentence, info, node); });
+      node.addEventListener("keydown", function (ev) {
+        if (ev && (ev.key === "Enter" || ev.key === " ")) {
+          ev.preventDefault();
+          pkTapWord(tok.text, sentence, info, node);
+        }
+      });
+      nodes.push(node);
+    });
+    return nodes;
+  }
+
+  function pkTapWord(word, sentence, info, node) {
+    var M = PK();
+    if (!M) return "";
+    if (!info) {
+      toast("‘" + word + "’는 아직 사전에 없어요. 문장 표현은 복습 큐에 담겼어요.");
+      return "none";
+    }
+    var item = M.wordItem(word, sentence);
+    if (!item) return "none";
+    var had = S.sip.items("en").some(function (w) { return w.id === item.id; });
+    if (had) {
+      if (node && node.classList) node.classList.add("is-saved");
+      toast("‘" + item.answer + "’ — 이미 내 단어장에 있어요.");
+      return "had";
+    }
+    if (!S.sip.add(item)) {
+      toast("단어장에 담지 못했어요. 다시 눌러 주세요.");
+      return "fail";
+    }
+    beep("correct");
+    toast("‘" + item.answer + "’ — 내 단어장에 담았어요 ✓");
+    try {
+      if (node && node.classList) node.classList.add("is-saved");
+      var list = document.querySelectorAll ? document.querySelectorAll('.tt-word[data-word="' + item.answer + '"]') : [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].classList) list[i].classList.add("is-saved");
+      }
+      var cnt = document.getElementById("pkWordCount");
+      if (cnt) cnt.textContent = pkWordCount() + "개";
+    } catch (e) { /* 다음 화면에서도 배지는 유지돼요 */ }
+    return "saved";
   }
 
   function tutorMicStart() {
@@ -8784,12 +9156,13 @@
   function tutorSend(text, source) {
     var run = UI.tutor;
     if (!run || run.phase !== "ask") return;
-    var topic = TU().topicById(run.topicId);
+    var topic = runTopic(run);
     var turn = topic.turns[run.turn];
     var tutor = TU().tutorById(run.tutorId);
+    var tone = tp().tone;
     var value = String(text || "").trim();
     if (!value) {
-      toast("한 문장 말하거나 추천 답변을 골라 주세요.");
+      toast("한 문장 말하거나 힌트를 골라 주세요.");
       return;
     }
     var res = TU().scoreTurn({
@@ -8807,10 +9180,12 @@
     if (isLast) {
       run.log.push({ who: "tutor", text: tutor.bye.en, ko: tutor.bye.ko });
     } else {
-      var reply = TU().reaction(tutor, run.turn, res.total >= 70 ? "praise" : "nudge");
+      // v23 — 교정 톤에 따라 튜터 반응의 세기도 달라집니다.
+      var reply = TU().reaction(tutor, run.turn, PK().reactionKind(tone, res.total));
       run.log.push({ who: "tutor", text: reply });
     }
     run.result = res;
+    run.feedback = PK().feedback(res, tone);
     run.phase = "result";
     run.input = "";
     run.rec = { status: "idle", sec: 0, transcript: "", mic: false, timer: null };
@@ -8824,11 +9199,12 @@
   function tutorNext() {
     var run = UI.tutor;
     if (!run) return;
-    var topic = TU().topicById(run.topicId);
+    var topic = runTopic(run);
     var tutor = TU().tutorById(run.tutorId);
     if (run.turn >= topic.turns.length - 1) {
       run.phase = "done";
       run.avg = tutorAvg(run.scores);
+      run.feedback = null;
       S.addXp(10);
       render();
       return;
@@ -8836,11 +9212,15 @@
     run.turn += 1;
     run.phase = "ask";
     run.result = null;
+    run.feedback = null;
     run.input = "";
+    run.reveal = false;
     render();
   }
 
   function tutorReport(run, tutor, topic) {
+    var p = tp();
+    var toneNow = PK().toneById(p.tone);
     var box = el("div", { class: "tt-report", id: "ttReport" });
     var avg = run.avg || tutorAvg(run.scores) || { pron: 0, grammar: 0, fluency: 0, total: 0 };
     box.appendChild(el("div", { class: "tt-report-head" }, [
@@ -8856,11 +9236,37 @@
       v20Axis("유창성", avg.fluency, 100, "3턴 평균")
     ]));
 
+    if (topic.memo || topic.photo) {
+      box.appendChild(el("div", { class: "pk-run-topic is-report" }, [
+        topic.photo
+          ? el("img", { class: "pk-run-photo", alt: "내가 올린 사진", src: topic.photo })
+          : el("span", { class: "pk-run-emoji", text: topic.emoji }),
+        el("div", { class: "pk-run-copy" }, [
+          el("b", { class: "pk-run-title", text: topic.memo || "내 사진으로 하는 회화" }),
+          el("span", { class: "pk-run-sub", text: "내 주제로 한 3턴 회화" })
+        ])
+      ]));
+    }
+
+    box.appendChild(el("div", { class: "pk-report-tone" }, [
+      el("span", { class: "pk-report-tone-label", text: "교정 방식" }),
+      el("b", { class: "pk-report-tone-now", text: toneNow.emoji + " " + toneNow.ko + " · " + toneNow.short }),
+      el("button", {
+        class: "btn btn-ghost btn-small", type: "button", id: "pkReportTone",
+        on: { click: function () { openTutor(); } }
+      }, ["바꾸기"])
+    ]));
+    box.appendChild(el("p", { class: "pk-report-word", id: "pkReportWord" }, [
+      el("span", { text: "👆 내 단어장에 담은 단어 " }),
+      el("b", { id: "pkWordCount", text: pkWordCount() + "개" }),
+      el("span", { text: " · 단어를 누르면 복습 때 다시 만나요" })
+    ]));
+
     var list = el("div", { class: "tt-report-ways" });
     run.scores.forEach(function (s, i) {
       list.appendChild(el("div", { class: "tt-report-way" }, [
         el("p", { class: "tt-report-mine" }, [el("span", { text: (i + 1) + "턴 내 답: " }), el("span", { lang: "en", text: s.text })]),
-        el("p", { class: "tt-report-better" }, [el("span", { text: "추천 표현: " }), el("b", { lang: "en", text: s.better.en })]),
+        el("p", { class: "tt-report-better" }, [el("span", { text: "추천 표현: " }), el("b", { lang: "en" }, pkWordNodes(s.better.en, s.better.en, pkSavedSet()))]),
         el("p", { class: "tt-report-why", text: s.better.why })
       ]));
     });
@@ -8873,8 +9279,8 @@
     box.appendChild(el("div", { class: "biz-actions" }, [
       el("button", {
         class: "btn btn-primary btn-wide", type: "button", id: "ttAgain",
-        on: { click: function () { startTutor(tutor.id, topic.id); } }
-      }, ["같은 튜터와 다시 말하기"]),
+        on: { click: function () { startTutorTopic(tutor, topic); } }
+      }, ["같은 튜터·주제로 다시 말하기"]),
       el("button", {
         class: "btn btn-ghost btn-wide", type: "button", id: "ttOther",
         on: { click: openTutor }
@@ -11053,6 +11459,21 @@
     tutorNext: tutorNext,
     tutorRun: function () { return UI.tutor; },
     tutorCfg: function () { return UI.tutorCfg; },
+    tutorCustom: function () { return pkCustom(); },
+    setTutorCustom: function (patch) {
+      var cur = pkCustom();
+      var p = patch || {};
+      if (typeof p.memo === "string") cur.memo = p.memo;
+      if (typeof p.sceneId === "string") cur.sceneId = p.sceneId;
+      if (typeof p.photo === "string") cur.photo = p.photo;
+      return cur;
+    },
+    startTutorCustom: pkStartCustom,
+    tutorTone: function (id) { pkSetTone(id); },
+    tutorKo: function (on) { pkSetKo(on); },
+    tutorHint: tutorUseHint,
+    tapWord: pkTapWord,
+    wordCount: pkWordCount,
     openKessam: openKessam,
     openKessamItem: openKessamItem,
     kessamRun: function () { return UI.kessam; },

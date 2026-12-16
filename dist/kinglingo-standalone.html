@@ -4026,6 +4026,179 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 .egg-pq-result-copy { margin: 2px 0 12px; font-size: 11.5px; font-weight: 700; color: var(--muted); text-align: center; line-height: 1.5; }
 .egg-pq-result-actions { display: flex; gap: 8px; }
 
+/* ============================================================
+ * v23 — 프락티카 3종: 교정 톤 · 한국어 설명/힌트 칩 · 내 사진·주제 + 단어 담기
+ * ============================================================ */
+
+/* ---------- 교정 톤 고르기 ---------- */
+.pk-settings {
+  margin: 12px 0 10px; padding: 13px; border-radius: 18px;
+  background: #fff; border: 2px solid #e7ecf3;
+}
+.pk-settings-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+.pk-settings-title { font-size: 12.5px; font-weight: 900; color: var(--ink); }
+.pk-settings-now { font-size: 10px; font-weight: 800; color: var(--blue-dark); text-align: right; }
+.pk-tones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pk-tone {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 9px 4px; border-radius: 13px; border: 2px solid var(--line-2); background: #fbfcfe;
+  cursor: pointer; min-width: 0;
+}
+.pk-tone-emoji { font-size: 16px; line-height: 1.1; }
+.pk-tone-ko { font-size: 11.5px; font-weight: 900; color: var(--muted); letter-spacing: -0.3px; }
+.pk-tone-en { font-size: 9px; font-weight: 800; color: var(--muted-2); letter-spacing: 0.2px; }
+.pk-tone.is-active { border-color: #9ad1ff; background: #f1f9ff; }
+.pk-tone.is-active .pk-tone-ko { color: #1565a8; }
+.pk-tone.is-soft.is-active { border-color: #ffd9a8; background: #fffaf1; }
+.pk-tone.is-soft.is-active .pk-tone-ko { color: #b35c00; }
+.pk-tone.is-strict.is-active { border-color: #ffc2c2; background: #fff5f5; }
+.pk-tone.is-strict.is-active .pk-tone-ko { color: #c23b3b; }
+.pk-tones.is-compact { gap: 5px; }
+.pk-tones.is-compact .pk-tone { padding: 6px 3px; border-radius: 11px; }
+.pk-tones.is-compact .pk-tone-emoji { font-size: 13px; }
+.pk-tones.is-compact .pk-tone-ko { font-size: 10.5px; }
+.pk-settings-desc { margin: 9px 0 0; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+
+/* ---------- 한국어 설명 ON/OFF ---------- */
+.pk-ko {
+  display: flex; align-items: center; gap: 7px; width: 100%; margin-top: 9px;
+  padding: 9px 11px; border-radius: 12px; border: 2px solid var(--line-2); background: #fbfcfe;
+  font-family: inherit; cursor: pointer; text-align: left;
+}
+.pk-ko.is-on { border-color: #b8e0b0; background: #f6fff2; }
+.pk-ko-flag {
+  flex: 0 0 auto; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+  border-radius: 7px; background: #eef3f9; color: #47607f; font-size: 10.5px; font-weight: 900; line-height: 1;
+}
+.pk-ko.is-on .pk-ko-flag { background: #dff3d2; color: #2f7a12; }
+.pk-ko-label { flex: 1 1 auto; font-size: 11.5px; font-weight: 900; color: var(--ink); }
+.pk-ko-state { flex: 0 0 auto; font-size: 11px; font-weight: 900; color: var(--muted-2); }
+.pk-ko.is-on .pk-ko-state { color: var(--green-dark); }
+
+/* ---------- 대화 중 상단 바 ---------- */
+.pk-talk-bar { display: flex; flex-direction: column; gap: 7px; margin: 0 0 10px; }
+.pk-talk-bar .pk-ko { margin-top: 0; }
+.pk-qko { margin: 4px 0 0; }
+
+/* ---------- 말풍선·교정 문장의 누를 수 있는 단어 ---------- */
+.tt-word {
+  display: inline; border-radius: 5px; cursor: pointer;
+  text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px;
+  text-decoration-color: rgba(21, 101, 168, 0.22); text-underline-offset: 2px;
+}
+.tt-bubble.is-me .tt-word { text-decoration-color: rgba(255, 255, 255, 0.55); }
+.tt-word:active { background: rgba(154, 209, 255, 0.4); }
+.tt-word.is-saved {
+  background: #e7f8d9; color: #2f7a12; text-decoration: none;
+  box-shadow: inset 0 0 0 1px #cbeab4; padding: 0 2px;
+}
+.tt-bubble.is-me .tt-word.is-saved { background: rgba(255, 255, 255, 0.9); color: #2f7a12; }
+.pk-word-hint { margin: 0 0 10px; font-size: 10px; font-weight: 700; color: var(--muted-2); line-height: 1.45; }
+.pk-word-hint b { color: var(--blue-dark); font-weight: 900; }
+
+/* ---------- 힌트 칩 ---------- */
+.tt-chip-row { display: flex; gap: 5px; align-items: stretch; }
+.tt-chip { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.tt-chip-ico { flex: 0 0 auto; font-size: 11px; }
+.tt-chip-go {
+  flex: 0 0 auto; padding: 0 9px; border-radius: 12px; border: 1.5px solid #cfe3f8;
+  background: #fff; color: #235a8a; font-family: inherit; font-size: 10px; font-weight: 900;
+  cursor: pointer; white-space: nowrap;
+}
+.tt-chip-go:active { background: #eaf5ff; }
+
+/* ---------- 톤별 교정 카드 ---------- */
+.pk-fb { margin-top: 12px; padding: 12px; border-radius: 14px; border: 2px solid #d7ecff; background: #fff; }
+.pk-fb.is-soft { border-color: #ffe3bb; background: #fffdf8; }
+.pk-fb.is-strict { border-color: #ffd2d2; background: #fffafa; }
+.pk-fb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.pk-fb-tone { font-size: 11px; font-weight: 900; color: #1565a8; }
+.pk-fb.is-soft .pk-fb-tone { color: #b35c00; }
+.pk-fb.is-strict .pk-fb-tone { color: #c23b3b; }
+.pk-fb-count { font-size: 10px; font-weight: 800; color: var(--muted-2); }
+.pk-fb-lead { margin: 0 0 8px; font-size: 11.5px; font-weight: 800; color: var(--ink); line-height: 1.45; word-break: keep-all; }
+.pk-fb-lines { display: flex; flex-direction: column; gap: 7px; }
+.pk-fb-line { padding: 8px 9px; border-radius: 11px; background: #f7f9fb; border: 1px solid var(--line-2); }
+.pk-fb-line.is-way { background: #f2f9ff; border-color: #d7ecff; }
+.pk-fb-line.is-good { background: var(--green-soft); border-color: var(--green-line); }
+.pk-fb-line.is-vocab, .pk-fb-line.is-punct, .pk-fb-line.is-length { background: #fff8f0; border-color: #ffe3bb; }
+.pk-fb-label {
+  display: inline-block; margin-bottom: 3px; padding: 1px 6px; border-radius: 6px;
+  background: #e9eff6; color: #47607f; font-size: 9px; font-weight: 900; letter-spacing: -0.2px;
+}
+.pk-fb-line.is-way .pk-fb-label { background: #d9ecff; color: #1565a8; }
+.pk-fb-line.is-good .pk-fb-label { background: #d9f2c0; color: #2f7a12; }
+.pk-fb-text { margin: 0; font-size: 11.5px; font-weight: 800; color: var(--ink); line-height: 1.45; overflow-wrap: anywhere; }
+.pk-fb-text.is-en { font-size: 12px; color: #1565a8; }
+.pk-fb-ko { margin: 4px 0 0; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.45; }
+.pk-fb-why { margin: 2px 0 0; font-size: 10px; font-weight: 700; color: var(--muted-2); line-height: 1.45; }
+.pk-fb .btn { margin-top: 9px; }
+
+/* ---------- 내 사진·주제 즉석 회화 ---------- */
+.pk-custom { margin-top: 14px; padding: 13px; border-radius: 18px; background: linear-gradient(160deg, #f7fbff, #fdf7ff); border: 2px solid #e2eaf5; }
+.pk-custom-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 9px; }
+.pk-custom-title { font-size: 12.5px; font-weight: 900; color: var(--ink); }
+.pk-custom-sub { font-size: 10px; font-weight: 700; color: var(--muted); line-height: 1.45; word-break: keep-all; }
+.pk-memo {
+  width: 100%; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--line-2); background: #fff;
+  font-family: inherit; font-size: 12px; font-weight: 700; color: var(--ink);
+}
+.pk-memo:focus { outline: none; border-color: #9ad1ff; }
+.pk-scenes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 9px; }
+.pk-scene {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px;
+  border: 2px solid var(--line-2); border-radius: 13px; background: #fff; cursor: pointer; min-width: 0;
+}
+.pk-scene-photo { font-size: 19px; line-height: 1.15; }
+.pk-scene-title { font-size: 9px; font-weight: 900; color: var(--muted); letter-spacing: -0.4px; text-align: center; overflow-wrap: anywhere; }
+.pk-scene.is-active { border-color: #9ad1ff; background: #f1f9ff; }
+.pk-scene.is-active .pk-scene-title { color: #1565a8; }
+.pk-scene.is-amber.is-active { border-color: #ffd9a8; background: #fffaf1; }
+.pk-scene.is-rose.is-active { border-color: #ffc9d4; background: #fff7f9; }
+.pk-scene.is-green.is-active { border-color: #b8e0b0; background: #f6fff2; }
+.pk-scene.is-violet.is-active { border-color: #d9c6ff; background: #faf6ff; }
+.pk-photo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 9px; }
+.pk-photo-pick {
+  display: inline-flex; align-items: center; gap: 5px; padding: 8px 11px; border-radius: 11px;
+  border: 2px dashed #c7d8ea; background: #fff; color: #3a6b96; font-size: 11px; font-weight: 900; cursor: pointer;
+}
+.pk-photo-ico { font-size: 12px; }
+.pk-photo-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+.pk-photo-prev { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.pk-photo-img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; border: 1.5px solid var(--line-2); }
+.pk-photo-name { font-size: 10px; font-weight: 700; color: var(--muted); max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-photo-err { margin: 7px 0 0; font-size: 10.5px; font-weight: 800; color: #c23b3b; line-height: 1.45; }
+.pk-custom-note { margin: 9px 0 10px; font-size: 10px; font-weight: 700; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+.pk-custom .btn-wide { margin-top: 0; }
+
+/* ---------- 진행 중인 내 주제 카드 ---------- */
+.pk-run-topic {
+  display: flex; align-items: center; gap: 9px; margin-bottom: 10px; padding: 10px 11px;
+  border-radius: 14px; background: #f4f9ff; border: 1.5px solid #d7ecff;
+}
+.pk-run-topic.is-report { margin: 10px 0; background: #fbfdff; }
+.pk-run-photo { width: 46px; height: 46px; border-radius: 11px; object-fit: cover; flex: 0 0 auto; border: 1.5px solid #d7ecff; }
+.pk-run-emoji { font-size: 22px; flex: 0 0 auto; }
+.pk-run-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pk-run-title { font-size: 12px; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.pk-run-sub { font-size: 10px; font-weight: 700; color: var(--muted-2); overflow-wrap: anywhere; }
+
+/* ---------- 리포트 ---------- */
+.pk-report-tone {
+  display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 9px 11px;
+  border-radius: 12px; background: #f7f9fb; border: 1.5px solid var(--line);
+}
+.pk-report-tone-label { font-size: 10px; font-weight: 900; color: var(--muted-2); }
+.pk-report-tone-now { flex: 1 1 auto; min-width: 0; font-size: 11px; font-weight: 900; color: var(--ink); }
+.pk-report-word { margin: 8px 0 0; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.45; }
+.pk-report-word b { color: var(--blue-dark); font-weight: 900; }
+
+@media (max-width: 340px) {
+  .pk-scenes { grid-template-columns: repeat(3, 1fr); }
+  .pk-scene-title { font-size: 8.5px; }
+  .tt-chip { font-size: 11.5px; }
+}
+
 </style>
 </head>
 <body>
@@ -4048,6 +4221,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     <div class="noscript">킹링고는 자바스크립트가 필요해요. 브라우저 설정에서 자바스크립트를 켜 주세요.</div>
   </noscript>
 
+  
   
   
   
@@ -8029,6 +8203,595 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 })(typeof window !== "undefined" ? window : this);
 
 ;
+/* 킹링고 — v23 프락티카(Praktika)식 3종
+ *  1) 교정 톤 3단계 (부드럽게 · 균형 · 엄격하게) — 대화를 끊지 않고 매 턴 교정
+ *  2) 한국어 설명 ON/OFF 보조 + 막힐 때 답변 힌트 칩
+ *  3) 내 주제·사진 즉석 회화 + 문장 속 단어를 눌러 내 단어장(복습 큐)에 담기
+ * DOM에 의존하지 않습니다.
+ */
+(function (global) {
+  "use strict";
+
+  var C = global.KingCore;
+
+  function clamp(n, lo, hi) {
+    if (C && C.clamp) return C.clamp(n, lo, hi);
+    return Math.max(lo, Math.min(hi, n));
+  }
+
+  function words(s) {
+    return String(s || "").trim().split(/\s+/).filter(function (w) { return w.length > 0; });
+  }
+
+  function trunc(s, n) {
+    var t = String(s || "").replace(/\s+/g, " ").trim();
+    return t.length > n ? t.slice(0, n - 1) + "…" : t;
+  }
+
+  /* ============================================================
+   * 1) 교정 톤 3단계
+   * ============================================================ */
+
+  var TONES = [
+    {
+      id: "soft", ko: "부드럽게", en: "Soft", emoji: "🌤",
+      desc: "칭찬이 먼저예요. 고칠 점은 한 가지만 살짝 짚어요.",
+      short: "칭찬 먼저 · 고칠 점 1개"
+    },
+    {
+      id: "balanced", ko: "균형", en: "Balanced", emoji: "⚖️",
+      desc: "더 자연스러운 표현과 문법 1~2개를 짚어요.",
+      short: "표현 + 문법 1~2개"
+    },
+    {
+      id: "strict", ko: "엄격하게", en: "Strict", emoji: "🎯",
+      desc: "문법·어휘·문장부호까지 모두 짚고 길이도 봐요.",
+      short: "실수 모두 짚기"
+    }
+  ];
+
+  function toneById(id) {
+    for (var i = 0; i < TONES.length; i++) if (TONES[i].id === id) return TONES[i];
+    return TONES[1];
+  }
+
+  var VOCAB_TIPS = [
+    { re: /\bvery\s+good\b/i, msg: "very good보다 great·excellent가 더 자연스러워요." },
+    { re: /(^|[^a-z])good([^a-z]|$)/i, msg: "good 대신 great·helpful·fun처럼 구체적인 형용사를 써 보세요." },
+    { re: /(^|[^a-z])nice([^a-z]|$)/i, msg: "nice보다 lovely·pleasant처럼 느낌이 살아나는 말이 좋아요." },
+    { re: /(^|[^a-z])things?([^a-z]|$)/i, msg: "thing 대신 무엇인지 구체적인 명사를 써 보세요." },
+    { re: /\ba lot of\b/i, msg: "a lot of도 좋아요. 글에서는 many·much도 써 보세요." },
+    { re: /\bvery\s+(big|small|happy|tired)\b/i, msg: "very big → huge, very tired → exhausted처럼 한 단어로 바꿔 보세요." }
+  ];
+
+  /** 문장 자체에서 찾는 엄격 모드 점검 (문장부호·대문자·반복·길이) */
+  function strictIssues(text) {
+    var out = [];
+    var t = String(text || "").trim();
+    if (!t) return out;
+    if (/^[a-z]/.test(t)) out.push({ kind: "punct", text: "문장 첫 글자는 대문자로 시작해요." });
+    if (!/[.!?]$/.test(t)) out.push({ kind: "punct", text: "문장 끝에는 마침표(. ? !)를 찍어요." });
+    if (/(\b[a-z']+\b)\s+\1\b/i.test(t)) out.push({ kind: "punct", text: "같은 단어를 두 번 말했어요. 하나는 지워요." });
+    var n = words(t).length;
+    if (n > 0 && n < 5) out.push({ kind: "length", text: "5단어 이상으로 조금 더 길게 말해 보세요." });
+    if (n >= 16) out.push({ kind: "length", text: "한 문장이 길어요. 두 문장으로 나눠 말하면 더 또렷해요." });
+    // 같은 낱말에 대한 잔소리가 겹치지 않게 한 번만 짚습니다.
+    var said = {};
+    VOCAB_TIPS.forEach(function (v, i) {
+      if (!v.re.test(t)) return;
+      if (i > 0 && said[0] && /good/i.test(t)) return;
+      said[i] = 1;
+      out.push({ kind: "vocab", text: v.msg });
+    });
+    return out;
+  }
+
+  /**
+   * 한 턴의 채점 결과(KING_TUTOR.scoreTurn)를 선택한 톤의 교정 피드백으로 바꿉니다.
+   * 반환: { tone, head, lines:[{label, kind, text, ko, why}], reveal }
+   */
+  function feedback(res, toneId) {
+    var tone = toneById(toneId);
+    var r = res || {};
+    var text = String(r.text || "").trim();
+    var notes = Array.isArray(r.notes) ? r.notes : [];
+    var grammar = notes.filter(function (n) { return n && n.kind === "grammar"; });
+    var speak = notes.filter(function (n) { return n && (n.kind === "pron" || n.kind === "fluency"); });
+    var good = notes.filter(function (n) { return n && n.kind === "good"; });
+    var way = r.way || null;
+    var total = Number(r.total) || 0;
+    var lines = [];
+    var head = "";
+
+    if (tone.id === "soft") {
+      head = total >= 70 ? "좋아요! 아주 잘 말했어요 👍" : "좋아요, 말해 본 것부터 칭찬이에요 👍";
+      if (grammar.length) {
+        lines.push({ label: "한 가지만", kind: "grammar", text: "조금만 더 정확히 하면 — " + grammar[0].text });
+      } else if (speak.length) {
+        lines.push({ label: "한 가지만", kind: "speak", text: speak[0].text });
+      } else if (way) {
+        lines.push({ label: "이렇게도 말해요", kind: "way", text: "아래 추천 표현이 조금 더 자연스러워요. 한 번 소리 내어 읽어 보세요.", ko: way.ko });
+      } else {
+        lines.push({ label: "칭찬", kind: "good", text: "문장이 깔끔해요. 이대로 계속 말해 봐요." });
+      }
+    } else if (tone.id === "balanced") {
+      head = "잘 말했어요. 한두 군데만 다듬어 볼게요.";
+      grammar.slice(0, 2).forEach(function (g) {
+        lines.push({ label: "문법", kind: "grammar", text: g.text });
+      });
+      speak.slice(0, 1).forEach(function (s) {
+        lines.push({ label: "말하기", kind: "speak", text: s.text });
+      });
+      if (!lines.length && way) {
+        lines.push({ label: "더 자연스러운 표현", kind: "way", text: "아래 추천 표현이 조금 더 자연스러워요.", ko: way.ko, why: way.why });
+      }
+      if (!lines.length) {
+        lines.push({ label: "통과", kind: "good", text: "고칠 곳이 없었어요. 문장이 자연스러워요." });
+      }
+      good.slice(0, 1).forEach(function (g) {
+        lines.push({ label: "좋아요", kind: "good", text: g.text });
+      });
+    } else {
+      head = "엄격 모드 — 고칠 점을 모두 짚어요.";
+      grammar.forEach(function (g) {
+        lines.push({ label: "문법", kind: "grammar", text: g.text });
+      });
+      strictIssues(text).forEach(function (s) {
+        lines.push({ label: s.kind === "vocab" ? "어휘" : s.kind === "punct" ? "문장부호" : "길이", kind: s.kind, text: s.text });
+      });
+      speak.forEach(function (s) {
+        lines.push({ label: "말하기", kind: "speak", text: s.text });
+      });
+      if (way) {
+        lines.push({
+          label: "표현", kind: "way",
+          text: "아래 ‘추천 표현’이 더 자연스러워요. 내 문장과 나란히 비교해 보세요.",
+          ko: way.ko, why: way.why
+        });
+      }
+      if (!lines.length) {
+        lines.push({ label: "통과", kind: "good", text: "문법·어휘·문장부호 모두 통과예요. 이 정도면 충분해요." });
+      }
+    }
+
+    // 같은 문장을 이미 최댓값으로 말했을 때의 칭찬은 항상 붙입니다.
+    if (!lines.length && good.length) lines.push({ label: "좋아요", kind: "good", text: good[0].text });
+
+    return {
+      tone: tone,
+      toneId: tone.id,
+      head: head,
+      lines: lines,
+      count: lines.length,
+      strictCount: tone.id === "strict" ? lines.length : 0
+    };
+  }
+
+  /** 톤에 따라 튜터의 한마디 반응 강도를 바꿉니다. */
+  function reactionKind(toneId, total) {
+    var t = Number(total) || 0;
+    if (toneId === "soft") return t >= 50 ? "praise" : "nudge";
+    if (toneId === "strict") return t >= 85 ? "praise" : "nudge";
+    return t >= 70 ? "praise" : "nudge";
+  }
+
+  /* ============================================================
+   * 2) 막힐 때 답변 힌트 칩
+   * ============================================================ */
+
+  /**
+   * 한 턴의 힌트 칩을 2~3개 돌려줍니다.
+   * - hint: 입력창에 그대로 넣어 고쳐 쓸 수 있는 문장
+   * - start: 첫 단어만 (아주 막혔을 때)
+   */
+  function hintChips(turn, opts) {
+    var o = opts || {};
+    var t = turn || {};
+    var chips = (Array.isArray(t.chips) ? t.chips : []).filter(function (c) { return c; });
+    var out = [];
+    chips.slice(0, o.max || 3).forEach(function (c, i) {
+      out.push({ id: "h" + i, hint: c, label: c, kind: "full" });
+    });
+    if (out.length < 2 && t.better && t.better.en) {
+      out.push({ id: "h" + out.length, hint: t.better.en, label: t.better.en, kind: "better" });
+    }
+    return out;
+  }
+
+  /* ============================================================
+   * 3) 내 사진·주제 즉석 회화
+   * ============================================================ */
+
+  function turn(q, ko, chips, betterEn, betterKo, why, followEn, followKo) {
+    return {
+      q: q, ko: ko, chips: chips,
+      better: { en: betterEn, ko: betterKo, why: why },
+      follow: { en: followEn, ko: followKo }
+    };
+  }
+
+  var SCENES = [
+    {
+      id: "cafe", emoji: "☕", title: "카페에서", ko: "주문하고 자리 잡기", tint: "amber",
+      keywords: ["카페", "커피", "라떼", "아메리카노", "디저트", "빵", "스타벅스", "cafe", "coffee"],
+      greet: { en: "Let's practice this cafe scene. I'm the barista — answer in English.", ko: "카페 장면으로 연습해요. 제가 점원이에요. 영어로 답해 보세요." },
+      turns: [
+        turn("What can I get for you today?", "오늘 뭐 드릴까요?",
+          ["A latte, please.", "I'd like an iced Americano.", "Could I get an iced Americano and a croissant?"],
+          "Could I get an iced Americano and a croissant, please?", "아이스 아메리카노와 크루아상 하나 주세요.",
+          "주문할 때는 Could I get ~, please?가 가장 공손하고 자연스러워요.",
+          "Sure. Is that for here or to go?", "네. 드시고 가세요, 포장이세요?"),
+        turn("Is that for here or to go?", "드시고 가세요, 포장이세요?",
+          ["For here, please.", "To go, please.", "To go, please — I have a meeting soon."],
+          "To go, please. I have a meeting in ten minutes.", "포장이요. 10분 뒤에 회의가 있어서요.",
+          "이유를 한 문장 붙이면 대화가 훨씬 자연스럽게 이어져요.",
+          "Got it. Would you like anything else?", "알겠습니다. 더 필요한 건 없으세요?"),
+        turn("Would you like anything else?", "더 필요한 건 없으세요?",
+          ["No, that's all.", "No, thank you.", "No, that's all. Thanks for asking."],
+          "No, that's all. Thank you.", "아니요, 그게 다예요. 감사합니다.",
+          "No, that's all.은 카페·식당에서 가장 많이 쓰는 마무리예요.",
+          "Great. It'll be ready in a minute.", "네, 금방 준비해 드릴게요.")
+      ]
+    },
+    {
+      id: "airport", emoji: "✈️", title: "공항에서", ko: "체크인하고 탑승", tint: "blue",
+      keywords: ["공항", "비행기", "항공", "출장", "여권", "수하물", "입국", "airport", "flight"],
+      greet: { en: "This is the check-in counter. Let's do the airport conversation.", ko: "체크인 카운터예요. 공항 대화를 해 봐요." },
+      turns: [
+        turn("Where are you flying today?", "오늘 어디로 가세요?",
+          ["I'm flying to Tokyo.", "I'm going to Tokyo.", "I'm flying to Tokyo for a short business trip."],
+          "I'm flying to Tokyo for a short business trip.", "짧은 출장으로 도쿄에 가요.",
+          "for + 목적을 붙이면 왜 가는지가 분명해져요.",
+          "How many bags are you checking in?", "부칠 짐은 몇 개세요?"),
+        turn("How many bags are you checking in?", "부칠 짐은 몇 개세요?",
+          ["Just one.", "One bag, please.", "Just this one bag, and I have a carry-on."],
+          "Just this one bag, and I have a carry-on.", "이 가방 하나만 부치고, 기내 가방도 있어요.",
+          "carry-on(기내 가방)을 넣으면 실제 대화처럼 들려요.",
+          "Did you pack your bag yourself?", "가방은 직접 싸셨나요?"),
+        turn("Did you pack your bag yourself?", "가방은 직접 싸셨나요?",
+          ["Yes, I did.", "Yes, I packed it myself.", "Yes, I did. I packed it myself this morning."],
+          "Yes, I did. I packed it myself this morning.", "네. 오늘 아침에 직접 쌌어요.",
+          "Yes, I did.로 받고 한 문장 더 붙이면 자연스러워요.",
+          "You're all set. Have a nice flight!", "모두 끝났습니다. 좋은 여행 되세요!")
+      ]
+    },
+    {
+      id: "office", emoji: "🏢", title: "회사·업무", ko: "회의·보고·일정", tint: "navy",
+      keywords: ["회사", "업무", "회의", "발표", "상사", "동료", "보고서", "출근", "야근", "팀", "office", "meeting"],
+      greet: { en: "Let's talk about work. Answer like you're at the office.", ko: "회사 이야기예요. 사무실에서처럼 답해 보세요." },
+      turns: [
+        turn("How was your meeting today?", "오늘 회의 어땠어요?",
+          ["It was okay.", "It went well.", "It went well — we agreed on the new schedule."],
+          "It went well. We agreed on the new schedule.", "잘 끝났어요. 새 일정에 다 같이 동의했어요.",
+          "It went well. 뒤에 결과를 붙이면 보고처럼 들려요.",
+          "Good to hear. Could you send me the report by Friday?", "다행이네요. 금요일까지 보고서를 보내 줄 수 있어요?"),
+        turn("Could you send me the report by Friday?", "금요일까지 보고서를 보내 줄 수 있어요?",
+          ["Sure.", "Yes, I can.", "Sure, I'll send it by Friday afternoon."],
+          "Sure, I'll send it by Friday afternoon.", "네, 금요일 오후까지 보내 드릴게요.",
+          "Sure, I'll ~ by + 시간으로 답하면 약속이 분명해져요.",
+          "Thanks. Do you have time for a quick call?", "고마워요. 잠깐 통화할 시간 있어요?"),
+        turn("Do you have time for a quick call?", "잠깐 통화할 시간 있어요?",
+          ["Yes, now is fine.", "I'm free in ten minutes.", "I'm in a meeting now. Can we talk in twenty minutes?"],
+          "I'm in a meeting now. Can we talk in twenty minutes?", "지금 회의 중이라서요. 20분 뒤에 통화해도 될까요?",
+          "지금 안 되면 언제 되는지 시간을 제안해요.",
+          "Perfect. Talk to you in twenty minutes.", "좋아요. 20분 뒤에 통화해요.")
+      ]
+    },
+    {
+      id: "restaurant", emoji: "🍽", title: "식당에서", ko: "주문하고 계산", tint: "rose",
+      keywords: ["식당", "저녁", "점심", "외식", "메뉴", "예약", "밥", "맛집", "restaurant", "dinner"],
+      greet: { en: "Welcome to the restaurant. I'll take your order.", ko: "식당에 오신 걸 환영해요. 주문을 받을게요." },
+      turns: [
+        turn("Are you ready to order?", "주문하시겠어요?",
+          ["Yes, please.", "I'll have the bulgogi.", "I'll have the bulgogi and a bowl of rice, please."],
+          "I'll have the bulgogi and a bowl of rice, please.", "불고기랑 밥 한 그릇 주세요.",
+          "I'll have ~는 식당에서 가장 많이 쓰는 주문 표현이에요.",
+          "Would you like anything to drink?", "마실 것은 필요하세요?"),
+        turn("Would you like anything to drink?", "마실 것은 필요하세요?",
+          ["Water, please.", "Just water, please.", "Just water, please, and could we get more side dishes?"],
+          "Just water, please. Could we also get more side dishes?", "물만 주세요. 반찬도 조금 더 주시겠어요?",
+          "Could we also ~?로 부탁을 하나 더 붙여 보세요.",
+          "Of course. Did you enjoy your meal?", "물론이죠. 식사는 맛있으셨나요?"),
+        turn("Did you enjoy your meal?", "식사는 맛있으셨나요?",
+          ["Yes, it was great.", "It was delicious.", "It was delicious. The soup was especially good."],
+          "It was delicious. The soup was especially good.", "아주 맛있었어요. 특히 수프가 좋았어요.",
+          "especially로 가장 좋았던 것을 짚으면 칭찬이 살아나요.",
+          "Thank you. Please come again!", "감사합니다. 또 오세요!")
+      ]
+    },
+    {
+      id: "trip", emoji: "🏖", title: "여행지에서", ko: "숙소·관광지에서", tint: "teal",
+      keywords: ["여행", "제주", "관광", "숙소", "호텔", "바다", "부산", "해외", "휴가", "trip", "travel"],
+      greet: { en: "You're at your hotel in a new city. Let's talk about your trip.", ko: "새 도시의 호텔이에요. 여행 이야기를 해 봐요." },
+      turns: [
+        turn("How long are you staying here?", "여기 얼마나 계세요?",
+          ["For three days.", "Three days.", "I'm staying for three days, until Sunday."],
+          "I'm staying for three days, until Sunday.", "일요일까지 사흘 동안 머물러요.",
+          "for + 기간, until + 끝나는 날을 함께 쓰면 정확해요.",
+          "Nice. Is this your first time here?", "좋네요. 여기 처음 오셨어요?"),
+        turn("Is this your first time here?", "여기 처음 오셨어요?",
+          ["Yes, it is.", "No, I came last year.", "No, I came last year, and I liked it so much that I came back."],
+          "No, I came last year. I liked it so much that I came back.", "작년에도 왔는데 너무 좋아서 다시 왔어요.",
+          "so ~ that …으로 이유와 결과를 이어 말해 보세요.",
+          "That's great. What do you want to see most?", "멋지네요. 가장 보고 싶은 건 뭐예요?"),
+        turn("What do you want to see most?", "가장 보고 싶은 건 뭐예요?",
+          ["The beach.", "I want to see the beach.", "I'd like to see the beach and try the local food."],
+          "I'd like to see the beach and try the local food.", "바다를 보고 현지 음식도 먹어 보고 싶어요.",
+          "I'd like to는 I want to보다 부드럽고 자연스러워요.",
+          "Sounds like a perfect trip. Enjoy!", "완벽한 여행이 되겠네요. 즐기세요!")
+      ]
+    },
+    {
+      id: "home", emoji: "🏠", title: "집·가족", ko: "집안일과 가족", tint: "green",
+      keywords: ["집", "가족", "아내", "아이", "딸", "아들", "집안일", "청소", "빨래", "부모님", "home", "family"],
+      greet: { en: "Let's talk about home and family. Easy and slow is fine.", ko: "집과 가족 이야기예요. 천천히 쉬운 말로 해도 괜찮아요." },
+      turns: [
+        turn("What are you doing at home now?", "지금 집에서 뭐 해요?",
+          ["I'm cleaning.", "I'm cleaning the kitchen.", "I'm cleaning the kitchen and doing the laundry."],
+          "I'm cleaning the kitchen and doing the laundry.", "부엌을 청소하고 빨래도 하고 있어요.",
+          "지금 하는 일은 I'm ~ing로 말해요.",
+          "You're busy! Who does the cooking in your family?", "바쁘시네요! 집에서 요리는 누가 해요?"),
+        turn("Who does the cooking in your family?", "집에서 요리는 누가 해요?",
+          ["My wife does.", "My wife usually cooks.", "My wife usually cooks, but I make breakfast on weekends."],
+          "My wife usually cooks, but I make breakfast on weekends.", "아내가 보통 요리하는데, 주말에는 제가 아침을 해요.",
+          "but으로 내가 하는 일을 덧붙이면 대화가 풍성해져요.",
+          "That's a nice team. What time do you go to bed?", "좋은 팀이네요. 보통 몇 시에 자요?"),
+        turn("What time do you go to bed?", "보통 몇 시에 자요?",
+          ["Around eleven.", "I go to bed around eleven.", "I usually go to bed around eleven, but last night was late."],
+          "I usually go to bed around eleven, but last night was late.", "보통 11시쯤 자는데 어젯밤에는 늦게 잤어요.",
+          "usually와 last night을 함께 쓰면 습관과 어제 일을 구분해요.",
+          "Get some rest tonight. Good night!", "오늘은 푹 쉬세요. 잘 자요!")
+      ]
+    },
+    {
+      id: "study", emoji: "📚", title: "공부·시험", ko: "공부 계획과 시험", tint: "violet",
+      keywords: ["공부", "시험", "영어", "학원", "숙제", "자격증", "학습", "단어", "study", "exam"],
+      greet: { en: "Let's talk about studying. Tell me your plan in English.", ko: "공부 이야기예요. 계획을 영어로 말해 보세요." },
+      turns: [
+        turn("What are you studying these days?", "요즘 뭐 공부해요?",
+          ["English.", "I'm studying English.", "I'm studying English and preparing for a test."],
+          "I'm studying English and preparing for a test.", "영어를 공부하고 시험도 준비하고 있어요.",
+          "두 가지를 and로 이어 말하면 계획이 잘 보여요.",
+          "Good for you. How long do you study every day?", "대단해요. 하루에 얼마나 공부해요?"),
+        turn("How long do you study every day?", "하루에 얼마나 공부해요?",
+          ["Thirty minutes.", "About thirty minutes.", "I study for about thirty minutes every evening."],
+          "I study for about thirty minutes every evening.", "매일 저녁 30분 정도 공부해요.",
+          "for about + 시간으로 얼마나 하는지 말해요.",
+          "That's a good habit. What's the hardest part?", "좋은 습관이네요. 가장 어려운 건 뭐예요?"),
+        turn("What's the hardest part?", "가장 어려운 건 뭐예요?",
+          ["Listening.", "Listening is hard.", "Listening is the hardest part for me, so I practice every day."],
+          "Listening is the hardest part for me, so I practice every day.", "듣기가 제일 어려워서 매일 연습해요.",
+          "so로 어떻게 하고 있는지까지 말하면 완성도가 올라가요.",
+          "Keep going. You're doing great!", "계속해요. 정말 잘하고 있어요!")
+      ]
+    },
+    {
+      id: "photo", emoji: "📷", title: "사진 속 장면", ko: "사진을 영어로 묘사", tint: "gray",
+      keywords: ["사진", "그림", "photo", "picture"],
+      greet: { en: "I'll show your photo on screen. Let's describe it in English.", ko: "사진을 화면에 띄워 둘게요. 영어로 묘사해 봐요." },
+      turns: [
+        turn("What do you see in this picture?", "이 사진에 뭐가 보여요?",
+          ["I see a cup and a table.", "I see a table with a cup on it.", "I see a table with a cup and a notebook on it."],
+          "I see a table with a cup and a notebook on it.", "테이블 위에 컵과 공책이 있어요.",
+          "I see ~ with ~ on it으로 장면을 자세히 그려 보세요.",
+          "Where do you think this photo was taken?", "이 사진은 어디서 찍은 것 같아요?"),
+        turn("Where do you think this photo was taken?", "이 사진은 어디서 찍은 것 같아요?",
+          ["At a cafe.", "I think it was taken at a cafe.", "I think it was taken at a small cafe near my office."],
+          "I think it was taken at a small cafe near my office.", "회사 근처 작은 카페에서 찍은 것 같아요.",
+          "I think ~ / near my office처럼 추측과 위치를 붙여요.",
+          "What would you say in this situation?", "이 상황에서 뭐라고 말하겠어요?"),
+        turn("What would you say in this situation?", "이 상황에서 뭐라고 말하겠어요?",
+          ["Can I have a coffee?", "I'd like a coffee, please.", "I'd like a warm coffee, please."],
+          "I'd like a warm coffee, please.", "따뜻한 커피 한 잔 주세요.",
+          "I'd like ~, please.는 어떤 상황에서도 공손한 한마디예요.",
+          "Nice. Your English described the picture well.", "좋아요. 사진을 영어로 잘 그려 냈어요.")
+      ]
+    }
+  ];
+
+  function sceneById(id) {
+    for (var i = 0; i < SCENES.length; i++) if (SCENES[i].id === id) return SCENES[i];
+    return null;
+  }
+
+  /** 메모의 한국어 낱말로 장면을 고릅니다. 못 찾으면 null. */
+  function classify(memo) {
+    var m = String(memo || "").toLowerCase();
+    if (!m) return null;
+    var best = null, bestScore = 0;
+    SCENES.forEach(function (sc) {
+      var score = 0;
+      (sc.keywords || []).forEach(function (k) {
+        if (m.indexOf(String(k).toLowerCase()) >= 0) score += 1;
+      });
+      if (score > bestScore) { bestScore = score; best = sc; }
+    });
+    return best;
+  }
+
+  function cloneTurns(sc) {
+    return sc.turns.map(function (t) {
+      return {
+        q: t.q, ko: t.ko, chips: t.chips.slice(),
+        better: { en: t.better.en, ko: t.better.ko, why: t.better.why },
+        follow: { en: t.follow.en, ko: t.follow.ko }
+      };
+    });
+  }
+
+  /**
+   * 내 주제·사진으로 만든 3턴 회화를 돌려줍니다.
+   * memo만 있으면 낱말로 장면을 고르고, 사진만 있으면 '사진 속 장면'으로 시작해요.
+   */
+  function buildCustom(opts) {
+    var o = opts || {};
+    var memo = trunc(String(o.memo || ""), 40);
+    var photo = String(o.photo || "");
+    var sc = sceneById(o.sceneId);
+    // 골고른 상황이 있으면 그것, 사진이 있으면 사진 묘사, 아니면 메모 낱말로 장면을 고릅니다.
+    if (!sc && photo) sc = sceneById("photo");
+    if (!sc && memo) sc = classify(memo);
+    if (!sc && !memo) return null;
+    if (!sc) sc = sceneById("photo");
+    return {
+      id: "custom-" + sc.id,
+      sceneId: sc.id,
+      emoji: photo ? "📷" : sc.emoji,
+      title: memo || sc.title,
+      ko: sc.ko,
+      memo: memo,
+      photo: photo,
+      tint: sc.tint,
+      greet: sc.greet,
+      turns: cloneTurns(sc)
+    };
+  }
+
+  /* ============================================================
+   * 문장 속 단어 → 내 단어장(복습 큐)
+   * ============================================================ */
+
+  var RAW =
+    "coffee=커피|latte=라떼|tea=차|water=물|cup=컵|table=탁자|chair=의자|menu=메뉴|order=주문하다|" +
+    "croissant=크루아상|bread=빵|cake=케이크|soup=수프|rice=밥|stew=찌개|kimchi=김치|bulgogi=불고기|" +
+    "food=음식|meal=식사|lunch=점심|dinner=저녁 식사|breakfast=아침 식사|restaurant=식당|cafe=카페|" +
+    "side=곁들임|dish=요리|spicy=매운|delicious=맛있는|warm=따뜻한|cold=추운|hot=뜨거운|" +
+    "meeting=회의|work=일|office=사무실|company=회사|report=보고서|schedule=일정|business=업무|" +
+    "trip=여행|travel=여행하다|airport=공항|flight=비행(편)|plane=비행기|bag=가방|carry-on=기내 가방|" +
+    "passport=여권|ticket=표|hotel=호텔|beach=바다·해변|sea=바다|temple=사찰|city=도시|country=나라|" +
+    "home=집|house=집|family=가족|wife=아내|husband=남편|son=아들|daughter=딸|parents=부모님|" +
+    "kitchen=부엌|room=방|laundry=빨래|cleaning=청소|cooking=요리|" +
+    "English=영어|test=시험|exam=시험|study=공부하다|homework=숙제|class=수업|school=학교|book=책|" +
+    "word=단어|sentence=문장|language=언어|grammar=문법|practice=연습하다|listening=듣기|speaking=말하기|" +
+    "reading=읽기|writing=쓰기|score=점수|lesson=수업|teacher=선생님|" +
+    "day=날|night=밤|morning=아침|evening=저녁|afternoon=오후|weekend=주말|week=주|month=달|year=해|" +
+    "time=시간|minute=분|hour=시간(시)|today=오늘|tomorrow=내일|yesterday=어제|" +
+    "friend=친구|family=가족|people=사람들|coworker=동료|boss=상사|team=팀|" +
+    "guitar=기타|song=노래|music=음악|movie=영화|video=영상|picture=사진·그림|photo=사진|" +
+    "phone=전화기|money=돈|price=가격|question=질문|answer=대답|problem=문제|" +
+    "bus=버스|subway=지하철|taxi=택시|car=자동차|train=기차|station=역|walk=걷다·산책|" +
+    "doctor=의사|hospital=병원|medicine=약|head=머리|hand=손|foot=발|health=건강|" +
+    "birthday=생일|holiday=휴일|gift=선물|letter=편지|email=이메일|message=메시지|news=소식|story=이야기|" +
+    "go=가다|come=오다|get=받다·얻다|give=주다|take=잡다·데려가다|make=만들다|do=하다|have=가지다·먹다|" +
+    "see=보다|look=보이다·바라보다|watch=시청하다|listen=듣다|hear=들리다|speak=말하다|say=말하다|" +
+    "tell=말해 주다|talk=이야기하다|ask=묻다|answer=대답하다|walk=걷다|run=달리다|eat=먹다|drink=마시다|" +
+    "cook=요리하다|learn=배우다|teach=가르치다|play=놀다·연주하다|try=해 보다|want=원하다|need=필요하다|" +
+    "like=좋아하다|love=사랑하다·아주 좋아하다|enjoy=즐기다|help=돕다|meet=만나다|visit=방문하다|" +
+    "stay=머물다|live=살다|buy=사다|sell=팔다|pay=지불하다|send=보내다|call=전화하다|start=시작하다|" +
+    "finish=끝내다|wait=기다리다|relax=쉬다|rest=쉬다|sleep=자다|read=읽다|write=쓰다|clean=청소하다|" +
+    "wash=씻다|drive=운전하다|fly=날다·비행기로 가다|move=움직이다·이사하다|change=바꾸다|agree=동의하다|" +
+    "think=생각하다|know=알다|feel=느끼다|find=찾다|bring=가져오다|put=놓다|turn=돌다·바꾸다|" +
+    "open=열다|close=닫다|pick=고르다|choose=고르다|plan=계획하다|prepare=준비하다|repeat=반복하다|" +
+    "remember=기억하다|forget=잊다|busy=바쁜|tired=피곤한|happy=행복한|ready=준비된|free=한가한|" +
+    "good=좋은|great=아주 좋은|nice=좋은|bad=나쁜|big=큰|small=작은|long=긴|short=짧은|easy=쉬운|" +
+    "hard=어려운·힘든|fast=빠른|slow=느린|new=새로운|old=오래된|fun=재미있는|usually=보통|" +
+    "often=자주|always=항상|never=절대·한 번도|sometimes=가끔|soon=곧|early=일찍|late=늦게|" +
+    "especially=특히|about=약·대략|around=쯤|until=까지|because=왜냐하면|so=그래서|but=그러나|also=또한";
+
+  var GLOSS = {};
+  RAW.split("|").forEach(function (pair) {
+    var i = pair.indexOf("=");
+    if (i <= 0) return;
+    var k = pair.slice(0, i).trim().toLowerCase();
+    var v = pair.slice(i + 1).trim();
+    if (k && v && !GLOSS[k]) GLOSS[k] = v;
+  });
+
+  var GLOSS_KEYS = Object.keys(GLOSS).sort();
+
+  function norm(word) {
+    var w = String(word || "").toLowerCase().replace(/^[^a-z']+/, "").replace(/[^a-z']+$/, "");
+    w = w.replace(/'s$/, "");
+    return w;
+  }
+
+  /** tapped 단어 → { base, ko } 또는 null */
+  function wordInfo(word) {
+    var w = norm(word);
+    if (!w) return null;
+    var cands = [w];
+    if (/n't$/.test(w)) return null;
+    if (/ies$/.test(w)) cands.push(w.slice(0, -3) + "y");
+    if (/es$/.test(w)) cands.push(w.slice(0, -2));
+    if (/s$/.test(w)) cands.push(w.slice(0, -1));
+    if (/ed$/.test(w)) { cands.push(w.slice(0, -2)); cands.push(w.slice(0, -1)); }
+    if (/ing$/.test(w)) { cands.push(w.slice(0, -3)); cands.push(w.slice(0, -3) + "e"); }
+    if (/er$/.test(w)) cands.push(w.slice(0, -2));
+    for (var i = 0; i < cands.length; i++) {
+      if (GLOSS[cands[i]]) return { base: cands[i], ko: GLOSS[cands[i]] };
+    }
+    return null;
+  }
+
+  function hashOf(s) {
+    var h = 7;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003;
+    return h;
+  }
+
+  /** 눌러서 담은 단어를 복습 큐 문항으로 만듭니다. 사전에 없으면 null. */
+  function wordItem(word, sentence) {
+    var info = wordInfo(word);
+    if (!info) return null;
+    var i0 = hashOf(info.base) % GLOSS_KEYS.length;
+    var d1 = GLOSS_KEYS[i0];
+    var d2 = GLOSS_KEYS[(i0 + 37) % GLOSS_KEYS.length];
+    if (d1 === info.base) d1 = GLOSS_KEYS[(i0 + 1) % GLOSS_KEYS.length];
+    if (d2 === info.base || d2 === d1) d2 = GLOSS_KEYS[(i0 + 2) % GLOSS_KEYS.length];
+    var choices = [info.base, d1, d2];
+    if (C && C.shuffle) choices = C.shuffle(choices);
+    return {
+      id: "tt-word-" + info.base,
+      lang: "en",
+      source: "tutor",
+      kind: "word",
+      ask: "대화에서 만난 단어 — 뜻에 맞는 영어를 고르세요",
+      prompt: info.ko,
+      sub: sentence ? "“" + trunc(sentence, 46) + "”" : "프리토크에서 담은 단어",
+      answer: info.base,
+      choices: choices,
+      reading: "",
+      note: "대화 중에 눌러서 담은 단어예요.",
+      speak: info.base,
+      unitNo: 0
+    };
+  }
+
+  /** 영어 문장을 누를 수 있는 낱말 조각으로 나눕니다. */
+  function tokenize(text) {
+    var s = String(text || "");
+    var out = [];
+    var re = /[A-Za-z][A-Za-z']*|[^A-Za-z]+/g;
+    var m;
+    while ((m = re.exec(s)) !== null) {
+      var t = m[0];
+      out.push({ text: t, word: /^[A-Za-z]/.test(t) });
+      if (m.index > 1000) break;
+    }
+    return out;
+  }
+
+  global.KING_PRAKTIKA = {
+    tones: TONES,
+    toneById: toneById,
+    feedback: feedback,
+    reactionKind: reactionKind,
+    strictIssues: strictIssues,
+    hintChips: hintChips,
+    scenes: SCENES,
+    sceneById: sceneById,
+    classify: classify,
+    buildCustom: buildCustom,
+    glossary: GLOSS,
+    wordInfo: wordInfo,
+    wordItem: wordItem,
+    tokenize: tokenize,
+    trunc: trunc,
+    clamp: clamp
+  };
+})(typeof window !== "undefined" ? window : this);
+
+;
 /* 킹링고 — 케쌤영어식 5형식 방 채우기 & 직역 vs 의역 (순수 로직)
  * 1부: 주어방 / 동사방 / 목적어방 / 보어방 / 수식어방에 단어를 올바른 순서로 넣어 영작합니다.
  * 2부: 같은 한국어 뜻을 ① 정석 영작(토익·문어체) ② 원어민 일상 의역으로 나란히 비교합니다.
@@ -10174,7 +10937,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       biz: {},
       baegot: { scenes: {} },
       grammar: { items: {}, structures: {} },
-      tutor: { turns: 0, sessions: 0, log: [], tutors: {} },
+      tutor: { turns: 0, sessions: 0, log: [], tutors: {}, prefs: { tone: "balanced", ko: true } },
       kessam: { items: {}, pairs: {} },
       two: { last: null, notes: 0 },
       nodetour: { maps: {} },
@@ -11879,8 +12642,13 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 
   /* ---------- 3인 AI 튜터 프리토크 ---------- */
   function normalizeTutor(raw) {
-    var out = { turns: 0, sessions: 0, log: [], tutors: {} };
+    var out = { turns: 0, sessions: 0, log: [], tutors: {}, prefs: { tone: "balanced", ko: true } };
     if (!isObj(raw)) return out;
+    if (isObj(raw.prefs)) {
+      var tn = str(raw.prefs.tone);
+      if (tn === "soft" || tn === "balanced" || tn === "strict") out.prefs.tone = tn;
+      if (typeof raw.prefs.ko === "boolean") out.prefs.ko = raw.prefs.ko;
+    }
     out.turns = Math.max(0, Math.floor(Number(raw.turns) || 0));
     out.sessions = Math.max(0, Math.floor(Number(raw.sessions) || 0));
     if (Array.isArray(raw.log)) {
@@ -11961,6 +12729,27 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
   function tutorLog(tutorId) {
     var log = (get().tutor && get().tutor.log) || [];
     return tutorId ? log.filter(function (e) { return e.tutor === tutorId; }) : log.slice();
+  }
+
+  /** v23 — 프리토크 교정 톤(soft·balanced·strict)과 한국어 설명 ON/OFF */
+  function tutorPrefs() {
+    var t = get().tutor;
+    var p = (t && isObj(t.prefs)) ? t.prefs : null;
+    return {
+      tone: p && (p.tone === "soft" || p.tone === "balanced" || p.tone === "strict") ? p.tone : "balanced",
+      ko: p && typeof p.ko === "boolean" ? p.ko : true
+    };
+  }
+
+  function setTutorPrefs(patch) {
+    var st = get();
+    if (!isObj(st.tutor)) st.tutor = { turns: 0, sessions: 0, log: [], tutors: {}, prefs: { tone: "balanced", ko: true } };
+    if (!isObj(st.tutor.prefs)) st.tutor.prefs = { tone: "balanced", ko: true };
+    var p = patch || {};
+    if (p.tone === "soft" || p.tone === "balanced" || p.tone === "strict") st.tutor.prefs.tone = p.tone;
+    if (typeof p.ko === "boolean") st.tutor.prefs.ko = p.ko;
+    save();
+    return tutorPrefs();
   }
 
   /* ---------- 케쌤 5형식 영작 · 직역 vs 의역 ---------- */
@@ -12564,7 +13353,9 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     tutor: {
       record: tutorRecord,
       session: tutorSession,
-      log: tutorLog
+      log: tutorLog,
+      prefs: tutorPrefs,
+      setPrefs: setTutorPrefs
     },
     kessam: {
       record: kessamRecord,
@@ -15738,6 +16529,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     grammar: null,
     tutor: null,
     tutorCfg: { tutorId: "jade", topicId: "today" },
+    tutorCustom: { memo: "", sceneId: "", photo: "", photoName: "", err: "" },
     kessam: null,
     two: null,
     nodetour: null,
@@ -24064,7 +24856,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     var cfg = UI.tutorCfg;
     var log = S.tutor.log();
     wrap.appendChild(backLink());
-    wrap.appendChild(viewHead("🤖 AI 튜터 프리토크", "3명의 튜터와 3턴씩 자유롭게 말해요. 매 턴 발음·문법·유창성 점수와 더 자연스러운 표현을 받아요."));
+    wrap.appendChild(viewHead("🤖 AI 튜터 프리토크", "3명의 튜터와 3턴씩 자유롭게 말해요. 매 턴 발음·문법·유창성 점수와 고른 톤의 교정을 받고, 막히면 힌트 칩, 내 사진·주제로도 바로 시작해요."));
 
     var cards = el("div", { class: "tt-tutors" });
     TU().tutors.forEach(function (t) {
@@ -24106,10 +24898,28 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 
     var tutor = TU().tutorById(cfg.tutorId) || TU().tutors[0];
     var topic = TU().topicById(cfg.topicId) || TU().topics[0];
+
+    // v23 — 교정 톤 · 한국어 설명 설정
+    var p = tp();
+    var toneNow = PK().toneById(p.tone);
+    var setting = el("div", { class: "pk-settings" }, [
+      el("div", { class: "pk-settings-head" }, [
+        el("b", { class: "pk-settings-title", text: "교정 방식" }),
+        el("span", { class: "pk-settings-now", text: toneNow.emoji + " " + toneNow.ko + " · " + toneNow.short })
+      ]),
+      pkToneRow("pkTone-", false),
+      el("p", { class: "pk-settings-desc", text: toneNow.desc + " 점수는 같은 기준으로 매기고, 교정 설명의 양과 세기가 달라져요." }),
+      pkKoBtn("pkKo")
+    ]);
+    wrap.appendChild(setting);
+
     wrap.appendChild(el("button", {
       class: "btn btn-primary btn-wide", type: "button", id: "ttStart",
       on: { click: function () { startTutor(tutor.id, topic.id); } }
     }, ["「" + tutor.ko + "」와 '" + topic.title + "' 이야기 시작"]));
+
+    // v23 — 내 사진·주제 즉석 회화
+    wrap.appendChild(pkCustomCard());
 
     if (log.length) {
       wrap.appendChild(el("div", { class: "section-head" }, [
@@ -24127,25 +24937,35 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       });
       wrap.appendChild(rows);
     }
-    wrap.appendChild(el("p", { class: "speech-note", text: "🔊 아이폰 사파리·홈 화면 앱에서 소리가 나요. 마이크 인식이 안 되는 기기에서는 추천 답변 칩이나 직접 입력으로도 점수를 받을 수 있어요." }));
+    wrap.appendChild(el("p", { class: "speech-note", text: "🔊 아이폰 사파리·홈 화면 앱에서 소리가 나요. 마이크 인식이 안 되는 기기에서는 힌트 칩이나 직접 입력으로도 점수를 받을 수 있어요. 말풍선·교정 문장의 단어를 누르면 내 단어장(복습 큐)에 담겨요." }));
     return wrap;
   }
 
   function startTutor(tutorId, topicId) {
     var tutor = TU().tutorById(tutorId || (UI.tutorCfg && UI.tutorCfg.tutorId)) || TU().tutors[0];
     var topic = TU().topicById(topicId || (UI.tutorCfg && UI.tutorCfg.topicId)) || TU().topics[0];
+    startTutorTopic(tutor, topic);
+  }
+
+  /** v23 — 기본 주제든 내 사진·주제로 만든 회화든 같은 흐름으로 시작합니다. */
+  function startTutorTopic(tutor, topic) {
+    if (!tutor || !topic) return;
     Speech.stop();
     OutRec.stop();
     v20StopRecog();
     v20ClearTimers();
     UI.tutorCfg = { tutorId: tutor.id, topicId: topic.id };
+    var greet = topic.greet || tutor.greet;
     UI.tutor = {
       tutorId: tutor.id,
       topicId: topic.id,
+      topic: topic,
       turn: 0,
       phase: "ask",
-      log: [{ who: "tutor", text: tutor.greet.en, ko: tutor.greet.ko }],
+      log: [{ who: "tutor", text: greet.en, ko: greet.ko }],
       result: null,
+      feedback: null,
+      reveal: false,
       scores: [],
       rec: { status: "idle", sec: 0, transcript: "", mic: false, timer: null },
       input: ""
@@ -24153,6 +24973,13 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     S.tutor.session(tutor.id);
     UI.view = "tutorTalk";
     render();
+  }
+
+  /** 진행 중인 세션의 주제 — 내 사진·주제 회화는 주제 객체를 그대로 씁니다. */
+  function runTopic(run) {
+    if (!run) return TU().topics[0];
+    if (run.topic) return run.topic;
+    return TU().topicById(run.topicId) || TU().topics[0];
   }
 
   function tutorAvg(scores) {
@@ -24170,7 +24997,10 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
   function viewTutorTalk() {
     var run = UI.tutor;
     var tutor = TU().tutorById(run.tutorId);
-    var topic = TU().topicById(run.topicId);
+    var topic = runTopic(run);
+    var p = tp();
+    var showKo = !!p.ko || !!run.reveal;
+    var saved = pkSavedSet();
     var wrap = el("div", { class: "view view-tutor-talk is-" + tutor.tone });
 
     wrap.appendChild(el("div", { class: "out-nav" }, [
@@ -24178,7 +25008,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
         class: "btn btn-ghost btn-small", type: "button", id: "ttBack",
         on: { click: function () { Speech.stop(); OutRec.stop(); v20StopRecog(); v20ClearTimers(); openTutor(); } }
       }, ["← 프리토크"]),
-      el("span", { class: "out-nav-topic", text: tutor.emoji + " " + tutor.ko + " · " + topic.title })
+      el("span", { class: "out-nav-topic", text: tutor.emoji + " " + tutor.ko + " · " + PK().trunc(topic.title, 14) })
     ]));
 
     wrap.appendChild(el("div", { class: "tt-head" }, [
@@ -24193,6 +25023,27 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       }, [icon("speaker", "btn-ico"), "인사"])
     ]));
 
+    // v23 — 대화 중에도 교정 톤과 한국어 설명을 그 자리에서 바꿉니다.
+    wrap.appendChild(el("div", { class: "pk-talk-bar" }, [
+      pkToneRow("pkTalkTone-", true),
+      pkKoBtn("pkTalkKo")
+    ]));
+
+    if (topic.memo || topic.photo) {
+      wrap.appendChild(el("div", { class: "pk-run-topic", id: "pkRunTopic" }, [
+        topic.photo
+          ? el("img", { class: "pk-run-photo", alt: "내가 올린 사진", src: topic.photo })
+          : el("span", { class: "pk-run-emoji", text: topic.emoji }),
+        el("div", { class: "pk-run-copy" }, [
+          el("b", { class: "pk-run-title", text: topic.memo || "내 사진으로 하는 회화" }),
+          el("span", {
+            class: "pk-run-sub",
+            text: (PK().sceneById(topic.sceneId) ? PK().sceneById(topic.sceneId).title + " 장면 · " : "") + tutor.ko + "와 3턴"
+          })
+        ])
+      ]));
+    }
+
     if (run.phase === "done") {
       wrap.appendChild(tutorReport(run, tutor, topic));
       return wrap;
@@ -24203,12 +25054,16 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       chat.appendChild(el("div", { class: "tt-bubble is-" + m.who }, [
         m.who === "tutor" ? el("span", { class: "tt-bubble-avatar", text: tutor.emoji }) : null,
         el("div", { class: "tt-bubble-body" }, [
-          el("p", { class: "tt-bubble-text", lang: "en", text: m.text }),
-          m.ko ? el("p", { class: "tt-bubble-ko", text: m.ko }) : null
+          el("p", { class: "tt-bubble-text", lang: "en" }, pkWordNodes(m.text, m.text, saved)),
+          m.ko && showKo ? el("p", { class: "tt-bubble-ko", text: m.ko }) : null
         ])
       ]));
     });
     wrap.appendChild(chat);
+    wrap.appendChild(el("p", { class: "pk-word-hint" }, [
+      el("span", { text: "👆 영어 단어를 누르면 내 단어장에 담겨요 · 담은 단어 " }),
+      el("b", { id: "pkWordCount", text: pkWordCount() + "개" })
+    ]));
 
     var turn = topic.turns[run.turn];
     if (!turn) return wrap;
@@ -24222,19 +25077,33 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
             on: { click: function () { Speech.speak(turn.q, "en-US", tutor.rate); } }
           }, [icon("speaker", "btn-ico"), "듣기"])
         ]),
-        el("p", { class: "tt-q-en", lang: "en", text: turn.q }),
-        el("p", { class: "tt-q-ko", text: turn.ko })
+        el("p", { class: "tt-q-en", lang: "en" }, pkWordNodes(turn.q, turn.q, saved)),
+        showKo
+          ? el("p", { class: "tt-q-ko", text: turn.ko })
+          : el("button", {
+            class: "btn btn-ghost btn-small pk-qko", type: "button", id: "pkQKo",
+            on: { click: function () { run.reveal = true; render(); } }
+          }, [icon("book", "btn-ico"), "뜻 보기"])
       ]));
 
-      var chipsRow = el("div", { class: "tt-chips", role: "group", "aria-label": "추천 답변" });
-      turn.chips.forEach(function (c, ci) {
-        chipsRow.appendChild(el("button", {
-          class: "tt-chip", type: "button", id: "ttChip-" + ci,
-          on: { click: function () { tutorSend(c, "chip"); } }
-        }, [el("span", { lang: "en", text: c })]));
+      // v23 — 막혔을 때 누르는 답변 힌트 칩 (누르면 입력창으로, 그대로 보내기도 가능)
+      var hints = PK().hintChips(turn, { max: 3 });
+      var chipsRow = el("div", { class: "tt-chips", role: "group", "aria-label": "답변 힌트" });
+      hints.forEach(function (h, ci) {
+        chipsRow.appendChild(el("div", { class: "tt-chip-row" }, [
+          el("button", {
+            class: "tt-chip", type: "button", id: "ttChip-" + ci,
+            on: { click: function () { tutorUseHint(h.hint); } }
+          }, [el("span", { class: "tt-chip-ico", text: "💡" }), el("span", { lang: "en", text: h.hint })]),
+          el("button", {
+            class: "tt-chip-go", type: "button", id: "ttChipGo-" + ci,
+            "aria-label": "이 답변 그대로 보내기",
+            on: { click: function () { tutorSend(h.hint, "chip"); } }
+          }, ["→"])
+        ]));
       });
       wrap.appendChild(chipsRow);
-      wrap.appendChild(el("p", { class: "tt-chips-label", text: "추천 답변을 골라도 되고, 아래에 직접 써도 돼요." }));
+      wrap.appendChild(el("p", { class: "tt-chips-label", text: "힌트를 누르면 입력창에 들어가요. 내 상황에 맞게 고쳐 말하거나 그대로 보내도 돼요." }));
 
       var rec = run.rec;
       var micRow = el("div", { class: "tt-mic-row" });
@@ -24250,7 +25119,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
           on: { click: tutorMicStart }
         }, [icon("mic", "btn-ico"), "마이크로 5~15초 말하기"]));
         if (rec.status === "ready") {
-          micRow.appendChild(el("p", { class: "tt-mic-note", text: rec.transcript ? "들린 말: “" + rec.transcript + "” — 아래 보내기를 누르면 채점해요." : "녹음은 됐지만 들린 말이 없어요. 직접 입력하거나 추천 답변을 골라 주세요." }));
+          micRow.appendChild(el("p", { class: "tt-mic-note", text: rec.transcript ? "들린 말: “" + rec.transcript + "” — 아래 보내기를 누르면 채점해요." : "녹음은 됐지만 들린 말이 없어요. 직접 입력하거나 힌트를 골라 주세요." }));
         }
       }
       wrap.appendChild(micRow);
@@ -24276,6 +25145,7 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 
     var res = run.result;
     if (res) {
+      var fb = run.feedback || PK().feedback(res, p.tone);
       var panel = el("div", { class: "tt-result" + (res.total >= 70 ? " is-good" : "") });
       panel.appendChild(el("div", { class: "tt-result-top" }, [
         el("b", { class: "tt-result-title", text: "이번 턴 점수" }),
@@ -24284,26 +25154,50 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       panel.appendChild(el("div", { class: "tt-axes" }, [
         v20Axis("발음", res.pron, 100, "들린 말이 또렷했는지"),
         v20Axis("문법", res.grammar, 100, "문장이 바른지"),
-        v20Axis("유창성", res.fluency, 100, "끊기지 않고 이어졌는지")
+        v20Axis("유창성", res.fluency, 100, "말이 끊기지 않고 이어졌는지")
       ]));
+
+      // v23 — 고른 톤의 교정. 대화 흐름을 끊지 않고 결과 칸에 조용히 붙습니다.
+      var fbBox = el("div", { class: "pk-fb is-" + fb.tone.id, id: "pkFb" }, [
+        el("div", { class: "pk-fb-head" }, [
+          el("span", { class: "pk-fb-tone", text: fb.tone.emoji + " " + fb.tone.ko + " 교정" }),
+          el("span", { class: "pk-fb-count", text: fb.lines.length + "가지" })
+        ]),
+        el("p", { class: "pk-fb-lead", text: fb.head })
+      ]);
+      var fbList = el("div", { class: "pk-fb-lines" });
+      fb.lines.forEach(function (ln) {
+        var row = el("div", { class: "pk-fb-line is-" + ln.kind }, [
+          el("span", { class: "pk-fb-label", text: ln.label }),
+          el("p", {
+            class: "pk-fb-text" + (ln.kind === "way" ? " is-en" : ""),
+            lang: ln.kind === "way" ? "en" : null
+          }, ln.kind === "way" ? pkWordNodes(ln.text, ln.text, saved) : [ln.text])
+        ]);
+        if (ln.ko && showKo) row.appendChild(el("p", { class: "pk-fb-ko", text: ln.ko }));
+        if (ln.why && showKo) row.appendChild(el("p", { class: "pk-fb-why", text: "왜? " + ln.why }));
+        fbList.appendChild(row);
+      });
+      fbBox.appendChild(fbList);
+      if (!showKo) {
+        fbBox.appendChild(el("button", {
+          class: "btn btn-ghost btn-small", type: "button", id: "pkFbKo",
+          on: { click: function () { run.reveal = true; render(); } }
+        }, ["🇰🇷 한국어 해석 보기"]));
+      }
+      panel.appendChild(fbBox);
+
       if (res.way) {
         panel.appendChild(el("div", { class: "tt-way" }, [
           el("p", { class: "tt-way-label", text: "💡 Better Way to Say · 이 질문에 더 자연스러운 답" }),
-          el("p", { class: "tt-way-mine" }, [el("span", { text: "내 답: " }), el("span", { lang: "en", text: res.way.mine })]),
-          el("p", { class: "tt-way-better" }, [el("span", { text: "추천 표현: " }), el("b", { lang: "en", text: res.way.better })]),
+          el("p", { class: "tt-way-mine" }, [el("span", { text: "내 답: " }), el("span", { lang: "en" }, pkWordNodes(res.way.mine, res.way.mine, saved))]),
+          el("p", { class: "tt-way-better" }, [el("span", { text: "추천 표현: " }), el("b", { lang: "en" }, pkWordNodes(res.way.better, res.way.better, saved))]),
           el("p", { class: "tt-way-why", text: res.way.why }),
           el("button", {
             class: "btn btn-blue btn-small", type: "button", id: "ttWayPlay",
             on: { click: function () { playText(res.way.better, "en-US", 0.95); } }
           }, [icon("speaker", "btn-ico"), "듣고 따라 말하기"])
         ]));
-      }
-      if (res.notes && res.notes.length) {
-        var notes = el("ul", { class: "tt-notes" });
-        res.notes.slice(0, 3).forEach(function (n) {
-          notes.appendChild(el("li", { class: "tt-note", text: n.text }));
-        });
-        panel.appendChild(notes);
       }
       panel.appendChild(el("button", {
         class: "btn btn-primary btn-wide", type: "button", id: "ttNext",
@@ -24312,6 +25206,275 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       wrap.appendChild(panel);
     }
     return wrap;
+  }
+
+  /* ------------------------------------------------------------
+   * v23 도우미 — 교정 톤 · 한국어 설명 · 힌트 칩 · 내 사진·주제 · 단어 담기
+   * ------------------------------------------------------------ */
+
+  function PK() { return global.KING_PRAKTIKA; }
+
+  function tp() {
+    try { return S.tutor.prefs(); } catch (e) { return { tone: "balanced", ko: true }; }
+  }
+
+  function pkSetTone(id) {
+    if (!PK().toneById(id)) return;
+    S.tutor.setPrefs({ tone: id });
+    var run = UI.tutor;
+    if (run && run.result) run.feedback = PK().feedback(run.result, id);
+    render();
+  }
+
+  function pkSetKo(on) {
+    S.tutor.setPrefs({ ko: !!on });
+    var run = UI.tutor;
+    if (run && on) run.reveal = false;
+    render();
+  }
+
+  function pkToneRow(prefix, compact) {
+    var p = tp();
+    var row = el("div", { class: "pk-tones" + (compact ? " is-compact" : ""), role: "group", "aria-label": "교정 톤" });
+    PK().tones.forEach(function (t) {
+      var on = p.tone === t.id;
+      row.appendChild(el("button", {
+        class: "pk-tone is-" + t.id + (on ? " is-active" : ""),
+        type: "button",
+        id: prefix + t.id,
+        "aria-pressed": on ? "true" : "false",
+        on: { click: function () { pkSetTone(t.id); } }
+      }, [
+        el("span", { class: "pk-tone-emoji", text: t.emoji }),
+        el("span", { class: "pk-tone-ko", text: t.ko }),
+        compact ? null : el("span", { class: "pk-tone-en", text: t.en })
+      ]));
+    });
+    return row;
+  }
+
+  function pkKoBtn(id) {
+    var p = tp();
+    return el("button", {
+      class: "pk-ko" + (p.ko ? " is-on" : ""), type: "button", id: id,
+      "aria-pressed": p.ko ? "true" : "false",
+      on: { click: function () { pkSetKo(!p.ko); } }
+    }, [
+      el("span", { class: "pk-ko-flag", text: p.ko ? "가" : "EN" }),
+      el("span", { class: "pk-ko-label", text: "한국어 설명" }),
+      el("b", { class: "pk-ko-state", text: p.ko ? "ON" : "OFF" })
+    ]);
+  }
+
+  function pkCustom() {
+    if (!UI.tutorCustom) UI.tutorCustom = { memo: "", sceneId: "", photo: "", photoName: "", err: "" };
+    return UI.tutorCustom;
+  }
+
+  function pkCustomCard() {
+    var cur = pkCustom();
+    var box = el("div", { class: "pk-custom", id: "pkCustom" });
+    box.appendChild(el("div", { class: "pk-custom-head" }, [
+      el("b", { class: "pk-custom-title", text: "내 사진·주제로 바로 말하기" }),
+      el("span", { class: "pk-custom-sub", text: "메모 한 줄이나 사진을 올리면 그 주제로 3턴 회화를 시작해요" })
+    ]));
+    box.appendChild(el("input", {
+      class: "pk-memo", type: "text", id: "pkMemo",
+      placeholder: "짧은 주제나 메모 (예: 제주도 여행, 회사 발표, 카페 주문)",
+      value: cur.memo || "",
+      on: {
+        input: function (ev) { cur.memo = String(ev.target.value || ""); },
+        keydown: function (ev) { if (ev && ev.key === "Enter") pkStartCustom(); }
+      }
+    }));
+
+    var scenes = el("div", { class: "pk-scenes", role: "group", "aria-label": "상황 사진" });
+    PK().scenes.forEach(function (sc) {
+      var on = cur.sceneId === sc.id;
+      scenes.appendChild(el("button", {
+        class: "pk-scene is-" + sc.tint + (on ? " is-active" : ""),
+        type: "button",
+        id: "pkScene-" + sc.id,
+        "aria-pressed": on ? "true" : "false",
+        on: { click: function () { cur.sceneId = on ? "" : sc.id; render(); } }
+      }, [
+        el("span", { class: "pk-scene-photo", text: sc.emoji }),
+        el("span", { class: "pk-scene-title", text: sc.title })
+      ]));
+    });
+    box.appendChild(scenes);
+
+    var photoRow = el("div", { class: "pk-photo-row" }, [
+      el("label", { class: "pk-photo-pick", for: "pkPhoto" }, [
+        el("span", { class: "pk-photo-ico", text: "＋" }),
+        el("span", { text: cur.photo ? "다른 사진" : "내 사진 올리기" })
+      ]),
+      el("input", {
+        class: "pk-photo-input", type: "file", id: "pkPhoto", accept: "image/*",
+        "aria-label": "내 사진 올리기",
+        on: { change: pkPickPhoto }
+      })
+    ]);
+    if (cur.photo) {
+      photoRow.appendChild(el("div", { class: "pk-photo-prev" }, [
+        el("img", { class: "pk-photo-img", alt: cur.photoName || "내가 올린 사진", src: cur.photo }),
+        el("span", { class: "pk-photo-name", text: cur.photoName || "내 사진" }),
+        el("button", {
+          class: "btn btn-ghost btn-small", type: "button", id: "pkPhotoClear",
+          on: { click: pkClearPhoto }
+        }, ["빼기"])
+      ]));
+    }
+    box.appendChild(photoRow);
+    if (cur.err) box.appendChild(el("p", { class: "pk-photo-err", text: cur.err }));
+    box.appendChild(el("p", { class: "pk-custom-note", text: "사진만 올리면 사진 속 장면을 영어로 묘사하는 회화로, 메모를 쓰면 그 낱말에 맞는 장면(카페·공항·회사·식당·여행·집·공부)으로 이어져요." }));
+    box.appendChild(el("button", {
+      class: "btn btn-blue btn-wide", type: "button", id: "pkStart",
+      on: { click: pkStartCustom }
+    }, ["이 주제·사진으로 대화 시작"]));
+    return box;
+  }
+
+  function pkPickPhoto(ev) {
+    var cur = pkCustom();
+    var input = ev && ev.target;
+    var file = input && input.files && input.files[0];
+    if (!file) return;
+    if (file.type && String(file.type).indexOf("image/") !== 0) {
+      cur.err = "사진 파일(jpg·png)만 올릴 수 있어요.";
+      render();
+      return;
+    }
+    if (typeof global.FileReader === "undefined") {
+      cur.err = "이 브라우저에서는 사진을 읽지 못해요.";
+      render();
+      return;
+    }
+    try {
+      var reader = new global.FileReader();
+      reader.onload = function () {
+        cur.photo = String(reader.result || "");
+        cur.photoName = String(file.name || "내 사진");
+        cur.err = "";
+        cur.sceneId = "";
+        render();
+      };
+      reader.onerror = function () {
+        cur.err = "사진을 읽지 못했어요. 다른 사진으로 해 보세요.";
+        render();
+      };
+      reader.readAsDataURL(file);
+    } catch (e) {
+      cur.err = "사진을 읽지 못했어요.";
+      render();
+    }
+  }
+
+  function pkClearPhoto() {
+    var cur = pkCustom();
+    cur.photo = "";
+    cur.photoName = "";
+    render();
+  }
+
+  function pkStartCustom() {
+    var cur = pkCustom();
+    var topic = PK().buildCustom({ memo: cur.memo, sceneId: cur.sceneId, photo: cur.photo });
+    if (!topic) {
+      toast("짧은 주제를 쓰거나 사진·상황을 골라 주세요.");
+      return;
+    }
+    var tutor = TU().tutorById(UI.tutorCfg.tutorId) || TU().tutors[0];
+    startTutorTopic(tutor, topic);
+  }
+
+  /** 힌트 칩을 누르면 입력창에 넣고 그 자리에서 고쳐 쓸 수 있게 합니다. */
+  function tutorUseHint(text) {
+    var run = UI.tutor;
+    if (!run || run.phase !== "ask") return;
+    run.input = String(text || "");
+    render();
+    var input = document.getElementById("ttInput");
+    if (input) {
+      try {
+        input.focus();
+        if (input.setSelectionRange) input.setSelectionRange(run.input.length, run.input.length);
+      } catch (e) { /* noop */ }
+    }
+    toast("힌트를 입력창에 넣었어요. 내 상황에 맞게 고쳐 보세요.");
+  }
+
+  function pkWordCount() {
+    return S.sip.items("en").filter(function (w) { return w && w.id && w.id.indexOf("tt-word-") === 0; }).length;
+  }
+
+  function pkSavedSet() {
+    var out = {};
+    S.sip.items("en").forEach(function (w) {
+      if (w && w.id && w.id.indexOf("tt-word-") === 0) out[w.id.slice(8)] = 1;
+    });
+    return out;
+  }
+
+  function pkWordNodes(text, sentence, saved) {
+    var M = PK();
+    if (!M || !M.tokenize) return [String(text || "")];
+    var nodes = [];
+    M.tokenize(text).forEach(function (tok) {
+      if (!tok.word) { nodes.push(tok.text); return; }
+      var info = M.wordInfo(tok.text);
+      var base = info ? info.base : "";
+      var done = base && saved && saved[base];
+      var node = el("span", {
+        class: "tt-word" + (done ? " is-saved" : ""),
+        role: "button",
+        tabindex: "0",
+        dataset: base ? { word: base } : null,
+        title: info ? "눌러서 내 단어장에 담기 · " + info.ko : "눌러서 내 단어장에 담기"
+      }, [tok.text]);
+      node.addEventListener("click", function () { pkTapWord(tok.text, sentence, info, node); });
+      node.addEventListener("keydown", function (ev) {
+        if (ev && (ev.key === "Enter" || ev.key === " ")) {
+          ev.preventDefault();
+          pkTapWord(tok.text, sentence, info, node);
+        }
+      });
+      nodes.push(node);
+    });
+    return nodes;
+  }
+
+  function pkTapWord(word, sentence, info, node) {
+    var M = PK();
+    if (!M) return "";
+    if (!info) {
+      toast("‘" + word + "’는 아직 사전에 없어요. 문장 표현은 복습 큐에 담겼어요.");
+      return "none";
+    }
+    var item = M.wordItem(word, sentence);
+    if (!item) return "none";
+    var had = S.sip.items("en").some(function (w) { return w.id === item.id; });
+    if (had) {
+      if (node && node.classList) node.classList.add("is-saved");
+      toast("‘" + item.answer + "’ — 이미 내 단어장에 있어요.");
+      return "had";
+    }
+    if (!S.sip.add(item)) {
+      toast("단어장에 담지 못했어요. 다시 눌러 주세요.");
+      return "fail";
+    }
+    beep("correct");
+    toast("‘" + item.answer + "’ — 내 단어장에 담았어요 ✓");
+    try {
+      if (node && node.classList) node.classList.add("is-saved");
+      var list = document.querySelectorAll ? document.querySelectorAll('.tt-word[data-word="' + item.answer + '"]') : [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].classList) list[i].classList.add("is-saved");
+      }
+      var cnt = document.getElementById("pkWordCount");
+      if (cnt) cnt.textContent = pkWordCount() + "개";
+    } catch (e) { /* 다음 화면에서도 배지는 유지돼요 */ }
+    return "saved";
   }
 
   function tutorMicStart() {
@@ -24361,12 +25524,13 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
   function tutorSend(text, source) {
     var run = UI.tutor;
     if (!run || run.phase !== "ask") return;
-    var topic = TU().topicById(run.topicId);
+    var topic = runTopic(run);
     var turn = topic.turns[run.turn];
     var tutor = TU().tutorById(run.tutorId);
+    var tone = tp().tone;
     var value = String(text || "").trim();
     if (!value) {
-      toast("한 문장 말하거나 추천 답변을 골라 주세요.");
+      toast("한 문장 말하거나 힌트를 골라 주세요.");
       return;
     }
     var res = TU().scoreTurn({
@@ -24384,10 +25548,12 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     if (isLast) {
       run.log.push({ who: "tutor", text: tutor.bye.en, ko: tutor.bye.ko });
     } else {
-      var reply = TU().reaction(tutor, run.turn, res.total >= 70 ? "praise" : "nudge");
+      // v23 — 교정 톤에 따라 튜터 반응의 세기도 달라집니다.
+      var reply = TU().reaction(tutor, run.turn, PK().reactionKind(tone, res.total));
       run.log.push({ who: "tutor", text: reply });
     }
     run.result = res;
+    run.feedback = PK().feedback(res, tone);
     run.phase = "result";
     run.input = "";
     run.rec = { status: "idle", sec: 0, transcript: "", mic: false, timer: null };
@@ -24401,11 +25567,12 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
   function tutorNext() {
     var run = UI.tutor;
     if (!run) return;
-    var topic = TU().topicById(run.topicId);
+    var topic = runTopic(run);
     var tutor = TU().tutorById(run.tutorId);
     if (run.turn >= topic.turns.length - 1) {
       run.phase = "done";
       run.avg = tutorAvg(run.scores);
+      run.feedback = null;
       S.addXp(10);
       render();
       return;
@@ -24413,11 +25580,15 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     run.turn += 1;
     run.phase = "ask";
     run.result = null;
+    run.feedback = null;
     run.input = "";
+    run.reveal = false;
     render();
   }
 
   function tutorReport(run, tutor, topic) {
+    var p = tp();
+    var toneNow = PK().toneById(p.tone);
     var box = el("div", { class: "tt-report", id: "ttReport" });
     var avg = run.avg || tutorAvg(run.scores) || { pron: 0, grammar: 0, fluency: 0, total: 0 };
     box.appendChild(el("div", { class: "tt-report-head" }, [
@@ -24433,11 +25604,37 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
       v20Axis("유창성", avg.fluency, 100, "3턴 평균")
     ]));
 
+    if (topic.memo || topic.photo) {
+      box.appendChild(el("div", { class: "pk-run-topic is-report" }, [
+        topic.photo
+          ? el("img", { class: "pk-run-photo", alt: "내가 올린 사진", src: topic.photo })
+          : el("span", { class: "pk-run-emoji", text: topic.emoji }),
+        el("div", { class: "pk-run-copy" }, [
+          el("b", { class: "pk-run-title", text: topic.memo || "내 사진으로 하는 회화" }),
+          el("span", { class: "pk-run-sub", text: "내 주제로 한 3턴 회화" })
+        ])
+      ]));
+    }
+
+    box.appendChild(el("div", { class: "pk-report-tone" }, [
+      el("span", { class: "pk-report-tone-label", text: "교정 방식" }),
+      el("b", { class: "pk-report-tone-now", text: toneNow.emoji + " " + toneNow.ko + " · " + toneNow.short }),
+      el("button", {
+        class: "btn btn-ghost btn-small", type: "button", id: "pkReportTone",
+        on: { click: function () { openTutor(); } }
+      }, ["바꾸기"])
+    ]));
+    box.appendChild(el("p", { class: "pk-report-word", id: "pkReportWord" }, [
+      el("span", { text: "👆 내 단어장에 담은 단어 " }),
+      el("b", { id: "pkWordCount", text: pkWordCount() + "개" }),
+      el("span", { text: " · 단어를 누르면 복습 때 다시 만나요" })
+    ]));
+
     var list = el("div", { class: "tt-report-ways" });
     run.scores.forEach(function (s, i) {
       list.appendChild(el("div", { class: "tt-report-way" }, [
         el("p", { class: "tt-report-mine" }, [el("span", { text: (i + 1) + "턴 내 답: " }), el("span", { lang: "en", text: s.text })]),
-        el("p", { class: "tt-report-better" }, [el("span", { text: "추천 표현: " }), el("b", { lang: "en", text: s.better.en })]),
+        el("p", { class: "tt-report-better" }, [el("span", { text: "추천 표현: " }), el("b", { lang: "en" }, pkWordNodes(s.better.en, s.better.en, pkSavedSet()))]),
         el("p", { class: "tt-report-why", text: s.better.why })
       ]));
     });
@@ -24450,8 +25647,8 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     box.appendChild(el("div", { class: "biz-actions" }, [
       el("button", {
         class: "btn btn-primary btn-wide", type: "button", id: "ttAgain",
-        on: { click: function () { startTutor(tutor.id, topic.id); } }
-      }, ["같은 튜터와 다시 말하기"]),
+        on: { click: function () { startTutorTopic(tutor, topic); } }
+      }, ["같은 튜터·주제로 다시 말하기"]),
       el("button", {
         class: "btn btn-ghost btn-wide", type: "button", id: "ttOther",
         on: { click: openTutor }
@@ -26630,6 +27827,21 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
     tutorNext: tutorNext,
     tutorRun: function () { return UI.tutor; },
     tutorCfg: function () { return UI.tutorCfg; },
+    tutorCustom: function () { return pkCustom(); },
+    setTutorCustom: function (patch) {
+      var cur = pkCustom();
+      var p = patch || {};
+      if (typeof p.memo === "string") cur.memo = p.memo;
+      if (typeof p.sceneId === "string") cur.sceneId = p.sceneId;
+      if (typeof p.photo === "string") cur.photo = p.photo;
+      return cur;
+    },
+    startTutorCustom: pkStartCustom,
+    tutorTone: function (id) { pkSetTone(id); },
+    tutorKo: function (on) { pkSetKo(on); },
+    tutorHint: tutorUseHint,
+    tapWord: pkTapWord,
+    wordCount: pkWordCount,
     openKessam: openKessam,
     openKessamItem: openKessamItem,
     kessamRun: function () { return UI.kessam; },
