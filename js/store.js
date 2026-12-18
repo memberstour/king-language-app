@@ -54,6 +54,22 @@
         briefs: {},
         speak: { runs: 0, done: 0, wrong: {}, last: null, bestStreak: 0 }
       },
+      chosen: {
+        topics: {},
+        essays: []
+      },
+      jeongijo: {
+        reviews: { runs: 0, best: 0, last: null, sets: {} },
+        clinic: { tries: 0, cleared: {} },
+        points: 0,
+        history: []
+      },
+      noesegim: {
+        cards: { seen: {} },
+        match: { tries: 0, best: 0, last: null },
+        wave: { tries: 0, best: 0, last: null },
+        engine: { learned: {}, quiz: { tries: 0, right: 0 } }
+      },
       createdAt: C.dateKey()
     };
   }
@@ -111,6 +127,9 @@
     st.nodetour = normalizeNodetour(st.nodetour);
     st.egg = normalizeEgg(st.egg);
     st.ringle = normalizeRingle(st.ringle);
+    st.chosen = normalizeChosen(st.chosen);
+    st.jeongijo = normalizeJeongijo(st.jeongijo);
+    st.noesegim = normalizeNoesegim(st.noesegim);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -2517,6 +2536,306 @@
     };
   }
 
+  /* ---------- v25: 최선(순환 4스킬 · 어원 · 2중 첨삭) ---------- */
+  function normalizeChoiceQuiz(x) {
+    return isObj(x)
+      ? { done: !!x.done, score: C.clamp(Math.floor(Number(x.score) || 0), 0, 100), at: /^\d{4}-\d{2}-\d{2}$/.test(str(x.at)) ? x.at : null }
+      : { done: false, score: 0, at: null };
+  }
+  function normalizeChosen(raw) {
+    var out = { topics: {}, essays: [] };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.topics)) {
+      Object.keys(raw.topics).forEach(function (id) {
+        var t = raw.topics[id];
+        if (!isObj(t) || !id) return;
+        var vocab = {};
+        if (isObj(t.vocab)) Object.keys(t.vocab).forEach(function (w) { if (t.vocab[w]) vocab[str(w)] = true; });
+        var speak = {};
+        if (isObj(t.speak)) Object.keys(t.speak).forEach(function (k) { if (t.speak[k]) speak[str(k)] = true; });
+        var es = isObj(t.essay) ? t.essay : {};
+        out.topics[id] = {
+          vocab: vocab,
+          read: normalizeChoiceQuiz(t.read),
+          listen: normalizeChoiceQuiz(t.listen),
+          speak: speak,
+          essay: {
+            done: !!es.done,
+            score: C.clamp(Math.floor(Number(es.score) || 0), 0, 100),
+            text: str(es.text).slice(0, 2000),
+            at: /^\d{4}-\d{2}-\d{2}$/.test(str(es.at)) ? es.at : null
+          }
+        };
+      });
+    }
+    if (Array.isArray(raw.essays)) {
+      out.essays = raw.essays.filter(isObj).slice(0, 20).map(function (e) {
+        return {
+          topicId: str(e.topicId), text: str(e.text).slice(0, 2000),
+          score: C.clamp(Math.floor(Number(e.score) || 0), 0, 100),
+          at: /^\d{4}-\d{2}-\d{2}$/.test(str(e.at)) ? e.at : null
+        };
+      });
+    }
+    return out;
+  }
+
+  function chosenTopicRec(id) {
+    var st = get();
+    var key = str(id);
+    if (!st.chosen.topics[key]) {
+      st.chosen.topics[key] = {
+        vocab: {}, read: { done: false, score: 0, at: null }, listen: { done: false, score: 0, at: null },
+        speak: {}, essay: { done: false, score: 0, text: "", at: null }
+      };
+    }
+    return st.chosen.topics[key];
+  }
+  function chosenRecord(id) { return chosenTopicRec(id); }
+  function chosenMarkVocab(id, word, on) {
+    var r = chosenTopicRec(id);
+    if (on === false) delete r.vocab[str(word)];
+    else r.vocab[str(word)] = true;
+    save();
+    return r;
+  }
+  function chosenSaveQuiz(id, kind, score, passed) {
+    var r = chosenTopicRec(id);
+    var k = kind === "listen" ? "listen" : "read";
+    var sc = C.clamp(Math.floor(Number(score) || 0), 0, 100);
+    r[k].score = Math.max(Number(r[k].score) || 0, sc);
+    if (passed !== false) r[k].done = true;
+    r[k].at = C.dateKey();
+    save();
+    return r[k];
+  }
+  function chosenMarkSpeak(id, idx) {
+    var r = chosenTopicRec(id);
+    r.speak[String(idx)] = true;
+    save();
+    return r;
+  }
+  function chosenAddEssay(id, text, score) {
+    var st = get();
+    var r = chosenTopicRec(id);
+    var key = str(id);
+    var sc = C.clamp(Math.floor(Number(score) || 0), 0, 100);
+    r.essay = { done: true, score: sc, text: str(text).slice(0, 2000), at: C.dateKey() };
+    st.chosen.essays.unshift({ topicId: key, text: str(text).slice(0, 2000), score: sc, at: C.dateKey() });
+    st.chosen.essays = st.chosen.essays.slice(0, 20);
+    save();
+    return r.essay;
+  }
+  function chosenTopicProgress(id) {
+    var st = get();
+    var key = str(id);
+    var rec = st.chosen.topics[key] || { vocab: {}, read: {}, listen: {}, speak: {}, essay: {} };
+    var CH = global.KING_CHOSEN;
+    var topic = CH ? CH.topicById(key) : { vocab: [], speaking: [] };
+    var totalVocab = (topic.vocab || []).length || 6;
+    var vDone = Object.keys(rec.vocab || {}).filter(function (k) { return rec.vocab[k]; }).length;
+    var vocabAll = vDone >= totalVocab;
+    var sTotal = (topic.speaking || []).length || 3;
+    var sDone = Object.keys(rec.speak || {}).filter(function (k) { return rec.speak[k]; }).length;
+    var speakAll = sDone >= sTotal;
+    var parts = [vocabAll, !!(rec.read && rec.read.done), !!(rec.listen && rec.listen.done), speakAll, !!(rec.essay && rec.essay.done)];
+    var doneParts = parts.filter(Boolean).length;
+    return {
+      vocabDone: vDone, vocabTotal: totalVocab, vocabAll: vocabAll,
+      read: !!(rec.read && rec.read.done), listen: !!(rec.listen && rec.listen.done),
+      speakDone: sDone, speakTotal: sTotal, speakAll: speakAll,
+      essay: !!(rec.essay && rec.essay.done), doneParts: doneParts,
+      pct: Math.round((doneParts / parts.length) * 100), done: doneParts === parts.length,
+      steps: [vocabAll, !!(rec.read && rec.read.done), !!(rec.listen && rec.listen.done), speakAll, !!(rec.essay && rec.essay.done)]
+    };
+  }
+  function chosenDoneCount() {
+    var st = get();
+    var CH = global.KING_CHOSEN;
+    var ids = CH ? CH.TOPICS.map(function (t) { return t.id; }) : Object.keys(st.chosen.topics);
+    return ids.filter(function (id) { return chosenTopicProgress(id).done; }).length;
+  }
+  function chosenEssays() { return get().chosen.essays.slice(); }
+
+  /* ---------- v25: 정이조(3분 리뷰 · 약점 클리닉 · WING) ---------- */
+  function normalizeJeongijo(raw) {
+    var out = {
+      reviews: { runs: 0, best: 0, last: null, sets: {} },
+      clinic: { tries: 0, cleared: {} },
+      points: 0, history: []
+    };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.reviews)) {
+      out.reviews.runs = Math.max(0, Math.floor(Number(raw.reviews.runs) || 0));
+      out.reviews.best = C.clamp(Math.floor(Number(raw.reviews.best) || 0), 0, 100);
+      if (isObj(raw.reviews.last)) {
+        out.reviews.last = {
+          setId: str(raw.reviews.last.setId),
+          score: C.clamp(Math.floor(Number(raw.reviews.last.score) || 0), 0, 100),
+          weak: Array.isArray(raw.reviews.last.weak) ? raw.reviews.last.weak.filter(function (x) { return typeof x === "string"; }) : [],
+          at: /^\d{4}-\d{2}-\d{2}$/.test(str(raw.reviews.last.at)) ? raw.reviews.last.at : null
+        };
+      }
+      if (isObj(raw.reviews.sets)) {
+        Object.keys(raw.reviews.sets).forEach(function (id) {
+          var s = raw.reviews.sets[id];
+          if (!isObj(s) || !id) return;
+          out.reviews.sets[id] = {
+            score: C.clamp(Math.floor(Number(s.score) || 0), 0, 100),
+            weak: Array.isArray(s.weak) ? s.weak.filter(function (x) { return typeof x === "string"; }) : [],
+            at: /^\d{4}-\d{2}-\d{2}$/.test(str(s.at)) ? s.at : null
+          };
+        });
+      }
+    }
+    if (isObj(raw.clinic)) {
+      out.clinic.tries = Math.max(0, Math.floor(Number(raw.clinic.tries) || 0));
+      if (isObj(raw.clinic.cleared)) {
+        Object.keys(raw.clinic.cleared).forEach(function (t) {
+          var c = raw.clinic.cleared[t];
+          if (!isObj(c) || !t) return;
+          out.clinic.cleared[t] = { count: Math.max(0, Math.floor(Number(c.count) || 0)), at: /^\d{4}-\d{2}-\d{2}$/.test(str(c.at)) ? c.at : null };
+        });
+      }
+    }
+    out.points = Math.max(0, Math.floor(Number(raw.points) || 0));
+    if (Array.isArray(raw.history)) out.history = raw.history.filter(isObj).slice(0, 20);
+    return out;
+  }
+  function jgRecordReview(setId, result) {
+    var st = get();
+    var j = st.jeongijo;
+    var r = result || {};
+    var score = C.clamp(Math.floor(Number(r.score) || 0), 0, 100);
+    var weak = Array.isArray(r.weak) ? r.weak.slice() : [];
+    var reward = Math.max(0, Math.floor(Number(r.reward) || (r.passed ? 3 : 1)));
+    j.reviews.runs += 1;
+    j.reviews.best = Math.max(j.reviews.best, score);
+    j.reviews.last = { setId: str(setId), score: score, weak: weak, at: C.dateKey() };
+    j.reviews.sets[str(setId)] = { score: score, weak: weak, at: C.dateKey() };
+    j.points += reward;
+    j.history.unshift({ type: "review", setId: str(setId), score: score, weak: weak, reward: reward, at: C.dateKey() });
+    j.history = j.history.slice(0, 20);
+    save();
+    return j.reviews.last;
+  }
+  function jgRecordClinic(type, passed) {
+    var st = get();
+    var j = st.jeongijo;
+    var t = str(type);
+    if (passed) {
+      var old = j.clinic.cleared[t] || { count: 0 };
+      j.clinic.cleared[t] = { count: old.count + 1, at: C.dateKey() };
+      j.points += 2;
+      j.history.unshift({ type: "clinic", clinicType: t, passed: true, reward: 2, at: C.dateKey() });
+    } else {
+      j.clinic.tries += 1;
+      j.history.unshift({ type: "clinic", clinicType: t, passed: false, reward: 0, at: C.dateKey() });
+    }
+    j.history = j.history.slice(0, 20);
+    save();
+    return j.clinic;
+  }
+  function jgPoints() { return get().jeongijo.points; }
+  function jgReviews() { return get().jeongijo.reviews; }
+  function jgCleared() { return get().jeongijo.clinic.cleared; }
+  function jgLastWeak() {
+    var r = get().jeongijo.reviews;
+    if (r.last && Array.isArray(r.last.weak)) return r.last.weak.slice();
+    return [];
+  }
+  function jgStage() {
+    var J = global.KING_JEONGIJO;
+    var p = jgPoints();
+    if (J) return J.stageFor(p);
+    return { index: 0, name: "Wind", ko: "바람", emoji: "🌬️", points: p, toNext: 4, pct: 0 };
+  }
+
+  /* ---------- v25: 뇌새김(그림 카드 · 발음 파형 · 12×10 엔진) ---------- */
+  function normalizeNoesegim(raw) {
+    var out = {
+      cards: { seen: {} },
+      match: { tries: 0, best: 0, last: null },
+      wave: { tries: 0, best: 0, last: null },
+      engine: { learned: {}, quiz: { tries: 0, right: 0 } }
+    };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.cards) && isObj(raw.cards.seen)) {
+      Object.keys(raw.cards.seen).forEach(function (id) { if (raw.cards.seen[id]) out.cards.seen[str(id)] = true; });
+    }
+    if (isObj(raw.match)) {
+      out.match.tries = Math.max(0, Math.floor(Number(raw.match.tries) || 0));
+      out.match.best = Math.max(0, Math.floor(Number(raw.match.best) || 0));
+      if (isObj(raw.match.last)) out.match.last = { right: Math.max(0, Math.floor(Number(raw.match.last.right) || 0)), total: Math.max(0, Math.floor(Number(raw.match.last.total) || 0)), at: /^\d{4}-\d{2}-\d{2}$/.test(str(raw.match.last.at)) ? raw.match.last.at : null };
+    }
+    if (isObj(raw.wave)) {
+      out.wave.tries = Math.max(0, Math.floor(Number(raw.wave.tries) || 0));
+      out.wave.best = C.clamp(Math.floor(Number(raw.wave.best) || 0), 0, 100);
+      if (isObj(raw.wave.last)) out.wave.last = { overall: C.clamp(Math.floor(Number(raw.wave.last.overall) || 0), 0, 100), stress: C.clamp(Math.floor(Number(raw.wave.last.stress) || 0), 0, 100), rhythm: C.clamp(Math.floor(Number(raw.wave.last.rhythm) || 0), 0, 100), speed: C.clamp(Math.floor(Number(raw.wave.last.speed) || 0), 0, 100), text: str(raw.wave.last.text), at: /^\d{4}-\d{2}-\d{2}$/.test(str(raw.wave.last.at)) ? raw.wave.last.at : null };
+    }
+    if (isObj(raw.engine)) {
+      if (isObj(raw.engine.learned)) Object.keys(raw.engine.learned).forEach(function (k) { if (raw.engine.learned[k]) out.engine.learned[str(k)] = true; });
+      if (isObj(raw.engine.quiz)) {
+        out.engine.quiz.tries = Math.max(0, Math.floor(Number(raw.engine.quiz.tries) || 0));
+        out.engine.quiz.right = Math.max(0, Math.floor(Number(raw.engine.quiz.right) || 0));
+      }
+    }
+    return out;
+  }
+  function nsCardSeen(id) {
+    var st = get();
+    st.noesegim.cards.seen[str(id)] = true;
+    save();
+    return st.noesegim.cards.seen;
+  }
+  function nsCardSeenCount() {
+    var seen = get().noesegim.cards.seen;
+    return Object.keys(seen).filter(function (k) { return seen[k]; }).length;
+  }
+  function nsMatchDone(right, total) {
+    var m = get().noesegim.match;
+    m.tries += 1;
+    m.best = Math.max(m.best, Math.floor(Number(right) || 0));
+    m.last = { right: Math.max(0, Math.floor(Number(right) || 0)), total: Math.max(0, Math.floor(Number(total) || 0)), at: C.dateKey() };
+    save();
+    return m;
+  }
+  function nsWaveResult(entry) {
+    var w = get().noesegim.wave;
+    var e = entry || {};
+    var ov = C.clamp(Math.floor(Number(e.overall) || 0), 0, 100);
+    w.tries += 1;
+    w.best = Math.max(w.best, ov);
+    w.last = {
+      overall: ov, stress: C.clamp(Math.floor(Number(e.stress) || 0), 0, 100),
+      rhythm: C.clamp(Math.floor(Number(e.rhythm) || 0), 0, 100),
+      speed: C.clamp(Math.floor(Number(e.speed) || 0), 0, 100),
+      text: str(e.text), at: C.dateKey()
+    };
+    save();
+    return w.last;
+  }
+  function nsWaveStats() { return get().noesegim.wave; }
+  function nsMatchStats() { return get().noesegim.match; }
+  function nsLearnCombo(key) {
+    var st = get();
+    st.noesegim.engine.learned[str(key)] = true;
+    save();
+    return st.noesegim.engine.learned;
+  }
+  function nsComboLearned(key) { return !!get().noesegim.engine.learned[str(key)]; }
+  function nsLearnedCount() {
+    var l = get().noesegim.engine.learned;
+    return Object.keys(l).filter(function (k) { return l[k]; }).length;
+  }
+  function nsEngineQuiz(tries, right) {
+    var q = get().noesegim.engine.quiz;
+    q.tries += Math.max(0, Math.floor(Number(tries) || 0));
+    q.right += Math.max(0, Math.floor(Number(right) || 0));
+    save();
+    return q;
+  }
+
   function resetAll() {
     var track = get().prefs.track;
     state = defaults();
@@ -2686,6 +3005,37 @@
       speakItem: ringleSpeakItem,
       speakRun: ringleSpeakRun,
       speakStats: ringleSpeakStats
+    },
+    chosen: {
+      record: chosenRecord,
+      markVocab: chosenMarkVocab,
+      saveQuiz: chosenSaveQuiz,
+      markSpeak: chosenMarkSpeak,
+      addEssay: chosenAddEssay,
+      progress: chosenTopicProgress,
+      doneCount: chosenDoneCount,
+      essays: chosenEssays
+    },
+    jeongijo: {
+      recordReview: jgRecordReview,
+      recordClinic: jgRecordClinic,
+      points: jgPoints,
+      reviews: jgReviews,
+      cleared: jgCleared,
+      lastWeak: jgLastWeak,
+      stage: jgStage
+    },
+    noesegim: {
+      cardSeen: nsCardSeen,
+      cardSeenCount: nsCardSeenCount,
+      matchDone: nsMatchDone,
+      matchStats: nsMatchStats,
+      waveResult: nsWaveResult,
+      waveStats: nsWaveStats,
+      learnCombo: nsLearnCombo,
+      comboLearned: nsComboLearned,
+      learnedCount: nsLearnedCount,
+      engineQuiz: nsEngineQuiz
     },
     egg: {
       story: eggStory,

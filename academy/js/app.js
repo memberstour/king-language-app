@@ -556,7 +556,8 @@
     clinic: null,
     clinicFilter: null,
     dday: { name: "", date: "", units: {} },
-    readingId: null
+    readingId: null,
+    plato: { textId: null, readStep: 1, talkInput: "", talkHint: false, writeStep: 1, rubric: null, lastReply: "", reportTextId: null, checks: [false, false, false], step1Fb: null, step2Fb: null, step3Fb: null }
   };
   var roots = { top: null, main: null, tab: null };
   var TABS = [
@@ -655,6 +656,7 @@
     wrap.appendChild(ddayHomeCard());
     wrap.appendChild(clinicHomeCard());
     wrap.appendChild(readingHomeCard());
+    wrap.appendChild(platoHomeCard());
 
     /* 7과목 대시보드 */
     var head = el("div", { class: "ac-sec-head" }, [
@@ -811,6 +813,7 @@
       tools.appendChild(toolCard("📝", "어휘 퀴즈", ACAD.kor.words.length + "단어 · 최고 " + (S.get().kor.words.best || 0) + "점", function () { startQuiz(shuffle(bySubject("kor").filter(function (it) { return it.unit === "어휘"; })), "국어 어휘", "kor-words"); }));
       tools.appendChild(toolCard("💬", "속담 퀴즈", ACAD.kor.proverbs.length + "속담 · 최고 " + (S.get().kor.proverbs.best || 0) + "점", function () { startQuiz(shuffle(bySubject("kor").filter(function (it) { return it.unit === "속담"; })), "국어 속담", "kor-proverbs"); }));
       tools.appendChild(toolCard("🎧", "받아쓰기", ACAD.kor.dictation.length + "문장 · 듣고 고르기", function () { startQuiz(shuffle(bySubject("kor").filter(function (it) { return it.unit === "받아쓰기"; })), "국어 받아쓰기", "kor-dict"); }));
+      tools.appendChild(toolCard("📚", "플라토 독서토론논술", platoDoneCount() + " / " + platoTexts().length + "편 · 세 번 읽기·토론·논술", function () { go("plato"); }));
       wrap.appendChild(tools);
 
       if (UI.korTool === "passages") {
@@ -2581,6 +2584,920 @@
     return wrap;
   }
 
+  /* ============================================================
+   *  플라토 독서토론논술 — 세 번 읽기 → 4단계 질문 토론 → 3단계 글쓰기 + 문해력 리포트
+   * ============================================================ */
+
+  function PD() { return global.KingPlato; }
+  function platoUI() {
+    if (!UI.plato) UI.plato = { textId: null, readStep: 1, talkInput: "", talkHint: false, writeStep: 1, rubric: null, lastReply: "", reportTextId: null, checks: [false, false, false], step1Fb: null, step2Fb: null, step3Fb: null };
+    return UI.plato;
+  }
+  function platoTexts() { return (ACAD.plato && ACAD.plato.texts) || []; }
+  function platoText(id) { return PD().textById(id); }
+  function platoRec(id) { return S.platoGet(id || platoUI().textId); }
+  function platoDoneCount() { return S.platoDoneCount(); }
+  function platoBestScore() {
+    var reps = S.platoReports();
+    if (!reps.length) return null;
+    var best = 0;
+    reps.forEach(function (r) { if (r.report && r.report.total > best) best = r.report.total; });
+    return best;
+  }
+  function platoScoreTone(n) { return n >= 21 ? "green" : n >= 15 ? "blue" : "orange"; }
+
+  function openPlatoText(id) {
+    var st = platoUI();
+    st.textId = id;
+    st.readStep = 1;
+    st.talkInput = "";
+    st.talkHint = false;
+    st.writeStep = 1;
+    st.rubric = null;
+    st.lastReply = "";
+    st.checks = [false, false, false];
+    st.step1Fb = null; st.step2Fb = null; st.step3Fb = null;
+    go("platoText");
+  }
+
+  function platoSetReadStep(n) {
+    var st = platoUI();
+    st.readStep = Math.max(1, Math.min(3, Number(n) || 1));
+    render();
+  }
+
+  function platoReadInput(key, val) {
+    var st = platoUI();
+    var patch = {};
+    patch[key] = String(val || "");
+    S.platoSaveRead(st.textId, patch);
+  }
+
+  function platoStep1Go() {
+    var st = platoUI();
+    var t = platoText(st.textId);
+    var rec = platoRec(st.textId);
+    var res = PD().checkStep1(t, rec.readData.sum);
+    st.step1Fb = res;
+    if (res.ok) {
+      S.platoMarkRead(st.textId, 0);
+      S.addXp(3);
+      toast("1독 완료! " + res.feedback);
+      st.readStep = 2;
+    } else {
+      toast(res.feedback);
+    }
+    render();
+  }
+
+  function platoEvPick(qi, oi) {
+    var st = platoUI();
+    var rec = platoRec(st.textId);
+    var ev = (rec.readData.ev || []).slice();
+    ev[qi] = oi;
+    S.platoSaveRead(st.textId, { ev: ev });
+    render();
+  }
+
+  function platoCheckToggle(i) {
+    var st = platoUI();
+    st.checks[i] = !st.checks[i];
+    render();
+  }
+
+  function platoStep2Go() {
+    var st = platoUI();
+    var t = platoText(st.textId);
+    var rec = platoRec(st.textId);
+    var res = PD().checkStep2(t, rec.readData.ev, rec.readData.question);
+    st.step2Fb = res;
+    if (res.ok) {
+      S.platoMarkRead(st.textId, 1);
+      S.addXp(3);
+      toast("2독 완료! " + res.feedback);
+      st.readStep = 3;
+    } else {
+      toast(res.feedback);
+    }
+    render();
+  }
+
+  function platoStancePick(i) {
+    var st = platoUI();
+    var t = platoText(st.textId);
+    var stance = t.reading.step3.stances[i] || "";
+    S.platoSaveRead(st.textId, { stance: stance });
+    render();
+  }
+
+  function platoStep3Go() {
+    var st = platoUI();
+    var t = platoText(st.textId);
+    var rec = platoRec(st.textId);
+    var res = PD().checkStep3(t, rec.readData.stance, rec.readData.view);
+    st.step3Fb = res;
+    if (res.ok) {
+      S.platoMarkRead(st.textId, 2);
+      S.addXp(3);
+      toast("세 번 읽기 완료! " + res.feedback);
+    } else {
+      toast(res.feedback);
+    }
+    render();
+  }
+
+  function platoTalkHintToggle() {
+    var st = platoUI();
+    st.talkHint = !st.talkHint;
+    render();
+  }
+
+  function platoTalkSend() {
+    var st = platoUI();
+    var t = platoText(st.textId);
+    var rec = platoRec(st.textId);
+    var text = PD().trim(st.talkInput);
+    if (!text) { toast("생각을 한 줄이라도 적어 보세요."); return; }
+    var stages = PD().talkStages();
+    var idx = Math.min(rec.talk.stage, stages.length - 1);
+    var stageId = stages[idx].id;
+    var res = PD().tutorReply(t, stageId, text);
+    var log = (rec.talk.log || []).slice();
+    log.push({ role: "me", text: text, stage: stageId });
+    log.push({ role: "tutor", text: res.reply, stage: stageId });
+    var newStage = rec.talk.stage;
+    var done = rec.talk.done;
+    if (res.ok) {
+      if (newStage + 1 >= stages.length) done = true;
+      else newStage += 1;
+      S.addXp(4);
+    }
+    S.platoSaveTalk(st.textId, { stage: newStage, log: log, done: done });
+    st.lastReply = res.reply;
+    st.lastOk = res.ok;
+    st.talkInput = "";
+    st.talkHint = false;
+    if (res.ok && done) { S.addStars(2); toast("4단계 질문 토론 완주! 별 +2"); }
+    else toast(res.ok ? "좋아요! 다음 질문으로 이어가요." : res.reply);
+    render();
+  }
+
+  function platoSetWriteStep(n) {
+    var st = platoUI();
+    st.writeStep = Math.max(1, Math.min(3, Number(n) || 1));
+    render();
+  }
+
+  function platoKwToggle(i) {
+    var st = platoUI();
+    var t = platoText(st.textId);
+    var rec = platoRec(st.textId);
+    var kw = t.writing.keywords[i];
+    if (!kw) return;
+    var picked = (rec.write.picked || []).slice();
+    var at = picked.indexOf(kw);
+    if (at >= 0) picked.splice(at, 1); else picked.push(kw);
+    S.platoSaveWrite(st.textId, { picked: picked });
+    render();
+  }
+
+  function platoWriteInput(key, val) {
+    var st = platoUI();
+    var patch = {};
+    patch[key] = String(val || "");
+    S.platoSaveWrite(st.textId, patch);
+  }
+
+  function platoWrite1Go() {
+    var st = platoUI();
+    var rec = platoRec(st.textId);
+    var brain = PD().trim(rec.write.brain);
+    var picked = rec.write.picked || [];
+    if (brain.length < 8 && picked.length < 1) { toast("생각·근거 메모를 8자 이상 쓰거나 키워드를 하나 골라 보세요."); return; }
+    st.writeStep = 2;
+    toast("생각 쓰기 완료! 이제 서론-본론-결론 틀로 옮겨요.");
+    render();
+  }
+
+  function platoWrite2Go() {
+    var st = platoUI();
+    var rec = platoRec(st.textId);
+    var w = rec.write;
+    if (PD().trim(w.intro).length < 4 || PD().trim(w.body).length < 4 || PD().trim(w.conclusion).length < 4) {
+      toast("서론·본론·결론 세 칸을 모두 조금씩 채워 주세요.");
+      return;
+    }
+    st.writeStep = 3;
+    toast("형식 쓰기 완료! 이제 자기 관점 논술을 완성해요.");
+    render();
+  }
+
+  function platoBringOutline() {
+    var st = platoUI();
+    var rec = platoRec(st.textId);
+    var w = rec.write;
+    var merged = [PD().trim(w.intro), PD().trim(w.body), PD().trim(w.conclusion)].filter(function (x) { return !!x; }).join(" ");
+    if (!merged) { toast("서론·본론·결론을 먼저 써 주세요."); return; }
+    S.platoSaveWrite(st.textId, { essay: merged });
+    toast("틀에서 논술로 불러왔어요. 이제 다듬어 보세요.");
+    render();
+  }
+
+  function platoWrite3Go() {
+    var st = platoUI();
+    var t = platoText(st.textId);
+    var rec = platoRec(st.textId);
+    var w = rec.write;
+    var essay = PD().trim(w.essay);
+    if (essay.length < 40) { toast("논술을 40자 이상 써 주세요. 지금 " + essay.length + "자예요."); return; }
+    var res = PD().evaluateEssay(t, { essay: w.essay, intro: w.intro, body: w.body, conclusion: w.conclusion, brain: w.brain, picked: w.picked });
+    res.at = S.dateKey();
+    st.rubric = res;
+    var wasDone = !!(rec.report);
+    S.platoSaveReport(st.textId, res);
+    S.addXp(10);
+    if (res.total >= 75) S.addStars(2);
+    toast("루브릭 첨삭 완료 · " + res.total + "점 (" + res.level + ")");
+    render();
+  }
+
+  function platoOpenReport(textId) {
+    var st = platoUI();
+    st.reportTextId = textId || st.textId;
+    go("platoReport");
+  }
+
+  /* ---------- 홈 카드 ---------- */
+  function platoHomeCard() {
+    var list = platoTexts();
+    if (!list.length) return null;
+    var done = platoDoneCount();
+    var next = null;
+    for (var i = 0; i < list.length; i++) {
+      if (!S.platoGet(list[i].id).done) { next = list[i]; break; }
+    }
+    if (!next) next = list[0];
+    var card = el("section", { class: "card ac-reading-home ac-plato-home", id: "acPlatoCard" }, [
+      el("div", { class: "ac-sec-head ac-tight" }, [
+        el("h2", { text: "📚 플라토 독서토론논술" }),
+        el("span", { class: "ac-sec-right", text: done + " / " + list.length + "편" })
+      ]),
+      el("p", { class: "ac-note", text: "세 번 읽기 → 4단계 플라톤식 질문 토론 → 3단계 전략적 글쓰기와 문해력 리포트. 인문·문학·사회·과학·환경·기술 실전 지문으로 생각하는 힘을 키워요." })
+    ]);
+    card.appendChild(el("div", { class: "ac-reading-next" }, [
+      el("span", { class: "ac-reading-emoji", text: next.emoji }),
+      el("div", { class: "ac-reading-copy" }, [
+        el("b", { text: next.title }),
+        el("span", { text: next.category + " · " + next.kind + " · " + next.minutes + "분 · 6단계 루프" })
+      ])
+    ]));
+    card.appendChild(el("div", { class: "ac-mission-actions" }, [
+      el("button", { class: "ac-primary-btn ac-small", type: "button", id: "acPlatoStart", on: { click: function () { openPlatoText(next.id); } } }, ["오늘의 플라토 시작"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "acPlatoList", on: { click: function () { go("plato"); } } }, [list.length + "편 모두 보기"])
+    ]));
+    return card;
+  }
+
+  /* ---------- 플라토 목록 ---------- */
+  function viewPlato() {
+    var wrap = el("div", { class: "view ac-plato" });
+    wrap.appendChild(acBack("홈", "home"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "독서 · 토론 · 논술" }),
+      el("h1", { class: "ac-vtitle", text: "플라토 독서토론논술" }),
+      el("p", { class: "ac-vsub", text: "세 번 읽기(줄거리 → 근거·질문 → 내 관점)로 지문을 깊게 읽고, 사실적→해석적→평가적→사색적 4단계 질문 토론을 거쳐, 서론-본론-결론 논술과 문해력 리포트까지 완성해요." })
+    ]));
+    var list = platoTexts();
+    var best = platoBestScore();
+    wrap.appendChild(el("section", { class: "card pl-summary" }, [
+      el("div", { class: "pl-summary-row" }, [
+        el("div", { class: "pl-summary-main" }, [el("b", { text: platoDoneCount() + " / " + list.length }), el("span", { text: "완주한 지문" })]),
+        el("div", { class: "pl-summary-side" }, [el("b", { text: best === null ? "—" : best + "점" }), el("span", { text: "최고 문해력 점수" })]),
+        el("div", { class: "pl-summary-side" }, [el("b", { text: list.length + "편" }), el("span", { text: "실전 지문" })])
+      ])
+    ]));
+    var rows = el("div", { class: "ac-list pl-list" });
+    list.forEach(function (t) {
+      var rec = S.platoGet(t.id);
+      var readN = rec.read.filter(Boolean).length;
+      var status = rec.done && rec.report ? "완료 · " + rec.report.total + "점" : "읽기 " + readN + "/3 · " + (rec.talk.done ? "토론 완료" : "토론 " + Math.min(rec.talk.stage, 4) + "/4");
+      rows.appendChild(el("button", {
+        class: "ac-row pl-row" + (rec.done ? " is-done" : ""), type: "button", id: "acPlato-" + t.id,
+        on: { click: function () { openPlatoText(t.id); } }
+      }, [
+        el("span", { class: "ac-row-no", text: t.emoji }),
+        el("div", { class: "ac-row-copy" }, [
+          el("b", { text: t.no + ". " + t.title }),
+          el("span", { text: t.category + " · " + t.kind + " · " + t.minutes + "분 · " + status })
+        ]),
+        icon("chevron", "ac-chev")
+      ]));
+    });
+    wrap.appendChild(rows);
+    if (S.platoReports().length) {
+      wrap.appendChild(el("button", { class: "ac-wide-btn", type: "button", id: "acPlatoReports", on: { click: function () { platoOpenReport(null); } } }, ["📊 문해력 리포트 보기"]));
+    }
+    return wrap;
+  }
+
+  /* ---------- 플라토 지문 루프 허브 ---------- */
+  function platoLoopCard(no, emoji, title, status, done, btnLabel, btnId, handler, extra) {
+    var card = el("section", { class: "card pl-loop" + (done ? " is-done" : "") }, [
+      el("div", { class: "pl-loop-top" }, [
+        el("span", { class: "pl-loop-no", text: String(no) }),
+        el("div", { class: "pl-loop-copy" }, [
+          el("b", { class: "pl-loop-title", text: emoji + " " + title }),
+          el("span", { class: "pl-loop-status", text: status })
+        ]),
+        el("span", { class: "pl-loop-badge", text: done ? "✓" : "" })
+      ])
+    ]);
+    if (extra) card.appendChild(extra);
+    card.appendChild(el("button", { class: "ac-primary-btn ac-small pl-loop-btn", type: "button", id: btnId, on: { click: handler } }, [btnLabel]));
+    return card;
+  }
+
+  function viewPlatoText() {
+    var st = platoUI();
+    var t = platoText(st.textId) || platoTexts()[0];
+    if (!t) return viewPlato();
+    st.textId = t.id;
+    var rec = platoRec(t.id);
+    var wrap = el("div", { class: "view ac-plato-text" });
+    wrap.appendChild(acBack("플라토", "plato"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: t.category + " · " + t.kind + " · " + t.minutes + "분" }),
+      el("h1", { class: "ac-vtitle", text: t.no + ". " + t.title }),
+      el("p", { class: "ac-vsub", text: t.intro })
+    ]));
+    var readN = rec.read.filter(Boolean).length;
+    wrap.appendChild(platoLoopCard(1, "📖", "세 번 읽기 가이드",
+      "1독 줄거리 → 2독 근거·질문 → 3독 내 관점 · " + readN + " / 3 단계",
+      readN >= 3, readN >= 3 ? "세 번 읽기 다시 보기" : (readN ? "이어 읽기 (" + (readN + 1) + "독)" : "세 번 읽기 시작"), "plLoopRead",
+      function () { st.readStep = Math.min(3, readN + 1); go("platoRead"); }));
+    wrap.appendChild(platoLoopCard(2, "🗣️", "4단계 플라톤식 질문 토론",
+      rec.talk.done ? "사실적 → 해석적 → 평가적 → 사색적 · 완료" : "사실적 → 해석적 → 평가적 → 사색적 · " + Math.min(rec.talk.stage + 1, 4) + " / 4 단계",
+      rec.talk.done, rec.talk.done ? "토론 다시 보기" : (rec.talk.stage ? "토론 이어하기" : "질문 토론 시작"), "plLoopTalk",
+      function () { go("platoTalk"); }));
+    var writeStatus = rec.report ? "완료 · " + rec.report.total + "점 (" + rec.report.level + ")" : "생각 쓰기 → 서론-본론-결론 → 자기 관점 논술";
+    wrap.appendChild(platoLoopCard(3, "✒️", "3단계 전략적 글쓰기 & 문해력 리포트",
+      writeStatus, !!rec.report, rec.report ? "글 고쳐 쓰기" : "전략적 글쓰기 시작", "plLoopWrite",
+      function () { st.writeStep = rec.report ? 3 : 1; go("platoWrite"); }));
+
+    if (rec.report) {
+      wrap.appendChild(el("button", { class: "ac-ghost-btn ac-wide", type: "button", id: "plLoopReport", on: { click: function () { platoOpenReport(t.id); } } }, ["📊 이 글의 문해력 리포트 보기"]));
+    }
+
+    var gl = el("section", { class: "card ac-words pl-glossary" }, [
+      el("div", { class: "ac-sec-head ac-tight" }, [el("h2", { text: "🔑 낱말 풀이" })])
+    ]);
+    (t.glossary || []).forEach(function (g) {
+      gl.appendChild(el("p", { class: "ac-word-row" }, [el("b", { text: g.w }), el("span", { text: " — " + g.mean })]));
+    });
+    wrap.appendChild(gl);
+    wrap.appendChild(el("p", { class: "ac-note", text: "① 세 번 읽기로 지문을 내 말로 정리하고 ② 4단계 질문 토론으로 생각을 넓힌 뒤 ③ 서론-본론-결론 논술을 쓰면 이해도·논리력·표현력·비판적 사고 4영역 문해력 리포트가 만들어져요. A4 인쇄도 돼요." }));
+    return wrap;
+  }
+
+  /* ---------- ① 세 번 읽기 가이드 ---------- */
+  function platoReadStepTabs(rec, cur) {
+    var row = el("div", { class: "pl-steptabs", role: "tablist", "aria-label": "세 번 읽기 단계" });
+    PD().readSteps().forEach(function (s, i) {
+      var on = cur === s.no;
+      row.appendChild(el("button", {
+        class: "pl-steptab" + (on ? " is-active" : "") + (rec.read[i] ? " is-done" : ""),
+        type: "button", role: "tab", id: "plReadStep-" + s.no,
+        "aria-selected": on ? "true" : "false",
+        on: { click: function () { platoSetReadStep(s.no); } }
+      }, [
+        el("span", { class: "pl-steptab-no", text: rec.read[i] ? "✓" : String(s.no) }),
+        el("span", { class: "pl-steptab-emoji", text: s.emoji }),
+        el("span", { class: "pl-steptab-ko", text: s.title.replace(/\s*\(.*\)/, "") })
+      ]));
+    });
+    return row;
+  }
+
+  function viewPlatoRead() {
+    var st = platoUI();
+    var t = platoText(st.textId) || platoTexts()[0];
+    if (!t) return viewPlato();
+    var rec = platoRec(t.id);
+    var step = Math.max(1, Math.min(3, Number(st.readStep) || 1));
+    var wrap = el("div", { class: "view ac-plato-read" });
+    wrap.appendChild(acBack("루프", "platoText"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "세 번 읽기 가이드 · " + t.category }),
+      el("h1", { class: "ac-vtitle", text: t.title }),
+      el("p", { class: "ac-vsub", text: "① 줄거리 파악(1독) → ② 핵심 근거·질문 표시(2독) → ③ 내 관점 정리(3독)" })
+    ]));
+
+    var passage = el("section", { class: "card ac-text pl-passage", id: "plPassage" }, [
+      el("div", { class: "ac-sec-head ac-tight" }, [
+        el("h2", { text: "📖 지문" }),
+        el("button", { class: "ac-mini-btn", type: "button", id: "plPassageTts", on: { click: function () { Speech.speak(t.paragraphs.join(" "), 0.9); toast("지문을 읽어 드려요."); } } }, ["🔊 듣기"])
+      ])
+    ]);
+    t.paragraphs.forEach(function (p) { passage.appendChild(el("p", { class: "pl-para", text: p })); });
+    wrap.appendChild(passage);
+
+    wrap.appendChild(platoReadStepTabs(rec, step));
+
+    if (step === 1) {
+      var s1 = t.reading.step1;
+      var card1 = el("section", { class: "card pl-read-card", id: "plStep1Card" }, [
+        el("p", { class: "pl-read-label", text: "① 1독 — 줄거리 파악" }),
+        el("p", { class: "pl-read-prompt", text: s1.prompt }),
+        el("div", { class: "pl-kw-hints" }, s1.keywords.map(function (k) { return el("span", { class: "pl-kw-hint", text: "#" + k }); }))
+      ]);
+      card1.appendChild(el("textarea", {
+        class: "pl-input", id: "plSum", rows: 3, placeholder: "누가·무엇을·어떻게 했는지 한 문장으로…",
+        on: { input: function (e) { platoReadInput("sum", e.target.value); } }
+      }, [rec.readData.sum || ""]));
+      card1.appendChild(el("div", { class: "pl-read-acts" }, [
+        el("button", { class: "ac-primary-btn ac-small", type: "button", id: "plStep1Go", on: { click: platoStep1Go } }, [rec.read[0] ? "1독 다시 확인" : "1독 완료 →"]),
+        rec.read[1] || rec.read[2] ? el("button", { class: "ac-ghost-btn ac-small", type: "button", id: "plStep1Next", on: { click: function () { platoSetReadStep(2); } } }, ["2독으로 →"]) : null
+      ]));
+      if (st.step1Fb) {
+        card1.appendChild(el("p", { class: "pl-fb " + (st.step1Fb.ok ? "is-ok" : "is-more"), id: "plStep1Fb", text: st.step1Fb.feedback }));
+      }
+      if (rec.read[0]) {
+        card1.appendChild(el("div", { class: "pl-model", id: "plSumModel" }, [
+          el("b", { text: "모범 줄거리" }),
+          el("p", { text: s1.model })
+        ]));
+      }
+      wrap.appendChild(card1);
+    } else if (step === 2) {
+      var s2 = t.reading.step2;
+      var card2 = el("section", { class: "card pl-read-card", id: "plStep2Card" }, [
+        el("p", { class: "pl-read-label", text: "② 2독 — 핵심 근거·질문 표시" }),
+        el("p", { class: "pl-read-prompt", text: "중심 문장과 근거를 확인하고, 글에게 묻고 싶은 질문을 적어 보세요." })
+      ]);
+      s2.evidence.forEach(function (q, qi) {
+        var picked = rec.readData.ev ? rec.readData.ev[qi] : null;
+        var answered = typeof picked === "number";
+        var qbox = el("div", { class: "pl-ev" }, [el("p", { class: "pl-ev-q", text: (qi + 1) + ". " + q.q })]);
+        var opts = el("div", { class: "pl-ev-opts" });
+        q.choices.forEach(function (c, oi) {
+          var cls = "pl-ev-opt";
+          if (answered && oi === q.answer) cls += " is-correct";
+          if (answered && oi === picked && oi !== q.answer) cls += " is-wrong";
+          opts.appendChild(el("button", {
+            class: cls, type: "button", id: "plEv-" + qi + "-" + oi,
+            on: { click: function () { platoEvPick(qi, oi); } }
+          }, [el("span", { class: "pl-ev-mark", text: String.fromCharCode(65 + oi) }), el("span", { class: "pl-ev-text", text: c })]));
+        });
+        qbox.appendChild(opts);
+        if (answered) {
+          qbox.appendChild(el("p", { class: "pl-ev-why " + (picked === q.answer ? "is-right" : "is-bad"), text: (picked === q.answer ? "✓ " : "✗ 정답은 " + q.choices[q.answer] + " · ") + q.why }));
+        }
+        card2.appendChild(qbox);
+      });
+      var chkRow = el("div", { class: "pl-checks" });
+      s2.checks.forEach(function (c, i) {
+        var on = !!st.checks[i];
+        chkRow.appendChild(el("button", {
+          class: "pl-check" + (on ? " is-on" : ""), type: "button", id: "plCheck-" + i,
+          "aria-pressed": on ? "true" : "false",
+          on: { click: function () { platoCheckToggle(i); } }
+        }, [(on ? "✓ " : "○ ") + c]));
+      });
+      card2.appendChild(chkRow);
+      card2.appendChild(el("textarea", {
+        class: "pl-input", id: "plQuestion", rows: 2, placeholder: "글에게 묻고 싶은 질문을 한 줄로…",
+        on: { input: function (e) { platoReadInput("question", e.target.value); } }
+      }, [rec.readData.question || ""]));
+      card2.appendChild(el("div", { class: "pl-read-acts" }, [
+        el("button", { class: "ac-primary-btn ac-small", type: "button", id: "plStep2Go", on: { click: platoStep2Go } }, [rec.read[1] ? "2독 다시 확인" : "2독 완료 →"]),
+        rec.read[2] ? el("button", { class: "ac-ghost-btn ac-small", type: "button", id: "plStep2Next", on: { click: function () { platoSetReadStep(3); } } }, ["3독으로 →"]) : null
+      ]));
+      if (st.step2Fb) {
+        card2.appendChild(el("p", { class: "pl-fb " + (st.step2Fb.ok ? "is-ok" : "is-more"), id: "plStep2Fb", text: st.step2Fb.feedback }));
+      }
+      wrap.appendChild(card2);
+    } else {
+      var s3 = t.reading.step3;
+      var card3 = el("section", { class: "card pl-read-card", id: "plStep3Card" }, [
+        el("p", { class: "pl-read-label", text: "③ 3독 — 내 관점 정리" }),
+        el("p", { class: "pl-read-prompt", text: s3.prompt })
+      ]);
+      var stRow = el("div", { class: "pl-stances" });
+      s3.stances.forEach(function (s, i) {
+        var on = rec.readData.stance === s;
+        stRow.appendChild(el("button", {
+          class: "pl-stance" + (on ? " is-active" : ""), type: "button", id: "plStance-" + i,
+          "aria-pressed": on ? "true" : "false",
+          on: { click: function () { platoStancePick(i); } }
+        }, [s]));
+      });
+      card3.appendChild(stRow);
+      card3.appendChild(el("textarea", {
+        class: "pl-input", id: "plView", rows: 4, placeholder: "어떤 입장이고, 왜 그렇게 생각하는지 내 말로…",
+        on: { input: function (e) { platoReadInput("view", e.target.value); } }
+      }, [rec.readData.view || ""]));
+      card3.appendChild(el("div", { class: "pl-read-acts" }, [
+        el("button", { class: "ac-primary-btn ac-small", type: "button", id: "plStep3Go", on: { click: platoStep3Go } }, [rec.read[2] ? "3독 다시 확인" : "3독 완료 →"])
+      ]));
+      if (st.step3Fb) {
+        card3.appendChild(el("p", { class: "pl-fb " + (st.step3Fb.ok ? "is-ok" : "is-more"), id: "plStep3Fb", text: st.step3Fb.feedback }));
+      }
+      if (rec.read[2]) {
+        card3.appendChild(el("div", { class: "pl-model", id: "plViewModel" }, [
+          el("b", { text: "모범 관점" }),
+          el("p", { text: s3.model })
+        ]));
+      }
+      wrap.appendChild(card3);
+    }
+
+    if (rec.read[0] && rec.read[1] && rec.read[2]) {
+      wrap.appendChild(el("button", { class: "ac-primary-btn ac-wide pl-next", type: "button", id: "plToTalk", on: { click: function () { go("platoTalk"); } } }, ["🗣️ ② 4단계 질문 토론으로 →"]));
+    }
+    wrap.appendChild(el("p", { class: "ac-note", text: "세 번 읽기는 1독(무슨 내용?) → 2독(무엇이 근거?) → 3독(나는 어떻게 생각?) 순서로 읽는 힘을 기릅니다. 각 단계는 1독 완료 → 2독 완료 → 3독 완료 순서로 열려요." }));
+    return wrap;
+  }
+
+  /* ---------- ② 4단계 플라톤식 질문 토론 ---------- */
+  function viewPlatoTalk() {
+    var st = platoUI();
+    var t = platoText(st.textId) || platoTexts()[0];
+    if (!t) return viewPlato();
+    var rec = platoRec(t.id);
+    var stages = PD().talkStages();
+    var wrap = el("div", { class: "view ac-plato-talk" });
+    wrap.appendChild(acBack("루프", "platoText"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "4단계 플라톤식 질문 토론" }),
+      el("h1", { class: "ac-vtitle", text: t.title }),
+      el("p", { class: "ac-vsub", text: "사실적 질문 → 해석적 질문(답이 여러 개 열려 있어요) → 평가적 질문 → 사색적 질문 순서로 AI 토론 튜터와 생각을 주고받아요." })
+    ]));
+
+    var track = el("div", { class: "pl-talk-track" });
+    stages.forEach(function (s, i) {
+      var cls = "";
+      if (rec.talk.done || i < rec.talk.stage) cls = " is-done";
+      else if (i === rec.talk.stage) cls = " is-current";
+      track.appendChild(el("div", { class: "pl-talk-stage " + cls.trim(), id: "plStage-" + s.id }, [
+        el("span", { class: "pl-talk-stage-emoji", text: s.emoji }),
+        el("b", { text: s.no }),
+        el("span", { class: "pl-talk-stage-ko", text: s.ko.replace(" 질문", "") })
+      ]));
+    });
+    wrap.appendChild(track);
+
+    var chat = el("div", { class: "pl-chat", id: "plChat" });
+    (rec.talk.log || []).forEach(function (m, i) {
+      chat.appendChild(el("div", { class: "pl-bubble " + (m.role === "me" ? "is-me" : "is-tutor") + " " + (m.role === "me" ? "pl-bubble-me" : "pl-bubble-tutor") }, [
+        el("span", { class: "pl-bubble-who", text: m.role === "me" ? "나" : "🤖 플라토 튜터" }),
+        el("p", { class: "pl-bubble-text", text: m.text })
+      ]));
+    });
+    if (!(rec.talk.log || []).length) {
+      chat.appendChild(el("div", { class: "pl-bubble is-tutor pl-bubble-tutor" }, [
+        el("span", { class: "pl-bubble-who", text: "🤖 플라토 튜터" }),
+        el("p", { class: "pl-bubble-text", text: "안녕! 오늘은 사실적 질문부터 시작해요. 지문을 떠올리며 자신의 말로 답해 보세요." })
+      ]));
+    }
+    wrap.appendChild(chat);
+
+    if (!rec.talk.done) {
+      var cur = stages[Math.min(rec.talk.stage, stages.length - 1)];
+      var talk = t.talk[cur.id];
+      var qcard = el("section", { class: "card pl-talk-qcard", id: "plTalkCard" }, [
+        el("div", { class: "pl-talk-qtop" }, [
+          el("span", { class: "pl-talk-type pl-type-" + cur.id, text: cur.emoji + " " + cur.no + "단계 · " + cur.ko }),
+          el("span", { class: "pl-talk-prog", id: "plTalkStageNow", text: (Math.min(rec.talk.stage, 3) + 1) + " / " + stages.length })
+        ]),
+        el("h2", { class: "pl-talk-q", id: "plTalkQ", text: talk.q }),
+        el("p", { class: "pl-talk-help", text: cur.desc + " · " + cur.help }),
+        el("button", { class: "ac-ghost-btn ac-small", type: "button", id: "plTalkHint", on: { click: platoTalkHintToggle } }, [st.talkHint ? "힌트 숨기기" : "💡 힌트 보기"]),
+        st.talkHint ? el("p", { class: "pl-talk-hint", id: "plTalkHintText", text: "힌트: " + talk.hint }) : null
+      ]);
+      wrap.appendChild(qcard);
+      wrap.appendChild(el("textarea", {
+        class: "pl-input", id: "plTalkInput", rows: 3, placeholder: "내 생각을 내 말로 적어 보세요…",
+        on: { input: function (e) { platoUI().talkInput = e.target.value; } }
+      }, [st.talkInput || ""]));
+      wrap.appendChild(el("button", { class: "ac-primary-btn ac-wide pl-next", type: "button", id: "plTalkSend", on: { click: platoTalkSend } }, ["🗣️ 대답 보내기"]));
+    } else {
+      wrap.appendChild(el("section", { class: "card pl-done-card", id: "plTalkDone" }, [
+        el("p", { class: "pl-done-emoji", text: "🎉" }),
+        el("b", { class: "pl-done-title", text: "4단계 질문 토론 완료!" }),
+        el("p", { class: "pl-done-text", text: "사실적 → 해석적 → 평가적 → 사색적 질문을 모두 지나왔어요. 이제 내 관점을 논술로 완성해 봐요." })
+      ]));
+      wrap.appendChild(el("button", { class: "ac-primary-btn ac-wide pl-next", type: "button", id: "plToWrite", on: { click: function () { platoUI().writeStep = 1; go("platoWrite"); } } }, ["✒️ ③ 3단계 전략적 글쓰기로 →"]));
+    }
+    wrap.appendChild(el("p", { class: "ac-note", text: "해석적 질문은 답이 2개 이상 열려 있는 핵심 질문이에요. 정답을 맞히는 것이 아니라, 내 생각을 근거와 함께 말하는 연습입니다." }));
+    return wrap;
+  }
+
+  /* ---------- ③ 3단계 전략적 글쓰기 & 루브릭 ---------- */
+  function platoWriteStepTabs(cur, rec) {
+    var row = el("div", { class: "pl-steptabs pl-steptabs-3", role: "tablist", "aria-label": "전략적 글쓰기 단계" });
+    PD().writeSteps().forEach(function (s) {
+      var on = cur === s.no;
+      row.appendChild(el("button", {
+        class: "pl-steptab" + (on ? " is-active" : ""), type: "button", role: "tab", id: "plWriteStep-" + s.no,
+        "aria-selected": on ? "true" : "false",
+        on: { click: function () { platoSetWriteStep(s.no); } }
+      }, [
+        el("span", { class: "pl-steptab-no", text: String(s.no) }),
+        el("span", { class: "pl-steptab-emoji", text: s.emoji }),
+        el("span", { class: "pl-steptab-ko", text: s.title })
+      ]));
+    });
+    return row;
+  }
+
+  function platoRubricCard(res) {
+    var box = el("section", { class: "card pl-rubric", id: "plRubric" }, [
+      el("div", { class: "pl-rub-head" }, [
+        el("div", {}, [
+          el("p", { class: "pl-rub-kicker", text: "즉각 루브릭 피드백" }),
+          el("b", { class: "pl-rub-level", text: res.level })
+        ]),
+        el("span", { class: "pl-rub-total", id: "plTotal", text: res.total + "점" })
+      ])
+    ]);
+    (res.rubric || []).forEach(function (r) {
+      box.appendChild(el("div", { class: "pl-rub-row" }, [
+        el("div", { class: "pl-rub-row-top" }, [
+          el("b", { class: "pl-rub-ko", text: r.emoji + " " + r.ko }),
+          el("span", { class: "pl-rub-score", text: r.score + " / 25 · " + r.comment })
+        ]),
+        bar(Math.round((r.score / 25) * 100), platoScoreTone(r.score))
+      ]));
+    });
+    var sBox = el("div", { class: "pl-rub-list" });
+    (res.strengths || []).forEach(function (s) { sBox.appendChild(el("p", { class: "pl-strength", text: "👍 " + s })); });
+    (res.improvements || []).forEach(function (s) { sBox.appendChild(el("p", { class: "pl-improve", text: "✏️ " + s })); });
+    box.appendChild(sBox);
+    if (res.chars) box.appendChild(el("p", { class: "pl-rub-meta", text: "문장 " + res.sentences + "개 · " + res.words + "낱말 · " + res.chars + "자" }));
+    return box;
+  }
+
+  function viewPlatoWrite() {
+    var st = platoUI();
+    var t = platoText(st.textId) || platoTexts()[0];
+    if (!t) return viewPlato();
+    var rec = platoRec(t.id);
+    var step = Math.max(1, Math.min(3, Number(st.writeStep) || 1));
+    var w = rec.write;
+    var wrap = el("div", { class: "view ac-plato-write" });
+    wrap.appendChild(acBack("루프", "platoText"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "3단계 전략적 글쓰기 · " + t.category }),
+      el("h1", { class: "ac-vtitle", text: t.title }),
+      el("p", { class: "ac-vsub", text: "① 생각 쓰기(키워드·근거 메모) → ② 형식 쓰기(서론-본론-결론) → ③ 자기 관점 논술 + 즉각 루브릭 피드백" })
+    ]));
+    wrap.appendChild(platoWriteStepTabs(step, rec));
+
+    if (step === 1) {
+      var c1 = el("section", { class: "card pl-write-card", id: "plWrite1Card" }, [
+        el("p", { class: "pl-read-label", text: "① 생각 쓰기 — 키워드와 근거 메모" }),
+        el("p", { class: "pl-read-prompt", text: "핵심 키워드를 고르고, 내 주장을 뒷받침할 근거를 메모해 보세요." })
+      ]);
+      var kws = el("div", { class: "pl-kw-picks" });
+      t.writing.keywords.forEach(function (k, i) {
+        var on = (w.picked || []).indexOf(k) >= 0;
+        kws.appendChild(el("button", {
+          class: "pl-kw-pick" + (on ? " is-active" : ""), type: "button", id: "plKw-" + i,
+          "aria-pressed": on ? "true" : "false",
+          on: { click: function () { platoKwToggle(i); } }
+        }, [k]));
+      });
+      c1.appendChild(kws);
+      if ((w.picked || []).length) c1.appendChild(el("p", { class: "pl-picked", text: "고른 키워드: " + w.picked.join(", ") }));
+      c1.appendChild(el("textarea", {
+        class: "pl-input", id: "plBrain", rows: 4, placeholder: "생각·근거 메모 — 왜 그렇게 생각하는지, 어떤 근거가 있는지 자유롭게…",
+        on: { input: function (e) { platoWriteInput("brain", e.target.value); } }
+      }, [w.brain || ""]));
+      c1.appendChild(el("div", { class: "pl-read-acts" }, [
+        el("button", { class: "ac-primary-btn ac-small", type: "button", id: "plWrite1Go", on: { click: platoWrite1Go } }, ["② 형식 쓰기로 →"])
+      ]));
+      wrap.appendChild(c1);
+      var hint = el("section", { class: "card pl-hint-card" }, [
+        el("b", { text: "💡 모범 중심 문장 힌트" }),
+        el("p", { text: t.writing.thesis })
+      ]);
+      wrap.appendChild(hint);
+    } else if (step === 2) {
+      var c2 = el("section", { class: "card pl-write-card", id: "plWrite2Card" }, [
+        el("p", { class: "pl-read-label", text: "② 형식 쓰기 — 서론 · 본론 · 결론 틀" }),
+        el("p", { class: "pl-read-prompt", text: "서론(주장과 문제 제기) → 본론(근거 2개와 예) → 결론(정리와 제안) 순서로 칸을 채워요." })
+      ]);
+      function outlineField(label, sub, id, key, val, rows) {
+        var f = el("div", { class: "pl-field" }, [
+          el("label", { class: "pl-field-label", for: id, text: label + " — " + sub })
+        ]);
+        f.appendChild(el("textarea", {
+          class: "pl-input", id: id, rows: rows || 3,
+          on: { input: function (e) { platoWriteInput(key, e.target.value); } }
+        }, [val || ""]));
+        return f;
+      }
+      c2.appendChild(outlineField("서론", "주장과 문제 제기", "plIntro", "intro", w.intro, 3));
+      c2.appendChild(outlineField("본론", "근거 2개 + 예", "plBody", "body", w.body, 4));
+      c2.appendChild(outlineField("결론", "정리 + 내 제안", "plConclusion", "conclusion", w.conclusion, 3));
+      if ((w.picked || []).length || PD().trim(w.brain)) {
+        c2.appendChild(el("div", { class: "pl-outline-tip" }, [
+          el("b", { text: "내 메모에서 힌트" }),
+          (w.picked || []).length ? el("p", { text: "키워드: " + w.picked.join(", ") }) : null,
+          PD().trim(w.brain) ? el("p", { text: "메모: " + PD().trim(w.brain) }) : null
+        ]));
+      }
+      c2.appendChild(el("div", { class: "pl-read-acts" }, [
+        el("button", { class: "ac-primary-btn ac-small", type: "button", id: "plWrite2Go", on: { click: platoWrite2Go } }, ["③ 논술 쓰기로 →"]),
+        el("button", { class: "ac-ghost-btn ac-small", type: "button", id: "plBringOutline", on: { click: platoBringOutline } }, ["틀을 논술로 불러오기"])
+      ]));
+      wrap.appendChild(c2);
+    } else {
+      var c3 = el("section", { class: "card pl-write-card", id: "plWrite3Card" }, [
+        el("p", { class: "pl-read-label", text: "③ 자기 관점 논술 — 루브릭 첨삭" }),
+        el("p", { class: "pl-read-prompt", text: "내 주장과 근거를 한 편의 논술로 완성해 보세요. '루브릭 첨삭 받기'를 누르면 이해도·논리력·표현력·비판적 사고 점수와 코멘트가 바로 나와요." })
+      ]);
+      c3.appendChild(el("textarea", {
+        class: "pl-input pl-essay", id: "plEssay", rows: 8, placeholder: "서론-본론-결론을 갖춘 자기 관점 논술을 써 보세요…",
+        on: { input: function (e) { platoWriteInput("essay", e.target.value); } }
+      }, [w.essay || ""]));
+      c3.appendChild(el("div", { class: "pl-write-acts" }, [
+        el("span", { class: "pl-write-count", text: PD().trim(w.essay).length + "자 · 40자 이상" }),
+        el("button", { class: "ac-ghost-btn ac-small", type: "button", id: "plBringOutline", on: { click: platoBringOutline } }, ["틀 불러오기"]),
+        el("button", { class: "ac-primary-btn ac-small", type: "button", id: "plWrite3Go", on: { click: platoWrite3Go } }, ["루브릭 첨삭 받기"])
+      ]));
+      wrap.appendChild(c3);
+      var rub = st.rubric || rec.report;
+      if (rub) {
+        wrap.appendChild(platoRubricCard(rub));
+        wrap.appendChild(el("div", { class: "pl-next-acts" }, [
+          el("button", { class: "ac-primary-btn ac-small", type: "button", id: "plToReport", on: { click: function () { platoOpenReport(t.id); } } }, ["📊 문해력 리포트 보기"]),
+          el("button", { class: "ac-ghost-btn ac-small", type: "button", id: "plToPrint", on: { click: function () { platoUI().reportTextId = t.id; go("platoPrint"); } } }, ["🖨️ A4 인쇄"])
+        ]));
+      }
+    }
+    wrap.appendChild(el("p", { class: "ac-note", text: "전략적 글쓰기는 ① 생각을 꺼내고 → ② 서론-본론-결론 틀에 담고 → ③ 내 관점을 논술로 완성하는 3단계예요. 쓴 글은 저장되어 다시 고쳐 쓸 수 있어요." }));
+    return wrap;
+  }
+
+  /* ---------- 문해력 리포트 ---------- */
+  function platoRadar(scores) {
+    var vals = [scores.understand || 0, scores.logic || 0, scores.express || 0, scores.critical || 0];
+    var cx = 50, cy = 50, r = 34;
+    function pt(i, ratio) {
+      var a = -Math.PI / 2 + i * Math.PI / 2;
+      return [cx + Math.cos(a) * r * ratio, cy + Math.sin(a) * r * ratio];
+    }
+    function poly(ratio) {
+      return [0, 1, 2, 3].map(function (i) { var p = pt(i, ratio); return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ");
+    }
+    var svg = '<svg viewBox="0 0 100 100" class="pl-radar-svg" aria-hidden="true">';
+    [0.34, 0.67, 1].forEach(function (k) { svg += '<polygon points="' + poly(k) + '" fill="none" stroke="#e3e8ee" stroke-width="1"/>'; });
+    [0, 1, 2, 3].forEach(function (i) { var e = pt(i, 1); svg += '<line x1="50" y1="50" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '" stroke="#eceff3" stroke-width="1"/>'; });
+    var pts = vals.map(function (v, i) { var p = pt(i, Math.max(0.06, v / 25)); return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ");
+    svg += '<polygon points="' + pts + '" fill="rgba(37,99,235,.2)" stroke="#2563eb" stroke-width="2"/>';
+    vals.forEach(function (v, i) { var p = pt(i, Math.max(0.08, v / 25)); svg += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.2" fill="#2563eb"/>'; });
+    ["이해", "논리", "표현", "비판"].forEach(function (lb, i) { var p = pt(i, 1.25); svg += '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 2.8).toFixed(1) + '" text-anchor="middle" font-size="8.5" font-weight="800" fill="#64748b">' + lb + '</text>'; });
+    svg += "</svg>";
+    return el("div", { class: "pl-radar", html: svg });
+  }
+
+  function viewPlatoReport() {
+    var st = platoUI();
+    var reps = S.platoReports();
+    var rid = st.reportTextId || (reps[0] && reps[0].textId) || null;
+    var wrap = el("div", { class: "view ac-plato-report" });
+    wrap.appendChild(acBack("플라토", "plato"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "문해력 리포트" }),
+      el("h1", { class: "ac-vtitle", text: "나의 독서토론논술 성장" }),
+      el("p", { class: "ac-vsub", text: "이해도 · 논리력 · 표현력 · 비판적 사고 4영역 점수와 루브릭 코멘트를 모아 봅니다." })
+    ]));
+    if (!rid) {
+      wrap.appendChild(el("section", { class: "card pl-empty" }, [
+        el("b", { text: "아직 문해력 리포트가 없어요" }),
+        el("p", { text: "플라토 지문을 골라 세 번 읽기 → 질문 토론 → 논술을 완성하면 여기에 문해력 리포트가 쌓여요." })
+      ]));
+      wrap.appendChild(el("button", { class: "ac-primary-btn ac-wide", type: "button", id: "plReportGo", on: { click: function () { go("plato"); } } }, ["플라토 지문 고르기"]));
+      return wrap;
+    }
+    var rec = S.platoGet(rid);
+    var rep = rec.report;
+    var t = platoText(rid);
+    if (!rep || !t) { go("plato"); return wrap; }
+
+    wrap.appendChild(el("section", { class: "card pl-report-hero", id: "plReportHero" }, [
+      el("div", { class: "pl-report-hero-top" }, [
+        el("div", { class: "pl-report-copy" }, [
+          el("p", { class: "pl-report-kicker", text: t.category + " · " + t.title }),
+          el("b", { class: "pl-report-level", text: rep.level }),
+          el("span", { class: "pl-report-date", text: (rep.at || "") + " · 이해 " + rep.scores.understand + " · 논리 " + rep.scores.logic + " · 표현 " + rep.scores.express + " · 비판 " + rep.scores.critical })
+        ]),
+        platoRadar(rep.scores)
+      ]),
+      el("div", { class: "pl-report-total" }, [
+        el("span", { text: "문해력 총점" }),
+        el("b", { id: "plReportTotal", text: rep.total + "점" })
+      ]),
+      bar(rep.total, rep.total >= 75 ? "green" : rep.total >= 60 ? "blue" : "orange")
+    ]));
+
+    wrap.appendChild(el("div", { class: "ac-sec-head" }, [el("h2", { text: "4영역 루브릭" })]));
+    var boxes = el("div", { class: "pl-score-grid" });
+    (rep.rubric || []).forEach(function (r) {
+      boxes.appendChild(el("div", { class: "pl-score-card" }, [
+        el("b", { class: "pl-score-ko", text: r.emoji + " " + r.ko }),
+        el("span", { class: "pl-score-num", text: r.score + " / 25" }),
+        bar(Math.round((r.score / 25) * 100), platoScoreTone(r.score)),
+        el("span", { class: "pl-score-comment", text: r.comment })
+      ]));
+    });
+    wrap.appendChild(boxes);
+
+    var fbCard = el("section", { class: "card pl-report-fb" }, [
+      el("b", { class: "pl-report-sec", text: "👍 강점" })
+    ]);
+    (rep.strengths || []).forEach(function (s) { fbCard.appendChild(el("p", { class: "pl-strength", text: s })); });
+    fbCard.appendChild(el("b", { class: "pl-report-sec", text: "✏️ 보완할 점" }));
+    (rep.improvements || []).forEach(function (s) { fbCard.appendChild(el("p", { class: "pl-improve", text: s })); });
+    wrap.appendChild(fbCard);
+
+    if (rec.write && rec.write.essay) {
+      wrap.appendChild(el("section", { class: "card pl-essay-view", id: "plReportEssay" }, [
+        el("div", { class: "ac-sec-head ac-tight" }, [el("h2", { text: "✒️ 내 논술" }), el("span", { class: "ac-sec-right", text: rep.chars + "자" })]),
+        el("p", { class: "pl-essay-text", text: rec.write.essay })
+      ]));
+    }
+
+    if (reps.length > 1) {
+      wrap.appendChild(el("div", { class: "ac-sec-head" }, [el("h2", { text: "지문별 리포트" }), el("span", { class: "ac-sec-right", text: reps.length + "편" })]));
+      var hist = el("div", { class: "ac-list pl-hist" });
+      reps.forEach(function (r) {
+        var tx = platoText(r.textId);
+        hist.appendChild(el("button", {
+          class: "ac-row pl-hist-row" + (r.textId === rid ? " is-done" : ""), type: "button", id: "plHist-" + r.textId,
+          on: { click: function () { st.reportTextId = r.textId; render(); } }
+        }, [
+          el("span", { class: "ac-row-no", text: tx ? tx.emoji : "📘" }),
+          el("div", { class: "ac-row-copy" }, [
+            el("b", { text: (tx ? tx.title : r.textId) + " · " + r.report.total + "점" }),
+            el("span", { text: (r.report.at || "") + " · " + r.report.level })
+          ]),
+          icon("chevron", "ac-chev")
+        ]));
+      });
+      wrap.appendChild(hist);
+    }
+
+    wrap.appendChild(el("div", { class: "pl-next-acts" }, [
+      el("button", { class: "ac-primary-btn ac-small", type: "button", id: "plReportPrint", on: { click: function () { st.reportTextId = rid; go("platoPrint"); } } }, ["🖨️ A4 인쇄 · PDF"]),
+      el("button", { class: "ac-ghost-btn ac-small", type: "button", id: "plReportAgain", on: { click: function () { openPlatoText(rid); platoUI().writeStep = 3; go("platoWrite"); } } }, ["✒️ 이 글 다시 쓰기"]),
+      el("button", { class: "ac-ghost-btn ac-small", type: "button", id: "plReportAll", on: { click: function () { go("plato"); } } }, ["다른 글 보기"])
+    ]));
+    return wrap;
+  }
+
+  function viewPlatoPrint() {
+    var st = platoUI();
+    var rid = st.reportTextId || (S.platoReports()[0] && S.platoReports()[0].textId) || null;
+    var rec = rid ? S.platoGet(rid) : null;
+    var rep = rec && rec.report;
+    var t = rid ? platoText(rid) : null;
+    var wrap = el("div", { class: "view ac-print ac-plato-print" });
+    wrap.appendChild(el("div", { class: "ac-nav ac-noprint" }, [
+      el("button", { class: "ac-back", type: "button", id: "plPrintBack", on: { click: function () { go("platoReport"); } } }, [icon("back", "ac-ico"), el("span", { text: "리포트" })]),
+      el("button", { class: "ac-primary-btn ac-small", type: "button", id: "plPrintGo", on: { click: function () { if (global.print) global.print(); } } }, [icon("printer", "ac-ico"), "인쇄 / PDF 저장"])
+    ]));
+    wrap.appendChild(el("p", { class: "ac-note ac-noprint", text: "A4로 인쇄하거나 PDF로 저장해 사무실 프린터에서 뽑아 쓰세요." }));
+    if (!rep || !t) {
+      wrap.appendChild(el("p", { class: "ac-note", text: "인쇄할 문해력 리포트가 없어요." }));
+      return wrap;
+    }
+    var body = el("div", { class: "ac-pbody pl-print-body" });
+    body.appendChild(el("div", { class: "ac-pblock" }, [
+      el("p", { class: "ac-pblock-title", text: "1. 문해력 점수 — " + rep.total + "점 (" + rep.level + ")" }),
+      (rep.rubric || []).map(function (r) {
+        return el("p", { class: "ac-pq-text", text: r.emoji + " " + r.ko + ": " + r.score + " / 25 · " + r.comment + " — " + r.desc });
+      })
+    ]));
+    body.appendChild(el("div", { class: "ac-pblock" }, [
+      el("p", { class: "ac-pblock-title", text: "2. 강점" }),
+      (rep.strengths || []).map(function (s) { return el("p", { class: "ac-pq-answer", text: "• " + s }); }),
+      el("p", { class: "ac-pblock-title", text: "3. 보완할 점" }),
+      (rep.improvements || []).map(function (s) { return el("p", { class: "ac-pq-answer", text: "• " + s }); })
+    ]));
+    body.appendChild(el("div", { class: "ac-pblock" }, [
+      el("p", { class: "ac-pblock-title", text: "4. 내 관점 논술 (" + rep.chars + "자)" }),
+      el("p", { class: "pl-essay-text", text: (rec.write && rec.write.essay) || "" })
+    ]));
+    body.appendChild(el("div", { class: "ac-pblock" }, [
+      el("p", { class: "ac-pblock-title", text: "5. 다시 쓰기 메모" }),
+      printLine(2)
+    ]));
+    wrap.appendChild(paper("플라토 독서토론논술 문해력 리포트", t.category + " · " + t.title + " · " + (rep.at || "") + " 기준", body));
+    return wrap;
+  }
+
   /* ---------------- 렌더 ---------------- */
   function renderTop() {
     var top = roots.top;
@@ -2610,6 +3527,7 @@
     if (UI.view === "report") return "report";
     if (UI.view === "subjects" || UI.view === "subject" || UI.view === "unit" || UI.view === "passage") return "subjects";
     if (UI.view === "reading" || UI.view === "readingDetail") return "subjects";
+    if (UI.view.indexOf("plato") === 0) return "subjects";
     return "home";
   }
 
@@ -2655,6 +3573,13 @@
     else if (UI.view === "clinic") node = viewClinic();
     else if (UI.view === "reading") node = viewReading();
     else if (UI.view === "readingDetail") node = viewReadingDetail();
+    else if (UI.view === "plato") node = viewPlato();
+    else if (UI.view === "platoText") node = viewPlatoText();
+    else if (UI.view === "platoRead") node = viewPlatoRead();
+    else if (UI.view === "platoTalk") node = viewPlatoTalk();
+    else if (UI.view === "platoWrite") node = viewPlatoWrite();
+    else if (UI.view === "platoReport") node = viewPlatoReport();
+    else if (UI.view === "platoPrint") node = viewPlatoPrint();
     else node = viewHome();
     if (node) roots.main.appendChild(node);
     renderTabs();
@@ -2672,7 +3597,7 @@
     try {
       var hash = global.location && global.location.hash ? String(global.location.hash).replace("#", "") : "";
       if (hash === "subjects" || hash === "exam" || hash === "report" || hash === "gaeb" ||
-        hash === "mission" || hash === "dday" || hash === "clinic" || hash === "reading") UI.view = hash;
+        hash === "mission" || hash === "dday" || hash === "clinic" || hash === "reading" || hash === "plato") UI.view = hash;
     } catch (e) { /* 해시 없어도 괜찮아요 */ }
     render();
     registerSw();
@@ -2718,6 +3643,31 @@
     run: function () { return UI.run; },
     result: function () { return UI.result; },
     makeSheet: makeSheet,
+    platoTexts: platoTexts,
+    platoText: platoText,
+    platoRec: platoRec,
+    platoDoneCount: platoDoneCount,
+    openPlato: function () { go("plato"); },
+    openPlatoText: openPlatoText,
+    platoReadStep: platoSetReadStep,
+    platoReadInput: platoReadInput,
+    platoStep1Go: platoStep1Go,
+    platoEvPick: platoEvPick,
+    platoCheckToggle: platoCheckToggle,
+    platoStep2Go: platoStep2Go,
+    platoStancePick: platoStancePick,
+    platoStep3Go: platoStep3Go,
+    platoTalkHintToggle: platoTalkHintToggle,
+    platoTalkSend: platoTalkSend,
+    platoSetWriteStep: platoSetWriteStep,
+    platoKwToggle: platoKwToggle,
+    platoWriteInput: platoWriteInput,
+    platoWrite1Go: platoWrite1Go,
+    platoWrite2Go: platoWrite2Go,
+    platoBringOutline: platoBringOutline,
+    platoWrite3Go: platoWrite3Go,
+    platoOpenReport: platoOpenReport,
+    platoUI: function () { return platoUI(); },
     __ui: UI
   };
 

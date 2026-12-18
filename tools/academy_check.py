@@ -18,6 +18,8 @@ FILES = [
     "academy/js/data-linked.js",
     "academy/js/data-spots.js",
     "academy/js/data-reading.js",
+    "academy/js/data-plato.js",
+    "academy/js/plato.js",
     "academy/js/store.js",
     "academy/js/app.js",
     "tools/academy_selftest.js",

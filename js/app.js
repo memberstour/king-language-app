@@ -170,7 +170,10 @@
       exp: {}, expFb: {}, why: {}, saved: {},
       ph: {}, pic: {}, picQuiz: null
     },
-    v20Recog: null
+    v20Recog: null,
+    chosen: { topicId: null, step: 1, vocabIdx: 0, quizAns: {}, quizResult: null, essayText: "", essayFb: null, showScript: false, speakShow: {} },
+    jeongijo: { setId: null, phase: "idle", qs: [], idx: 0, picked: null, answers: [], left: 180, timer: null, result: null, clinic: null },
+    noesegim: { tab: "cards", cardIdx: 0, match: null, waveIdx: 0, waveMine: null, waveResult: null, waveStatus: "idle", waveSource: "", verb: "get", prep: "up", quiz: null }
   };
   var roots = { top: null, main: null, tab: null };
 
@@ -666,6 +669,9 @@
     featureGrid.appendChild(featureTile("target", "💎 링글 CAFP 진단", rnLast ? "레벨 " + rnLast.level + " · OPIc " + ((rnLast.grades && rnLast.grades.opic && rnLast.grades.opic.grade) || "—") : "프리토크 3턴 진단", "purple", openRingle));
     featureGrid.appendChild(featureTile("book", "📰 브리핑 토론", "아티클 " + RN().BRIEFS.length + "편 · 완료 " + S.ringle.briefCount(), "blue", openBriefing));
     featureGrid.appendChild(featureTile("bolt", "⚡ 3초 스피드 입트기", SU().ITEMS.length + "문장 · " + S.ringle.speakStats().runs + "회 완주", "yellow", openSpeakUp));
+    featureGrid.appendChild(featureTile("repeat", "🔄 최선 순환 4스킬", "주제 " + CS().TOPICS.length + "개 · 에세이 2중 첨삭", "green", openChosen));
+    featureGrid.appendChild(featureTile("refresh", "⏱ 정이조 3분 리뷰", "WING " + S.jeongijo.stage().name + " · 약점 클리닉", "blue", openJeongijo));
+    featureGrid.appendChild(featureTile("speaker", "🧠 뇌새김 그림·파형", "그림 카드 " + NSG().CARDS.length + " · 동사×전치사 " + NSG().COMBOS_LIST.length, "purple", openNoesegim));
     if (L() === "en") {
       featureGrid.appendChild(featureTile("pencil", "케쌤 5형식 영작", "완료 " + S.kessam.doneCount() + " / " + KS().items.length + "문장", "blue", openKessam));
       featureGrid.appendChild(featureTile("target", "영어인바디 진단", "9단계 · " + (S.two.last() ? S.two.last().step + "단계" : "진단 전"), "green", openTwoBody));
@@ -12529,6 +12535,1438 @@
     return eggIndex(wrap);
   }
 
+  /* ============================================================
+   * v25 — 최선(순환 4스킬 · 어원 GRAVOCA · 2중 에세이 첨삭)
+   *        정이조(3분 리뷰 · 약점 클리닉 · WING 4단계)
+   *        뇌새김(그림 연상 카드 · 발음 파형 비교 · 12×10 문장 엔진)
+   * ============================================================ */
+
+  function CS() { return global.KING_CHOSEN; }
+  function JI() { return global.KING_JEONGIJO; }
+  function NSG() { return global.KING_NOESEGIM; }
+
+  /* ---------- 최선: 순환 통합 코스 ---------- */
+  var CHOSEN_STEPS = [
+    { n: 1, emoji: "🔤", ko: "어원 어휘", desc: "접두사·어근·접미사로 낱말을 쪼개요" },
+    { n: 2, emoji: "📖", ko: "읽기", desc: "지문을 읽고 3문항" },
+    { n: 3, emoji: "🎧", ko: "듣기", desc: "TTS를 듣고 2문항" },
+    { n: 4, emoji: "🗣", ko: "말하기", desc: "3개 질문에 답해요" },
+    { n: 5, emoji: "✍️", ko: "에세이", desc: "2중 첨삭을 받아요" }
+  ];
+
+  function chosenState() {
+    if (!UI.chosen) {
+      UI.chosen = { topicId: null, step: 1, vocabIdx: 0, quizAns: {}, quizResult: null, essayText: "", essayFb: null, showScript: false, speakShow: {} };
+    }
+    return UI.chosen;
+  }
+
+  function openChosen() {
+    Speech.stop(); VoiceRec.stop(); OutRec.stop(); v20StopRecog();
+    chosenState();
+    UI.view = "chosen";
+    render();
+  }
+
+  function openChosenTopic(id, step) {
+    Speech.stop();
+    var st = chosenState();
+    st.topicId = id;
+    st.step = step || 1;
+    st.vocabIdx = 0;
+    st.quizAns = {};
+    st.quizResult = null;
+    st.showScript = false;
+    st.speakShow = {};
+    st.essayFb = null;
+    var rec = S.chosen.record(id);
+    st.essayText = (rec.essay && rec.essay.text) || "";
+    UI.view = "chosenTopic";
+    render();
+  }
+
+  function chosenGoStep(n) {
+    var st = chosenState();
+    st.step = C.clamp(Number(n) || 1, 1, 5);
+    st.quizAns = {};
+    st.quizResult = null;
+    st.showScript = false;
+    Speech.stop();
+    render();
+  }
+
+  function chosenVocabMove(d) {
+    var st = chosenState();
+    var topic = CS().topicById(st.topicId);
+    st.vocabIdx = C.clamp((st.vocabIdx || 0) + d, 0, topic.vocab.length - 1);
+    Speech.stop();
+    beep("tap");
+    render();
+  }
+
+  function chosenLearnVocab() {
+    var st = chosenState();
+    var topic = CS().topicById(st.topicId);
+    var v = topic.vocab[st.vocabIdx || 0];
+    if (!v) return;
+    var rec = S.chosen.record(topic.id);
+    var on = !rec.vocab[v.word];
+    S.chosen.markVocab(topic.id, v.word, on);
+    if (on) { beep("correct"); toast("'" + v.word + "' 어원 카드 완료"); }
+    render();
+  }
+
+  function chosenAnswer(kind, qi, oi) {
+    var st = chosenState();
+    var topic = CS().topicById(st.topicId);
+    var qs = kind === "listen" ? topic.listening.questions : topic.reading.questions;
+    if (typeof st.quizAns[qi] === "number") return;
+    st.quizAns[qi] = oi;
+    var all = qs.every(function (_, i) { return typeof st.quizAns[i] === "number"; });
+    if (all) {
+      var right = qs.filter(function (q, i) { return st.quizAns[i] === q.answer; }).length;
+      var score = Math.round((right / qs.length) * 100);
+      var passed = right >= Math.ceil(qs.length * 0.67);
+      S.chosen.saveQuiz(topic.id, kind, score, passed);
+      st.quizResult = { right: right, total: qs.length, score: score, passed: passed };
+      if (passed) { S.addXp(6); beep("win"); toast((kind === "listen" ? "듣기" : "읽기") + " 퀴즈 통과 · " + score + "점 (+6 XP)"); }
+      else { beep("wrong"); toast("조금 아쉬워요 · " + score + "점. 다시 도전해요"); }
+      render();
+      return;
+    }
+    beep(st.quizAns[qi] === qs[qi].answer ? "correct" : "wrong");
+    render();
+  }
+
+  function chosenSpeakDone(idx) {
+    S.chosen.markSpeak(UI.chosen.topicId, idx);
+    beep("correct");
+    toast("말하기 " + (idx + 1) + "번 완료");
+    render();
+  }
+
+  function chosenSubmitEssay() {
+    var st = chosenState();
+    var text = String(st.essayText || "").trim();
+    if (!text) { toast("영어 에세이를 먼저 써 보세요."); return; }
+    var fb = CS().essayCheck(text, st.topicId);
+    st.essayFb = fb;
+    var rec = S.chosen.record(st.topicId);
+    var wasDone = !!(rec.essay && rec.essay.done);
+    S.chosen.addEssay(st.topicId, text, fb.score);
+    if (!wasDone) { S.addXp(12); confetti(); toast("2중 첨삭 완료 · " + fb.score + "점 (+12 XP)"); beep("win"); }
+    else { S.addXp(3); toast("다시 첨삭했어요 · " + fb.score + "점"); beep(fb.score >= 70 ? "win" : "tap"); }
+    render();
+  }
+
+  function viewChosen() {
+    var C0 = CS();
+    var wrap = el("div", { class: "view view-chosen" });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("🔄 최선 순환 4스킬", "한 주제 안에서 ① 어원 어휘 → ② 읽기 → ③ 듣기 → ④ 말하기 → ⑤ 에세이 2중 첨삭까지 4대 영역을 한 바퀴 도는 순환 통합 코스예요."));
+
+    var doneN = S.chosen.doneCount();
+    var essays = S.chosen.essays();
+    wrap.appendChild(el("section", { class: "card ch-summary" }, [
+      el("div", { class: "ch-summary-row" }, [
+        el("div", { class: "ch-summary-main" }, [
+          el("b", { class: "ch-summary-num", id: "chDoneNum", text: doneN + " / " + C0.TOPICS.length }),
+          el("span", { class: "ch-summary-label", text: "순환 완주 주제" })
+        ]),
+        el("div", { class: "ch-summary-side" }, [el("b", { text: String(essays.length) }), el("span", { text: "첨삭받은 에세이" })]),
+        el("div", { class: "ch-summary-side" }, [el("b", { text: C0.TOPICS.reduce(function (n, t) { return n + t.vocab.length; }, 0) + "개" }), el("span", { text: "어원 낱말" })])
+      ]),
+      bar(C.percent(doneN, C0.TOPICS.length), "green")
+    ]));
+
+    var list = el("div", { class: "ch-topics" });
+    C0.TOPICS.forEach(function (t) {
+      var p = S.chosen.progress(t.id);
+      var chipRow = el("div", { class: "ch-step-dots" });
+      CHOSEN_STEPS.forEach(function (s, i) {
+        chipRow.appendChild(el("span", { class: "ch-step-dot" + (p.steps[i] ? " is-done" : ""), text: s.emoji + " " + s.ko }));
+      });
+      list.appendChild(el("button", {
+        class: "ch-topic ch-tint-" + t.tint + (p.done ? " is-done" : ""), type: "button", id: "chTopic-" + t.id,
+        on: { click: function () { openChosenTopic(t.id, 1); } }
+      }, [
+        el("div", { class: "ch-topic-top" }, [
+          el("span", { class: "ch-topic-emoji", text: t.emoji }),
+          el("div", { class: "ch-topic-copy" }, [
+            el("b", { text: t.no + ". " + t.ko }),
+            el("span", { text: t.en }),
+            el("span", { class: "ch-topic-desc", text: t.summary })
+          ]),
+          el("span", { class: "ch-topic-pct", text: p.done ? "완주 ✓" : p.pct + "%" })
+        ]),
+        bar(p.pct, p.done ? "green" : "blue"),
+        chipRow
+      ]));
+    });
+    wrap.appendChild(list);
+    wrap.appendChild(el("p", { class: "speech-note", text: "각 주제는 어원 어휘 6개 → 읽기 3문항 → 듣기 2문항 → 말하기 3문항 → 에세이 2중 첨삭(① 문법 교정 + ② 원어민 자연스러움 + 강점/약점 코멘트) 순서로 한 바퀴 돌아요. 어느 단계든 바로 눌러 들어갈 수 있어요." }));
+    return wrap;
+  }
+
+  function chosenStepNav(topic, prog, activeStep) {
+    var row = el("div", { class: "ch-loop", role: "tablist", "aria-label": "순환 4스킬 단계" });
+    CHOSEN_STEPS.forEach(function (s, i) {
+      var on = activeStep === s.n;
+      row.appendChild(el("button", {
+        class: "ch-loop-btn" + (on ? " is-active" : "") + (prog.steps[i] ? " is-done" : ""),
+        type: "button", role: "tab", id: "chStep-" + s.n,
+        "aria-selected": on ? "true" : "false",
+        on: { click: function () { chosenGoStep(s.n); } }
+      }, [
+        el("span", { class: "ch-loop-no", text: prog.steps[i] ? "✓" : String(s.n) }),
+        el("span", { class: "ch-loop-emoji", text: s.emoji }),
+        el("span", { class: "ch-loop-ko", text: s.ko })
+      ]));
+    });
+    return row;
+  }
+
+  function chosenVocabCard(topic) {
+    var st = chosenState();
+    var rec = S.chosen.record(topic.id);
+    var idx = C.clamp(st.vocabIdx || 0, 0, topic.vocab.length - 1);
+    var v = topic.vocab[idx];
+    var learned = !!rec.vocab[v.word];
+    var box = el("section", { class: "card ch-vocab", id: "chVocabCard" }, [
+      el("div", { class: "ch-vocab-top" }, [
+        el("span", { class: "ch-vocab-count", text: "어원 어휘 " + (idx + 1) + " / " + topic.vocab.length }),
+        el("span", { class: "ch-vocab-done", text: "외운 낱말 " + S.chosen.progress(topic.id).vocabDone + " / " + topic.vocab.length })
+      ]),
+      el("div", { class: "ch-vocab-word-row" }, [
+        el("h2", { class: "ch-vocab-word", id: "chVocabWord", text: v.word }),
+        el("span", { class: "ch-vocab-pos", text: v.pos }),
+        el("span", { class: "ch-vocab-ko", text: v.ko })
+      ])
+    ]);
+    var partsBox = el("div", { class: "ch-parts", id: "chVocabParts" });
+    v.parts.forEach(function (p) {
+      partsBox.appendChild(el("div", { class: "ch-part ch-part-" + p.t }, [
+        el("span", { class: "ch-part-type", text: CS().partLabel(p) }),
+        el("b", { class: "ch-part-x", text: p.x }),
+        el("span", { class: "ch-part-m", text: p.m })
+      ]));
+    });
+    box.appendChild(partsBox);
+    box.appendChild(el("p", { class: "ch-vocab-note", text: "💡 " + v.note + "  (" + CS().breakdown(v) + ")" }));
+    box.appendChild(el("p", { class: "ch-vocab-ex", lang: "en", text: v.ex }));
+    box.appendChild(el("p", { class: "ch-vocab-exko", text: v.exKo }));
+    box.appendChild(el("div", { class: "ch-vocab-audio" }, [
+      el("button", { class: "btn btn-blue btn-small", type: "button", id: "chVocabPlay", on: { click: function () { Speech.speak(v.word + ". " + v.ex, "en-US", 0.95); } } }, [icon("speaker", "btn-ico"), "듣기"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "chVocabSlow", on: { click: function () { Speech.speak(v.word + ". " + v.ex, "en-US", 0.62); } } }, [icon("slow", "btn-ico"), "천천히"])
+    ]));
+    box.appendChild(el("div", { class: "ch-vocab-acts" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "chVocabPrev", on: { click: function () { chosenVocabMove(-1); } } }, ["← 이전"]),
+      el("button", {
+        class: "btn " + (learned ? "btn-ghost" : "btn-primary") + " btn-small ch-learn", type: "button", id: "chVocabLearn",
+        "aria-pressed": learned ? "true" : "false",
+        on: { click: chosenLearnVocab }
+      }, [learned ? "✓ 외웠어요" : "외웠어요"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "chVocabNext", on: { click: function () { chosenVocabMove(1); } } }, ["다음 →"])
+    ]));
+    return box;
+  }
+
+  function chosenQuizBlock(topic, kind) {
+    var st = chosenState();
+    var rec = S.chosen.record(topic.id);
+    var data = kind === "listen" ? topic.listening : topic.reading;
+    var qs = data.questions;
+    var ans = st.quizAns || {};
+    var isListen = kind === "listen";
+    var box = el("div", { class: "ch-quiz", id: isListen ? "chListenQuiz" : "chReadQuiz" });
+    var saved = rec[kind];
+    if (saved && saved.done) {
+      box.appendChild(el("p", { class: "ch-quiz-saved", text: "이전에 통과했어요 · 최고 " + saved.score + "점" }));
+    }
+    qs.forEach(function (q, qi) {
+      var picked = ans[qi];
+      var answered = typeof picked === "number";
+      var qbox = el("div", { class: "ch-q" + (answered ? " is-answered" : "") }, [
+        el("p", { class: "ch-q-text", text: (qi + 1) + ". " + q.q })
+      ]);
+      var optBox = el("div", { class: "ch-opts" });
+      q.choices.forEach(function (c, oi) {
+        var cls = "ch-opt";
+        if (answered && oi === q.answer) cls += " is-correct";
+        if (answered && oi === picked && oi !== q.answer) cls += " is-wrong";
+        optBox.appendChild(el("button", {
+          class: cls, type: "button", id: (isListen ? "chListenOpt-" : "chReadOpt-") + qi + "-" + oi,
+          disabled: answered ? true : null,
+          on: { click: function () { chosenAnswer(kind, qi, oi); } }
+        }, [el("span", { class: "ch-opt-mark", text: String.fromCharCode(65 + oi) }), el("span", { class: "ch-opt-text", text: c })]));
+      });
+      qbox.appendChild(optBox);
+      if (answered) {
+        qbox.appendChild(el("p", { class: "ch-q-why" + (picked === q.answer ? " is-right" : " is-bad"), text: (picked === q.answer ? "✓ 맞았어요 · " : "✗ 정답은 " + q.choices[q.answer] + " · ") + q.why }));
+      }
+      box.appendChild(qbox);
+    });
+    if (st.quizResult) {
+      var r = st.quizResult;
+      box.appendChild(el("div", { class: "ch-quiz-result" + (r.passed ? " is-pass" : " is-fail"), id: isListen ? "chListenResult" : "chReadResult" }, [
+        el("b", { text: r.right + " / " + r.total + " · " + r.score + "점 · " + (r.passed ? "통과!" : "다시 도전") }),
+        el("span", { text: r.passed ? "다음 단계로 이어 가요. (+6 XP)" : "틀린 문제의 해설을 읽고 다시 풀어 봐요." })
+      ]));
+      if (r.passed) {
+        box.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "chQuizNextStep", on: { click: function () { chosenGoStep(isListen ? 4 : 3); } } }, [isListen ? "🗣 말하기로 →" : "🎧 듣기로 →"]));
+      }
+    }
+    return box;
+  }
+
+  function viewChosenTopic() {
+    var st = chosenState();
+    var C0 = CS();
+    var topic = C0.topicById(st.topicId || C0.TOPICS[0].id);
+    var prog = S.chosen.progress(topic.id);
+    var rec = S.chosen.record(topic.id);
+    var step = C.clamp(Number(st.step) || 1, 1, 5);
+    var wrap = el("div", { class: "view view-chosen-topic ch-tint-" + topic.tint });
+
+    wrap.appendChild(el("div", { class: "ch-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "chBack", on: { click: openChosen } }, ["← 주제 목록"]),
+      el("span", { class: "ch-nav-label", text: topic.emoji + " " + topic.ko + " · " + (prog.done ? "순환 완주 ✓" : prog.pct + "%") })
+    ]));
+
+    wrap.appendChild(el("section", { class: "ch-hero ch-tint-" + topic.tint }, [
+      el("span", { class: "ch-hero-emoji", text: topic.emoji }),
+      el("div", { class: "ch-hero-copy" }, [
+        el("p", { class: "ch-hero-kicker", text: "CIRCULAR 4-SKILL · 주제 " + topic.no }),
+        el("h1", { class: "ch-hero-title", text: topic.ko + " — " + topic.en }),
+        el("p", { class: "ch-hero-sub", text: topic.summary })
+      ])
+    ]));
+
+    wrap.appendChild(chosenStepNav(topic, prog, step));
+
+    var body = el("div", { class: "ch-body" });
+    if (step === 1) {
+      body.appendChild(el("div", { class: "section-head" }, [
+        el("h2", { text: "① 어원 기반 어휘 (GRAVOCA)" }),
+        el("span", { class: "section-right", text: "접두사 · 어근 · 접미사 분해" })
+      ]));
+      body.appendChild(chosenVocabCard(topic));
+      if (prog.vocabAll) {
+        body.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "chStepNext", on: { click: function () { chosenGoStep(2); } } }, ["📖 읽기로 →"]));
+      } else {
+        body.appendChild(el("p", { class: "ch-hint", text: "낱말 6개를 모두 '외웠어요'로 표시하면 다음 단계 버튼이 열려요. 지금 바로 ② 읽기 탭을 눌러도 돼요." }));
+      }
+    } else if (step === 2) {
+      body.appendChild(el("div", { class: "section-head" }, [
+        el("h2", { text: "② 읽기 — " + topic.reading.title }),
+        el("span", { class: "section-right", text: topic.reading.questions.length + "문항" })
+      ]));
+      var readBox = el("section", { class: "card ch-passage", id: "chReadPassage" }, [
+        el("div", { class: "ch-passage-audio" }, [
+          el("button", { class: "btn btn-blue btn-small", type: "button", id: "chReadPlay", on: { click: function () { Speech.speak(topic.reading.paragraphs.join(" "), "en-US", 0.92); } } }, [icon("speaker", "btn-ico"), "지문 듣기"]),
+          el("button", { class: "btn btn-ghost btn-small", type: "button", id: "chReadSlow", on: { click: function () { Speech.speak(topic.reading.paragraphs.join(" "), "en-US", 0.65); } } }, [icon("slow", "btn-ico"), "천천히"])
+        ])
+      ]);
+      topic.reading.paragraphs.forEach(function (p) { readBox.appendChild(el("p", { class: "ch-passage-p", lang: "en", text: p })); });
+      body.appendChild(readBox);
+      body.appendChild(chosenQuizBlock(topic, "read"));
+    } else if (step === 3) {
+      body.appendChild(el("div", { class: "section-head" }, [
+        el("h2", { text: "③ 듣기 — " + topic.listening.title }),
+        el("span", { class: "section-right", text: topic.listening.questions.length + "문항" })
+      ]));
+      var listenBox = el("section", { class: "card ch-listen", id: "chListenCard" }, [
+        el("div", { class: "ch-listen-emoji", text: "🎧" }),
+        el("p", { class: "ch-listen-lead", text: "스크립트를 먼저 보지 말고 들어 보세요. 준비되면 '스크립트 보기'로 확인해요." }),
+        el("div", { class: "ch-passage-audio" }, [
+          el("button", { class: "btn btn-blue btn-small", type: "button", id: "chListenPlay", on: { click: function () { Speech.speak(topic.listening.script, "en-US", 0.92); } } }, [icon("speaker", "btn-ico"), "듣기"]),
+          el("button", { class: "btn btn-ghost btn-small", type: "button", id: "chListenSlow", on: { click: function () { Speech.speak(topic.listening.script, "en-US", 0.64); } } }, [icon("slow", "btn-ico"), "천천히"]),
+          el("button", { class: "btn btn-ghost btn-small", type: "button", id: "chScriptToggle", on: { click: function () { st.showScript = !st.showScript; render(); } } }, [st.showScript ? "스크립트 숨기기" : "스크립트 보기"])
+        ]),
+        st.showScript ? el("p", { class: "ch-script", id: "chScript", lang: "en", text: topic.listening.script }) : null
+      ]);
+      body.appendChild(listenBox);
+      body.appendChild(chosenQuizBlock(topic, "listen"));
+    } else if (step === 4) {
+      body.appendChild(el("div", { class: "section-head" }, [
+        el("h2", { text: "④ 말하기" }),
+        el("span", { class: "section-right", text: "완료 " + prog.speakDone + " / " + prog.speakTotal })
+      ]));
+      topic.speaking.forEach(function (sp, i) {
+        var done = !!rec.speak[String(i)];
+        var show = !!(st.speakShow && st.speakShow[i]) || done;
+        var card = el("section", { class: "card ch-speak" + (done ? " is-done" : "") }, [
+          el("p", { class: "ch-speak-no", text: "Q" + (i + 1) }),
+          el("h3", { class: "ch-speak-q", lang: "en", text: sp.q }),
+          el("div", { class: "ch-hints" }, sp.hints.map(function (h) { return el("span", { class: "ch-hint-chip", text: h }); })),
+          el("div", { class: "ch-speak-acts" }, [
+            el("button", { class: "btn btn-ghost btn-small", type: "button", id: "chSpeakShow-" + i, on: { click: function () { if (!st.speakShow) st.speakShow = {}; st.speakShow[i] = !st.speakShow[i]; render(); } } }, [show ? "모범 답안 숨기기" : "모범 답안 보기"]),
+            el("button", { class: "btn btn-blue btn-small", type: "button", id: "chSpeakPlay-" + i, disabled: show ? null : true, on: { click: function () { Speech.speak(sp.model, "en-US", 0.92); } } }, [icon("speaker", "btn-ico"), "듣기"])
+          ]),
+          show ? el("p", { class: "ch-speak-model", lang: "en", text: sp.model }) : null,
+          el("button", {
+            class: "btn " + (done ? "btn-ghost" : "btn-primary") + " btn-wide", type: "button", id: "chSpeakDone-" + i,
+            "aria-pressed": done ? "true" : "false",
+            on: { click: function () { chosenSpeakDone(i); } }
+          }, [done ? "✓ 따라 말했어요" : "🎤 따라 말했어요 ✓"])
+        ]);
+        body.appendChild(card);
+      });
+      if (prog.speakAll) {
+        body.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "chStepNext", on: { click: function () { chosenGoStep(5); } } }, ["✍️ 에세이로 →"]));
+      }
+    } else {
+      body.appendChild(el("div", { class: "section-head" }, [
+        el("h2", { text: "⑤ 에세이 쓰기 · 2중 첨삭" }),
+        el("span", { class: "section-right", text: "최소 " + topic.essay.minWords + "단어" })
+      ]));
+      body.appendChild(el("section", { class: "card ch-essay-prompt" }, [
+        el("b", { class: "ch-essay-kicker", text: "PROMPT" }),
+        el("p", { class: "ch-essay-q", lang: "en", text: topic.essay.prompt }),
+        el("p", { class: "ch-essay-ko", text: topic.essay.ko }),
+        el("button", { class: "btn btn-ghost btn-tiny", type: "button", id: "chEssayModel", on: { click: function () { toast("모범 답안: " + topic.essay.model); } } }, ["모범 답안 힌트"])
+      ]));
+      var curText = String(st.essayText || "");
+      body.appendChild(el("textarea", {
+        class: "ch-essay-input", id: "chEssayInput", rows: 6, lang: "en",
+        placeholder: "Write your essay in English…",
+        on: { input: function (e) { st.essayText = e.target.value; } }
+      }, [curText]));
+      body.appendChild(el("div", { class: "ch-essay-tools" }, [
+        el("span", { class: "ch-essay-wc", text: CS().words(curText).length + "단어 · 최소 " + topic.essay.minWords + "단어" }),
+        el("button", { class: "btn btn-primary btn-small", type: "button", id: "chEssayGo", on: { click: chosenSubmitEssay } }, ["2중 첨삭 받기"])
+      ]));
+      if (!st.essayFb && rec.essay && rec.essay.done) {
+        body.appendChild(el("div", { class: "ch-essay-saved", id: "chEssaySaved" }, [
+          el("b", { text: "지난번 에세이 " + rec.essay.score + "점 (" + (rec.essay.at || "") + ")" }),
+          el("span", { text: "다시 고쳐 쓰고 '2중 첨삭 받기'를 누르면 새로 첨삭해요." })
+        ]));
+      }
+      if (st.essayFb) body.appendChild(chosenFeedbackCard(st.essayFb));
+    }
+    wrap.appendChild(body);
+    return wrap;
+  }
+
+  function chosenFeedbackCard(fb) {
+    var box = el("section", { class: "card ch-fb", id: "chEssayFb" });
+    box.appendChild(el("div", { class: "ch-fb-head" }, [
+      el("b", { class: "ch-fb-title", text: "2중 에세이 첨삭" }),
+      el("span", { class: "ch-fb-score", id: "chEssayScore", text: fb.score + "점 · " + fb.grade })
+    ]));
+
+    var g = el("div", { class: "ch-stage-card ch-g", id: "chEssayGrammar" }, [
+      el("p", { class: "ch-stage-label", text: "① 문법 단위 교정 · 시제·관사·수일치" }),
+      el("p", { class: "ch-fb-text", id: "chGrammarText", lang: "en", text: fb.grammar.corrected })
+    ]);
+    if (fb.grammar.issues.length) {
+      fb.grammar.issues.forEach(function (it) {
+        g.appendChild(el("div", { class: "ch-issue" }, [
+          el("span", { class: "ch-issue-tag", text: it.tag }),
+          el("p", { class: "ch-issue-fix" }, [el("s", { text: it.wrong }), el("span", { text: " → " }), el("b", { text: it.right })]),
+          el("p", { class: "ch-issue-why", text: it.why })
+        ]));
+      });
+    } else {
+      g.appendChild(el("p", { class: "ch-fb-ok", text: "문법 오류가 없어요! 시제·관사·수일치를 잘 지켰어요." }));
+    }
+    box.appendChild(g);
+
+    var n = el("div", { class: "ch-stage-card ch-n", id: "chEssayNatural" }, [
+      el("p", { class: "ch-stage-label", text: "② 의미·원어민 자연스러움 첨삭" }),
+      el("p", { class: "ch-fb-text", id: "chNaturalText", lang: "en", text: fb.natural.text })
+    ]);
+    if (fb.natural.notes.length) {
+      fb.natural.notes.forEach(function (nt) {
+        n.appendChild(el("div", { class: "ch-note" }, [
+          el("p", { class: "ch-note-fix" }, [el("span", { text: nt.from }), el("span", { text: " → " }), el("b", { text: nt.to })]),
+          el("p", { class: "ch-note-why", text: nt.why })
+        ]));
+      });
+    } else {
+      n.appendChild(el("p", { class: "ch-fb-ok", text: "이미 자연스러워요! 더 세련된 표현은 업그레이드 규칙이 찾아 줘요." }));
+    }
+    box.appendChild(n);
+
+    var c = el("div", { class: "ch-stage-card ch-c", id: "chEssayComments" }, [
+      el("p", { class: "ch-stage-label", text: "강점 · 약점 코멘트" })
+    ]);
+    fb.strengths.forEach(function (s) {
+      c.appendChild(el("p", { class: "ch-strength", text: "👍 " + s }));
+    });
+    fb.weaknesses.forEach(function (s) {
+      c.appendChild(el("p", { class: "ch-weak", text: "✍️ " + s }));
+    });
+    c.appendChild(el("p", { class: "ch-fb-meta", text: "단어 " + fb.words + "개 · 문장 " + fb.sentences + "개 · 주제 어휘 " + (fb.vocabUsed.length || 0) + "개 · 연결어 " + (fb.connectors.length || 0) + "개" }));
+    box.appendChild(c);
+
+    box.appendChild(el("div", { class: "ch-fb-acts" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "chEssayAgain", on: { click: function () { chosenState().essayFb = null; render(); } } }, ["다시 쓰기"]),
+      el("button", { class: "btn btn-primary btn-small", type: "button", id: "chEssayNextTopic", on: { click: function () { var st = chosenState(); var idx = CS().TOPICS.map(function (t) { return t.id; }).indexOf(st.topicId); var next = CS().TOPICS[(idx + 1) % CS().TOPICS.length]; openChosenTopic(next.id, 1); } } }, ["다음 주제 →"])
+    ]));
+    return box;
+  }
+
+  /* ---------- 정이조: 3분 리뷰 · 약점 클리닉 · WING ---------- */
+  function jgState() {
+    if (!UI.jeongijo) {
+      UI.jeongijo = { setId: null, phase: "idle", qs: [], idx: 0, picked: null, answers: [], left: 180, timer: null, result: null, clinic: null };
+    }
+    return UI.jeongijo;
+  }
+
+  function jgClearTimer() {
+    var jg = UI.jeongijo;
+    if (jg && jg.timer && typeof clearInterval === "function") clearInterval(jg.timer);
+    if (jg) jg.timer = null;
+  }
+
+  function jgTimerStart() {
+    var jg = UI.jeongijo;
+    if (!jg || typeof setInterval !== "function") return;
+    jgClearTimer();
+    jg.timer = setInterval(function () { jgTick(); }, 1000);
+  }
+
+  function jgTick() {
+    var jg = UI.jeongijo;
+    if (!jg || jg.phase !== "review" || UI.view !== "jeongijoReview") return;
+    jg.left = Math.max(0, (Number(jg.left) || 0) - 1);
+    if (jg.left <= 0) { jgSubmit(true); return; }
+    var node = (typeof document !== "undefined" && document.getElementById) ? document.getElementById("jgTimer") : null;
+    if (node) node.textContent = JI().formatTime(jg.left);
+    else render();
+  }
+
+  function openJeongijo() {
+    Speech.stop(); VoiceRec.stop(); OutRec.stop(); v20StopRecog(); jgClearTimer();
+    jgState();
+    UI.view = "jeongijo";
+    render();
+  }
+
+  function jgStart(setId) {
+    Speech.stop(); jgClearTimer();
+    var set = JI().setById(setId);
+    UI.jeongijo = {
+      setId: set.id, phase: "review", qs: set.questions, idx: 0, picked: null,
+      answers: [], left: JI().TIME_LIMIT, timer: null, result: null, clinic: null
+    };
+    UI.view = "jeongijoReview";
+    render();
+    jgTimerStart();
+  }
+
+  function jgPick(oi) {
+    var jg = jgState();
+    if (jg.phase !== "review" || jg.picked !== null) return;
+    jg.picked = oi;
+    jg.answers[jg.idx] = oi;
+    beep(oi === jg.qs[jg.idx].answer ? "correct" : "wrong");
+    render();
+  }
+
+  function jgNext() {
+    var jg = jgState();
+    if (jg.phase !== "review") return;
+    if (jg.picked === null) { toast("보기를 먼저 골라 주세요."); return; }
+    if (jg.idx + 1 >= jg.qs.length) { jgSubmit(false); return; }
+    jg.idx += 1;
+    jg.picked = null;
+    render();
+  }
+
+  function jgSubmit(timeout) {
+    var jg = jgState();
+    if (jg.phase !== "review") return;
+    jgClearTimer();
+    var res = JI().gradeReview(jg.qs, jg.answers);
+    var before = S.jeongijo.stage().index;
+    S.jeongijo.recordReview(jg.setId, res);
+    var after = S.jeongijo.stage().index;
+    S.addXp(res.passed ? 10 : 4);
+    jg.result = res;
+    jg.phase = "result";
+    jg.timeout = !!timeout;
+    jg.stageUp = after > before;
+    beep(res.passed ? "win" : "wrong");
+    if (res.passed) confetti();
+    toast(timeout ? "3분이 다 됐어요 · " + res.score + "점" : "리뷰 완료 · " + res.score + "점 · +" + res.reward + "포인트");
+    render();
+  }
+
+  function jgOpenClinic(types) {
+    Speech.stop(); jgClearTimer();
+    var jg = jgState();
+    var weak = types || (jg.result && jg.result.weak) || S.jeongijo.lastWeak();
+    if (!weak.length) weak = ["vocab", "grammar"];
+    jg.clinic = {
+      types: weak.slice(), items: JI().clinicItems(weak),
+      idx: 0, picked: null, answers: [], result: null
+    };
+    UI.view = "jeongijoClinic";
+    render();
+  }
+
+  function jgClinicPick(oi) {
+    var jg = jgState();
+    var cl = jg.clinic;
+    if (!cl || cl.result || cl.picked !== null) return;
+    cl.picked = oi;
+    cl.answers[cl.idx] = oi;
+    beep(oi === cl.items[cl.idx].answer ? "correct" : "wrong");
+    render();
+  }
+
+  function jgClinicNext() {
+    var jg = jgState();
+    var cl = jg.clinic;
+    if (!cl || cl.result) return;
+    if (cl.picked === null) { toast("보기를 먼저 골라 주세요."); return; }
+    if (cl.idx + 1 >= cl.items.length) { jgClinicFinish(); return; }
+    cl.idx += 1;
+    cl.picked = null;
+    render();
+  }
+
+  function jgClinicFinish() {
+    var jg = jgState();
+    var cl = jg.clinic;
+    var res = JI().gradeClinic(cl.items, cl.answers);
+    if (res.passed) {
+      var seen = {};
+      cl.items.forEach(function (it) {
+        if (!seen[it.type]) { seen[it.type] = 1; S.jeongijo.recordClinic(it.type, true); }
+      });
+      S.addXp(8);
+      beep("win");
+      confetti();
+      toast("약점 클리닉 통과! 포인트 +" + (2 * Object.keys(seen).length));
+    } else {
+      S.jeongijo.recordClinic(cl.types[0] || "vocab", false);
+      beep("wrong");
+      toast("아쉬워요 · 틀린 유형을 다시 보완해요");
+    }
+    cl.result = res;
+    render();
+  }
+
+  function jgClinicRetry() {
+    var jg = jgState();
+    var cl = jg.clinic;
+    if (!cl) return;
+    jg.clinic = { types: cl.types.slice(), items: JI().clinicItems(cl.types), idx: 0, picked: null, answers: [], result: null };
+    render();
+  }
+
+  function jgWingCard() {
+    var st = S.jeongijo.stage();
+    var card = el("section", { class: "card jg-wing", id: "jgWingCard" }, [
+      el("div", { class: "jg-wing-top" }, [
+        el("span", { class: "jg-wing-emoji", text: st.emoji }),
+        el("div", { class: "jg-wing-copy" }, [
+          el("p", { class: "jg-wing-kicker", text: "WING 4단계 성장 배지" }),
+          el("h2", { class: "jg-wing-name", id: "jgWingName", text: st.name + " · " + st.ko }),
+          el("p", { class: "jg-wing-desc", text: st.stage.desc })
+        ]),
+        el("span", { class: "jg-wing-points", id: "jgWingPoints", text: st.points + " P" })
+      ])
+    ]);
+    var track = el("div", { class: "jg-wing-track" });
+    JI().STAGES.forEach(function (s, i) {
+      var cls = i < st.index ? " is-done" : i === st.index ? " is-current" : "";
+      track.appendChild(el("div", { class: "jg-wing-node" + cls }, [
+        el("span", { class: "jg-wing-node-emoji", text: s.emoji }),
+        el("b", { text: s.name }),
+        el("span", { class: "jg-wing-node-ko", text: s.ko })
+      ]));
+    });
+    card.appendChild(track);
+    card.appendChild(bar(st.pct, "blue"));
+    card.appendChild(el("p", { class: "jg-wing-next", text: st.next ? st.next.name + "(" + st.next.ko + ")까지 " + st.toNext + "포인트 · 리뷰 통과 +3, 클리닉 통과 +2" : "최고 단계 Globe예요! 계속 유지해요." }));
+    return card;
+  }
+
+  function viewJeongijo() {
+    var wrap = el("div", { class: "view view-jeongijo" });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("⏱ 정이조 3분 리뷰", "이전에 배운 핵심 표현·문법 5문항을 3분 안에 점검하고, 틀린 유형은 약점 클리닉으로 보완해 Wind → Island → Nation → Globe 4단계 배지로 자라요."));
+
+    wrap.appendChild(jgWingCard());
+
+    var reviews = S.jeongijo.reviews();
+    var cleared = S.jeongijo.cleared();
+    var clearedTypes = JI().TYPES.filter(function (t) { return !!cleared[t.id]; });
+    var jg = jgState();
+    var weak = (jg.result && jg.result.weak) || S.jeongijo.lastWeak();
+
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "3분 Review Test 관문" }),
+      el("span", { class: "section-right", text: "최고 " + (reviews.best || 0) + "점 · " + reviews.runs + "회" })
+    ]));
+    var sets = el("div", { class: "jg-sets" });
+    JI().REVIEW_SETS.forEach(function (s) {
+      var rec = reviews.sets[s.id];
+      sets.appendChild(el("section", { class: "card jg-set-card" + (rec && rec.score >= JI().PASS_SCORE ? " is-pass" : "") }, [
+        el("div", { class: "jg-set-top" }, [
+          el("span", { class: "jg-set-no", text: "SET " + s.no }),
+          el("span", { class: "jg-set-best", text: rec ? "최고 " + rec.score + "점" : "도전 전" })
+        ]),
+        el("h3", { class: "jg-set-title", text: s.title }),
+        el("p", { class: "jg-set-desc", text: s.desc }),
+        el("p", { class: "jg-set-meta", text: s.questions.length + "문항 · 3분 · 통과 " + JI().PASS_SCORE + "점" + (rec && rec.weak && rec.weak.length ? " · 약점 " + JI().typeSummary(rec.weak) : "") }),
+        el("button", { class: "btn btn-primary btn-wide", type: "button", id: "jgStart-" + s.id, on: { click: function () { jgStart(s.id); } } }, ["⏱ 3분 리뷰 시작"])
+      ]));
+    });
+    wrap.appendChild(sets);
+
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "약점 클리닉 (Clinic)" }),
+      el("span", { class: "section-right", text: "고친 유형 " + clearedTypes.length + " / " + JI().TYPES.length })
+    ]));
+    var clinicCard = el("section", { class: "card jg-clinic-card", id: "jgClinicCard" }, [
+      el("p", { class: "jg-clinic-lead", text: weak.length ? "리뷰에서 틀린 유형을 자동으로 모았어요. 보완 문제 2문항씩 모두 맞히면 클리닉 통과!" : "리뷰를 풀고 틀린 유형이 생기면 여기에 자동으로 모여요. 아직 없다면 기본 클리닉(어휘·문법)을 풀어 볼 수 있어요." })
+    ]);
+    if (weak.length) {
+      var chips = el("div", { class: "jg-weak-chips" });
+      weak.forEach(function (id) {
+        var t = JI().typeById(id);
+        chips.appendChild(el("span", { class: "jg-weak-chip jg-t-" + t.tint, text: t.emoji + " " + t.ko }));
+      });
+      clinicCard.appendChild(chips);
+    }
+    var clearedRow = el("div", { class: "jg-cleared" });
+    JI().TYPES.forEach(function (t) {
+      var c = cleared[t.id];
+      clearedRow.appendChild(el("span", { class: "jg-cleared-chip" + (c ? " is-done" : ""), text: (c ? "✓ " : "") + t.emoji + " " + t.ko + (c ? " " + c.count + "회" : "") }));
+    });
+    clinicCard.appendChild(clearedRow);
+    clinicCard.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "jgClinicStart", on: { click: function () { jgOpenClinic(weak.length ? weak : null); } } }, [weak.length ? "🩺 틀린 유형 클리닉 풀기" : "🩺 기본 클리닉 풀기"]));
+    wrap.appendChild(clinicCard);
+
+    wrap.appendChild(el("p", { class: "speech-note", text: "리뷰는 180초 타이머로 5문항을 점검해요. 통과하면 +3포인트, 도전만 해도 +1포인트가 쌓이고, 클리닉을 통과하면 유형마다 +2포인트가 더해져요. 포인트가 WING 4단계(Wind → Island → Nation → Globe) 배지를 키워요." }));
+    return wrap;
+  }
+
+  function viewJeongijoReview() {
+    var jg = jgState();
+    var wrap = el("div", { class: "view view-jg-review" });
+    if (jg.phase === "review") {
+      var q = jg.qs[jg.idx];
+      var tp = JI().typeById(q.type);
+      wrap.appendChild(el("div", { class: "jg-top" }, [
+        el("button", { class: "btn btn-ghost btn-small", type: "button", id: "jgQuit", on: { click: function () { jgClearTimer(); openJeongijo(); } } }, ["← 그만두기"]),
+        el("span", { class: "jg-timer" + (jg.left <= 30 ? " is-low" : ""), id: "jgTimer", text: JI().formatTime(jg.left) }),
+        el("span", { class: "jg-prog", text: (jg.idx + 1) + " / " + jg.qs.length })
+      ]));
+      wrap.appendChild(bar(C.percent(jg.idx, jg.qs.length), "orange"));
+      wrap.appendChild(el("section", { class: "card jg-qcard" }, [
+        el("div", { class: "jg-qtop" }, [
+          el("span", { class: "jg-type jg-t-" + tp.tint, text: tp.emoji + " " + tp.ko }),
+          el("span", { class: "jg-set", text: JI().setById(jg.setId).title })
+        ]),
+        el("h2", { class: "jg-q", id: "jgQ", text: q.q })
+      ]));
+      var opts = el("div", { class: "jg-opts" });
+      q.choices.forEach(function (c, oi) {
+        var answered = jg.picked !== null;
+        var cls = "jg-opt";
+        if (answered && oi === q.answer) cls += " is-correct";
+        if (answered && jg.picked === oi && oi !== q.answer) cls += " is-wrong";
+        opts.appendChild(el("button", {
+          class: cls, type: "button", id: "jgOpt-" + oi, disabled: answered ? true : null,
+          on: { click: function () { jgPick(oi); } }
+        }, [el("span", { class: "jg-opt-no", text: String.fromCharCode(65 + oi) }), el("span", { class: "jg-opt-text", text: c })]));
+      });
+      wrap.appendChild(opts);
+      if (jg.picked !== null) {
+        var ok = jg.picked === q.answer;
+        wrap.appendChild(el("div", { class: "jg-verdict " + (ok ? "is-right" : "is-bad"), id: "jgVerdict" }, [
+          el("b", { text: ok ? "✓ 맞았어요!" : "✗ 정답은 " + q.choices[q.answer] }),
+          el("p", { text: q.why })
+        ]));
+        wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "jgNext", on: { click: jgNext } }, [jg.idx + 1 >= jg.qs.length ? "결과 보기" : "다음 문제 →"]));
+      }
+      wrap.appendChild(el("p", { class: "speech-note", text: "3분 안에 5문항을 빠르게 점검해요. 80점 이상이면 통과(+3포인트), 틀린 유형은 약점 클리닉으로 이어져요." }));
+      return wrap;
+    }
+
+    var res = jg.result;
+    if (!res) { UI.view = "jeongijo"; return viewJeongijo(); }
+    var stage = S.jeongijo.stage();
+    wrap.appendChild(el("div", { class: "jg-top" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "jgHome", on: { click: openJeongijo } }, ["← 정이조 홈"])
+    ]));
+    wrap.appendChild(el("section", { class: "card jg-result " + (res.passed ? "is-pass" : "is-fail"), id: "jgResult" }, [
+      el("p", { class: "jg-result-kicker", text: JI().setById(jg.setId).title + (jg.timeout ? " · 시간 종료" : "") }),
+      el("p", { class: "jg-result-score", id: "jgResultScore", text: res.score + "점" }),
+      el("p", { class: "jg-result-line", text: res.right + " / " + res.total + " 문항 · " + (res.passed ? "통과! +" + res.reward + "포인트" : "아쉬워요 · +" + res.reward + "포인트") }),
+      jg.stageUp
+        ? el("p", { class: "jg-result-up", id: "jgStageUp", text: "🎉 WING 성장! " + stage.emoji + " " + stage.name + " · " + stage.ko + " 단계가 열렸어요." })
+        : el("p", { class: "jg-result-stage", text: "현재 " + stage.emoji + " " + stage.name + " · " + stage.points + "P" + (stage.next ? " (" + stage.next.name + "까지 " + stage.toNext + "P)" : " · 최고 단계!") })
+    ]));
+    var weakBox = el("section", { class: "card jg-result-weak", id: "jgWeakBox" }, [
+      el("b", { class: "jg-result-weak-title", text: "틀린 유형 자동 분류" })
+    ]);
+    if (res.weak.length) {
+      var wchips = el("div", { class: "jg-weak-chips" });
+      res.weak.forEach(function (id) {
+        var t = JI().typeById(id);
+        wchips.appendChild(el("span", { class: "jg-weak-chip jg-t-" + t.tint, text: t.emoji + " " + t.ko + " · " + res.types[id] + "문항" }));
+      });
+      weakBox.appendChild(wchips);
+    } else {
+      weakBox.appendChild(el("p", { class: "jg-allpass", text: "틀린 유형이 없어요! 약점 없이 통과했어요." }));
+    }
+    wrap.appendChild(weakBox);
+
+    if (res.wrong.length) {
+      var wl = el("div", { class: "jg-wrong-list" });
+      res.wrong.forEach(function (w, i) {
+        wl.appendChild(el("section", { class: "card jg-wrong" }, [
+          el("p", { class: "jg-wrong-q", text: (i + 1) + ". " + w.q.q }),
+          el("p", { class: "jg-wrong-a", text: "정답: " + w.q.choices[w.q.answer] + (typeof w.picked === "number" ? " · 내 답: " + w.q.choices[w.picked] : " · 시간 초과") }),
+          el("p", { class: "jg-wrong-why", text: w.q.why })
+        ]));
+      });
+      wrap.appendChild(wl);
+    }
+
+    wrap.appendChild(el("div", { class: "jg-result-acts" }, [
+      el("button", { class: "btn btn-primary btn-wide", type: "button", id: "jgResultClinic", on: { click: function () { jgOpenClinic(res.weak.length ? res.weak : null); } } }, [res.weak.length ? "🩺 틀린 유형 클리닉 풀기" : "🩺 예방 클리닉 풀기"]),
+      el("button", { class: "btn btn-ghost btn-wide", type: "button", id: "jgRetry", on: { click: function () { jgStart(jg.setId); } } }, ["같은 세트 다시 풀기"])
+    ]));
+    return wrap;
+  }
+
+  function viewJeongijoClinic() {
+    var jg = jgState();
+    var cl = jg.clinic;
+    if (!cl) { UI.view = "jeongijo"; return viewJeongijo(); }
+    var wrap = el("div", { class: "view view-jg-clinic" });
+    wrap.appendChild(el("div", { class: "jg-top" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "jgClinicQuit", on: { click: function () { UI.jeongijo.clinic = null; UI.view = "jeongijo"; render(); } } }, ["← 그만두기"]),
+      el("span", { class: "jg-clinic-badge", text: "🩺 약점 클리닉" }),
+      el("span", { class: "jg-prog", text: cl.result ? "결과" : (cl.idx + 1) + " / " + cl.items.length })
+    ]));
+    if (!cl.result) {
+      var tchips = el("div", { class: "jg-weak-chips" });
+      cl.types.forEach(function (id) {
+        var t = JI().typeById(id);
+        tchips.appendChild(el("span", { class: "jg-weak-chip jg-t-" + t.tint, text: t.emoji + " " + t.ko }));
+      });
+      wrap.appendChild(tchips);
+      wrap.appendChild(bar(C.percent(cl.idx, cl.items.length), "orange"));
+      var it = cl.items[cl.idx];
+      var tp = JI().typeById(it.type);
+      wrap.appendChild(el("section", { class: "card jg-qcard" }, [
+        el("div", { class: "jg-qtop" }, [
+          el("span", { class: "jg-type jg-t-" + tp.tint, text: tp.emoji + " " + tp.ko + " 보완" }),
+          el("span", { class: "jg-set", text: "모두 맞히면 통과" })
+        ]),
+        el("h2", { class: "jg-q", id: "jgClinicQ", text: it.q })
+      ]));
+      var opts = el("div", { class: "jg-opts" });
+      it.choices.forEach(function (c, oi) {
+        var answered = cl.picked !== null;
+        var cls = "jg-opt";
+        if (answered && oi === it.answer) cls += " is-correct";
+        if (answered && cl.picked === oi && oi !== it.answer) cls += " is-wrong";
+        opts.appendChild(el("button", {
+          class: cls, type: "button", id: "jgClinicOpt-" + oi, disabled: answered ? true : null,
+          on: { click: function () { jgClinicPick(oi); } }
+        }, [el("span", { class: "jg-opt-no", text: String.fromCharCode(65 + oi) }), el("span", { class: "jg-opt-text", text: c })]));
+      });
+      wrap.appendChild(opts);
+      if (cl.picked !== null) {
+        var ok = cl.picked === it.answer;
+        wrap.appendChild(el("div", { class: "jg-verdict " + (ok ? "is-right" : "is-bad"), id: "jgClinicVerdict" }, [
+          el("b", { text: ok ? "✓ 맞았어요!" : "✗ 정답은 " + it.choices[it.answer] }),
+          el("p", { text: it.why })
+        ]));
+        wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "jgClinicNext", on: { click: jgClinicNext } }, [cl.idx + 1 >= cl.items.length ? "채점하기" : "다음 문제 →"]));
+      }
+      return wrap;
+    }
+
+    var res = cl.result;
+    if (res.passed) {
+      wrap.appendChild(el("section", { class: "card jg-result is-pass", id: "jgClinicDone" }, [
+        el("p", { class: "jg-result-kicker", text: "약점 클리닉" }),
+        el("p", { class: "jg-result-score", text: res.right + " / " + res.total + " 통과!" }),
+        el("p", { class: "jg-result-line", text: "어휘·문법·독해·쓰기 — 틀린 유형을 모두 보완했어요. +8 XP · 유형마다 +2포인트" })
+      ]));
+      wrap.appendChild(jgWingCard());
+      wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "jgClinicHome", on: { click: function () { UI.jeongijo.clinic = null; openJeongijo(); } } }, ["정이조 홈으로 →"]));
+    } else {
+      wrap.appendChild(el("section", { class: "card jg-result is-fail", id: "jgClinicDone" }, [
+        el("p", { class: "jg-result-kicker", text: "약점 클리닉" }),
+        el("p", { class: "jg-result-score", text: res.right + " / " + res.total }),
+        el("p", { class: "jg-result-line", text: "조금 아쉬워요. " + (res.wrongTypes.length ? JI().typeSummary(res.wrongTypes) + " 유형을 한 번 더 보완해요." : "한 번 더 도전해요.") })
+      ]));
+      var acts = el("div", { class: "jg-result-acts" }, [
+        el("button", { class: "btn btn-primary btn-wide", type: "button", id: "jgClinicRetry", on: { click: jgClinicRetry } }, ["다시 도전"]),
+        el("button", { class: "btn btn-ghost btn-wide", type: "button", id: "jgClinicHome", on: { click: function () { UI.jeongijo.clinic = null; openJeongijo(); } } }, ["정이조 홈으로"])
+      ]);
+      wrap.appendChild(acts);
+    }
+    return wrap;
+  }
+
+  /* ---------- 뇌새김: 그림 연상 · 발음 파형 · 12×10 엔진 ---------- */
+  function nsState() {
+    if (!UI.noesegim) {
+      UI.noesegim = { tab: "cards", cardIdx: 0, match: null, waveIdx: 0, waveMine: null, waveResult: null, waveStatus: "idle", waveSource: "", verb: "get", prep: "up", quiz: null };
+    }
+    return UI.noesegim;
+  }
+
+  function openNoesegim(tab) {
+    Speech.stop(); VoiceRec.stop(); OutRec.stop(); v20StopRecog();
+    var st = nsState();
+    if (typeof tab === "string") st.tab = tab;
+    UI.view = "noesegim";
+    if (st.tab === "cards") {
+      var c = NSG().CARDS[C.clamp(st.cardIdx || 0, 0, NSG().CARDS.length - 1)];
+      if (c) S.noesegim.cardSeen(c.id);
+    }
+    render();
+  }
+
+  function nsCardMove(d) {
+    var st = nsState();
+    st.cardIdx = C.clamp((st.cardIdx || 0) + d, 0, NSG().CARDS.length - 1);
+    S.noesegim.cardSeen(NSG().CARDS[st.cardIdx].id);
+    Speech.stop();
+    beep("tap");
+    render();
+  }
+
+  function nsStartMatch() {
+    var st = nsState();
+    st.match = { qs: NSG().matchQuiz(4), idx: 0, picked: null, answers: [], right: 0, done: false };
+    UI.view = "noesegimMatch";
+    render();
+  }
+
+  function nsMatchPick(oi) {
+    var st = nsState();
+    var m = st.match;
+    if (!m || m.done || m.picked !== null) return;
+    m.picked = oi;
+    m.answers[m.idx] = oi;
+    if (oi === m.qs[m.idx].answer) { m.right += 1; beep("correct"); }
+    else beep("wrong");
+    render();
+  }
+
+  function nsMatchNext() {
+    var st = nsState();
+    var m = st.match;
+    if (!m || m.done) return;
+    if (m.picked === null) { toast("그림에 맞는 문장을 먼저 골라 주세요."); return; }
+    if (m.idx + 1 >= m.qs.length) {
+      m.done = true;
+      S.noesegim.matchDone(m.right, m.qs.length);
+      S.addXp(6);
+      beep("win");
+      if (m.right >= 3) confetti();
+      toast("그림↔문장 짝맞추기 완료 · " + m.right + " / " + m.qs.length + " (+6 XP)");
+      render();
+      return;
+    }
+    m.idx += 1;
+    m.picked = null;
+    render();
+  }
+
+  function nsWaveSelect(i) {
+    var st = nsState();
+    st.waveIdx = C.clamp(Number(i) || 0, 0, NSG().WAVE_ITEMS.length - 1);
+    st.waveMine = null;
+    st.waveResult = null;
+    st.waveSource = "";
+    st.waveStatus = "idle";
+    Speech.stop();
+    render();
+  }
+
+  function nsWaveApply(mine, seconds, source) {
+    var st = nsState();
+    var item = NSG().WAVE_ITEMS[st.waveIdx || 0];
+    var native = NSG().nativeWave(item.text);
+    var res = NSG().compareWaves(native, mine, seconds, item.text);
+    st.waveMine = mine;
+    st.waveResult = res;
+    st.waveSource = source;
+    st.waveStatus = "idle";
+    S.noesegim.waveResult({ overall: res.overall, stress: res.stress, rhythm: res.rhythm, speed: res.speed, text: item.text });
+    S.addXp(5);
+    beep(res.overall >= 75 ? "win" : "tap");
+    toast(source === "sim" ? "마이크 대신 시뮬레이션 파형으로 비교했어요 · " + res.overall + "점" : "파형 비교 완료 · " + res.overall + "점");
+    render();
+  }
+
+  function nsWaveSim() {
+    var st = nsState();
+    var item = NSG().WAVE_ITEMS[st.waveIdx || 0];
+    var tries = S.noesegim.waveStats().tries || 0;
+    var variant = 2 + (tries % 4);
+    var mine = NSG().simulateMine(item.text, variant);
+    var sec = NSG().simulateSeconds(item.text, variant);
+    nsWaveApply(mine, sec, "sim");
+  }
+
+  /** 이 기기에서 마이크 파형을 실시간으로 받아옵니다. (안 되면 cb(false)) */
+  function nsTryMic(cb) {
+    var md = global.navigator && global.navigator.mediaDevices;
+    var Ctor = global.AudioContext || global.webkitAudioContext;
+    if (!md || typeof md.getUserMedia !== "function" || !Ctor) { cb(false); return; }
+    try {
+      md.getUserMedia({ audio: true }).then(function (stream) {
+        try {
+          var ac = new Ctor();
+          var src = ac.createMediaStreamSource(stream);
+          var analyser = ac.createAnalyser();
+          analyser.fftSize = 64;
+          src.connect(analyser);
+          var data = new Uint8Array(analyser.frequencyBinCount);
+          var samples = [];
+          var t0 = Date.now();
+          var iv = setInterval(function () {
+            analyser.getByteFrequencyData(data);
+            var sum = 0;
+            for (var i = 0; i < data.length; i++) sum += data[i];
+            samples.push(Math.min(1, sum / (data.length * 150)));
+            if (samples.length >= 32) {
+              clearInterval(iv);
+              var sec = Math.max(0.4, (Date.now() - t0) / 1000);
+              try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* noop */ }
+              try { ac.close(); } catch (e2) { /* noop */ }
+              cb(true, samples, sec);
+            }
+          }, 55);
+        } catch (e) {
+          try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e3) { /* noop */ }
+          cb(false);
+        }
+      }).catch(function () { cb(false); });
+    } catch (e) { cb(false); }
+  }
+
+  function nsWaveRec() {
+    var st = nsState();
+    if (st.waveStatus === "rec") return;
+    st.waveStatus = "rec";
+    render();
+    nsTryMic(function (ok, samples, sec) {
+      st.waveStatus = "idle";
+      if (!ok || !samples || !samples.length) { nsWaveSim(); return; }
+      nsWaveApply(samples, sec, "mic");
+    });
+  }
+
+  function nsPickCombo(verb, prep) {
+    var st = nsState();
+    st.verb = verb;
+    st.prep = prep;
+    beep("tap");
+    render();
+  }
+
+  function nsLearnCombo() {
+    var st = nsState();
+    S.noesegim.learnCombo(st.verb + " " + st.prep);
+    beep("correct");
+    toast("'" + st.verb + " " + st.prep + "' 학습함에 담았어요");
+    render();
+  }
+
+  function nsQuizStart() {
+    var st = nsState();
+    st.quiz = { qs: NSG().quizDeck(5, { verb: st.verb }), idx: 0, picked: null, answers: [], right: 0, done: false };
+    UI.view = "noesegimQuiz";
+    render();
+  }
+
+  function nsQuizPick(oi) {
+    var st = nsState();
+    var q = st.quiz;
+    if (!q || q.done || q.picked !== null) return;
+    q.picked = oi;
+    q.answers[q.idx] = oi;
+    if (oi === q.qs[q.idx].answer) { q.right += 1; beep("correct"); }
+    else beep("wrong");
+    render();
+  }
+
+  function nsQuizNext() {
+    var st = nsState();
+    var q = st.quiz;
+    if (!q || q.done) return;
+    if (q.picked === null) { toast("보기를 먼저 골라 주세요."); return; }
+    if (q.idx + 1 >= q.qs.length) {
+      q.done = true;
+      S.noesegim.engineQuiz(q.qs.length, q.right);
+      S.addXp(6);
+      beep("win");
+      if (q.right >= 4) confetti();
+      toast("동사×전치사 퀴즈 완료 · " + q.right + " / " + q.qs.length + " (+6 XP)");
+      render();
+      return;
+    }
+    q.idx += 1;
+    q.picked = null;
+    render();
+  }
+
+  function viewNoesegim() {
+    var st = nsState();
+    var N = NSG();
+    var wrap = el("div", { class: "view view-noesegim" });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("🧠 뇌새김 그림·파형", "그림 연상 카드로 눈을 깨우고, 원어민 발음 파형과 내 파형을 비교해 강세·억양·속도를 잡고, 12동사×10전치사 문장 엔진으로 입으로 말해요."));
+
+    var tabs = el("div", { class: "ns-tabs", role: "tablist", "aria-label": "뇌새김 메뉴" });
+    [
+      { id: "cards", emoji: "🖼️", ko: "그림 연상 카드" },
+      { id: "wave", emoji: "🌊", ko: "발음 파형 비교" },
+      { id: "engine", emoji: "🧩", ko: "동사×전치사 엔진" }
+    ].forEach(function (t) {
+      var on = st.tab === t.id;
+      tabs.appendChild(el("button", {
+        class: "ns-tab" + (on ? " is-active" : ""), type: "button", role: "tab", id: "nsTab-" + t.id,
+        "aria-selected": on ? "true" : "false",
+        on: { click: function () { openNoesegim(t.id); } }
+      }, [el("span", { class: "ns-tab-emoji", text: t.emoji }), el("span", { class: "ns-tab-ko", text: t.ko })]));
+    });
+    wrap.appendChild(tabs);
+
+    if (st.tab === "wave") wrap.appendChild(nsWaveTab());
+    else if (st.tab === "engine") wrap.appendChild(nsEngineTab());
+    else wrap.appendChild(nsCardsTab());
+    return wrap;
+  }
+
+  function nsCardsTab() {
+    var st = nsState();
+    var N = NSG();
+    var idx = C.clamp(st.cardIdx || 0, 0, N.CARDS.length - 1);
+    var c = N.CARDS[idx];
+    var box = el("div", { class: "ns-tab-body ns-cards" });
+
+    var ms = S.noesegim.matchStats();
+    box.appendChild(el("section", { class: "card ns-summary" }, [
+      el("div", { class: "ns-summary-row" }, [
+        el("div", { class: "ns-summary-main" }, [el("b", { text: S.noesegim.cardSeenCount() + " / " + N.CARDS.length }), el("span", { text: "본 그림 카드" })]),
+        el("div", { class: "ns-summary-side" }, [el("b", { text: ms.best + " / " + (ms.last ? ms.last.total : 4) }), el("span", { text: "짝맞추기 최고" })]),
+        el("div", { class: "ns-summary-side" }, [el("b", { text: String(S.noesegim.learnedCount()) + " / " + N.COMBOS_LIST.length }), el("span", { text: "학습한 조합" })])
+      ])
+    ]));
+
+    box.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "듀얼 코딩 그림 연상 카드" }),
+      el("span", { class: "section-right", text: (idx + 1) + " / " + N.CARDS.length })
+    ]));
+
+    var card = el("section", { class: "card ns-card", id: "nsCard" }, [
+      el("div", { class: "ns-scene", id: "nsScene", html: c.svg }),
+      el("p", { class: "ns-cue", text: "그림 단서 · " + c.cue }),
+      el("div", { class: "ns-word-row" }, [
+        el("h2", { class: "ns-word", id: "nsCardWord", text: c.word }),
+        el("span", { class: "ns-ko", text: c.ko })
+      ]),
+      el("p", { class: "ns-sentence", id: "nsCardSentence", lang: "en", text: c.sentence }),
+      el("p", { class: "ns-sentence-ko", text: c.sentenceKo }),
+      el("div", { class: "ns-audio" }, [
+        el("button", { class: "btn btn-blue btn-small", type: "button", id: "nsCardPlay", on: { click: function () { Speech.speak(c.word + ". " + c.sentence, "en-US", 0.95); } } }, [icon("speaker", "btn-ico"), "듣기"]),
+        el("button", { class: "btn btn-ghost btn-small", type: "button", id: "nsCardSlow", on: { click: function () { Speech.speak(c.sentence, "en-US", 0.62); } } }, [icon("slow", "btn-ico"), "천천히"])
+      ]),
+      el("div", { class: "ns-nav-acts" }, [
+        el("button", { class: "btn btn-ghost btn-small", type: "button", id: "nsCardPrev", on: { click: function () { nsCardMove(-1); } } }, ["← 이전"]),
+        el("button", { class: "btn btn-ghost btn-small", type: "button", id: "nsCardSeenBtn", on: { click: function () { S.noesegim.cardSeen(c.id); toast("그림 카드 '" + c.word + "' 봤어요 ✓"); render(); } } }, ["봤어요 ✓"]),
+        el("button", { class: "btn btn-primary btn-small", type: "button", id: "nsCardNext", on: { click: function () { nsCardMove(1); } } }, ["다음 →"])
+      ])
+    ]);
+    box.appendChild(card);
+
+    box.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "nsMatchStart", on: { click: nsStartMatch } }, ["🖼️ 그림↔문장 짝맞추기 퀴즈 (4문항)"]));
+    box.appendChild(el("p", { class: "speech-note", text: "그림을 먼저 보고 문장을 떠올린 뒤, 낱말과 문장을 소리 내어 읽어요. '그림↔문장 짝맞추기'는 그림만 보고 알맞은 문장을 고르는 퀴즈예요." }));
+    return box;
+  }
+
+  function nsWaveTab() {
+    var st = nsState();
+    var N = NSG();
+    var idx = C.clamp(st.waveIdx || 0, 0, N.WAVE_ITEMS.length - 1);
+    var item = N.WAVE_ITEMS[idx];
+    var native = N.nativeWave(item.text);
+    var pat = N.stressPattern(item.text);
+    var ws = S.noesegim.waveStats();
+    var box = el("div", { class: "ns-tab-body ns-wave" });
+
+    box.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "실시간 발음 파형 비교" }),
+      el("span", { class: "section-right", text: "최고 " + (ws.best || 0) + "점 · " + (ws.tries || 0) + "회" })
+    ]));
+
+    var chips = el("div", { class: "ns-wave-chips" });
+    N.WAVE_ITEMS.forEach(function (w, i) {
+      var on = i === idx;
+      chips.appendChild(el("button", {
+        class: "ns-wave-chip" + (on ? " is-active" : ""), type: "button", id: "nsWaveItem-" + i,
+        "aria-pressed": on ? "true" : "false",
+        on: { click: function () { nsWaveSelect(i); } }
+      }, [(i + 1) + ". " + N.wordTokens(w.text).slice(0, 3).join(" ") + "…"]));
+    });
+    box.appendChild(chips);
+
+    box.appendChild(el("section", { class: "card ns-wave-card" }, [
+      el("p", { class: "ns-wave-text", lang: "en", text: item.text }),
+      el("p", { class: "ns-wave-ko", text: item.ko }),
+      el("div", { class: "ns-stress" }, pat.map(function (p) {
+        return el("span", { class: "ns-syl" + (p.strong ? " is-strong" : ""), text: p.w });
+      })),
+      el("p", { class: "ns-wave-tip", text: "💡 " + item.tip })
+    ]));
+
+    var cmp = el("div", { class: "ns-waves" });
+    var nativeSvg = N.waveSvg(native, { tone: "#1cb0f6", label: "원어민 기준 파형" });
+    cmp.appendChild(el("section", { class: "card ns-wave-panel ns-native", id: "nsNativePanel" }, [
+      el("div", { class: "ns-wave-panel-top" }, [
+        el("b", { text: "🎙 원어민 기준 파형" }),
+        el("span", { text: "약 " + N.nativeSeconds(item.text) + "초 · 굵은 낱말에 강세" })
+      ]),
+      el("div", { class: "ns-wave-svg-wrap", id: "nsNativeWave", html: nativeSvg }),
+      el("button", { class: "btn btn-blue btn-small btn-wide", type: "button", id: "nsWavePlay", on: { click: function () { Speech.speak(item.text, "en-US", 0.92); } } }, [icon("speaker", "btn-ico"), "원어민 발음 듣기"])
+    ]));
+    var mineSvg = st.waveMine ? N.waveSvg(st.waveMine, { tone: "#ff9600", label: "내 발음 파형" }) : "";
+    cmp.appendChild(el("section", { class: "card ns-wave-panel ns-mine", id: "nsMinePanel" }, [
+      el("div", { class: "ns-wave-panel-top" }, [
+        el("b", { text: "🎤 내 발음 파형" }),
+        el("span", { text: st.waveMine ? (st.waveSource === "sim" ? "시뮬레이션 파형" : "마이크 녹음 파형") : "아직 녹음하지 않았어요" })
+      ]),
+      el("div", { class: "ns-wave-svg-wrap" + (st.waveMine ? "" : " is-empty"), id: "nsMineWave", html: mineSvg }, st.waveMine ? null : [el("span", { class: "ns-mine-empty", text: "🎤 녹음해서 비교를 누르거나, 아래 시뮬레이션으로 먼저 체험해 보세요." })])
+    ]));
+    box.appendChild(cmp);
+
+    box.appendChild(el("div", { class: "ns-wave-acts" }, [
+      el("button", { class: "btn btn-primary btn-wide", type: "button", id: "nsWaveRec", on: { click: nsWaveRec } }, [st.waveStatus === "rec" ? "🎤 듣는 중…" : "🎤 녹음해서 비교"]),
+      el("button", { class: "btn btn-ghost btn-wide", type: "button", id: "nsWaveSim", on: { click: nsWaveSim } }, ["▶ 시뮬레이션 파형으로 비교"])
+    ]));
+
+    if (st.waveResult) {
+      var r = st.waveResult;
+      var res = el("section", { class: "card ns-wave-result", id: "nsWaveResult" }, [
+        el("div", { class: "ns-wr-head" }, [
+          el("b", { class: "ns-wr-label", text: "파형 비교 결과" }),
+          el("span", { class: "ns-wr-score", id: "nsWaveOverall", text: r.overall + "점 · " + r.grade })
+        ])
+      ]);
+      [
+        { ko: "강세", v: r.stress, emoji: "💪" },
+        { ko: "억양", v: r.rhythm, emoji: "〰️" },
+        { ko: "속도", v: r.speed, emoji: "⏱" }
+      ].forEach(function (row) {
+        res.appendChild(el("div", { class: "ns-wr-row" }, [
+          el("span", { class: "ns-wr-name", text: row.emoji + " " + row.ko }),
+          bar(row.v, row.v >= 80 ? "green" : row.v >= 60 ? "blue" : "orange"),
+          el("b", { class: "ns-wr-num", text: String(row.v) })
+        ]));
+      });
+      r.tips.forEach(function (t) { res.appendChild(el("p", { class: "ns-wave-tip", text: "🎯 " + t })); });
+      res.appendChild(el("p", { class: "ns-wr-meta", text: "원어민 " + r.nativeSeconds + "초 · 나 " + r.seconds + "초 · " + (st.waveSource === "mic" ? "마이크 녹음" : "시뮬레이션") }));
+      box.appendChild(res);
+    }
+
+    box.appendChild(el("p", { class: "speech-note", text: "마이크를 쓸 수 있으면(https · 권한 허용) 실제 목소리 파형을 실시간으로 그려요. 아이폰 홈 화면 앱·헤드리스처럼 마이크가 막힌 곳에서는 '시뮬레이션 파형'으로 같은 비교와 코칭을 체험할 수 있어요." }));
+    return box;
+  }
+
+  function nsEngineTab() {
+    var st = nsState();
+    var N = NSG();
+    var v = st.verb || "get";
+    var p = st.prep || "up";
+    var c = N.combo(v, p);
+    var learned = S.noesegim.comboLearned(c.key);
+    var qstat = S.get().noesegim.engine.quiz;
+    var box = el("div", { class: "ns-tab-body ns-engine" });
+
+    box.appendChild(el("section", { class: "card ns-summary" }, [
+      el("div", { class: "ns-summary-row" }, [
+        el("div", { class: "ns-summary-main" }, [el("b", { text: S.noesegim.learnedCount() + " / " + N.COMBOS_LIST.length }), el("span", { text: "학습한 조합" })]),
+        el("div", { class: "ns-summary-side" }, [el("b", { text: N.VERBS.length + " × " + N.PREPS.length }), el("span", { text: "문장 엔진" })]),
+        el("div", { class: "ns-summary-side" }, [el("b", { text: qstat.tries ? Math.round((qstat.right / qstat.tries) * 100) + "%" : "—" }), el("span", { text: "퀴즈 정답률" })])
+      ])
+    ]));
+
+    box.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "① 동사 12개" }),
+      el("span", { class: "section-right", text: "누르면 조합이 바뀌어요" })
+    ]));
+    var vgrid = el("div", { class: "ns-verbs" });
+    N.VERBS.forEach(function (x) {
+      vgrid.appendChild(el("button", {
+        class: "ns-verb" + (x.id === v ? " is-active" : ""), type: "button", id: "nsVerb-" + x.id,
+        "aria-pressed": x.id === v ? "true" : "false",
+        on: { click: function () { nsPickCombo(x.id, p); } }
+      }, [el("span", { class: "ns-verb-emoji", text: x.emoji }), el("b", { text: x.id })]));
+    });
+    box.appendChild(vgrid);
+
+    box.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "② 전치사 10개" }),
+      el("span", { class: "section-right", text: "전치사의 핵심 그림" })
+    ]));
+    var pgrid = el("div", { class: "ns-preps" });
+    N.PREPS.forEach(function (x) {
+      pgrid.appendChild(el("button", {
+        class: "ns-prep" + (x.id === p ? " is-active" : ""), type: "button", id: "nsPrep-" + x.id,
+        "aria-pressed": x.id === p ? "true" : "false",
+        on: { click: function () { nsPickCombo(v, x.id); } }
+      }, [el("span", { class: "ns-prep-emoji", text: x.emoji }), el("b", { text: x.id }), el("span", { class: "ns-prep-ko", text: x.ko })]));
+    });
+    box.appendChild(pgrid);
+
+    var comboCard = el("section", { class: "card ns-combo" + (learned ? " is-learned" : ""), id: "nsCombo" }, [
+      el("div", { class: "ns-combo-top" }, [
+        el("h2", { class: "ns-combo-label", id: "nsComboLabel", text: c.label }),
+        el("span", { class: "ns-combo-badge", text: learned ? "✓ 학습함" : (c.rare ? "드문 조합" : "자주 씀") })
+      ]),
+      el("p", { class: "ns-combo-ko", id: "nsComboKo", text: c.ko }),
+      el("p", { class: "ns-combo-ex", id: "nsComboEn", lang: "en", text: c.en }),
+      el("p", { class: "ns-combo-exko", text: c.exKo }),
+      c.note ? el("p", { class: "ns-combo-note", text: "ℹ️ " + c.note }) : null,
+      el("div", { class: "ns-audio" }, [
+        el("button", { class: "btn btn-blue btn-small", type: "button", id: "nsComboPlay", on: { click: function () { Speech.speak(c.label + ". " + c.en, "en-US", 0.95); } } }, [icon("speaker", "btn-ico"), "듣기"]),
+        el("button", { class: "btn btn-ghost btn-small", type: "button", id: "nsComboSlow", on: { click: function () { Speech.speak(c.en, "en-US", 0.62); } } }, [icon("slow", "btn-ico"), "천천히"])
+      ]),
+      el("div", { class: "ns-combo-acts" }, [
+        el("button", { class: "btn " + (learned ? "btn-ghost" : "btn-primary") + " btn-small", type: "button", id: "nsComboLearn", on: { click: nsLearnCombo } }, [learned ? "✓ 학습함" : "학습함에 담기"]),
+        el("button", { class: "btn btn-blue btn-small", type: "button", id: "nsQuizStart", on: { click: nsQuizStart } }, ["🎤 말하기 퀴즈 · " + v])
+      ])
+    ]);
+    box.appendChild(comboCard);
+
+    box.appendChild(el("p", { class: "speech-note", text: "동사(get, take, make…)와 전치사(in, on, up…)를 눌러 120가지 조합의 뜻·예문을 듣고, '말하기 퀴즈'로 뜻에 맞는 조합을 골라 소리 내어 말해요." }));
+    return box;
+  }
+
+  function viewNoesegimMatch() {
+    var st = nsState();
+    var m = st.match;
+    var wrap = el("div", { class: "view view-ns-match" });
+    if (!m || !m.qs || !m.qs.length) { UI.view = "noesegim"; return viewNoesegim(); }
+    wrap.appendChild(el("div", { class: "jg-top" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "nsMatchQuit", on: { click: function () { openNoesegim("cards"); } } }, ["← 그림 카드"]),
+      el("span", { class: "jg-clinic-badge", text: "🖼️ 그림↔문장 짝맞추기" }),
+      el("span", { class: "jg-prog", text: m.done ? "결과" : (m.idx + 1) + " / " + m.qs.length })
+    ]));
+    if (m.done) {
+      wrap.appendChild(el("section", { class: "card jg-result " + (m.right >= 3 ? "is-pass" : "is-fail"), id: "nsMatchDone" }, [
+        el("p", { class: "jg-result-kicker", text: "그림↔문장 짝맞추기" }),
+        el("p", { class: "jg-result-score", text: m.right + " / " + m.qs.length }),
+        el("p", { class: "jg-result-line", text: m.right >= 3 ? "그림을 문장으로 잘 옮겼어요! +6 XP" : "한 번 더 보면 그림과 문장이 더 잘 이어져요. +6 XP" })
+      ]));
+      wrap.appendChild(el("div", { class: "jg-result-acts" }, [
+        el("button", { class: "btn btn-primary btn-wide", type: "button", id: "nsMatchAgain", on: { click: nsStartMatch } }, ["다시 풀기"]),
+        el("button", { class: "btn btn-ghost btn-wide", type: "button", id: "nsMatchBack", on: { click: function () { openNoesegim("cards"); } } }, ["그림 카드로"])
+      ]));
+      return wrap;
+    }
+    var q = m.qs[m.idx];
+    wrap.appendChild(bar(C.percent(m.idx, m.qs.length), "purple"));
+    wrap.appendChild(el("section", { class: "card ns-match-card" }, [
+      el("div", { class: "ns-scene", id: "nsMatchScene", html: q.svg }),
+      el("p", { class: "ns-cue", text: "그림 단서 · " + q.cue }),
+      el("h2", { class: "ns-match-prompt", id: "nsMatchPrompt", text: q.prompt })
+    ]));
+    var opts = el("div", { class: "ns-match-opts" });
+    q.options.forEach(function (o, oi) {
+      var answered = m.picked !== null;
+      var cls = "ns-match-opt";
+      if (answered && oi === q.answer) cls += " is-correct";
+      if (answered && m.picked === oi && oi !== q.answer) cls += " is-wrong";
+      opts.appendChild(el("button", {
+        class: cls, type: "button", id: "nsMatchOpt-" + oi, disabled: answered ? true : null,
+        on: { click: function () { nsMatchPick(oi); } }
+      }, [el("span", { class: "ch-opt-mark", text: String.fromCharCode(65 + oi) }), el("span", { class: "ch-opt-text", lang: "en", text: o.sentence })]));
+    });
+    wrap.appendChild(opts);
+    if (m.picked !== null) {
+      var ok = m.picked === q.answer;
+      var cc = NSG().cardById(q.cardId);
+      wrap.appendChild(el("div", { class: "jg-verdict " + (ok ? "is-right" : "is-bad"), id: "nsMatchVerdict" }, [
+        el("b", { text: ok ? "✓ 맞았어요!" : "✗ 정답은 " + q.options[q.answer].sentence }),
+        el("p", { text: cc.word + " (" + cc.ko + ") — " + cc.sentenceKo })
+      ]));
+      wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "nsMatchNext", on: { click: nsMatchNext } }, [m.idx + 1 >= m.qs.length ? "결과 보기" : "다음 그림 →"]));
+    }
+    return wrap;
+  }
+
+  function viewNoesegimQuiz() {
+    var st = nsState();
+    var q = st.quiz;
+    var wrap = el("div", { class: "view view-ns-quiz" });
+    if (!q || !q.qs || !q.qs.length) { UI.view = "noesegim"; return viewNoesegim(); }
+    wrap.appendChild(el("div", { class: "jg-top" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "nsQuizQuit", on: { click: function () { openNoesegim("engine"); } } }, ["← 문장 엔진"]),
+      el("span", { class: "jg-clinic-badge", text: "🎤 " + st.verb + " 말하기 퀴즈" }),
+      el("span", { class: "jg-prog", text: q.done ? "결과" : (q.idx + 1) + " / " + q.qs.length })
+    ]));
+    if (q.done) {
+      wrap.appendChild(el("section", { class: "card jg-result " + (q.right >= 4 ? "is-pass" : "is-fail"), id: "nsQuizDone" }, [
+        el("p", { class: "jg-result-kicker", text: st.verb + " × 전치사 말하기 퀴즈" }),
+        el("p", { class: "jg-result-score", text: q.right + " / " + q.qs.length }),
+        el("p", { class: "jg-result-line", text: q.right >= 4 ? "동사와 전치사 조합을 잘 익혔어요! +6 XP" : "예문을 한 번 더 듣고 도전해 봐요. +6 XP" })
+      ]));
+      wrap.appendChild(el("div", { class: "jg-result-acts" }, [
+        el("button", { class: "btn btn-primary btn-wide", type: "button", id: "nsQuizAgain", on: { click: nsQuizStart } }, ["다시 풀기"]),
+        el("button", { class: "btn btn-ghost btn-wide", type: "button", id: "nsQuizBack", on: { click: function () { openNoesegim("engine"); } } }, ["문장 엔진으로"])
+      ]));
+      return wrap;
+    }
+    var it = q.qs[q.idx];
+    wrap.appendChild(bar(C.percent(q.idx, q.qs.length), "purple"));
+    wrap.appendChild(el("section", { class: "card jg-qcard" }, [
+      el("div", { class: "jg-qtop" }, [el("span", { class: "jg-type jg-t-purple", text: "🎤 말하기 퀴즈 · " + st.verb }) ]),
+      el("h2", { class: "jg-q", id: "nsQuizQ", text: it.prompt })
+    ]));
+    var opts = el("div", { class: "ns-quiz-opts" });
+    it.options.forEach(function (o, oi) {
+      var answered = q.picked !== null;
+      var cls = "ns-quiz-opt";
+      if (answered && oi === it.answer) cls += " is-correct";
+      if (answered && q.picked === oi && oi !== it.answer) cls += " is-wrong";
+      opts.appendChild(el("button", {
+        class: cls, type: "button", id: "nsQuizOpt-" + oi, disabled: answered ? true : null,
+        on: { click: function () { nsQuizPick(oi); } }
+      }, [el("span", { class: "ch-opt-mark", text: String.fromCharCode(65 + oi) }), el("b", { class: "ns-quiz-label", text: o.label })]));
+    });
+    wrap.appendChild(opts);
+    if (q.picked !== null) {
+      var ok = q.picked === it.answer;
+      var correctKey = (function () {
+        // 정답 보기의 key를 찾는다
+        var qq = q.qs[q.idx];
+        var all = NSG().COMBOS_LIST;
+        var label = qq.options[qq.answer].label;
+        for (var i = 0; i < all.length; i++) if (all[i].label === label) return all[i];
+        return all[0];
+      })();
+      wrap.appendChild(el("div", { class: "jg-verdict " + (ok ? "is-right" : "is-bad"), id: "nsQuizVerdict" }, [
+        el("b", { text: ok ? "✓ 맞았어요! " + correctKey.label : "✗ 정답은 " + correctKey.label }),
+        el("p", { text: correctKey.ko + " — " + correctKey.en + " (" + correctKey.exKo + ")" })
+      ]));
+      wrap.appendChild(el("button", { class: "btn btn-blue btn-wide", type: "button", id: "nsQuizPlay", on: { click: function () { Speech.speak(correctKey.label + ". " + correctKey.en, "en-US", 0.95); } } }, [icon("speaker", "btn-ico"), "정답 예문 듣고 따라 말하기"]));
+      wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "nsQuizNext", on: { click: nsQuizNext } }, [q.idx + 1 >= q.qs.length ? "결과 보기" : "다음 문제 →"]));
+    }
+    return wrap;
+  }
+
+
   /* ---------- 탭바 ---------- */
   var TABS = [
     { id: "today", label: "오늘", icon: "home" },
@@ -12557,7 +13995,8 @@
   function immersiveView() {
     return ["lesson", "run", "report", "reader", "readerQuiz", "chainDrill", "pronDrill", "dictation", "shadow",
       "sorituneListen", "sorituneBlock", "sorituneEar", "sheet", "sip", "sipResult", "roleplayTalk",
-      "bizDrill", "bibleLearn", "kessamItem", "nodetourPrint", "speakupRun"].indexOf(UI.view) >= 0;
+      "bizDrill", "bibleLearn", "kessamItem", "nodetourPrint", "speakupRun",
+      "jeongijoReview", "jeongijoClinic", "noesegimMatch", "noesegimQuiz"].indexOf(UI.view) >= 0;
   }
 
   function goTab(id) {
@@ -12596,6 +14035,9 @@
     else if (UI.view === "sorituneListen" || UI.view === "sorituneBlock" || UI.view === "sorituneEar") UI.view = "soritune";
     else if (UI.view === "roleplayTalk") UI.view = (UI.rpRun && UI.rpRun.mate) ? "mate" : "roleplay";
     else if (UI.view === "speakupRun") { suClearTimer(); UI.suRun = null; UI.view = "speakup"; }
+    else if (UI.view === "jeongijoReview") { jgClearTimer(); if (UI.jeongijo) UI.jeongijo.phase = "idle"; UI.view = "jeongijo"; }
+    else if (UI.view === "jeongijoClinic") { if (UI.jeongijo) UI.jeongijo.clinic = null; UI.view = "jeongijo"; }
+    else if (UI.view === "noesegimMatch" || UI.view === "noesegimQuiz") UI.view = "noesegim";
     else if (UI.view === "bizDrill") { UI.biz = null; UI.view = "biz"; }
     else if (UI.view === "bibleLearn") { UI.bibleRun = null; UI.view = "bible"; }
     else UI.view = "today";
@@ -12715,6 +14157,14 @@
     else if (UI.view === "briefingTalk") node = viewBriefingTalk();
     else if (UI.view === "speakup") node = viewSpeakUp();
     else if (UI.view === "speakupRun") node = viewSpeakUpRun();
+    else if (UI.view === "chosen") node = viewChosen();
+    else if (UI.view === "chosenTopic") node = viewChosenTopic();
+    else if (UI.view === "jeongijo") node = viewJeongijo();
+    else if (UI.view === "jeongijoReview") node = viewJeongijoReview();
+    else if (UI.view === "jeongijoClinic") node = viewJeongijoClinic();
+    else if (UI.view === "noesegim") node = viewNoesegim();
+    else if (UI.view === "noesegimMatch") node = viewNoesegimMatch();
+    else if (UI.view === "noesegimQuiz") node = viewNoesegimQuiz();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -12751,6 +14201,9 @@
       if (hash === "ringle") UI.view = "ringle";
       if (hash === "briefing") UI.view = "briefing";
       if (hash === "speakup") UI.view = "speakup";
+      if (hash === "chosen") UI.view = "chosen";
+      if (hash === "jeongijo") UI.view = "jeongijo";
+      if (hash === "noesegim") UI.view = "noesegim";
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {
@@ -12912,6 +14365,41 @@
     speakSpeed: suSpeed,
     speakFinish: suFinish,
     speakupStats: function () { return S.ringle.speakStats(); },
+    openChosen: openChosen,
+    openChosenTopic: openChosenTopic,
+    chosenStep: chosenGoStep,
+    chosenState: function () { return chosenState(); },
+    chosenVocabMove: chosenVocabMove,
+    chosenLearnVocab: chosenLearnVocab,
+    chosenAnswer: chosenAnswer,
+    chosenSpeakDone: chosenSpeakDone,
+    chosenEssaySubmit: chosenSubmitEssay,
+    openJeongijo: openJeongijo,
+    jgStart: jgStart,
+    jgPick: jgPick,
+    jgNext: jgNext,
+    jgSubmit: jgSubmit,
+    jgTick: jgTick,
+    jgOpenClinic: jgOpenClinic,
+    jgClinicPick: jgClinicPick,
+    jgClinicNext: jgClinicNext,
+    jgClinicFinish: jgClinicFinish,
+    jgClinicRetry: jgClinicRetry,
+    jgState: function () { return UI.jeongijo; },
+    openNoesegim: openNoesegim,
+    nsCardMove: nsCardMove,
+    nsStartMatch: nsStartMatch,
+    nsMatchPick: nsMatchPick,
+    nsMatchNext: nsMatchNext,
+    nsWaveSelect: nsWaveSelect,
+    nsWaveSim: nsWaveSim,
+    nsWaveRec: nsWaveRec,
+    nsPickCombo: nsPickCombo,
+    nsLearnCombo: nsLearnCombo,
+    nsQuizStart: nsQuizStart,
+    nsQuizPick: nsQuizPick,
+    nsQuizNext: nsQuizNext,
+    nsState: function () { return nsState(); },
     __ui: UI
   };
 

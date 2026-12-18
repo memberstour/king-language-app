@@ -50,6 +50,7 @@
       mission: null,
       missionStreak: { count: 0, best: 0, last: null },
       challenge: null,
+      plato: {},
       prefs: { sound: true },
       createdAt: dateKey()
     };
@@ -144,6 +145,7 @@
     st.streak.last = typeof st.streak.last === "string" ? st.streak.last : null;
     if (!isObj(st.prefs)) st.prefs = d.prefs;
     if (typeof st.prefs.sound !== "boolean") st.prefs.sound = true;
+    st.plato = normalizePlato(st.plato);
     // 90일 지난 날짜 기록 정리
     var cutoff = addDays(dateKey(), -120);
     Object.keys(st.days).forEach(function (k) {
@@ -478,6 +480,148 @@
     return st.stars;
   }
 
+  /* ---------- 플라토 독서토론논술 ---------- */
+  function defaultPlatoRec() {
+    return {
+      read: [false, false, false],
+      readData: { sum: "", stance: "", view: "", question: "", ev: [] },
+      talk: { stage: 0, log: [], done: false },
+      write: { brain: "", picked: [], intro: "", body: "", conclusion: "", essay: "" },
+      report: null,
+      done: false,
+      at: null
+    };
+  }
+  function normalizePlatoReport(r) {
+    if (!isObj(r)) return null;
+    var sc = isObj(r.scores) ? r.scores : {};
+    var scores = {
+      understand: int(sc.understand, 0, 25), logic: int(sc.logic, 0, 25),
+      express: int(sc.express, 0, 25), critical: int(sc.critical, 0, 25)
+    };
+    return {
+      total: int(r.total, 0, 100),
+      scores: scores,
+      level: typeof r.level === "string" ? r.level : "첫걸음 논술가",
+      rubric: Array.isArray(r.rubric) ? r.rubric.filter(isObj).slice(0, 6).map(function (x) {
+        return { id: typeof x.id === "string" ? x.id : "", ko: typeof x.ko === "string" ? x.ko : "", emoji: typeof x.emoji === "string" ? x.emoji : "", score: int(x.score, 0, 25), max: int(x.max, 1, 25), comment: typeof x.comment === "string" ? x.comment : "" };
+      }) : [],
+      strengths: Array.isArray(r.strengths) ? r.strengths.filter(function (x) { return typeof x === "string"; }).slice(0, 8) : [],
+      improvements: Array.isArray(r.improvements) ? r.improvements.filter(function (x) { return typeof x === "string"; }).slice(0, 8) : [],
+      words: int(r.words, 0), chars: int(r.chars, 0), sentences: int(r.sentences, 0),
+      at: /^\d{4}-\d{2}-\d{2}$/.test(typeof r.at === "string" ? r.at : "") ? r.at : dateKey()
+    };
+  }
+  function normalizePlato(raw) {
+    var out = {};
+    if (!isObj(raw)) return out;
+    Object.keys(raw).forEach(function (id) {
+      var r = raw[id];
+      if (!isObj(r) || !id) return;
+      var d = defaultPlatoRec();
+      var rec = d;
+      rec.read = [0, 1, 2].map(function (i) { return !!(Array.isArray(r.read) && r.read[i]); });
+      if (isObj(r.readData)) {
+        rec.readData = {
+          sum: typeof r.readData.sum === "string" ? r.readData.sum.slice(0, 1000) : "",
+          stance: typeof r.readData.stance === "string" ? r.readData.stance.slice(0, 20) : "",
+          view: typeof r.readData.view === "string" ? r.readData.view.slice(0, 1000) : "",
+          question: typeof r.readData.question === "string" ? r.readData.question.slice(0, 300) : "",
+          ev: Array.isArray(r.readData.ev) ? r.readData.ev.slice(0, 6).map(function (x) { return (typeof x === "number" && isFinite(x)) ? Math.floor(x) : null; }) : []
+        };
+      }
+      if (isObj(r.talk)) {
+        rec.talk = {
+          stage: int(r.talk.stage, 0, 4),
+          done: !!r.talk.done,
+          log: Array.isArray(r.talk.log) ? r.talk.log.filter(isObj).slice(-24).map(function (m) {
+            return { role: m.role === "me" ? "me" : "tutor", text: typeof m.text === "string" ? m.text.slice(0, 600) : "", stage: typeof m.stage === "string" ? m.stage : "fact" };
+          }) : []
+        };
+      }
+      if (isObj(r.write)) {
+        rec.write = {
+          brain: typeof r.write.brain === "string" ? r.write.brain.slice(0, 1000) : "",
+          picked: Array.isArray(r.write.picked) ? r.write.picked.filter(function (x) { return typeof x === "string"; }).slice(0, 12) : [],
+          intro: typeof r.write.intro === "string" ? r.write.intro.slice(0, 1000) : "",
+          body: typeof r.write.body === "string" ? r.write.body.slice(0, 2000) : "",
+          conclusion: typeof r.write.conclusion === "string" ? r.write.conclusion.slice(0, 1000) : "",
+          essay: typeof r.write.essay === "string" ? r.write.essay.slice(0, 4000) : ""
+        };
+      }
+      rec.report = normalizePlatoReport(r.report);
+      rec.done = !!r.done && !!rec.report;
+      rec.at = /^\d{4}-\d{2}-\d{2}$/.test(typeof r.at === "string" ? r.at : "") ? r.at : null;
+      out[id] = rec;
+    });
+    return out;
+  }
+  function platoGet(id) {
+    var st = get();
+    var key = String(id || "");
+    if (!st.plato[key]) st.plato[key] = defaultPlatoRec();
+    return st.plato[key];
+  }
+  function platoMarkRead(id, index) {
+    var rec = platoGet(id);
+    var i = int(index, 0, 2);
+    rec.read[i] = true;
+    save();
+    return rec.read;
+  }
+  function platoSaveRead(id, patch) {
+    var rec = platoGet(id);
+    var p = patch || {};
+    ["sum", "stance", "view", "question"].forEach(function (k) {
+      if (typeof p[k] === "string") rec.readData[k] = p[k].slice(0, 1000);
+    });
+    if (Array.isArray(p.ev)) rec.readData.ev = p.ev.slice(0, 6);
+    save();
+    return rec.readData;
+  }
+  function platoSaveTalk(id, patch) {
+    var rec = platoGet(id);
+    var p = patch || {};
+    if (typeof p.stage === "number") rec.talk.stage = int(p.stage, 0, 4);
+    if (typeof p.done === "boolean") rec.talk.done = p.done;
+    if (Array.isArray(p.log)) rec.talk.log = p.log.slice(-24);
+    save();
+    return rec.talk;
+  }
+  function platoSaveWrite(id, patch) {
+    var rec = platoGet(id);
+    var p = patch || {};
+    ["brain", "intro", "body", "conclusion", "essay"].forEach(function (k) {
+      if (typeof p[k] === "string") rec.write[k] = p[k].slice(0, 4000);
+    });
+    if (Array.isArray(p.picked)) rec.write.picked = p.picked.filter(function (x) { return typeof x === "string"; }).slice(0, 12);
+    save();
+    return rec.write;
+  }
+  function platoSaveReport(id, report) {
+    var rec = platoGet(id);
+    var r = normalizePlatoReport(report);
+    if (!r) return null;
+    if (!rec.report || r.total >= rec.report.total) rec.report = r;
+    rec.done = true;
+    rec.at = r.at;
+    save();
+    return rec.report;
+  }
+  function platoDoneCount() {
+    var p = get().plato;
+    return Object.keys(p).filter(function (k) { return p[k] && p[k].done; }).length;
+  }
+  function platoReports() {
+    var p = get().plato;
+    var out = [];
+    Object.keys(p).forEach(function (k) {
+      if (p[k] && p[k].report) out.push({ textId: k, report: p[k].report });
+    });
+    out.sort(function (a, b) { return String(b.report.at).localeCompare(String(a.report.at)); });
+    return out;
+  }
+
   function resetAll() {
     state = defaults();
     save();
@@ -521,6 +665,14 @@
     starsTotal: starsTotal,
     addStars: addStars,
     subjectStats: subjectStats,
+    platoGet: platoGet,
+    platoMarkRead: platoMarkRead,
+    platoSaveRead: platoSaveRead,
+    platoSaveTalk: platoSaveTalk,
+    platoSaveWrite: platoSaveWrite,
+    platoSaveReport: platoSaveReport,
+    platoDoneCount: platoDoneCount,
+    platoReports: platoReports,
     resetAll: resetAll,
     ACAD: ACAD
   };

@@ -3196,6 +3196,334 @@
     check("오늘 타일에 진단 레벨", byClass("feature-tile").some(function (n) { return (n.textContent || "").indexOf("레벨") >= 0; }));
   }
 
+  /* ---------- v25: 최선(순환 4스킬 · 어원 · 2중 첨삭) / 정이조(3분 리뷰 · 클리닉 · WING) / 뇌새김(그림 · 파형 · 120조합) ---------- */
+  function v25Checks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var CS = g.KING_CHOSEN;
+    var JI = g.KING_JEONGIJO;
+    var NS = g.KING_NOESEGIM;
+
+    // --- 최선 데이터 ---
+    check("최선 주제 6개", CS.TOPICS.length === 6, CS.TOPICS.length);
+    var badTopic = 0, partTypes = { prefix: 0, root: 0, suffix: 0 };
+    CS.TOPICS.forEach(function (t) {
+      if (t.vocab.length !== 6 || t.reading.questions.length < 2 || t.listening.questions.length !== 2 ||
+          t.speaking.length !== 3 || !t.essay.prompt || !t.essay.model || t.essay.minWords < 10) badTopic += 1;
+      t.vocab.forEach(function (v) {
+        if (!v.word || !v.ko || !v.ex || !v.exKo || !v.parts || v.parts.length < 2) badTopic += 1;
+        (v.parts || []).forEach(function (p) { if (partTypes[p.t] !== undefined) partTypes[p.t] += 1; });
+      });
+      t.reading.questions.forEach(function (q) { if (q.choices.length !== 4 || q.answer < 0 || q.answer > 3 || !q.why) badTopic += 1; });
+      t.listening.questions.forEach(function (q) { if (q.choices.length !== 4 || q.answer < 0 || q.answer > 3) badTopic += 1; });
+    });
+    check("주제마다 어원 어휘 6·읽기 3·듣기 2·말하기 3·에세이", badTopic === 0, badTopic);
+    check("접두사·어근·접미사 모두 수록", partTypes.prefix >= 5 && partTypes.root >= 10 && partTypes.suffix >= 10,
+      partTypes.prefix + "/" + partTypes.root + "/" + partTypes.suffix);
+    check("어원 분해 문자열", CS.breakdown(CS.TOPICS[0].vocab[0]).indexOf("environ(둘러싸다)") >= 0, CS.breakdown(CS.TOPICS[0].vocab[0]));
+    check("어원 GRAVOCA 조각 이름", CS.partLabel({ t: "prefix" }) === "접두사" && CS.partLabel({ t: "suffix" }) === "접미사");
+
+    // --- 2중 에세이 첨삭 ---
+    var badEssay = "i think environment is very good. yesterday i go to school. it help people because it is important. we should to protect a environment";
+    var fb = CS.essayCheck(badEssay, "env");
+    var tags = fb.grammar.issues.map(function (i) { return i.tag; });
+    check("1단계 문법 교정 — 대소문자", tags.indexOf("대소문자") >= 0, tags.join(","));
+    check("1단계 문법 교정 — 시제(yesterday i go→went)", fb.grammar.corrected.indexOf("went") >= 0, fb.grammar.corrected);
+    check("1단계 문법 교정 — 수일치(it help→helps)", fb.grammar.corrected.indexOf("helps") >= 0, fb.grammar.corrected);
+    check("1단계 문법 교정 — 조동사(should to→should)", fb.grammar.corrected.indexOf("should protect") >= 0 && fb.grammar.corrected.indexOf("should to") < 0, fb.grammar.corrected);
+    check("1단계 문법 교정 — 관사(a environment→an environment)", fb.grammar.corrected.indexOf("an environment") >= 0, fb.grammar.corrected);
+    check("1단계 문법 교정 — 환경 앞 the", tags.indexOf("관사") >= 0, tags.join(","));
+    check("1단계 문법 교정 — 이유 설명", fb.grammar.issues.every(function (i) { return !!i.why && !!i.tag; }));
+    check("2단계 자연스러움 첨삭 — very good→excellent", fb.natural.text.indexOf("excellent") >= 0 && fb.natural.notes.length >= 1, fb.natural.text);
+    check("2단계 자연스러움 첨삭 — 이유", fb.natural.notes.some(function (n) { return n.from && n.to && n.why; }));
+    check("강점·약점 코멘트 2단계", fb.strengths.length >= 1 && fb.weaknesses.length >= 1, fb.strengths.length + "/" + fb.weaknesses.length);
+    check("에세이 점수·등급", fb.score > 0 && fb.score <= 100 && !!fb.grade && !!fb.level, fb.score);
+
+    var goodEssay = CS.TOPICS[0].essay.model;
+    var gf = CS.essayCheck(goodEssay, "env");
+    check("모범 에세이는 문법 오류 0", gf.grammar.issues.length === 0, JSON.stringify(gf.grammar.issues.map(function (i) { return i.wrong; })));
+    check("모범 에세이는 높은 점수", gf.score >= 85, gf.score + " " + gf.grade);
+    check("짧은 에세이는 약점 코멘트", CS.essayCheck("I like trees.", "env").weaknesses.some(function (w) { return w.indexOf("짧") >= 0; }));
+
+    // --- 정이조 데이터 ---
+    check("WING 4단계", JI.STAGES.map(function (s) { return s.name; }).join(",") === "Wind,Island,Nation,Globe");
+    check("WING 단계 경계", JI.stageFor(0).name === "Wind" && JI.stageFor(4).name === "Island" && JI.stageFor(10).name === "Nation" && JI.stageFor(18).name === "Globe");
+    check("WING 다음 단계까지 남은 포인트", JI.stageFor(2).toNext === 2 && JI.stageFor(2).next.name === "Island", JI.stageFor(2).toNext);
+    check("리뷰 세트 3개 × 5문항", JI.REVIEW_SETS.length === 3 && JI.REVIEW_SETS.every(function (s) { return s.questions.length === 5; }));
+    var badJ = 0;
+    JI.REVIEW_SETS.forEach(function (s) {
+      s.questions.forEach(function (q) {
+        if (!JI.typeById(q.type) || q.choices.length !== 4 || q.answer < 0 || q.answer > 3 || !q.why) badJ += 1;
+      });
+    });
+    check("리뷰 문항 유형·보기·해설", badJ === 0, badJ);
+    var typeCounts = {};
+    JI.CLINIC_ITEMS.forEach(function (it) { typeCounts[it.type] = (typeCounts[it.type] || 0) + 1; });
+    check("약점 클리닉 유형별 4문항(16문항)", JI.CLINIC_ITEMS.length === 16 && typeCounts.vocab === 4 && typeCounts.grammar === 4 && typeCounts.reading === 4 && typeCounts.writing === 4);
+    check("리뷰 유형 4종", JI.TYPES.map(function (t) { return t.id; }).join(",") === "vocab,grammar,reading,writing");
+    check("3분 타이머 180초", JI.TIME_LIMIT === 180 && JI.formatTime(180) === "3:00" && JI.formatTime(59) === "0:59");
+
+    // --- 정이조 채점 ---
+    var set1 = JI.REVIEW_SETS[0];
+    var allRight = set1.questions.map(function (q) { return q.answer; });
+    var rAll = JI.gradeReview(set1.questions, allRight);
+    check("리뷰 만점 통과", rAll.score === 100 && rAll.passed === true && rAll.weak.length === 0 && rAll.reward === 3, rAll.score);
+    var mixed = allRight.slice();
+    mixed[0] = (allRight[0] + 1) % 4;  // vocab
+    mixed[1] = (allRight[1] + 1) % 4;  // grammar
+    mixed[4] = (allRight[4] + 1) % 4;  // grammar
+    var rMix = JI.gradeReview(set1.questions, mixed);
+    check("리뷰 2/5=40점·미통과·+1", rMix.score === 40 && rMix.passed === false && rMix.reward === 1, rMix.score);
+    check("약점 유형 자동 분류(문법 2·어휘 1)", rMix.types.grammar === 2 && rMix.types.vocab === 1 && rMix.weak[0] === "grammar" && rMix.weak.indexOf("vocab") >= 0,
+      JSON.stringify(rMix.types));
+    var cItems = JI.clinicItems(rMix.weak);
+    check("약점 유형 보완 문제 2유형 × 2문항}", cItems.length === 4 && cItems.filter(function (it) { return it.type === "grammar"; }).length === 2 && cItems.filter(function (it) { return it.type === "vocab"; }).length === 2);
+    var cAns = cItems.map(function (it) { return it.answer; });
+    var cPass = JI.gradeClinic(cItems, cAns);
+    check("클리닉 모두 맞히면 통과", cPass.passed === true && cPass.right === 4, cPass.right);
+    var cWrong = cAns.slice(); cWrong[0] = (cWrong[0] + 1) % 4;
+    var cFail = JI.gradeClinic(cItems, cWrong);
+    check("클리닉 하나라도 틀리면 다시", cFail.passed === false && cFail.wrongTypes.length === 1);
+
+    // --- 뇌새김 데이터 ---
+    check("그림 연상 카드 10장", NS.CARDS.length === 10, NS.CARDS.length);
+    check("카드마다 SVG 장면·문장·뜻", NS.CARDS.every(function (c) {
+      return c.svg.indexOf("<svg") === 0 && c.svg.indexOf("viewBox") >= 0 && c.svg.indexOf("</svg>") > 0 &&
+        !!c.word && !!c.sentence && !!c.sentenceKo && !!c.cue;
+    }));
+    var mq = NS.matchQuiz(4);
+    check("그림↔문장 짝맞추기 4문항", mq.length === 4 && mq.every(function (q) {
+      return q.options.length === 4 && q.answer >= 0 && q.answer < 4 && q.options[q.answer].id === q.cardId && q.svg.indexOf("<svg") === 0;
+    }));
+    check("짝맞추기 채점", NS.checkMatch(mq[0], mq[0].answer) === true && NS.checkMatch(mq[0], (mq[0].answer + 1) % 4) === false);
+    check("파형 비교 문장 6개", NS.WAVE_ITEMS.length === 6 && NS.WAVE_ITEMS.every(function (w) { return !!w.text && !!w.ko && !!w.tip; }));
+    check("동사 12개", NS.VERBS.map(function (v) { return v.id; }).join(",") === "get,take,make,put,give,go,come,keep,turn,look,bring,set");
+    check("전치사 10개", NS.PREPS.map(function (p) { return p.id; }).join(",") === "in,on,up,out,off,over,down,away,back,through");
+    check("12×10=120조합 모두 수록", NS.COMBOS_LIST.length === 120 && Object.keys(NS.COMBOS).length === 120, NS.COMBOS_LIST.length);
+    var badCombo = 0;
+    NS.COMBOS_LIST.forEach(function (c) { if (!c.ko || !c.en || !c.exKo || !c.label) badCombo += 1; });
+    check("조합마다 뜻·예문·예문 뜻", badCombo === 0, badCombo);
+    check("조합 조회", NS.combo("get", "up").ko === "일어나다" && NS.combo("take", "off").en === "The plane took off.");
+    check("동사별 10조합", NS.combosForVerb("take").length === 10 && NS.combosForPrep("through").length === 12);
+
+    // --- 파형 비교 ---
+    var wtext = "I really appreciate your help.";
+    var nw = NS.nativeWave(wtext);
+    check("원어민 기준 파형 48샘플", nw.length === 48 && nw.every(function (v) { return v >= 0 && v <= 1; }));
+    check("원어민 파형은 결정적", NS.nativeWave(wtext).join(",") === nw.join(","));
+    var sim1 = NS.simulateMine(wtext, 2);
+    check("시뮬레이션 파형은 결정적", sim1.length === 48 && sim1.join(",") === NS.simulateMine(wtext, 2).join(","));
+    var pat = NS.stressPattern(wtext);
+    check("강세 낱말 표시", pat.some(function (p) { return p.strong && p.w === "appreciate"; }) && pat.some(function (p) { return !p.strong && p.w === "I"; }),
+      pat.map(function (p) { return p.w + (p.strong ? "!" : ""); }).join(" "));
+    var cmpSame = NS.compareWaves(nw, nw, NS.nativeSeconds(wtext), wtext);
+    check("같은 파형은 높은 점수", cmpSame.overall >= 95 && cmpSame.stress >= 95 && cmpSame.rhythm >= 95, cmpSame.overall);
+    var flat = []; for (var fi = 0; fi < 48; fi++) flat.push(0.5);
+    var cmpFlat = NS.compareWaves(nw, flat, 9, wtext);
+    check("평평한 파형은 낮은 점수", cmpFlat.overall < cmpSame.overall - 20, cmpFlat.overall);
+    check("파형 비교 코칭 팁", cmpFlat.tips.length >= 1 && cmpSame.tips[0].indexOf("좋아요") >= 0, cmpSame.tips[0]);
+    var svgWave = NS.waveSvg(nw, { tone: "#1cb0f6", label: "기준" });
+    check("파형 SVG 막대 48개", svgWave.indexOf("<svg") === 0 && (svgWave.match(/<rect/g) || []).length === 48);
+    var qd = NS.quizDeck(5, { verb: "get" });
+    check("말하기 퀴즈 5문항(동사별)", qd.length === 5 && qd.every(function (q) {
+      return q.options.length === 4 && q.answer >= 0 && q.answer < 4 && q.options[q.answer].label.indexOf("get ") === 0 && !!q.ko;
+    }));
+
+    // ================= UI 흐름 =================
+    ui.view = "today";
+    g.KingApp.render();
+    check("v25 타일 3개", byClass("feature-tile").filter(function (n) {
+      var t = n.textContent || "";
+      return t.indexOf("최선 순환") >= 0 || t.indexOf("정이조 3분") >= 0 || t.indexOf("뇌새김 그림") >= 0;
+    }).length === 3);
+
+    // --- 최선: 주제 → 어원 → 읽기 → 듣기 → 말하기 → 에세이 2중 첨삭 ---
+    tapText("최선 순환");
+    check("최선 홈 열림", ui.view === "chosen", ui.view);
+    check("최선 주제 카드 6개", byClass("ch-topic").length === 6, byClass("ch-topic").length);
+    clickNode(byId("chTopic-env"), "환경 주제");
+    check("최선 주제 화면", ui.view === "chosenTopic" && ui.chosen.topicId === "env", ui.view);
+    check("어원 어휘 카드 환경", txt(byId("chVocabWord")) === "environment", txt(byId("chVocabWord")));
+    check("어원 분해 조각 2개", byClass("ch-part").length === 2, byClass("ch-part").length);
+    check("어원 카드에 접두사/어근/접미사 이름", txt(byId("chVocabParts")).indexOf("어근") >= 0);
+    check("순환 5단계 탭", byClass("ch-loop-btn").length === 5, byClass("ch-loop-btn").length);
+    // 6낱말 외우기
+    var envT = CS.topicById("env");
+    for (var vi = 0; vi < envT.vocab.length; vi++) {
+      clickNode(byId("chVocabLearn"), "낱말 외웠어요 " + vi);
+      if (vi < envT.vocab.length - 1) {
+        clickNode(byId("chVocabNext"), "다음 낱말 " + vi);
+      }
+    }
+    check("어원 낱말 6개 완료", store.chosen.progress("env").vocabDone === 6 && store.chosen.progress("env").vocabAll === true);
+    check("어원 완료 → 읽기 버튼", !!byId("chStepNext"));
+    clickNode(byId("chStepNext"), "읽기로");
+    check("읽기 단계", ui.chosen.step === 2, ui.chosen.step);
+    check("지문 문단 3개", byClass("ch-passage-p").length === 3, byClass("ch-passage-p").length);
+    envT.reading.questions.forEach(function (q, qi) {
+      clickNode(byId("chReadOpt-" + qi + "-" + q.answer), "읽기 정답 " + qi);
+    });
+    check("읽기 퀴즈 통과 표시", !!byId("chReadResult") && txt(byId("chReadResult")).indexOf("통과") >= 0, txt(byId("chReadResult")));
+    check("읽기 저장", store.chosen.record("env").read.done === true && store.chosen.record("env").read.score === 100);
+    clickNode(byId("chQuizNextStep"), "듣기로");
+    check("듣기 단계", ui.chosen.step === 3, ui.chosen.step);
+    check("스크립트는 처음엔 숨김", !byId("chScript"));
+    clickNode(byId("chScriptToggle"), "스크립트 보기");
+    check("스크립트 보기", !!byId("chScript") && txt(byId("chScript")).indexOf("river") >= 0);
+    envT.listening.questions.forEach(function (q, qi) {
+      clickNode(byId("chListenOpt-" + qi + "-" + q.answer), "듣기 정답 " + qi);
+    });
+    check("듣기 저장", store.chosen.record("env").listen.done === true && store.chosen.record("env").listen.score === 100);
+    clickNode(byId("chQuizNextStep"), "말하기로");
+    check("말하기 단계", ui.chosen.step === 4, ui.chosen.step);
+    check("말하기 질문 3개", byClass("ch-speak").length === 3, byClass("ch-speak").length);
+    clickNode(byId("chSpeakShow-0"), "모범 답안 보기");
+    check("모범 답안 표시", byClass("ch-speak-model").length >= 1);
+    for (var si = 0; si < 3; si++) clickNode(byId("chSpeakDone-" + si), "따라 말했어요 " + si);
+    check("말하기 3개 완료", store.chosen.progress("env").speakAll === true);
+    clickNode(byId("chStepNext"), "에세이로");
+    check("에세이 단계", ui.chosen.step === 5, ui.chosen.step);
+    var eIn = byId("chEssayInput");
+    eIn.value = badEssay;
+    eIn.dispatch("input");
+    clickNode(byId("chEssayGo"), "2중 첨삭 받기");
+    check("2중 첨삭 결과 카드", !!byId("chEssayFb") && !!byId("chEssayGrammar") && !!byId("chEssayNatural") && !!byId("chEssayComments"));
+    check("1단계 교정문 표시", txt(byId("chGrammarText")).indexOf("an environment") >= 0, txt(byId("chGrammarText")));
+    check("2단계 자연스러움 표시", txt(byId("chNaturalText")).indexOf("excellent") >= 0, txt(byId("chNaturalText")));
+    check("문법 이슈 카드", byClass("ch-issue").length >= 3, byClass("ch-issue").length);
+    check("자연스러움 노트", byClass("ch-note").length >= 1, byClass("ch-note").length);
+    check("강점·약점 코멘트", byClass("ch-strength").length >= 1 && byClass("ch-weak").length >= 1);
+    check("에세이 점수 표시", /\d+점/.test(txt(byId("chEssayScore"))), txt(byId("chEssayScore")));
+    check("에세이 저장", store.chosen.record("env").essay.done === true && store.chosen.essays().length >= 1, store.chosen.essays().length);
+    check("환경 주제 순환 완주", store.chosen.progress("env").done === true && store.chosen.doneCount() >= 1, store.chosen.progress("env").pct);
+    check("최선 에세이 다시 쓰기", !!byId("chEssayAgain") && !!byId("chEssayNextTopic"));
+
+    // --- 정이조: 3분 리뷰 → 결과 → 약점 클리닉 → WING 성장 ---
+    ui.view = "today";
+    g.KingApp.render();
+    tapText("정이조 3분");
+    check("정이조 홈 열림", ui.view === "jeongijo", ui.view);
+    check("WING 카드 Wind", txt(byId("jgWingName")).indexOf("Wind") >= 0, txt(byId("jgWingName")));
+    check("WING 노드 4개", byClass("jg-wing-node").length === 4);
+    check("리뷰 세트 3개", byClass("jg-set-card").length === 3, byClass("jg-set-card").length);
+    clickNode(byId("jgStart-r1"), "3분 리뷰 시작");
+    check("3분 리뷰 화면", ui.view === "jeongijoReview" && ui.jeongijo.phase === "review", ui.view);
+    check("타이머 3:00", txt(byId("jgTimer")) === "3:00", txt(byId("jgTimer")));
+    check("문항 1/5", txt(byId("jgQ")) === set1.questions[0].q, txt(byId("jgQ")));
+    g.KingApp.jgTick();
+    check("타이머 1초 감소", ui.jeongijo.left === 179, ui.jeongijo.left);
+    ui.jeongijo.left = 180;
+    var wrong1 = (set1.questions[0].answer + 1) % 4;
+    clickNode(byId("jgOpt-" + wrong1), "1번 오답");
+    check("오답 즉시 판정", !!byId("jgVerdict") && txt(byId("jgVerdict")).indexOf("정답") >= 0);
+    clickNode(byId("jgNext"), "다음 문제");
+    for (var jq = 1; jq < set1.questions.length; jq++) {
+      clickNode(byId("jgOpt-" + set1.questions[jq].answer), "정답 " + jq);
+      clickNode(byId("jgNext"), "다음 " + jq);
+    }
+    check("리뷰 결과 화면", ui.jeongijo.phase === "result" && !!byId("jgResult"), ui.jeongijo.phase);
+    check("리뷰 점수 80점", txt(byId("jgResultScore")) === "80점", txt(byId("jgResultScore")));
+    check("틀린 유형 어휘 표시", byClass("jg-weak-chip").length === 1 && byClass("jg-weak-chip")[0].textContent.indexOf("어휘") >= 0, byClass("jg-weak-chip")[0] && byClass("jg-weak-chip")[0].textContent);
+    check("리뷰 기록·포인트", store.jeongijo.reviews().runs === 1 && store.jeongijo.reviews().best === 80 && store.jeongijo.points() === 3,
+      store.jeongijo.points());
+    clickNode(byId("jgResultClinic"), "틀린 유형 클리닉");
+    check("약점 클리닉 화면", ui.view === "jeongijoClinic" && ui.jeongijo.clinic && ui.jeongijo.clinic.items.length === 2, ui.view);
+    check("클리닉 문항은 어휘 보완", ui.jeongijo.clinic.items.every(function (it) { return it.type === "vocab"; }));
+    var cl0 = ui.jeongijo.clinic;
+    // 하나 틀려 실패 → 다시 도전 → 통과
+    clickNode(byId("jgClinicOpt-" + ((cl0.items[0].answer + 1) % 4)), "클리닉 오답");
+    clickNode(byId("jgClinicNext"), "클리닉 다음1");
+    clickNode(byId("jgClinicOpt-" + cl0.items[1].answer), "클리닉 정답2");
+    clickNode(byId("jgClinicNext"), "클리닉 채점(실패)");
+    check("클리닉 실패 화면", !!ui.jeongijo.clinic.result && ui.jeongijo.clinic.result.passed === false && !!byId("jgClinicRetry"));
+    clickNode(byId("jgClinicRetry"), "클리닉 다시 도전");
+    for (var ci2 = 0; ci2 < 4 && !ui.jeongijo.clinic.result; ci2++) {
+      var c2 = ui.jeongijo.clinic;
+      clickNode(byId("jgClinicOpt-" + c2.items[c2.idx].answer), "클리닉 정답 " + ci2);
+      clickNode(byId("jgClinicNext"), "클리닉 다음 " + ci2);
+    }
+    check("클리닉 통과", ui.jeongijo.clinic.result && ui.jeongijo.clinic.result.passed === true && !!byId("jgClinicDone"));
+    check("약점 유형 극복 저장", store.jeongijo.cleared().vocab && store.jeongijo.cleared().vocab.count === 1, JSON.stringify(store.jeongijo.cleared()));
+    check("포인트 +3+2=5 → Island", store.jeongijo.points() === 5 && store.jeongijo.stage().name === "Island", store.jeongijo.points() + " " + store.jeongijo.stage().name);
+    clickNode(byId("jgClinicHome"), "정이조 홈");
+    check("정이조 홈 WING Island", ui.view === "jeongijo" && txt(byId("jgWingName")).indexOf("Island") >= 0, txt(byId("jgWingName")));
+
+    // --- 뇌새김: 그림 카드 → 짝맞추기 → 파형 비교 → 12×10 엔진 → 말하기 퀴즈 ---
+    ui.view = "today";
+    g.KingApp.render();
+    tapText("뇌새김 그림");
+    check("뇌새김 홈 열림", ui.view === "noesegim" && ui.noesegim.tab === "cards", ui.view);
+    check("그림 카드 SVG 장면", byId("nsScene").innerHTML.indexOf("<svg") === 0 && byId("nsScene").innerHTML.indexOf("viewBox") >= 0);
+    check("그림 카드 낱말·문장", txt(byId("nsCardWord")) === "protect" && txt(byId("nsCardSentence")).indexOf("protect") >= 0);
+    check("뇌새김 탭 3개", byClass("ns-tab").length === 3);
+    clickNode(byId("nsCardNext"), "다음 그림 카드");
+    check("카드 이동·본 카드 저장", ui.noesegim.cardIdx === 1 && txt(byId("nsCardWord")) === "journey" && store.noesegim.cardSeenCount() >= 2,
+      store.noesegim.cardSeenCount());
+    clickNode(byId("nsMatchStart"), "짝맞추기 시작");
+    check("짝맞추기 화면", ui.view === "noesegimMatch" && ui.noesegim.match && ui.noesegim.match.qs.length === 4);
+    check("짝맞추기 그림 SVG", byId("nsMatchScene").innerHTML.indexOf("<svg") === 0);
+    for (var mi = 0; mi < 4; mi++) {
+      var mqNow = ui.noesegim.match;
+      clickNode(byId("nsMatchOpt-" + mqNow.qs[mqNow.idx].answer), "짝맞추기 정답 " + mi);
+      check("짝맞추기 판정 " + mi, !!byId("nsMatchVerdict") && txt(byId("nsMatchVerdict")).indexOf("맞았") >= 0);
+      clickNode(byId("nsMatchNext"), "짝맞추기 다음 " + mi);
+    }
+    check("짝맞추기 완료", !!byId("nsMatchDone") && txt(byId("nsMatchDone")).indexOf("4 / 4") >= 0, txt(byId("nsMatchDone")));
+    check("짝맞추기 기록 저장", store.noesegim.matchStats().tries === 1 && store.noesegim.matchStats().best === 4, JSON.stringify(store.noesegim.matchStats()));
+    clickNode(byId("nsMatchBack"), "그림 카드로");
+    check("그림 카드 복귀", ui.view === "noesegim");
+
+    // 파형 비교
+    tapText("발음 파형 비교");
+    check("파형 탭", ui.noesegim.tab === "wave" && ui.view === "noesegim", ui.noesegim.tab);
+    check("원어민 기준 파형 SVG", byId("nsNativeWave").innerHTML.indexOf("<svg") === 0 && byId("nsNativeWave").innerHTML.indexOf("<rect") > 0);
+    check("강세 표시 칩", byClass("ns-syl").length >= 4 && byClass("ns-syl").filter(function (n) { return n.classList.contains("is-strong"); }).length >= 1);
+    check("내 파형은 처음엔 비어 있음", byId("nsMineWave").innerHTML.indexOf("<svg") < 0);
+    clickNode(byId("nsWaveSim"), "시뮬레이션 파형 비교");
+    check("파형 비교 결과 카드", !!byId("nsWaveResult") && /\d+점/.test(txt(byId("nsWaveOverall"))), txt(byId("nsWaveOverall")));
+    check("내 파형 SVG 표시", byId("nsMineWave").innerHTML.indexOf("<svg") === 0);
+    check("강세·억양·속도 3행", byClass("ns-wr-row").length === 3, byClass("ns-wr-row").length);
+    check("코칭 팁 표시", byClass("ns-wave-tip").length >= 2, byClass("ns-wave-tip").length);
+    check("파형 기록 저장", store.noesegim.waveStats().tries === 1 && store.noesegim.waveStats().best > 0, JSON.stringify(store.noesegim.waveStats()));
+    clickNode(byId("nsWaveItem-1"), "두 번째 문장");
+    check("문장 바꾸면 파형 초기화", ui.noesegim.waveIdx === 1 && ui.noesegim.waveResult === null && !byId("nsWaveResult"));
+
+    // 12×10 엔진
+    tapText("동사×전치사 엔진");
+    check("엔진 탭", ui.noesegim.tab === "engine");
+    check("동사 12버튼", byClass("ns-verb").length === 12, byClass("ns-verb").length);
+    check("전치사 10버튼", byClass("ns-prep").length === 10, byClass("ns-prep").length);
+    check("기본 조합 get up", txt(byId("nsComboLabel")) === "get up" && txt(byId("nsComboKo")) === "일어나다", txt(byId("nsComboLabel")));
+    clickNode(byId("nsVerb-take"), "take");
+    clickNode(byId("nsPrep-off"), "off");
+    check("조합 바뀜 take off", txt(byId("nsComboLabel")) === "take off" && txt(byId("nsComboKo")).indexOf("이륙") >= 0 && txt(byId("nsComboEn")).indexOf("took off") >= 0,
+      txt(byId("nsComboLabel")) + " " + txt(byId("nsComboKo")));
+    clickNode(byId("nsComboLearn"), "학습함에 담기");
+    check("조합 학습 저장", store.noesegim.learnedCount() === 1 && store.noesegim.comboLearned("take off") === true);
+    clickNode(byId("nsQuizStart"), "말하기 퀴즈 시작");
+    check("말하기 퀴즈 화면", ui.view === "noesegimQuiz" && ui.noesegim.quiz && ui.noesegim.quiz.qs.length === 5);
+    check("퀴즈 보기 4개", byClass("ns-quiz-opt").length === 4);
+    for (var qi2 = 0; qi2 < 5; qi2++) {
+      var qq = ui.noesegim.quiz;
+      var qCur = qq.qs[qq.idx];
+      clickNode(byId("nsQuizOpt-" + qCur.answer), "퀴즈 정답 " + qi2);
+      check("퀴즈 정답 판정 " + qi2, !!byId("nsQuizVerdict") && txt(byId("nsQuizVerdict")).indexOf("맞았") >= 0);
+      if (qi2 === 0) check("정답 예문 듣기 버튼", !!byId("nsQuizPlay"));
+      clickNode(byId("nsQuizNext"), "퀴즈 다음 " + qi2);
+    }
+    check("퀴즈 완료 5/5", !!byId("nsQuizDone") && txt(byId("nsQuizDone")).indexOf("5 / 5") >= 0, txt(byId("nsQuizDone")));
+    var eq = store.get().noesegim.engine.quiz;
+    check("퀴즈 기록 저장", eq.tries === 5 && eq.right === 5, eq.tries + "/" + eq.right);
+    clickNode(byId("nsQuizBack"), "엔진으로");
+    check("엔진 복귀", ui.view === "noesegim" && ui.noesegim.tab === "engine");
+
+    // 오늘 복귀
+    ui.view = "today";
+    g.KingApp.render();
+    check("v25 뒤 오늘로 복귀", ui.view === "today");
+    check("오늘 타일에 v25 요약", byClass("feature-tile").some(function (n) { return (n.textContent || "").indexOf("정이조 3분") >= 0; }));
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -3248,6 +3576,7 @@
       v22EggChecks();
       v23PraktikaChecks();
       v24RingleChecks();
+      v25Checks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

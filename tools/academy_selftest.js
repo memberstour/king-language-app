@@ -496,12 +496,250 @@
     S.resetAll();
   }
 
+  /* ---------- 플라토 독서토론논술 ---------- */
+  function platoChecks() {
+    var S = store();
+    var ui = page();
+    var A = acad();
+    var P = A.plato;
+    var PD = g.KingPlato;
+
+    /* --- 데이터 --- */
+    check("플라토 데이터 있음", !!P && Array.isArray(P.texts) && P.texts.length >= 6, P && P.texts && P.texts.length);
+    var cats = {};
+    P.texts.forEach(function (t) { cats[t.category] = true; });
+    check("인문·문학·사회·과학 6편 이상", !!cats["인문"] && !!cats["문학"] && !!cats["사회"] && !!cats["과학"] && P.texts.length >= 6,
+      Object.keys(cats).join(","));
+    var badP = 0;
+    var idSeen = {};
+    P.texts.forEach(function (t) {
+      if (!t.id || idSeen[t.id] || !t.title || !t.intro || !t.emoji || !t.paragraphs || t.paragraphs.length < 3) badP += 1;
+      idSeen[t.id] = true;
+      if (!t.glossary || t.glossary.length < 1) badP += 1;
+      var r = t.reading;
+      if (!r || !r.step1 || !r.step2 || !r.step3) { badP += 1; return; }
+      if (!r.step1.prompt || !r.step1.model || !r.step1.keywords || r.step1.keywords.length < 3) badP += 1;
+      if (!r.step2.evidence || r.step2.evidence.length < 2 || !r.step2.checks || r.step2.checks.length !== 3) badP += 1;
+      r.step2.evidence.forEach(function (q) {
+        if (!q.q || q.choices.length !== 4 || q.answer < 0 || q.answer > 3 || !q.why) badP += 1;
+      });
+      if (!r.step3.stances || r.step3.stances.length !== 3 || !r.step3.prompt || !r.step3.model) badP += 1;
+      ["fact", "interp", "eval", "reflect"].forEach(function (k) {
+        if (!t.talk || !t.talk[k] || !t.talk[k].q || !t.talk[k].model || !t.talk[k].hint) badP += 1;
+      });
+      if (!t.talk.interp.takes || t.talk.interp.takes.length < 2) badP += 1;
+      if (!t.writing || !t.writing.keywords || t.writing.keywords.length < 4 || !t.writing.model || !t.writing.thesis) badP += 1;
+    });
+    check("지문마다 3문단·세 번 읽기·4단계 토론·글쓰기 자료", badP === 0, badP);
+    check("세 번 읽기 가이드 3단계", P.readSteps.length === 3 && P.readSteps.map(function (s) { return s.no; }).join(",") === "1,2,3");
+    check("4단계 질문 토론 순서", P.talkStages.map(function (s) { return s.id; }).join(",") === "fact,interp,eval,reflect");
+    check("질문 단계 이름", P.talkStages.map(function (s) { return s.ko; }).join(",") === "사실적 질문,해석적 질문,평가적 질문,사색적 질문");
+    check("3단계 전략적 글쓰기", P.writeSteps.length === 3 && P.writeSteps.map(function (s) { return s.title; }).join(",") === "생각 쓰기,형식 쓰기,자기 관점 논술");
+    check("문해력 루브릭 4영역", P.rubric.length === 4 && P.rubric.map(function (r) { return r.ko; }).join(",") === "이해도,논리력,표현력,비판적 사고");
+
+    /* --- 세 번 읽기 점검 --- */
+    var t1 = P.texts[0];
+    var r1short = PD.checkStep1(t1, "질문");
+    check("1독 — 짧으면 아직", r1short.ok === false && r1short.feedback.length > 0);
+    var r1ok = PD.checkStep1(t1, "소크라테스는 질문을 던져 사람들이 스스로 생각하게 했다");
+    check("1독 — 핵심 낱말 넣으면 통과", r1ok.ok === true && r1ok.matched.length >= 1 && !!r1ok.model, r1ok.matched.join(","));
+    var ev0 = t1.reading.step2.evidence[0];
+    var r2wrong = PD.checkStep2(t1, [(ev0.answer + 1) % 4, t1.reading.step2.evidence[1].answer], "왜 질문이 중요할까요?");
+    check("2독 — 근거 틀리면 아직", r2wrong.ok === false && r2wrong.right === 1, r2wrong.right);
+    var r2noQ = PD.checkStep2(t1, [ev0.answer, t1.reading.step2.evidence[1].answer], "");
+    check("2독 — 질문 없으면 아직", r2noQ.ok === false && r2noQ.questionOk === false);
+    var r2ok = PD.checkStep2(t1, [ev0.answer, t1.reading.step2.evidence[1].answer], "글쓴이는 왜 질문이 세상을 바꾼다고 했을까?");
+    check("2독 — 근거·질문 모두 되면 통과", r2ok.ok === true && r2ok.right === 2 && !!r2ok.feedback);
+    check("3독 — 입장 없으면 아직", PD.checkStep3(t1, "", "질문은 중요하다고 생각한다.").ok === false);
+    check("3독 — 짧으면 아직", PD.checkStep3(t1, "찬성", "좋아요").ok === false);
+    check("3독 — 입장+이유 충분하면 통과", PD.checkStep3(t1, "찬성", "질문을 하면 스스로 이유를 찾게 되어 생각이 깊어지기 때문이다").ok === true);
+
+    /* --- 4단계 토론 튜터 --- */
+    var f0 = PD.tutorReply(t1, "fact", "잘 모르겠어요");
+    check("사실적 질문 — 근거 없는 답은 힌트", f0.ok === false && f0.reply.indexOf("힌트") >= 0, f0.reply.slice(0, 30));
+    var f1 = PD.tutorReply(t1, "fact", "질문을 던졌어요");
+    check("사실적 질문 — 근거 답이면 통과", f1.ok === true && f1.reply.indexOf("정확") >= 0, f1.reply.slice(0, 24));
+    check("해석적 질문 — 짧으면 아직", PD.tutorReply(t1, "interp", "몰라요").ok === false);
+    var i1 = PD.tutorReply(t1, "interp", "스스로 생각하게 하고 당연한 것을 다시 보게 하는 질문이다");
+    check("해석적 질문 — 열린 답 통과 + 다른 관점 제시", i1.ok === true && i1.reply.indexOf("관점") >= 0, i1.reply.slice(0, 40));
+    var e1 = PD.tutorReply(t1, "eval", "찬성한다. 왜냐하면 질문을 하면 스스로 이유를 찾기 때문이다.");
+    check("평가적 질문 — 입장+이유 통과", e1.ok === true && e1.reply.indexOf("또렷") >= 0, e1.reply.slice(0, 30));
+    check("사색적 질문 — 내 경험 연결 통과", PD.tutorReply(t1, "reflect", "나는 수업 시간에 왜 이 공식이 이렇게 되는지 묻고 싶다").ok === true);
+    check("질문 단계 다음 순서", PD.nextStageId("fact") === "interp" && PD.nextStageId("interp") === "eval" && PD.nextStageId("eval") === "reflect" && PD.nextStageId("reflect") === null);
+
+    /* --- 루브릭 --- */
+    var weak = PD.evaluateEssay(t1, { essay: "질문은 좋아요. 그냥 좋아요.", intro: "", body: "", conclusion: "", brain: "", picked: [] });
+    check("짧은 논술은 낮은 점수", weak.total < 60 && weak.rubric.length === 4, weak.total);
+    check("루브릭 4영역 합 = 총점", weak.scores.understand + weak.scores.logic + weak.scores.express + weak.scores.critical === weak.total);
+    var strongEssay = "좋은 질문은 사람을 바꾸고 세상을 바꾼다. 소크라테스는 답을 주는 대신 질문을 던져 사람들이 스스로 생각하게 했다. 왜냐하면 질문에 답하려면 자신의 생각을 점검해야 하기 때문이다. 첫째, 질문은 스스로 이유를 찾게 한다. 둘째, 질문은 다른 사람의 생각까지 움직여 변화를 만든다. 그러나 질문만 하고 실천하지 않으면 소용이 없다. 다른 관점에서는 질문이 시간을 낭비할 수 있다고 말하지만, 나는 질문이 토론을 깊게 만든다고 생각한다. 따라서 우리는 궁금한 것을 묻고 그 답을 실천해야 한다.";
+    var strong = PD.evaluateEssay(t1, { essay: strongEssay, intro: "좋은 질문은 사람을 바꾸고 세상을 바꾼다.", body: strongEssay, conclusion: "따라서 우리는 궁금한 것을 묻고 실천해야 한다.", brain: "질문이 생각을 깊게 한다", picked: ["질문", "생각"] });
+    check("잘 쓴 논술은 높은 점수", strong.total >= 75 && strong.total <= 100 && strong.scores.critical >= 17, strong.total + " " + JSON.stringify(strong.scores));
+    check("루브릭 코멘트·강점·보완", strong.rubric.every(function (r) { return r.score >= 0 && r.score <= 25 && !!r.comment; }) && strong.strengths.length >= 1 && strong.improvements.length >= 1);
+    check("지문 핵심 낱말 활용 감지", strong.matchedKeywords.indexOf("질문") >= 0, strong.matchedKeywords.join(","));
+    check("연결어·반대 관점 감지", strong.connectors.length >= 2 && strong.counter.length >= 1, strong.connectors.join(",") + " / " + strong.counter.join(","));
+    check("문해력 등급", ["탁월한 논술가", "단단한 논술가", "성장하는 논술가", "첫걸음 논술가"].indexOf(strong.level) >= 0, strong.level);
+
+    /* --- 저장고 --- */
+    S.resetAll();
+    var rec = S.platoGet("pl-1");
+    check("플라토 기록 기본값", rec && rec.read.length === 3 && rec.talk.stage === 0 && rec.done === false);
+    S.platoMarkRead("pl-1", 0);
+    check("세 번 읽기 단계 저장", S.platoGet("pl-1").read[0] === true && S.platoGet("pl-1").read[1] === false);
+    S.platoSaveTalk("pl-1", { stage: 2, log: [{ role: "me", text: "a", stage: "fact" }], done: false });
+    check("토론 단계·로그 저장", S.platoGet("pl-1").talk.stage === 2 && S.platoGet("pl-1").talk.log.length === 1);
+    S.platoSaveWrite("pl-1", { essay: "테스트 논술", picked: ["질문"] });
+    check("글쓰기 저장", S.platoGet("pl-1").write.essay === "테스트 논술" && S.platoGet("pl-1").write.picked[0] === "질문");
+    S.platoSaveReport("pl-1", { total: 80, scores: { understand: 20, logic: 20, express: 20, critical: 20 }, level: "단단한 논술가", rubric: [], strengths: ["s"], improvements: ["i"], chars: 120, at: "2026-12-18" });
+    check("리포트 저장·완료", S.platoGet("pl-1").done === true && S.platoDoneCount() === 1 && S.platoReports().length === 1);
+
+    /* --- 화면 흐름 --- */
+    S.resetAll();
+    ui.view = "home";
+    g.KingAcademy.render();
+    check("홈에 플라토 카드", !!byId("acPlatoCard") && txt(byId("acPlatoCard")).indexOf("플라토") >= 0);
+    check("홈 카드 시작 버튼", !!byId("acPlatoStart") && !!byId("acPlatoList"));
+    click(byId("acPlatoList"), "플라토 목록");
+    check("플라토 목록 화면", ui.view === "plato" && byClass("pl-row").length === P.texts.length, ui.view);
+    click(byId("acPlato-pl-1"), "지문 1");
+    check("플라토 루프 허브", ui.view === "platoText" && byClass("pl-loop").length === 3, ui.view);
+    click(byId("plLoopRead"), "세 번 읽기 시작");
+    check("세 번 읽기 화면", ui.view === "platoRead" && byClass("pl-para").length >= 3, ui.view);
+    check("세 번 읽기 탭 3개", byClass("pl-steptab").length === 3);
+
+    /* 1독 */
+    var sumIn = byId("plSum");
+    sumIn.value = "질문";
+    sumIn.dispatch("input");
+    click(byId("plStep1Go"), "1독 확인(짧음)");
+    check("1독 짧으면 아직", S.platoGet("pl-1").read[0] === false && !!byId("plStep1Fb"));
+    var sumIn2 = byId("plSum");
+    sumIn2.value = "소크라테스는 질문을 던져 사람들이 스스로 생각하게 했다";
+    sumIn2.dispatch("input");
+    click(byId("plStep1Go"), "1독 완료");
+    check("1독 완료 저장", S.platoGet("pl-1").read[0] === true && ui.plato.readStep === 2, ui.plato.readStep);
+    click(byId("plReadStep-1"), "1독 탭 다시 보기");
+    check("1독 모범 줄거리", !!byId("plSumModel"));
+    click(byId("plReadStep-2"), "2독 탭으로");
+
+    /* 2독 */
+    var evQs = t1.reading.step2.evidence;
+    click(byId("plEv-0-" + ((evQs[0].answer + 1) % 4)), "근거 1 오답");
+    click(byId("plEv-1-" + evQs[1].answer), "근거 2 정답");
+    click(byId("plCheck-0"), "읽기 체크 1");
+    var qIn = byId("plQuestion");
+    qIn.value = "글쓴이는 왜 질문이 세상을 바꾼다고 했을까?";
+    qIn.dispatch("input");
+    click(byId("plStep2Go"), "2독 확인(오답)");
+    check("2독 근거 틀리면 아직", S.platoGet("pl-1").read[1] === false && !!byId("plStep2Fb"));
+    click(byId("plEv-0-" + evQs[0].answer), "근거 1 정답으로 고침");
+    click(byId("plStep2Go"), "2독 완료");
+    check("2독 완료 저장", S.platoGet("pl-1").read[1] === true && ui.plato.readStep === 3, ui.plato.readStep);
+
+    /* 3독 */
+    click(byId("plStance-0"), "찬성 입장");
+    var viewIn = byId("plView");
+    viewIn.value = "질문을 하면 스스로 이유를 찾게 되어 생각이 깊어지기 때문이다";
+    viewIn.dispatch("input");
+    click(byId("plStep3Go"), "3독 완료");
+    check("3독 완료 저장", S.platoGet("pl-1").read[2] === true);
+    check("모범 관점 표시", !!byId("plViewModel"));
+    click(byId("plToTalk"), "4단계 토론으로");
+    check("4단계 토론 화면", ui.view === "platoTalk" && byClass("pl-talk-stage").length === 4, ui.view);
+    check("토론 첫 질문", txt(byId("plTalkQ")).indexOf("소크라테스") >= 0, txt(byId("plTalkQ")));
+    click(byId("plTalkHint"), "힌트 보기");
+    check("힌트 표시", !!byId("plTalkHintText"));
+
+    function sendTalk(text) {
+      var inp = byId("plTalkInput");
+      inp.value = text;
+      inp.dispatch("input");
+      click(byId("plTalkSend"), "대답 보내기");
+    }
+    sendTalk("질문을 던졌어요");
+    check("사실적 질문 통과 → 해석적", S.platoGet("pl-1").talk.stage === 1 && byClass("pl-bubble").length >= 2, S.platoGet("pl-1").talk.stage);
+    check("해석적 질문 표시", txt(byId("plTalkQ")) === t1.talk.interp.q, txt(byId("plTalkQ")).slice(0, 24));
+    sendTalk("스스로 생각하게 하고 당연한 것을 다시 보게 하는 질문이다");
+    check("해석적 질문 통과 → 평가적", S.platoGet("pl-1").talk.stage === 2);
+    sendTalk("찬성한다. 왜냐하면 질문을 하면 스스로 이유를 찾기 때문이다.");
+    check("평가적 질문 통과 → 사색적", S.platoGet("pl-1").talk.stage === 3);
+    sendTalk("나는 수업 시간에 왜 이 공식이 이렇게 되는지 묻고 싶다");
+    check("사색적 질문 통과 → 토론 완료", S.platoGet("pl-1").talk.done === true && !!byId("plTalkDone"));
+    check("토론 완료 별 보상", S.starsTotal() >= 2, S.starsTotal());
+    click(byId("plToWrite"), "글쓰기로");
+    check("전략적 글쓰기 화면", ui.view === "platoWrite" && byClass("pl-steptab").length === 3, ui.view);
+
+    /* 1단계 생각 쓰기 */
+    click(byId("plKw-0"), "키워드 1");
+    var brainIn = byId("plBrain");
+    brainIn.value = "질문은 스스로 생각하게 하므로 중요하다";
+    brainIn.dispatch("input");
+    click(byId("plWrite1Go"), "생각 쓰기 완료");
+    check("생각 쓰기 → 형식 쓰기", ui.plato.writeStep === 2 && !!byId("plIntro"));
+    check("서론-본론-결론 칸", !!byId("plIntro") && !!byId("plBody") && !!byId("plConclusion"));
+
+    /* 2단계 형식 쓰기 */
+    function fill(id, val) {
+      var n = byId(id);
+      n.value = val;
+      n.dispatch("input");
+      return n;
+    }
+    fill("plIntro", "좋은 질문은 사람을 바꾸고 세상을 바꾼다.");
+    fill("plBody", "소크라테스는 답을 주는 대신 질문을 던져 스스로 생각하게 했다. 왜냐하면 질문은 자신의 생각을 점검하게 하기 때문이다.");
+    fill("plConclusion", "따라서 우리는 궁금한 것을 묻고 실천해야 한다.");
+    click(byId("plWrite2Go"), "형식 쓰기 완료");
+    check("형식 쓰기 → 논술", ui.plato.writeStep === 3 && !!byId("plEssay"), ui.plato.writeStep);
+
+    /* 3단계 자기 관점 논술 + 루브릭 */
+    click(byId("plBringOutline"), "틀에서 논술로 불러오기");
+    check("틀 불러오기", S.platoGet("pl-1").write.essay.length > 20, S.platoGet("pl-1").write.essay.length);
+    var essayIn = byId("plEssay");
+    essayIn.value = strongEssay;
+    essayIn.dispatch("input");
+    click(byId("plWrite3Go"), "루브릭 첨삭 받기");
+    check("루브릭 카드", !!byId("plRubric") && /\d+점/.test(txt(byId("plTotal"))), txt(byId("plTotal")));
+    check("루브릭 4영역 행", byClass("pl-rub-row").length === 4, byClass("pl-rub-row").length);
+    check("강점·보완 코멘트", byClass("pl-strength").length >= 1 && byClass("pl-improve").length >= 1);
+    check("문해력 리포트 저장", S.platoGet("pl-1").done === true && S.platoGet("pl-1").report.total >= 60, S.platoGet("pl-1").report && S.platoGet("pl-1").report.total);
+    click(byId("plToReport"), "문해력 리포트");
+    check("문해력 리포트 화면", ui.view === "platoReport" && !!byId("plReportHero"), ui.view);
+    check("리포트 총점", /\d+점/.test(txt(byId("plReportTotal"))), txt(byId("plReportTotal")));
+    check("리포트 레이더 SVG", first("pl-radar") && first("pl-radar").innerHTML.indexOf("<svg") === 0);
+    check("리포트 4영역 카드", byClass("pl-score-card").length === 4, byClass("pl-score-card").length);
+    check("리포트 내 논술", !!byId("plReportEssay") && txt(byId("plReportEssay")).indexOf("소크라테스") >= 0);
+    click(byId("plReportPrint"), "A4 인쇄 화면");
+    check("플라토 A4 인쇄 화면", ui.view === "platoPrint" && byClass("ac-paper").length === 1, ui.view);
+    check("인쇄 화면 표식", g.document.body.getAttribute("data-screen") === "platoPrint", g.document.body.getAttribute("data-screen"));
+    check("인쇄 지면에 점수·논술", txt(first("ac-paper")).indexOf("문해력 점수") >= 0 && txt(first("ac-paper")).indexOf("내 관점 논술") >= 0);
+    click(byId("plPrintBack"), "리포트로 복귀");
+    check("리포트 복귀", ui.view === "platoReport");
+
+    ui.view = "home";
+    g.KingAcademy.render();
+    check("홈 플라토 완료 수 1/6", txt(byId("acPlatoCard")).indexOf("1 / 6") >= 0, txt(byId("acPlatoCard")).slice(0, 40));
+    ui.view = "subject";
+    ui.subject = "kor";
+    g.KingAcademy.render();
+    check("국어 화면에 플라토 도구", txt(ids.main).indexOf("플라토 독서토론논술") >= 0);
+
+    /* --- 기록 이전(정규화) --- */
+    g.localStorage.setItem(S.KEY, JSON.stringify({ version: 1, plato: { "pl-1": { read: [true, 0], talk: { stage: 9, log: "bad" }, report: { total: 999, scores: { understand: 99 } } } } }));
+    S.load();
+    var old = S.platoGet("pl-1");
+    check("옛/깨진 플라토 기록 정규화", old.read[0] === true && old.read[1] === false && old.talk.stage <= 4 && old.report.total <= 100 && old.report.scores.understand <= 25,
+      old.report.total + " " + old.talk.stage);
+    S.resetAll();
+    ui.view = "home";
+    g.KingAcademy.render();
+  }
+
   g.__acadRun = function () {
     try {
       dataChecks();
       storeChecks();
       uiChecks();
       featuresChecks();
+      platoChecks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }
