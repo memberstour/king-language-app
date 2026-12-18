@@ -1773,6 +1773,225 @@ def main():
         r.check("v25 뒤 오늘 복귀", page.evaluate("() => window.KingApp.__ui.view") == "today")
         r.overflow("v25 오늘 복귀")
 
+        # ---------------- v26: 스픽(Speak) 핵심 3종 ----------------
+        page.evaluate("() => { window.KingStore.resetAll(); window.KingApp.__ui.speak26 = null; window.KingApp.__ui.view = 'today'; window.KingApp.render(); }")
+        page.wait_for_timeout(250)
+        r.check("v26 오늘 스픽 배너", page.locator("#skTodayBanner").count() == 1 and "스픽 집중 말하기" in page.inner_text("#skTodayBanner")
+                and "오늘 0 / 100문장" in page.inner_text("#skTodayBanner"), page.inner_text("#skTodayBanner"))
+        r.check("v26 스픽 타일", page.locator(".feature-tile", has_text="스픽 집중 말하기").count() == 1)
+        r.overflow("v26 오늘")
+        page.click("#skTodayBanner")
+        page.wait_for_timeout(250)
+        r.check("v26 스픽 허브", page.evaluate("() => window.KingApp.__ui.view") == "speak26")
+        r.check("v26 허브 카운터 0 / 100", page.inner_text("#skTodayCount") == "0" and page.inner_text("#skTotalCount") == "0"
+                and "/ 100 문장" in page.inner_text("#skCounterCard"))
+        r.check("v26 허브 레벨 Lv.1", page.inner_text("#skLevelBadge") == "Lv.1" and "단어·인사" in page.inner_text("#skLevelName")
+                and page.locator(".sk-ladder-step").count() == 5)
+        r.check("v26 허브 드릴 8·추천 칩 8", page.locator(".sk-drill").count() == 8 and page.locator(".sk-chip").count() == 8,
+                "%d/%d" % (page.locator(".sk-drill").count(), page.locator(".sk-chip").count()))
+        r.check("v26 허브 무음 토글 꺼짐", page.get_attribute("#skSilentToggle", "aria-pressed") == "false")
+        r.overflow("v26 스픽 허브")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "80-v26-speak-hub.png"), full_page=True)
+
+        # 지하철(무음) 모드
+        page.click("#skSilentToggle")
+        page.wait_for_timeout(200)
+        r.check("v26 무음 모드 켜짐", page.get_attribute("#skSilentToggle", "aria-pressed") == "true"
+                and page.evaluate("() => window.KingStore.speak26.silent()") is True)
+        r.overflow("v26 무음 모드 켜짐")
+
+        # 폭풍 발화 드릴 — Learn → Practice(무음) → Apply
+        page.click("#skDrill-cafe")
+        page.wait_for_timeout(250)
+        r.check("v26 카페 드릴 Learn", page.evaluate("() => window.KingApp.__ui.view") == "speak26Drill"
+                and page.inner_text("#skPatternText") == "I'd like ___, please."
+                and "iced Americano" in page.inner_text("#skLearnModel"), page.inner_text("#skPatternText"))
+        r.check("v26 단계 탭 3개", page.locator(".sk-stage-btn").count() == 3)
+        r.overflow("v26 드릴 Learn")
+        page.click("#skPlayPattern")
+        page.wait_for_timeout(120)
+        page.click("#skLearnNext")
+        page.wait_for_timeout(220)
+        r.check("v26 Practice 단계", page.evaluate("() => window.KingApp.skState().stage") == 2)
+        r.check("v26 Practice 첫 문장", page.inner_text("#skPracticeLine") == "I'd like an iced Americano, please.",
+                page.inner_text("#skPracticeLine"))
+        r.check("v26 무음 Practice: 리듬 안내·마이크 없음", page.locator("#skSilentNote").count() == 1
+                and page.locator("#skSilentBeat").count() == 1 and page.locator("#skRecBtn").count() == 0
+                and page.locator("#skPlayRhythm").count() == 1)
+        r.overflow("v26 드릴 Practice 무음")
+        page.click("#skPlayRhythm")
+        page.wait_for_timeout(150)
+        page.click("#skSpeakDone")
+        page.wait_for_timeout(200)
+        r.check("v26 무음 속말 1 → 카운트 1·다음 표현", page.inner_text("#skDrillCounter") == "오늘 1 / 100문장"
+                and page.inner_text("#skPracticeLine") == "I'd like a hot latte, please.",
+                page.inner_text("#skDrillCounter") + " | " + page.inner_text("#skPracticeLine"))
+        for _ in range(4):
+            page.click("#skSpeakDone")
+            page.wait_for_timeout(140)
+        r.check("v26 Practice 5문장 완료·카운트 5", page.evaluate("() => Object.keys(window.KingStore.speak26.drill('cafe').practice).length") == 5
+                and page.evaluate("() => window.KingStore.speak26.counter().today") == 5)
+        r.check("v26 Apply 버튼 열림", page.locator("#skPracticeNext").count() == 1)
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "81-v26-drill-practice.png"), full_page=True)
+        page.click("#skPracticeNext")
+        page.wait_for_timeout(220)
+        r.check("v26 Apply 단계", page.evaluate("() => window.KingApp.skState().stage") == 3
+                and "카페" in page.inner_text("#skApplySituation"))
+        r.overflow("v26 드릴 Apply")
+        page.click("#skApplyDone")
+        page.wait_for_timeout(250)
+        r.check("v26 Apply 완료 → 카운트 6·드릴 완주", page.evaluate("() => window.KingStore.speak26.counter().today") == 6
+                and page.evaluate("() => window.KingStore.speak26.drill('cafe').done") is True)
+        r.check("v26 모범 답안 카드", page.locator("#skDrillDone").count() == 1 and "large iced latte" in page.inner_text("#skApplyModel"))
+        r.overflow("v26 드릴 완료")
+        page.click("#skDrillNext")
+        page.wait_for_timeout(200)
+        r.check("v26 다음 주제(길 묻기)", "길 묻기" in page.inner_text(".sk-hero-title")
+                and page.evaluate("() => window.KingApp.skState().drillId") == "transit")
+        page.click("#skDrillHome")
+        page.wait_for_timeout(220)
+        r.check("v26 허브 복귀·카운터 6", page.evaluate("() => window.KingApp.__ui.view") == "speak26"
+                and page.inner_text("#skTodayCount") == "6")
+        r.check("v26 드릴 완주 → Lv.2 성장", page.inner_text("#skLevelBadge") == "Lv.2"
+                and "짧은 요청" in page.inner_text("#skLevelName"), page.inner_text("#skLevelBadge"))
+        r.overflow("v26 레벨 Lv.2 허브")
+
+        # 일반 모드(무음 끄면 마이크 버튼)
+        page.click("#skSilentToggle")
+        page.wait_for_timeout(180)
+        r.check("v26 무음 모드 끔", page.get_attribute("#skSilentToggle", "aria-pressed") == "false")
+        page.click("#skDrill-transit")
+        page.wait_for_timeout(200)
+        page.click("#skStage-2")
+        page.wait_for_timeout(200)
+        r.check("v26 일반 모드 마이크·직접 말함 버튼", page.locator("#skRecBtn").count() == 1
+                and page.locator("#skSpeakDone").count() == 1 and page.locator("#skSilentBeat").count() == 0)
+        r.overflow("v26 드릴 Practice 일반")
+        page.click("#skDrillHome")
+        page.wait_for_timeout(220)
+
+        # 나만의 맞춤 레슨
+        page.fill("#skCustomInput", "해외 바이어 단가 협상")
+        page.click("#skCustomGo")
+        page.wait_for_timeout(280)
+        r.check("v26 맞춤 레슨 열림", page.evaluate("() => window.KingApp.__ui.view") == "speak26Custom"
+                and page.evaluate("() => window.KingStore.speak26.customList().length") == 1)
+        r.check("v26 맞춤 제목·표현 5·드릴 3", page.inner_text("#skCustomTitle") == "해외 바이어 단가 협상"
+                and page.locator(".sk-expr").count() == 5 and page.locator(".sk-cus-drill").count() == 3,
+                "%d/%d" % (page.locator(".sk-expr").count(), page.locator(".sk-cus-drill").count()))
+        r.check("v26 맞춤 카테고리 단가 협상", page.evaluate("() => window.KingStore.speak26.customList()[0].catId") == "negotiation")
+        r.overflow("v26 맞춤 레슨")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "82-v26-custom-lesson.png"), full_page=True)
+        c_ans = page.evaluate("() => window.KingStore.speak26.customList()[0].drills.map(d => d.answer)")
+        for qi in range(3):
+            page.click("#skCusOpt-%d-%d" % (qi, c_ans[qi]))
+            page.wait_for_timeout(120)
+        r.check("v26 드릴 3문항 결과", page.locator("#skCusDrillResult").count() == 1
+                and "3 / 3" in page.inner_text("#skCusDrillResult"), page.inner_text("#skCusDrillResult"))
+        r.overflow("v26 맞춤 드릴 결과")
+        for ti in range(3):
+            page.click("#skCusSay")
+            page.wait_for_timeout(140)
+            if ti == 0:
+                r.check("v26 모범 답안 공개", page.locator("#skCusModel").count() == 1)
+            page.click("#skCusNext")
+            page.wait_for_timeout(150)
+        r.check("v26 1:1 대화 3턴 완료·레슨 저장", page.locator("#skCustomDone").count() == 1
+                and page.evaluate("() => window.KingStore.speak26.customList()[0].done") is True
+                and page.evaluate("() => window.KingStore.speak26.counter().today") == 9)
+        r.overflow("v26 맞춤 완료")
+        page.click("#skCustomHome2")
+        page.wait_for_timeout(220)
+        r.check("v26 맞춤 레슨 저장 목록", page.evaluate("() => window.KingApp.__ui.view") == "speak26"
+                and page.locator(".sk-custom-item").count() == 1)
+        page.click("#skChip-1")
+        page.wait_for_timeout(250)
+        r.check("v26 추천 칩으로 새 맞춤 레슨", page.evaluate("() => window.KingApp.__ui.view") == "speak26Custom"
+                and page.evaluate("() => window.KingStore.speak26.customList().length") == 2
+                and page.evaluate("() => window.KingStore.speak26.customList()[0].catId") == "refund")
+        page.click("#skCustomHome")
+        page.wait_for_timeout(220)
+        page.click("#skCustomDel-cus2")
+        page.wait_for_timeout(200)
+        r.check("v26 맞춤 레슨 삭제", page.evaluate("() => window.KingStore.speak26.customList().length") == 1
+                and page.locator(".sk-custom-item").count() == 1)
+        page.fill("#skCustomInput", "해외 바이어 단가 협상")
+        page.click("#skCustomGo")
+        page.wait_for_timeout(220)
+        r.check("v26 같은 주제는 기존 레슨 열기", page.evaluate("() => window.KingApp.__ui.view") == "speak26Custom"
+                and page.evaluate("() => window.KingStore.speak26.customList().length") == 1)
+        page.click("#skCustomHome")
+        page.wait_for_timeout(220)
+
+        # 1분 사이드 퀘스트
+        page.click("#skQuestOpen")
+        page.wait_for_timeout(220)
+        r.check("v26 퀘스트 세트 3개", page.evaluate("() => window.KingApp.__ui.view") == "speak26Quest"
+                and page.locator(".sk-quest-set").count() == 3)
+        r.overflow("v26 퀘스트 목록")
+        page.click("#skQuestStart-idiom1")
+        page.wait_for_timeout(250)
+        r.check("v26 퀘스트 타이머", page.locator("#skQuestTimer").count() == 1 and "⏱" in page.inner_text("#skQuestTimer"),
+                page.inner_text("#skQuestTimer"))
+        r.overflow("v26 퀘스트 진행")
+        q_ans = page.evaluate("() => window.KING_SPEAK26.QUEST_SETS[0].questions.map(q => q.answer)")
+        for qi in range(4):
+            page.click("#skQuestOpt-%d" % q_ans[qi])
+            page.wait_for_timeout(110)
+            if qi == 0:
+                r.check("v26 퀘스트 정답 판정", page.locator("#skQuestVerdict").count() == 1
+                        and "정답" in page.inner_text("#skQuestVerdict"))
+            page.click("#skQuestNext")
+            page.wait_for_timeout(140)
+        r.check("v26 퀘스트 만점·통과", page.locator("#skQuestResult").count() == 1
+                and page.inner_text("#skQuestScore") == "100점 · 4 / 4", page.inner_text("#skQuestScore"))
+        r.check("v26 퀘스트 기록", page.evaluate("() => window.KingStore.speak26.questDoneCount()") == 1)
+        r.overflow("v26 퀘스트 결과")
+        page.click("#skQuestBack")
+        page.wait_for_timeout(200)
+        page.click("#skQuestHome")
+        page.wait_for_timeout(220)
+
+        # 유닛 리프레셔
+        page.click("#skRefreshOpen")
+        page.wait_for_timeout(220)
+        r.check("v26 리프레셔 팩 4개", page.evaluate("() => window.KingApp.__ui.view") == "speak26Refresh"
+                and page.locator(".sk-ref-pack").count() == 4)
+        r.overflow("v26 리프레셔 목록")
+        page.click("#skRefPack-ref1")
+        page.wait_for_timeout(220)
+        r.check("v26 리프레셔 첫 카드", page.locator("#skRefKo").count() == 1
+                and page.locator("#skRefAnswer").count() == 0 and page.locator("#skRefReveal").count() == 1)
+        r.overflow("v26 리프레셔 카드")
+        ref_texts = page.evaluate("() => window.KING_SPEAK26.refresherPacks(window.KING_DATA)[0].cards.map(c => c.text)")
+        for ri in range(5):
+            page.click("#skRefReveal")
+            page.wait_for_timeout(120)
+            if ri == 0:
+                r.check("v26 리프레셔 정답 공개", page.locator("#skRefAnswer").count() == 1
+                        and page.inner_text("#skRefEn") == ref_texts[0])
+            page.click("#skRefSpeak")
+            page.wait_for_timeout(140)
+        r.check("v26 리프레셔 5문장 완주", page.locator("#skRefDone").count() == 1
+                and "5문장 완주" in page.inner_text("#skRefDone")
+                and page.evaluate("() => window.KingStore.speak26.counter().today") == 14)
+        r.check("v26 리프레셔 기록", page.evaluate("() => window.KingStore.speak26.refDoneCount()") == 1)
+        r.overflow("v26 리프레셔 완료")
+        page.click("#skRefHome")
+        page.wait_for_timeout(220)
+        r.check("v26 최종 카운터 14·레벨 Lv.3", page.inner_text("#skTodayCount") == "14"
+                and page.inner_text("#skLevelBadge") == "Lv.3" and "일상 대화" in page.inner_text("#skLevelName"),
+                page.inner_text("#skLevelBadge") + " " + page.inner_text("#skTodayCount"))
+        r.overflow("v26 스픽 허브 최종")
+        page.evaluate("() => { window.KingApp.__ui.view = 'today'; window.KingApp.render(); }")
+        page.wait_for_timeout(250)
+        r.check("v26 오늘 배너 갱신", "오늘 14 / 100문장" in page.inner_text("#skTodayBanner")
+                and "Lv.3 일상 대화" in page.inner_text("#skTodayBanner"), page.inner_text("#skTodayBanner"))
+        r.overflow("v26 오늘 복귀")
+
         page.wait_for_timeout(200)
         r.check("콘솔 에러 없음", not console_errors, console_errors[:3])
         r.check("페이지 예외 없음", not page_errors, page_errors[:3])

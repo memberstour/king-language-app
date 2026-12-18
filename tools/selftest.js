@@ -3524,6 +3524,373 @@
     check("오늘 타일에 v25 요약", byClass("feature-tile").some(function (n) { return (n.textContent || "").indexOf("정이조 3분") >= 0; }));
   }
 
+  function v26Checks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var M = g.KING_SPEAK26;
+    ui.speak26 = null;
+
+    // --- 스픽 데이터: 레벨 ---
+    check("스픽 100문장 목표", M.DAILY_GOAL === 100, M.DAILY_GOAL);
+    check("스픽 레벨 5단계 이름", M.LEVELS.map(function (l) { return l.name; }).join(",") === "단어·인사,짧은 요청,일상 대화,상황 대처,업무·토론",
+      M.LEVELS.map(function (l) { return l.name; }).join(","));
+    check("레벨 경계 Lv.1→Lv.5", M.levelFor(0).level === 1 && M.levelFor(15).level === 2 && M.levelFor(40).level === 3 &&
+      M.levelFor(80).level === 4 && M.levelFor(140).level === 5);
+    check("레벨 진행 바·남은 점수", M.levelFor(10).pct === 67 && M.levelFor(10).toNext === 5 && M.levelFor(10).next.level === 2,
+      M.levelFor(10).pct + "/" + M.levelFor(10).toNext);
+    check("레벨 최고 단계 100%", M.levelFor(200).pct === 100 && M.levelFor(200).next === null);
+    check("레벨 포인트 조합(발화+맞춤8+퀘스트6+드릴10+리프레셔4)",
+      M.levelPoints({ totalSpoken: 10, customDone: 1, questDone: 1, drillDone: 1, refDone: 1 }) === 38,
+      M.levelPoints({ totalSpoken: 10, customDone: 1, questDone: 1, drillDone: 1, refDone: 1 }));
+    check("레벨 사다리 5단계·현재 표시", M.levelFor(20).ladder.length === 5 && M.levelFor(20).ladder[1].current === true && M.levelFor(20).ladder[0].reached === true && M.levelFor(20).ladder[4].reached === false);
+
+    // --- 폭풍 발화 드릴 8주제 ---
+    check("발화 드릴 6주제 이상(8주제)", M.DRILLS.length === 8, M.DRILLS.length);
+    var badD = 0, subTotal = 0;
+    M.DRILLS.forEach(function (d) {
+      if (!d.id || !d.ko || !d.en || !d.emoji || !d.summary) badD += 1;
+      if (String(d.pattern).indexOf("___") < 0 || !d.patternKo) badD += 1;
+      if (!d.learn || !d.learn.model || !d.learn.modelKo || !d.learn.note) badD += 1;
+      if (!d.subs || d.subs.length !== 5) badD += 1;
+      (d.subs || []).forEach(function (s) { if (!s.val || !s.ko) badD += 1; });
+      if (!d.apply || !d.apply.situation || !d.apply.model || !d.apply.modelKo || !d.apply.guide || d.apply.guide.length < 2) badD += 1;
+      if (M.drillSentence(d, d.subs[0].val) !== String(d.pattern).replace("___", d.subs[0].val)) badD += 1;
+      subTotal += (d.subs || []).length;
+    });
+    check("드릴마다 패턴·Learn·바꿔 말하기 5·Apply", badD === 0, badD);
+    check("드릴 바꿔 말하기 총 40문장", subTotal === 40, subTotal);
+    check("드릴 문장 끼워 넣기(카페)", M.drillSentence(M.drillById("cafe"), "a hot latte") === "I'd like a hot latte, please.",
+      M.drillSentence(M.drillById("cafe"), "a hot latte"));
+    check("드릴 문장 끼워 넣기(하루)", M.drillSentence(M.drillById("daily"), "hiking") === "I'm really into hiking these days.",
+      M.drillSentence(M.drillById("daily"), "hiking"));
+    check("드릴 기본 문장(첫 표현)", M.drillSentence(M.drillById("transit")) === "How do I get to the subway station?",
+      M.drillSentence(M.drillById("transit")));
+    check("Learn→Practice→Apply 단계 문구", M.DRILLS[0].apply.guide[0].indexOf("I'd like") >= 0);
+
+    // --- 1분 사이드 퀘스트 3세트 ---
+    check("사이드 퀘스트 3세트 × 4문항", M.QUEST_SETS.length === 3 && M.QUEST_SETS.every(function (s) { return s.questions.length === 4; }));
+    check("퀘스트 1분 제한 60초", M.QUEST_TIME === 60);
+    var badQ = 0;
+    M.QUEST_SETS.forEach(function (s) {
+      if (!s.id || !s.title || !s.emoji || !s.desc) badQ += 1;
+      s.questions.forEach(function (q) {
+        if (!q.q || !Array.isArray(q.choices) || q.choices.length !== 4 || q.answer < 0 || q.answer > 3 || !q.why) badQ += 1;
+      });
+    });
+    check("퀘스트 문항 보기 4개·정답·해설", badQ === 0, badQ);
+    var qs1 = M.QUEST_SETS[0];
+    var qAll = qs1.questions.map(function (q) { return q.answer; });
+    var gAll = M.gradeQuest(qAll, qs1.id);
+    check("퀘스트 만점 100점·통과", gAll.score === 100 && gAll.right === 4 && gAll.passed === true, gAll.score);
+    var qTwo = qAll.slice(); qTwo[0] = (qAll[0] + 1) % 4; qTwo[1] = (qAll[1] + 1) % 4;
+    var gTwo = M.gradeQuest(qTwo, qs1.id);
+    check("퀘스트 2/4=50점·미통과", gTwo.score === 50 && gTwo.right === 2 && gTwo.passed === false, gTwo.score);
+    var qThree = qAll.slice(); qThree[3] = (qAll[3] + 1) % 4;
+    var gThree = M.gradeQuest(qThree, qs1.id);
+    check("퀘스트 3/4=75점·통과", gThree.score === 75 && gThree.right === 3 && gThree.passed === true, gThree.score);
+
+    // --- 맞춤 레슨 생성기 ---
+    check("추천 주제 칩 8개", M.CUSTOM_CHIPS.length === 8, M.CUSTOM_CHIPS.length);
+    check("맞춤 템플릿 카테고리 15종 이상", M.CUSTOM_CATS.length >= 15, M.CUSTOM_CATS.length);
+    var badCat = 0;
+    M.CUSTOM_CATS.forEach(function (c) {
+      if (!c.id || !c.name || !c.emoji || !c.tint) badCat += 1;
+      if (!c.expressions || c.expressions.length !== 5) badCat += 1;
+      (c.expressions || []).forEach(function (e) { if (!e.en || !e.ko || !e.tip) badCat += 1; });
+      if (!c.drills || c.drills.length !== 3) badCat += 1;
+      (c.drills || []).forEach(function (d) {
+        if (!d.q || !Array.isArray(d.choices) || d.choices.length !== 4 || d.answer < 0 || d.answer > 3 || !d.why) badCat += 1;
+      });
+      if (!c.mission || !c.mission.situation || !Array.isArray(c.mission.turns) || c.mission.turns.length !== 3) badCat += 1;
+      (c.mission && c.mission.turns || []).forEach(function (t) { if (!t.partner || !t.partnerKo || !t.my || !t.myKo) badCat += 1; });
+    });
+    check("템플릿마다 표현 5·드릴 3·대화 3턴", badCat === 0, badCat);
+    var catMap = [
+      ["해외 바이어 단가 협상", "negotiation"],
+      ["카페 환불 요청", "refund"],
+      ["공항 짐 분실 신고", "airport"],
+      ["호텔 체크인", "hotel"],
+      ["식당 예약", "restaurant"],
+      ["택시 타고 호텔까지", "taxi"],
+      ["병원에서 증상 말하기", "hospital"],
+      ["회의에서 일정 조율", "meeting"]
+    ];
+    var catBad = 0;
+    catMap.forEach(function (p) { if (M.matchCategory(p[0]).cat.id !== p[1]) catBad += 1; });
+    check("주제 8종 키워드 매칭", catBad === 0, catBad);
+    check("낯선 주제는 기본 템플릿", M.matchCategory("우주 정거장 가는 법").cat.id === "generic");
+    var cl = M.buildCustomLesson("해외 바이어 단가 협상");
+    check("맞춤 레슨 생성 — 표현 5·드릴 3·미션 3턴", cl && cl.expressions.length === 5 && cl.drills.length === 3 && cl.mission.turns.length === 3 && cl.catId === "negotiation");
+    check("맞춤 레슨 제목·주제 유지", cl.topic === "해외 바이어 단가 협상" && cl.title === "해외 바이어 단가 협상" && cl.mission.situation.indexOf("해외 바이어 단가 협상") >= 0);
+    check("맞춤 레슨 빈 주제는 거절", M.buildCustomLesson("   ") === null);
+    var gen = M.buildCustomLesson("우주 정거장 가는 법");
+    check("낯선 주제도 기본 5·3·3으로 생성", gen && gen.catId === "generic" && gen.expressions.length === 5 && gen.drills.length === 3 && gen.mission.turns.length === 3);
+
+    // --- 유닛 리프레셔 ---
+    var packs = M.refresherPacks(g.KING_DATA);
+    check("리프레셔 팩 4개", packs.length === 4, packs.length);
+    check("리프레셔 카드 수 5·5·4·6", packs.map(function (p) { return p.cards.length; }).join(",") === "5,5,4,6",
+      packs.map(function (p) { return p.cards.length; }).join(","));
+    var badCard = 0;
+    packs.forEach(function (p) {
+      if (!p.id || !p.title || !p.emoji || !p.desc) badCard += 1;
+      p.cards.forEach(function (c) { if (!c.text || !c.ko || !c.unitNo || !c.unitTitle) badCard += 1; });
+    });
+    check("리프레셔 카드 내용", badCard === 0, badCard);
+    check("리프레셔 첫 카드(인사)", packs[0].cards[0].text === "Hello! Nice to meet you." && packs[0].cards[0].unitNo === 1);
+
+    // --- 저장고: 발화 카운터 · 날짜 초기화 ---
+    store.resetAll(); ui.speak26 = null;
+    var c0 = store.speak26.counter();
+    check("발화 카운터 초기 0 / 100", c0.today === 0 && c0.goal === 100 && c0.total === 0 && c0.pct === 0 && /^\d{4}-\d{2}-\d{2}$/.test(c0.todayKey), JSON.stringify(c0));
+    check("addSpoken 1 → 오늘 1·누적 1", store.speak26.addSpoken() === 1 && store.speak26.counter().today === 1 && store.speak26.counter().total === 1);
+    store.speak26.addSpoken(4);
+    check("addSpoken 4 → 오늘 5·누적 5", store.speak26.counter().today === 5 && store.speak26.counter().total === 5 && store.speak26.counter().pct === 5);
+    // 날짜가 바뀌면 오늘 수만 0으로, 총 누적은 유지
+    var yest = g.KingCore.addDays(g.KingCore.dateKey(), -1);
+    store.get().speak26.todayKey = yest; store.get().speak26.todaySpoken = 7; store.get().speak26.totalSpoken = 50;
+    var cReset = store.speak26.counter();
+    check("날짜 바뀜 → 오늘 0·총 누적 유지", cReset.today === 0 && cReset.total === 50 && cReset.todayKey === g.KingCore.dateKey(), JSON.stringify(cReset));
+    check("어제 발화 기록은 history에 보관", store.get().speak26.history[yest] === 7);
+    store.speak26.addSpoken(2);
+    check("새 날 발화 누적", store.speak26.counter().today === 2 && store.speak26.counter().total === 52);
+
+    // --- 무음 모드 ---
+    check("무음 모드 기본 꺼짐", store.speak26.silent() === false);
+    store.speak26.setSilent(true);
+    check("무음 모드 켜기·저장", store.speak26.silent() === true && JSON.parse(g.localStorage.getItem(store.KEY)).speak26.silent === true);
+    store.speak26.setSilent(false);
+    check("무음 모드 끄기", store.speak26.silent() === false);
+
+    // --- 드릴 저장 ---
+    var dr = store.speak26.drill("cafe");
+    check("드릴 기록 초기", dr.learn === false && dr.done === false && Object.keys(dr.practice).length === 0);
+    store.speak26.markLearn("cafe");
+    for (var pi = 0; pi < 5; pi++) store.speak26.markPractice("cafe", pi);
+    store.speak26.finishDrill("cafe");
+    var dr2 = store.speak26.drill("cafe");
+    check("드릴 Learn·Practice 5·Apply 저장", dr2.learn === true && Object.keys(dr2.practice).length === 5 && dr2.apply === true && dr2.done === true && !!dr2.at);
+    check("드릴 완주 수 1", store.speak26.drillDoneCount() === 1, store.speak26.drillDoneCount());
+
+    // --- 맞춤 레슨 저장 ---
+    var saved1 = store.speak26.addCustom(M.buildCustomLesson("해외 바이어 단가 협상"));
+    check("맞춤 레슨 저장(id·날짜·미완료)", saved1.id === "cus1" && saved1.done === false && saved1.topic === "해외 바이어 단가 협상" && !!saved1.at && saved1.expressions.length === 5);
+    check("맞춤 레슨 목록 1개", store.speak26.customList().length === 1 && store.speak26.customGet("cus1").catId === "negotiation");
+    check("같은 주제 찾기", store.speak26.findCustom("  해외  바이어 단가 협상 ") !== null && store.speak26.findCustom("없는 주제") === null);
+    store.speak26.markCustomDone(saved1.id);
+    check("맞춤 레슨 완료 저장", store.speak26.customGet("cus1").done === true && store.speak26.customDoneCount() === 1);
+    var saved2 = store.speak26.addCustom(M.buildCustomLesson("카페 환불 요청"));
+    check("맞춤 레슨 두 번째 id", saved2.id === "cus2" && store.speak26.customList().length === 2);
+    check("맞춤 레슨 삭제", store.speak26.deleteCustom("cus2") === true && store.speak26.customList().length === 1 && store.speak26.deleteCustom("없음") === false);
+    check("삭제 후에도 시퀀스 유지", store.speak26.addCustom(M.buildCustomLesson("호텔 체크인")).id === "cus3");
+
+    // --- 퀘스트·리프레셔 저장 ---
+    var qr = store.speak26.recordQuest("idiom1", { right: 4, total: 4, sec: 42 });
+    check("퀘스트 기록", qr.score === 100 && qr.sec === 42 && store.speak26.questDoneCount() === 1 && store.get().speak26.quest.sets.idiom1.done === true);
+    store.speak26.recordQuest("blank2", { right: 1, total: 4, sec: 30 });
+    check("퀘스트 미통과 기록", store.get().speak26.quest.sets.blank2.done === false && store.speak26.questDoneCount() === 1 && store.get().speak26.quest.tries === 2);
+    store.speak26.recordRefresher("ref1", 55, 5);
+    check("리프레셔 기록", store.speak26.refDoneCount() === 1 && store.get().speak26.refresher.runs === 1 && store.get().speak26.refresher.packs.ref1.done === true);
+
+    // --- 레벨 계산 ---
+    var lvNow = store.speak26.level();
+    check("레벨은 누적 발화+레슨+퀘스트+드릴+리프레셔 합산", lvNow.stats && lvNow.points === lvNow.stats.totalSpoken + lvNow.stats.customDone * 8 + lvNow.stats.questDone * 6 + lvNow.stats.drillDone * 10 + lvNow.stats.refDone * 4,
+      JSON.stringify(lvNow.stats) + " pts=" + lvNow.points);
+
+    // --- 깨진 저장값 정규화 ---
+    var rawState = JSON.parse(g.localStorage.getItem(store.KEY));
+    rawState.speak26 = {
+      todayKey: "bad", todaySpoken: -10, totalSpoken: "abc",
+      history: { "2026-01-01": 5, bad: 9 }, silent: "yes",
+      drills: { cafe: { learn: 1, practice: { "0": true, "1": 0 } } },
+      custom: [{ id: "cx", topic: "카페", expressions: [], drills: [], mission: {} }],
+      customSeq: -3,
+      quest: { sets: { idiom1: { best: 90 }, bad: {} } },
+      refresher: { packs: { ref1: { done: true, sec: 30 } } }
+    };
+    g.localStorage.setItem(store.KEY, JSON.stringify(rawState));
+    store.load();
+    var norm = store.get().speak26;
+    check("깨진 speak26 정규화", norm.todaySpoken === 0 && norm.totalSpoken === 0 && norm.silent === true &&
+      norm.drills.cafe.learn === true && norm.drills.cafe.practice["0"] === true && !norm.drills.cafe.practice["1"] &&
+      norm.custom.length === 1 && norm.custom[0].id === "cx" && norm.quest.sets.idiom1.done === true &&
+      norm.history["2026-01-01"] === 5 && norm.history.bad === undefined);
+    check("정규화 뒤 날짜 롤백·오늘 0", store.speak26.counter().today === 0 && store.speak26.counter().total === 0);
+
+    // ================= 화면 흐름 =================
+    store.resetAll(); ui.speak26 = null;
+    ui.view = "today"; g.KingApp.render();
+    var bn = byId("skTodayBanner");
+    check("오늘 화면 스픽 배너", !!bn && txt(bn).indexOf("스픽 집중 말하기") >= 0 && txt(bn).indexOf("오늘 0 / 100문장") >= 0 && txt(bn).indexOf("Lv.1") >= 0, txt(bn));
+    check("더 배우기에 스픽 타일", byClass("feature-tile").some(function (n) { return (n.textContent || "").indexOf("⚡ 스픽 집중 말하기") >= 0; }));
+
+    clickNode(bn, "스픽 배너");
+    check("스픽 허브 열림", ui.view === "speak26");
+    check("허브 카운터 0 / 100", txt(byId("skTodayCount")) === "0" && txt(byId("skTotalCount")) === "0" && txt(byId("skRemainText")).indexOf("100문장 남았어요") >= 0);
+    check("허브 레벨 Lv.1 단어·인사", txt(byId("skLevelBadge")) === "Lv.1" && txt(byId("skLevelName")).indexOf("단어·인사") >= 0 && byClass("sk-ladder-step").length === 5);
+    check("허브 드릴 8타일", byClass("sk-drill").length === 8, byClass("sk-drill").length);
+    check("허브 추천 칩 8개", byClass("sk-chip").length === 8, byClass("sk-chip").length);
+    check("허브 무음 모드 토글 꺼짐", byId("skSilentToggle").getAttribute("aria-pressed") === "false");
+    check("허브 퀘스트·리프레셔 입구", !!byId("skQuestOpen") && !!byId("skRefreshOpen"));
+
+    // 무음 모드 켜기
+    clickNode(byId("skSilentToggle"), "무음 모드");
+    check("무음 모드 켜짐 · 저장", store.speak26.silent() === true && byId("skSilentToggle").getAttribute("aria-pressed") === "true");
+
+    // 드릴: Learn → Practice(무음) → Apply
+    clickNode(byId("skDrill-cafe"), "카페 드릴");
+    check("카페 드릴 열림·Learn", ui.view === "speak26Drill" && ui.speak26.stage === 1 && txt(byId("skPatternText")) === "I'd like ___, please.");
+    check("Learn 모범 문장", txt(byId("skLearnModel")).indexOf("iced Americano") >= 0 && !!byId("skLearnModel"));
+    clickNode(byId("skPlayPattern"), "패턴 듣기");
+    check("Learn 단계 표시", byId("skStage-1").className.indexOf("is-active") >= 0);
+    clickNode(byId("skLearnNext"), "Practice로");
+    check("Practice 단계 이동·Learn 저장", ui.speak26.stage === 2 && store.speak26.drill("cafe").learn === true);
+    check("Practice 첫 문장", txt(byId("skPracticeLine")) === "I'd like an iced Americano, please.", txt(byId("skPracticeLine")));
+    check("무음 모드 Practice: 리듬 안내 있고 마이크 없음", !!byId("skSilentNote") && !!byId("skSilentBeat") && !byId("skRecBtn") && !!byId("skPlayRhythm"));
+    clickNode(byId("skSpeakDone"), "무음 속말 1");
+    check("무음 속말 1 → 카운트 1·다음 표현", store.speak26.counter().today === 1 && ui.speak26.subIdx === 1 && txt(byId("skPracticeLine")) === "I'd like a hot latte, please.",
+      txt(byId("skPracticeLine")));
+    clickNode(byId("skPlayRhythm"), "리듬 카운트다운");
+    for (var si = 1; si < 5; si++) {
+      clickNode(byId("skSpeakDone"), "무음 속말 " + (si + 1));
+    }
+    check("Practice 5문장 완료·카운트 5", Object.keys(store.speak26.drill("cafe").practice).length === 5 && store.speak26.counter().today === 5 && store.speak26.counter().total === 5,
+      store.speak26.counter().today + " / " + JSON.stringify(store.speak26.drill("cafe").practice));
+    check("연습 완료 후 Apply 버튼 열림", !!byId("skPracticeNext"));
+    clickNode(byId("skPracticeNext"), "Apply로");
+    check("Apply 단계", ui.speak26.stage === 3 && txt(byId("skApplySituation")).indexOf("카페") >= 0 && !!byId("skApplyDone"));
+    clickNode(byId("skApplyDone"), "Apply 말했어요");
+    check("Apply 완료 → 카운트 6·드릴 완주", store.speak26.counter().today === 6 && store.speak26.drill("cafe").done === true && store.speak26.drillDoneCount() === 1 && ui.speak26.applied === true);
+    check("Apply 모범 답안 결과 카드", !!byId("skDrillDone") && txt(byId("skApplyModel")).indexOf("large iced latte") >= 0);
+    clickNode(byId("skDrillNext"), "다음 주제");
+    check("다음 주제(길 묻기) 열림", ui.speak26.drillId === "transit" && ui.speak26.stage === 1 && ui.speak26.applied === false);
+    clickNode(byId("skDrillHome"), "스픽 허브로");
+    check("허브 복귀·카운터 6", ui.view === "speak26" && txt(byId("skTodayCount")) === "6" && txt(byId("skTotalCount")) === "6");
+    check("드릴 완주로 레벨 Lv.2 성장", txt(byId("skLevelBadge")) === "Lv.2" && txt(byId("skLevelName")).indexOf("짧은 요청") >= 0,
+      txt(byId("skLevelBadge")) + " " + txt(byId("skLevelName")));
+
+    // 일반 모드(무음 끄기)에서는 마이크 버튼
+    clickNode(byId("skSilentToggle"), "무음 모드 끄기");
+    check("무음 모드 꺼짐", store.speak26.silent() === false);
+    clickNode(byId("skDrill-transit"), "길 묻기 드릴");
+    clickNode(byId("skStage-2"), "Practice 탭");
+    check("일반 모드 Practice: 마이크·직접 말함 버튼", !!byId("skRecBtn") && !!byId("skSpeakDone") && !byId("skSilentBeat"));
+    clickNode(byId("skStage-1"), "Learn 탭");
+    clickNode(byId("skDrillHome"), "허브로");
+
+    // 맞춤 레슨 만들기
+    ui.speak26.customInput = "해외 바이어 단가 협상";
+    clickNode(byId("skCustomGo"), "맞춤 레슨 만들기");
+    check("맞춤 레슨 화면 열림", ui.view === "speak26Custom" && store.speak26.customList().length === 1);
+    check("맞춤 레슨 제목·표현 5", txt(byId("skCustomTitle")) === "해외 바이어 단가 협상" && byClass("sk-expr").length === 5, byClass("sk-expr").length);
+    check("맞춤 레슨 드릴 3문항", byClass("sk-cus-drill").length === 3, byClass("sk-cus-drill").length);
+    var cusRec = store.speak26.customList()[0];
+    check("맞춤 레슨 카테고리 단가 협상", cusRec.catId === "negotiation" && cusRec.id === "cus1");
+    check("맞춤 첫 표현", txt(byClass("sk-expr-en")[0]).indexOf("Thank you for your interest") >= 0);
+    for (var cq = 0; cq < 3; cq++) {
+      clickNode(byId("skCusOpt-" + cq + "-" + cusRec.drills[cq].answer), "드릴 정답 " + (cq + 1));
+    }
+    check("드릴 3문항 정답 → 결과 카드", !!byId("skCusDrillResult") && txt(byId("skCusDrillResult")).indexOf("3 / 3") >= 0, txt(byId("skCusDrillResult")));
+    check("드릴 정답 해설 표시", byClass("sk-cus-why").length === 3 && txt(byId("skCusOpt-0-0")).length > 0);
+
+    var spBefore = store.speak26.counter().today;
+    var xpBefore = store.totalXp();
+    for (var ti = 0; ti < 3; ti++) {
+      clickNode(byId("skCusSay"), "대화 말해봤어요 " + (ti + 1));
+      if (ti === 0) check("모범 답안 공개", !!byId("skCusModel") && txt(byId("skCusModel")).length > 0);
+      clickNode(byId("skCusNext"), ti === 2 ? "미션 완료" : "다음 턴");
+    }
+    check("1:1 대화 3턴 발화 +3", store.speak26.counter().today === spBefore + 3, spBefore + "→" + store.speak26.counter().today);
+    check("맞춤 레슨 완료·보상", !!byId("skCustomDone") && store.speak26.customGet("cus1").done === true && store.speak26.customDoneCount() === 1 && store.totalXp() === xpBefore + 15,
+      store.totalXp() - xpBefore);
+    clickNode(byId("skCustomAgain"), "한 번 더");
+    check("한 번 더 → 턴 1로 초기화", ui.speak26.turn === 0 && Object.keys(ui.speak26.customAns).length === 0 && ui.speak26.customFb === null);
+    clickNode(byId("skCustomHome2") || byId("skCustomHome"), "허브로");
+    check("맞춤 레슨 목록에 저장됨", ui.view === "speak26" && byClass("sk-custom-item").length === 1 && !!byId("skCustom-cus1"));
+
+    // 추천 칩으로 새 레슨
+    clickNode(byId("skChip-1"), "추천 칩(카페 환불 요청)");
+    check("칩으로 맞춤 레슨 생성", ui.view === "speak26Custom" && store.speak26.customList().length === 2 && store.speak26.customList()[0].catId === "refund" && store.speak26.customList()[0].topic === "카페 환불 요청",
+      JSON.stringify(store.speak26.customList().map(function (c) { return c.id + ":" + c.catId; })));
+    clickNode(byId("skCustomHome"), "허브로");
+    check("맞춤 레슨 2개 표시", byClass("sk-custom-item").length === 2);
+    clickNode(byId("skCustomDel-cus2"), "맞춤 레슨 삭제");
+    check("맞춤 레슨 삭제 → 1개", store.speak26.customList().length === 1 && byClass("sk-custom-item").length === 1 && !!byId("skCustom-cus1"));
+    // 같은 주제는 새로 만들지 않고 기존 레슨을 엶
+    ui.speak26.customInput = "해외 바이어 단가 협상";
+    clickNode(byId("skCustomGo"), "같은 주제로 다시 만들기");
+    check("같은 주제는 새로 만들지 않고 기존 레슨 열기", ui.view === "speak26Custom" && store.speak26.customList().length === 1 && ui.speak26.customId === "cus1");
+    clickNode(byId("skCustomHome"), "허브로");
+    // 추천 칩으로 새 레슨 → 삭제
+    clickNode(byId("skChip-1"), "추천 칩(카페 환불 요청)");
+    check("칩으로 새 맞춤 레슨", ui.view === "speak26Custom" && store.speak26.customList().length === 2 && store.speak26.customList()[0].catId === "refund" && store.speak26.customList()[0].id === "cus3");
+    clickNode(byId("skCustomHome"), "허브로");
+    clickNode(byId("skCustomDel-cus3"), "새 레슨 삭제");
+    check("완료된 맞춤 레슨 1개 남음", store.speak26.customList().length === 1 && store.speak26.customList()[0].id === "cus1");
+
+    // 1분 사이드 퀘스트
+    clickNode(byId("skQuestOpen"), "사이드 퀘스트 열기");
+    check("퀘스트 세트 목록 3개", ui.view === "speak26Quest" && byClass("sk-quest-set").length === 3);
+    clickNode(byId("skQuestStart-idiom1"), "숙어 세트 시작");
+    check("퀘스트 진행 화면·타이머", ui.speak26.running === true && /^⏱ \d:\d\d$/.test(txt(byId("skQuestTimer"))) && !!byId("skQuestQ"), txt(byId("skQuestTimer")));
+    var qset = M.QUEST_SETS[0];
+    for (var qi = 0; qi < 4; qi++) {
+      var ansQi = qset.questions[qi].answer;
+      clickNode(byId("skQuestOpt-" + ansQi), "퀘스트 정답 " + (qi + 1));
+      check("퀘스트 정답 판정 " + (qi + 1), !!byId("skQuestVerdict") && txt(byId("skQuestVerdict")).indexOf("정답") >= 0);
+      clickNode(byId("skQuestNext"), "퀘스트 다음 " + (qi + 1));
+    }
+    check("퀘스트 결과 만점", !!byId("skQuestResult") && txt(byId("skQuestScore")) === "100점 · 4 / 4" && txt(byId("skQuestTime")).indexOf("초 소요") >= 0,
+      txt(byId("skQuestScore")) + " / " + txt(byId("skQuestTime")));
+    check("퀘스트 기록 저장", store.get().speak26.quest.tries === 1 && store.get().speak26.quest.sets.idiom1.done === true && store.speak26.questDoneCount() === 1);
+    clickNode(byId("skQuestAgain"), "한 번 더");
+    check("퀘스트 다시 시작", ui.speak26.running === true && ui.speak26.questIdx === 0 && ui.speak26.questResult === null);
+    clickNode(byId("skQuestHome"), "허브로");
+
+    // 퀘스트 오답 세트(미통과)
+    clickNode(byId("skQuestOpen"), "사이드 퀘스트 다시");
+    clickNode(byId("skQuestStart-blank2"), "빈칸 세트 시작");
+    var qset2 = M.QUEST_SETS[1];
+    for (var qj = 0; qj < 4; qj++) {
+      var wrongOi = (qset2.questions[qj].answer + 1) % 4;
+      clickNode(byId("skQuestOpt-" + wrongOi), "퀘스트 오답 " + (qj + 1));
+      check("퀘스트 오답 판정 " + (qj + 1), !!byId("skQuestVerdict") && txt(byId("skQuestVerdict")).indexOf("정답은") >= 0);
+      clickNode(byId("skQuestNext"), "퀘스트 다음 " + (qj + 1));
+    }
+    check("퀘스트 0점·미통과", txt(byId("skQuestScore")) === "0점 · 0 / 4" && store.get().speak26.quest.sets.blank2.done === false && store.speak26.questDoneCount() === 1,
+      txt(byId("skQuestScore")));
+    clickNode(byId("skQuestBack"), "다른 세트");
+    check("퀘스트 세트 목록 복귀·통과 표시", ui.view === "speak26Quest" && byClass("sk-quest-set").length === 3 && byClass("sk-quest-set").filter(function (n) { return n.className.indexOf("is-done") >= 0; }).length === 1);
+    clickNode(byId("skQuestHome"), "허브로");
+
+    // 유닛 리프레셔
+    clickNode(byId("skRefreshOpen"), "리프레셔 열기");
+    check("리프레셔 팩 4개", ui.view === "speak26Refresh" && byClass("sk-ref-pack").length === 4);
+    clickNode(byId("skRefPack-ref1"), "Day 1–5 팩");
+    check("리프레셔 첫 카드(한국어 뜻)", txt(byId("skRefKo")) === packs[0].cards[0].ko && !byId("skRefAnswer") && !!byId("skRefReveal"));
+    var refSpBefore = store.speak26.counter().today;
+    for (var ri = 0; ri < 5; ri++) {
+      clickNode(byId("skRefReveal"), "정답 보기 " + (ri + 1));
+      if (ri === 0) check("리프레셔 정답·원어민 발음", txt(byId("skRefEn")) === packs[0].cards[0].text && !!byId("skRefPlay"));
+      clickNode(byId("skRefSpeak"), "말했어요 " + (ri + 1));
+    }
+    check("리프레셔 5문장 완주·발화 +5", !!byId("skRefDone") && txt(byId("skRefDone")).indexOf("5문장 완주") >= 0 && store.speak26.counter().today === refSpBefore + 5,
+      store.speak26.counter().today - refSpBefore);
+    check("리프레셔 기록 저장", store.get().speak26.refresher.runs === 1 && store.get().speak26.refresher.packs.ref1.done === true && store.speak26.refDoneCount() === 1);
+    clickNode(byId("skRefBack"), "다른 팩");
+    check("완료 팩 표시", byClass("sk-ref-pack").filter(function (n) { return n.className.indexOf("is-done") >= 0; }).length === 1);
+    clickNode(byId("skRefHome"), "허브로");
+
+    // 최종: 성장한 레벨·카운터가 오늘 배너에 반영
+    check("허브 최종 카운터 14문장", txt(byId("skTodayCount")) === "14" && txt(byId("skTotalCount")) === "14", txt(byId("skTodayCount")) + "/" + txt(byId("skTotalCount")));
+    var lvFinal = store.speak26.level();
+    check("최종 레벨 Lv.3 일상 대화", lvFinal.level === 3 && lvFinal.name === "일상 대화" && txt(byId("skLevelBadge")) === "Lv.3", lvFinal.level + " " + lvFinal.points + "점");
+    ui.view = "today"; g.KingApp.render();
+    check("오늘 배너 갱신(14 / 100 · Lv.3)", txt(byId("skTodayBanner")).indexOf("오늘 14 / 100문장") >= 0 && txt(byId("skTodayBanner")).indexOf("Lv.3 일상 대화") >= 0,
+      txt(byId("skTodayBanner")));
+    check("스픽 타일 갱신", byClass("feature-tile").some(function (n) { return (n.textContent || "").indexOf("오늘 14 / 100문장 · Lv.3") >= 0; }));
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -3577,6 +3944,7 @@
       v23PraktikaChecks();
       v24RingleChecks();
       v25Checks();
+      v26Checks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

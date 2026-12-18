@@ -70,6 +70,14 @@
         wave: { tries: 0, best: 0, last: null },
         engine: { learned: {}, quiz: { tries: 0, right: 0 } }
       },
+      speak26: {
+        todayKey: null, todaySpoken: 0, totalSpoken: 0, history: {},
+        silent: false,
+        drills: {},
+        custom: [], customSeq: 0,
+        quest: { tries: 0, best: 0, last: null, sets: {} },
+        refresher: { runs: 0, last: null, packs: {} }
+      },
       createdAt: C.dateKey()
     };
   }
@@ -130,6 +138,7 @@
     st.chosen = normalizeChosen(st.chosen);
     st.jeongijo = normalizeJeongijo(st.jeongijo);
     st.noesegim = normalizeNoesegim(st.noesegim);
+    st.speak26 = normalizeSpeak26(st.speak26);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -2836,6 +2845,325 @@
     return q;
   }
 
+  /* ---------- v26: 스픽(Speak) — 100문장 카운터 · 무음 모드 · 맞춤 레슨 · 사이드 퀘스트 · 리프레셔 · 레벨 ---------- */
+  function normalizeSpeak26(raw) {
+    var out = {
+      todayKey: null, todaySpoken: 0, totalSpoken: 0, history: {},
+      silent: false,
+      drills: {},
+      custom: [], customSeq: 0,
+      quest: { tries: 0, best: 0, last: null, sets: {} },
+      refresher: { runs: 0, last: null, packs: {} }
+    };
+    if (!isObj(raw)) return out;
+    out.todayKey = /^\d{4}-\d{2}-\d{2}$/.test(str(raw.todayKey)) ? raw.todayKey : null;
+    out.todaySpoken = Math.max(0, Math.floor(Number(raw.todaySpoken) || 0));
+    out.totalSpoken = Math.max(0, Math.floor(Number(raw.totalSpoken) || 0));
+    if (isObj(raw.history)) {
+      Object.keys(raw.history).forEach(function (k) {
+        var v = Math.floor(Number(raw.history[k]) || 0);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v > 0) out.history[k] = v;
+      });
+    }
+    out.silent = !!raw.silent;
+    if (isObj(raw.drills)) {
+      Object.keys(raw.drills).forEach(function (id) {
+        var d = raw.drills[id];
+        if (!isObj(d) || !id) return;
+        var pr = {};
+        if (isObj(d.practice)) Object.keys(d.practice).forEach(function (k) { if (d.practice[k]) pr[str(k)] = true; });
+        out.drills[id] = {
+          learn: !!d.learn, practice: pr, apply: !!d.apply, done: !!d.done,
+          at: /^\d{4}-\d{2}-\d{2}$/.test(str(d.at)) ? d.at : null
+        };
+      });
+    }
+    if (Array.isArray(raw.custom)) {
+      out.custom = raw.custom.filter(function (c) {
+        return isObj(c) && str(c.id) && str(c.topic) && Array.isArray(c.expressions) && Array.isArray(c.drills) && isObj(c.mission);
+      }).slice(0, 30).map(function (c) {
+        return {
+          id: str(c.id), topic: str(c.topic).slice(0, 80), title: str(c.title).slice(0, 60),
+          emoji: str(c.emoji) || "✨", tint: str(c.tint) || "yellow",
+          catId: str(c.catId), catName: str(c.catName),
+          expressions: c.expressions.slice(0, 6).map(function (e) {
+            return { en: str(e && e.en), ko: str(e && e.ko), tip: str(e && e.tip) };
+          }),
+          drills: c.drills.slice(0, 4).map(function (d) {
+            return {
+              q: str(d && d.q),
+              choices: (Array.isArray(d && d.choices) ? d.choices : []).slice(0, 4).map(str),
+              answer: C.clamp(Math.floor(Number(d && d.answer) || 0), 0, 3),
+              why: str(d && d.why)
+            };
+          }),
+          mission: {
+            title: str(c.mission && c.mission.title),
+            situation: str(c.mission && c.mission.situation),
+            turns: ((c.mission && Array.isArray(c.mission.turns)) ? c.mission.turns : []).slice(0, 5).map(function (t) {
+              return {
+                partner: str(t && t.partner), partnerKo: str(t && t.partnerKo),
+                my: str(t && t.my), myKo: str(t && t.myKo)
+              };
+            })
+          },
+          at: /^\d{4}-\d{2}-\d{2}$/.test(str(c.at)) ? c.at : null,
+          done: !!c.done,
+          doneAt: /^\d{4}-\d{2}-\d{2}$/.test(str(c.doneAt)) ? c.doneAt : null
+        };
+      });
+    }
+    out.customSeq = Math.max(out.custom.length, Math.floor(Number(raw.customSeq) || 0));
+    if (isObj(raw.quest)) {
+      out.quest.tries = Math.max(0, Math.floor(Number(raw.quest.tries) || 0));
+      out.quest.best = C.clamp(Math.floor(Number(raw.quest.best) || 0), 0, 100);
+      if (isObj(raw.quest.last)) {
+        out.quest.last = {
+          setId: str(raw.quest.last.setId),
+          right: Math.max(0, Math.floor(Number(raw.quest.last.right) || 0)),
+          total: Math.max(1, Math.floor(Number(raw.quest.last.total) || 4)),
+          score: C.clamp(Math.floor(Number(raw.quest.last.score) || 0), 0, 100),
+          sec: Math.max(0, Math.floor(Number(raw.quest.last.sec) || 0)),
+          at: /^\d{4}-\d{2}-\d{2}$/.test(str(raw.quest.last.at)) ? raw.quest.last.at : null
+        };
+      }
+      if (isObj(raw.quest.sets)) {
+        Object.keys(raw.quest.sets).forEach(function (id) {
+          var s = raw.quest.sets[id];
+          if (!isObj(s) || !id) return;
+          var best = C.clamp(Math.floor(Number(s.best) || 0), 0, 100);
+          out.quest.sets[id] = { best: best, done: !!s.done || best >= 75, at: /^\d{4}-\d{2}-\d{2}$/.test(str(s.at)) ? s.at : null };
+        });
+      }
+    }
+    if (isObj(raw.refresher)) {
+      out.refresher.runs = Math.max(0, Math.floor(Number(raw.refresher.runs) || 0));
+      if (isObj(raw.refresher.last)) {
+        out.refresher.last = {
+          packId: str(raw.refresher.last.packId),
+          sec: Math.max(0, Math.floor(Number(raw.refresher.last.sec) || 0)),
+          count: Math.max(0, Math.floor(Number(raw.refresher.last.count) || 0)),
+          at: /^\d{4}-\d{2}-\d{2}$/.test(str(raw.refresher.last.at)) ? raw.refresher.last.at : null
+        };
+      }
+      if (isObj(raw.refresher.packs)) {
+        Object.keys(raw.refresher.packs).forEach(function (id) {
+          var p = raw.refresher.packs[id];
+          if (!isObj(p) || !id) return;
+          out.refresher.packs[id] = {
+            done: !!p.done, sec: Math.max(0, Math.floor(Number(p.sec) || 0)),
+            at: /^\d{4}-\d{2}-\d{2}$/.test(str(p.at)) ? p.at : null
+          };
+        });
+      }
+    }
+    return out;
+  }
+
+  /** 날짜가 바뀌면 오늘 발화 수를 0으로 되돌리고 어제 기록은 history에 남깁니다. 총 누적은 유지. */
+  function spRoll() {
+    var st = get();
+    var sk = st.speak26;
+    var today = C.dateKey();
+    if (sk.todayKey !== today) {
+      if (sk.todayKey && sk.todaySpoken > 0) sk.history[sk.todayKey] = sk.todaySpoken;
+      sk.todayKey = today;
+      sk.todaySpoken = 0;
+      var cutoff = C.addDays(today, -60);
+      Object.keys(sk.history).forEach(function (k) { if (k < cutoff) delete sk.history[k]; });
+      save();
+    }
+    return sk;
+  }
+  function spAddSpoken(n) {
+    var sk = spRoll();
+    var add = (typeof n === "undefined") ? 1 : Math.max(0, Math.floor(Number(n) || 0));
+    if (add > 0) {
+      sk.todaySpoken += add;
+      sk.totalSpoken += add;
+      sk.history[sk.todayKey] = sk.todaySpoken;
+      save();
+    }
+    return sk.todaySpoken;
+  }
+  function spCounter() {
+    var sk = spRoll();
+    var goal = (global.KING_SPEAK26 && global.KING_SPEAK26.DAILY_GOAL) || 100;
+    return {
+      today: sk.todaySpoken, goal: goal,
+      pct: C.clamp(Math.round((sk.todaySpoken / goal) * 100), 0, 100),
+      remaining: Math.max(0, goal - sk.todaySpoken), done: sk.todaySpoken >= goal,
+      total: sk.totalSpoken, todayKey: sk.todayKey
+    };
+  }
+  function spSilent() { return spRoll().silent; }
+  function spSetSilent(on) {
+    var sk = spRoll();
+    sk.silent = !!on;
+    save();
+    return sk.silent;
+  }
+  function spDrillRec(id) {
+    var sk = spRoll();
+    var key = str(id);
+    if (!sk.drills[key]) sk.drills[key] = { learn: false, practice: {}, apply: false, done: false, at: null };
+    return sk.drills[key];
+  }
+  function spDrill(id) { return spDrillRec(id); }
+  function spMarkLearn(id) {
+    var r = spDrillRec(id);
+    r.learn = true;
+    save();
+    return r;
+  }
+  function spMarkPractice(id, subIdx) {
+    var r = spDrillRec(id);
+    r.practice[String(subIdx)] = true;
+    save();
+    return r;
+  }
+  function spFinishDrill(id) {
+    var r = spDrillRec(id);
+    r.apply = true;
+    r.done = true;
+    r.at = C.dateKey();
+    save();
+    return r;
+  }
+  function spDrillDoneCount() {
+    var sk = spRoll();
+    var ids = (global.KING_SPEAK26 && global.KING_SPEAK26.DRILLS)
+      ? global.KING_SPEAK26.DRILLS.map(function (d) { return d.id; }) : Object.keys(sk.drills);
+    var n = 0;
+    ids.forEach(function (id) { if (sk.drills[id] && sk.drills[id].done) n += 1; });
+    return n;
+  }
+  function spCustomList() { return spRoll().custom.slice(); }
+  function spCustomGet(id) {
+    var list = spRoll().custom;
+    for (var i = 0; i < list.length; i++) if (list[i].id === str(id)) return list[i];
+    return null;
+  }
+  function spFindCustom(topic) {
+    var key = str(topic).replace(/\s+/g, " ").trim().toLowerCase();
+    if (!key) return null;
+    var list = spRoll().custom;
+    for (var i = 0; i < list.length; i++) {
+      if (str(list[i].topic).replace(/\s+/g, " ").trim().toLowerCase() === key) return list[i];
+    }
+    return null;
+  }
+  function spAddCustom(lesson) {
+    var sk = spRoll();
+    var l = lesson || {};
+    var n = sk.customSeq;
+    var id;
+    do { n += 1; id = "cus" + n; } while (sk.custom.some(function (c) { return c.id === id; }));
+    sk.customSeq = n;
+    var rec = {
+      id: id, topic: str(l.topic), title: str(l.title) || str(l.topic), emoji: str(l.emoji) || "✨", tint: str(l.tint) || "yellow",
+      catId: str(l.catId), catName: str(l.catName),
+      expressions: Array.isArray(l.expressions) ? l.expressions : [],
+      drills: Array.isArray(l.drills) ? l.drills : [],
+      mission: isObj(l.mission) ? l.mission : { title: "", situation: "", turns: [] },
+      at: C.dateKey(), done: false, doneAt: null
+    };
+    sk.custom.unshift(rec);
+    sk.custom = sk.custom.slice(0, 30);
+    save();
+    return rec;
+  }
+  function spDeleteCustom(id) {
+    var sk = spRoll();
+    var key = str(id);
+    var before = sk.custom.length;
+    sk.custom = sk.custom.filter(function (c) { return c.id !== key; });
+    if (sk.custom.length === before) return false;
+    save();
+    return true;
+  }
+  function spMarkCustomDone(id) {
+    var sk = spRoll();
+    var rec = null;
+    sk.custom.forEach(function (c) { if (c.id === str(id)) rec = c; });
+    if (!rec) return null;
+    rec.done = true;
+    rec.doneAt = C.dateKey();
+    save();
+    return rec;
+  }
+  function spCustomDoneCount() {
+    return spRoll().custom.filter(function (c) { return !!c.done; }).length;
+  }
+  function spRecordQuest(setId, result) {
+    var sk = spRoll();
+    var q = sk.quest;
+    var r = result || {};
+    var right = Math.max(0, Math.floor(Number(r.right) || 0));
+    var total = Math.max(1, Math.floor(Number(r.total) || 4));
+    var score = C.clamp(Math.round((right / total) * 100), 0, 100);
+    var sec = Math.max(0, Math.floor(Number(r.sec) || 0));
+    var key = str(setId);
+    q.tries += 1;
+    q.best = Math.max(q.best, score);
+    q.last = { setId: key, right: right, total: total, score: score, sec: sec, at: C.dateKey() };
+    var old = q.sets[key] || { best: 0, done: false, at: null };
+    q.sets[key] = { best: Math.max(old.best, score), done: old.done || score >= 75, at: C.dateKey() };
+    save();
+    return q.last;
+  }
+  function spQuestDoneCount() {
+    var sk = spRoll();
+    var ids = (global.KING_SPEAK26 && global.KING_SPEAK26.QUEST_SETS)
+      ? global.KING_SPEAK26.QUEST_SETS.map(function (s) { return s.id; }) : Object.keys(sk.quest.sets);
+    var n = 0;
+    ids.forEach(function (id) { if (sk.quest.sets[id] && sk.quest.sets[id].done) n += 1; });
+    return n;
+  }
+  function spRefRecord(packId, sec, count) {
+    var sk = spRoll();
+    var r = sk.refresher;
+    var key = str(packId);
+    var s = Math.max(0, Math.floor(Number(sec) || 0));
+    var c = Math.max(0, Math.floor(Number(count) || 0));
+    r.runs += 1;
+    r.last = { packId: key, sec: s, count: c, at: C.dateKey() };
+    var old = r.packs[key] || { done: false, sec: 0, at: null };
+    r.packs[key] = { done: true, sec: old.sec ? Math.min(old.sec, s || old.sec) : s, at: C.dateKey() };
+    save();
+    return r.last;
+  }
+  function spRefDoneCount() {
+    var sk = spRoll();
+    var packs = (global.KING_SPEAK26 && global.KING_SPEAK26.refresherPacks)
+      ? global.KING_SPEAK26.refresherPacks(global.KING_DATA) : [];
+    var ids = packs.length ? packs.map(function (p) { return p.id; }) : Object.keys(sk.refresher.packs);
+    var n = 0;
+    ids.forEach(function (id) { if (sk.refresher.packs[id] && sk.refresher.packs[id].done) n += 1; });
+    return n;
+  }
+  function spLevel() {
+    var sk = spRoll();
+    var stats = {
+      totalSpoken: sk.totalSpoken,
+      customDone: spCustomDoneCount(),
+      questDone: spQuestDoneCount(),
+      drillDone: spDrillDoneCount(),
+      refDone: spRefDoneCount()
+    };
+    var points = spLevelPoints(stats);
+    var M = global.KING_SPEAK26;
+    var lv = M ? M.levelFor(points) : { level: 1, name: "단어·인사", emoji: "🌱", pct: 0, points: points, toNext: 15, next: null };
+    lv.points = points;
+    lv.stats = stats;
+    return lv;
+  }
+  function spLevelPoints(stats) {
+    if (global.KING_SPEAK26 && global.KING_SPEAK26.levelPoints) return global.KING_SPEAK26.levelPoints(stats);
+    var s = stats || {};
+    return (Number(s.totalSpoken) || 0) + (Number(s.customDone) || 0) * 8 + (Number(s.questDone) || 0) * 6 + (Number(s.drillDone) || 0) * 10 + (Number(s.refDone) || 0) * 4;
+  }
+
   function resetAll() {
     var track = get().prefs.track;
     state = defaults();
@@ -3036,6 +3364,30 @@
       comboLearned: nsComboLearned,
       learnedCount: nsLearnedCount,
       engineQuiz: nsEngineQuiz
+    },
+    speak26: {
+      roll: spRoll,
+      counter: spCounter,
+      addSpoken: spAddSpoken,
+      silent: spSilent,
+      setSilent: spSetSilent,
+      drill: spDrill,
+      markLearn: spMarkLearn,
+      markPractice: spMarkPractice,
+      finishDrill: spFinishDrill,
+      drillDoneCount: spDrillDoneCount,
+      customList: spCustomList,
+      customGet: spCustomGet,
+      findCustom: spFindCustom,
+      addCustom: spAddCustom,
+      deleteCustom: spDeleteCustom,
+      markCustomDone: spMarkCustomDone,
+      customDoneCount: spCustomDoneCount,
+      recordQuest: spRecordQuest,
+      questDoneCount: spQuestDoneCount,
+      recordRefresher: spRefRecord,
+      refDoneCount: spRefDoneCount,
+      level: spLevel
     },
     egg: {
       story: eggStory,

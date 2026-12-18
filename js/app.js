@@ -557,6 +557,7 @@
       ])
     ]));
 
+    wrap.appendChild(speak26Banner());
     wrap.appendChild(plannerRxCard());
     wrap.appendChild(outputBanner());
     if (L() === "en") wrap.appendChild(twoBodyBanner());
@@ -672,6 +673,7 @@
     featureGrid.appendChild(featureTile("repeat", "🔄 최선 순환 4스킬", "주제 " + CS().TOPICS.length + "개 · 에세이 2중 첨삭", "green", openChosen));
     featureGrid.appendChild(featureTile("refresh", "⏱ 정이조 3분 리뷰", "WING " + S.jeongijo.stage().name + " · 약점 클리닉", "blue", openJeongijo));
     featureGrid.appendChild(featureTile("speaker", "🧠 뇌새김 그림·파형", "그림 카드 " + NSG().CARDS.length + " · 동사×전치사 " + NSG().COMBOS_LIST.length, "purple", openNoesegim));
+    featureGrid.appendChild(featureTile("bolt", "⚡ 스픽 집중 말하기", "오늘 " + S.speak26.counter().today + " / 100문장 · Lv." + S.speak26.level().level, "yellow", openSpeak26));
     if (L() === "en") {
       featureGrid.appendChild(featureTile("pencil", "케쌤 5형식 영작", "완료 " + S.kessam.doneCount() + " / " + KS().items.length + "문장", "blue", openKessam));
       featureGrid.appendChild(featureTile("target", "영어인바디 진단", "9단계 · " + (S.two.last() ? S.two.last().step + "단계" : "진단 전"), "green", openTwoBody));
@@ -13967,6 +13969,1099 @@
   }
 
 
+  /* ============================================================
+   * v26 — 스픽(Speak) 집중 말하기 3종
+   *   ① 100문장 발화 카운터 · 지하철(무음) 모드 · Learn→Practice→Apply 폭풍 발화 드릴
+   *   ② 나만의 맞춤 레슨 생성기 (키워드 매칭 템플릿 + 조합)
+   *   ③ 1분 사이드 퀘스트 · 유닛 리프레셔 · 성장형 말하기 레벨(Speak Level)
+   * ============================================================ */
+  function SK26() { return global.KING_SPEAK26; }
+
+  function skUI() {
+    if (!UI.speak26) {
+      UI.speak26 = {
+        drillId: null, stage: 1, subIdx: 0, applied: false, rec: null,
+        customId: null, customInput: "", customAns: {}, customFb: null,
+        turn: 0, said: {},
+        questId: null, running: false, questIdx: 0, questAns: {}, questPicked: null,
+        questResult: null, questStartAt: 0, questTimer: null,
+        refPackId: null, refIdx: 0, refRevealed: false, refSpoken: {}, refStartAt: 0, refDoneFb: null
+      };
+    }
+    return UI.speak26;
+  }
+
+  function skStopQuestTimer() {
+    var st = UI.speak26;
+    if (st && st.questTimer && typeof clearInterval === "function") {
+      try { clearInterval(st.questTimer); } catch (e) { /* noop */ }
+    }
+    if (st) st.questTimer = null;
+  }
+
+  function skQuestTimerStart() {
+    var st = skUI();
+    skStopQuestTimer();
+    if (typeof setInterval !== "function") return;
+    st.questTimer = setInterval(function () {
+      var s2 = UI.speak26;
+      if (!s2 || !s2.running) { skStopQuestTimer(); return; }
+      var box = document.getElementById ? document.getElementById("skQuestTimer") : null;
+      if (!box) return;
+      var left = Math.max(0, (s2.questStartAt + SK26().QUEST_TIME * 1000) - Date.now());
+      var sec = Math.ceil(left / 1000);
+      box.textContent = "⏱ " + Math.floor(sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60);
+      if (left <= 0) skStopQuestTimer();
+    }, 250);
+  }
+
+  function openSpeak26() {
+    Speech.stop();
+    VoiceRec.stop();
+    skUI();
+    skStopQuestTimer();
+    if (UI.speak26) { UI.speak26.rec = null; UI.speak26.running = false; }
+    UI.view = "speak26";
+    render();
+  }
+
+  function skToggleSilent() {
+    var on = !S.speak26.silent();
+    S.speak26.setSilent(on);
+    beep("tap");
+    toast(on ? "🚇 지하철(무음) 모드 켜짐 — 마이크 없이 TTS·속말 체크" : "🎤 일반 모드 — 마이크로 소리 내어 말해요");
+    render();
+  }
+
+  function speak26Banner() {
+    var ctr = S.speak26.counter();
+    var lv = S.speak26.level();
+    return el("button", {
+      class: "sk-banner" + (ctr.done ? " is-done" : ""), type: "button", id: "skTodayBanner",
+      on: { click: openSpeak26 }
+    }, [
+      el("span", { class: "sk-banner-emoji", text: "⚡" }),
+      el("span", { class: "sk-banner-copy" }, [
+        el("b", { class: "sk-banner-title", text: "스픽 집중 말하기" }),
+        el("span", { class: "sk-banner-sub", text: "오늘 " + ctr.today + " / " + ctr.goal + "문장 · Lv." + lv.level + " " + lv.name })
+      ]),
+      icon("chevron", "sk-banner-chev")
+    ]);
+  }
+
+  /* ---------- 스픽 허브 ---------- */
+  function viewSpeak26() {
+    var M = SK26();
+    var ctr = S.speak26.counter();
+    var lv = S.speak26.level();
+    var silent = S.speak26.silent();
+    var st = skUI();
+    var wrap = el("div", { class: "view view-speak26" });
+    wrap.appendChild(backLink());
+
+    wrap.appendChild(el("section", { class: "sk-hero" + (ctr.done ? " is-done" : ""), id: "skCounterCard" }, [
+      el("div", { class: "sk-hero-top" }, [
+        el("span", { class: "sk-hero-emoji", text: "⚡" }),
+        el("div", { class: "sk-hero-copy" }, [
+          el("p", { class: "sk-hero-label", text: "SPEAK · 100문장 발화" }),
+          el("h1", { class: "sk-hero-title", text: "스픽 집중 말하기" }),
+          el("p", { class: "sk-hero-sub", text: "듣고 → 바꿔 끼우며 말하고 → 즉석 응용까지, 오늘 100문장을 입으로 말해요." })
+        ])
+      ]),
+      el("div", { class: "sk-count-row" }, [
+        el("div", { class: "sk-count-main" }, [
+          el("b", { class: "sk-count-num", id: "skTodayCount", text: String(ctr.today) }),
+          el("span", { class: "sk-count-goal", text: "/ " + ctr.goal + " 문장" })
+        ]),
+        el("div", { class: "sk-count-side" }, [
+          el("b", { id: "skTotalCount", text: String(ctr.total) }),
+          el("span", { text: "총 누적 문장" })
+        ])
+      ]),
+      bar(ctr.pct, "on-hero"),
+      el("p", { class: "sk-count-remain", id: "skRemainText", text: ctr.done ? "오늘 100문장 목표 달성! 🎉" : "오늘 " + ctr.remaining + "문장 남았어요 (" + ctr.pct + "%)" })
+    ]));
+
+    wrap.appendChild(el("button", {
+      class: "sk-silent" + (silent ? " is-on" : ""), type: "button", id: "skSilentToggle",
+      "aria-pressed": silent ? "true" : "false",
+      on: { click: skToggleSilent }
+    }, [
+      el("span", { class: "sk-silent-emoji", text: "🚇" }),
+      el("span", { class: "sk-silent-copy" }, [
+        el("b", { text: "지하철(무음) 모드" }),
+        el("span", { text: silent ? "켜짐 — 마이크 없이 원어민 TTS + 리듬 카운트로 속말 체크, 발화 인정" : "공공장소에서 소리 없이도 완주 · 발화 카운트 인정" })
+      ]),
+      el("span", { class: "sk-switch" + (silent ? " is-on" : ""), "aria-hidden": "true" }, [el("span", { class: "sk-switch-dot" })])
+    ]));
+
+    wrap.appendChild(el("section", { class: "card sk-level", id: "skLevelCard" }, [
+      el("div", { class: "sk-level-top" }, [
+        el("span", { class: "sk-level-badge", id: "skLevelBadge", text: "Lv." + lv.level }),
+        el("div", { class: "sk-level-copy" }, [
+          el("b", { class: "sk-level-name", id: "skLevelName", text: lv.emoji + " " + lv.name }),
+          el("span", { class: "sk-level-can", id: "skLevelCan", text: "할 수 있는 것: " + lv.can })
+        ]),
+        el("span", { class: "sk-level-pts", id: "skLevelPoints", text: lv.points + "점" })
+      ]),
+      bar(lv.pct, "yellow"),
+      el("p", { class: "sk-level-desc", id: "skLevelDesc", text: lv.next ? (lv.desc + " 다음 단계 Lv." + lv.next.level + " " + lv.next.name + "까지 " + lv.toNext + "점") : (lv.desc + " 최고 단계를 달성했어요!") }),
+      el("div", { class: "sk-ladder", id: "skLadder" }, lv.ladder.map(function (l) {
+        return el("span", { class: "sk-ladder-step" + (l.reached ? " is-reached" : "") + (l.current ? " is-current" : "") }, [
+          el("b", { text: l.emoji }),
+          el("span", { text: l.level + " " + l.name })
+        ]);
+      }))
+    ]));
+
+    /* ① 폭풍 발화 드릴 8주제 */
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "🌪 폭풍 발화 드릴" }),
+      el("span", { class: "section-right", text: "완주 " + S.speak26.drillDoneCount() + " / " + M.DRILLS.length + " 주제" })
+    ]));
+    wrap.appendChild(el("p", { class: "sk-lead", text: "Learn(핵심 패턴 듣기) → Practice(빈칸에 바꿔 끼우며 연속으로 소리 내어 말하기) → Apply(즉석 응용 말하기) 3단계예요." }));
+    var drillList = el("div", { class: "sk-drills" });
+    M.DRILLS.forEach(function (d) {
+      var r = S.speak26.drill(d.id);
+      var pc = skPracticeCount(d, r);
+      drillList.appendChild(el("button", {
+        class: "sk-drill sk-tint-" + d.tint + (r.done ? " is-done" : ""), type: "button", id: "skDrill-" + d.id,
+        on: { click: function () { skOpenDrill(d.id); } }
+      }, [
+        el("span", { class: "sk-drill-emoji", text: d.emoji }),
+        el("span", { class: "sk-drill-copy" }, [
+          el("b", { text: d.ko }),
+          el("span", { class: "sk-drill-pattern", text: d.pattern }),
+          el("span", { class: "sk-drill-sub", text: r.done ? "완주 ✓ · 응용까지 말했어요" : "연습 " + pc + " / " + d.subs.length + "문장" })
+        ]),
+        el("span", { class: "sk-drill-badge", text: r.done ? "✓" : (r.learn ? "1✓" : "1·2·3") })
+      ]));
+    });
+    wrap.appendChild(drillList);
+
+    /* ② 나만의 맞춤 레슨 */
+    var saved = S.speak26.customList();
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "✨ 나만의 맞춤 레슨" }),
+      el("span", { class: "section-right", text: "저장 " + saved.length + "개" })
+    ]));
+    var cbox = el("section", { class: "card sk-custom", id: "skCustomBox" }, [
+      el("p", { class: "sk-lead sk-lead-tight", text: "주제를 한 줄로 적으면 핵심 표현 5개 + 패턴 드릴 3문항 + 1:1 실전 대화 미션을 바로 만들어 드려요." }),
+      el("input", {
+        class: "sk-input", type: "text", id: "skCustomInput", placeholder: "예) 해외 바이어 단가 협상, 카페 환불 요청",
+        value: st.customInput || "", maxlength: "60", autocomplete: "off",
+        on: { input: function (e) { skUI().customInput = (e && e.target && e.target.value) || ""; } }
+      }),
+      el("button", { class: "btn btn-primary btn-wide", type: "button", id: "skCustomGo", on: { click: function () { skCustomCreate(); } } }, ["✨ 맞춤 레슨 만들기"]),
+      el("div", { class: "sk-chips", id: "skChips" }, M.CUSTOM_CHIPS.map(function (c, i) {
+        return el("button", { class: "sk-chip", type: "button", id: "skChip-" + i, on: { click: function () { skCustomCreate(c); } } }, [c]);
+      }))
+    ]);
+    if (saved.length) {
+      var savedBox = el("div", { class: "sk-custom-list", id: "skCustomList" });
+      saved.forEach(function (c) {
+        savedBox.appendChild(el("div", { class: "sk-custom-item" + (c.done ? " is-done" : "") }, [
+          el("button", { class: "sk-custom-open", type: "button", id: "skCustom-" + c.id, on: { click: function () { skOpenCustom(c.id); } } }, [
+            el("span", { class: "sk-custom-emoji", text: c.emoji }),
+            el("span", { class: "sk-custom-copy" }, [
+              el("b", { text: c.title }),
+              el("span", { text: c.catName + " · 표현 " + c.expressions.length + " · 드릴 " + c.drills.length + (c.done ? " · 완료 ✓" : "") })
+            ])
+          ]),
+          el("button", { class: "sk-custom-del", type: "button", id: "skCustomDel-" + c.id, "aria-label": c.title + " 삭제", on: { click: function () { skCustomDelete(c.id); } } }, ["🗑"])
+        ]));
+      });
+      cbox.appendChild(savedBox);
+    }
+    wrap.appendChild(cbox);
+
+    /* ③ 1분 사이드 퀘스트 · 유닛 리프레셔 */
+    var packs = M.refresherPacks(D);
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "⏱ 1분 사이드 퀘스트 · 유닛 리프레셔" }),
+      el("span", { class: "section-right", text: "바쁜 날 가볍게" })
+    ]));
+    wrap.appendChild(el("div", { class: "sk-mini-grid" }, [
+      el("button", { class: "sk-mini sk-mini-quest", type: "button", id: "skQuestOpen", on: { click: openSpeak26Quest } }, [
+        el("span", { class: "sk-mini-emoji", text: "⚡" }),
+        el("b", { text: "1분 사이드 퀘스트" }),
+        el("span", { text: "숙어·빈칸 4문항 · 완료 " + S.speak26.questDoneCount() + " / " + M.QUEST_SETS.length + " 세트" }),
+        icon("chevron", "sk-mini-chev")
+      ]),
+      el("button", { class: "sk-mini sk-mini-ref", type: "button", id: "skRefreshOpen", on: { click: openSpeak26Refresh } }, [
+        el("span", { class: "sk-mini-emoji", text: "⏱" }),
+        el("b", { text: "유닛 리프레셔" }),
+        el("span", { text: "1~2분 압축 복습 · 완료 " + S.speak26.refDoneCount() + " / " + packs.length + " 팩" }),
+        icon("chevron", "sk-mini-chev")
+      ])
+    ]));
+
+    wrap.appendChild(el("p", { class: "speech-note", text: "발화 카운트는 입으로 말했을 때(녹음 완료 또는 '말했어요 ✓', 무음 모드의 속말 체크)마다 1문장씩 늘고 날짜가 바뀌면 오늘 수만 0으로 돌아가요. 총 누적은 계속 쌓여요." }));
+    return wrap;
+  }
+
+  /* ---------- 폭풍 발화 드릴 (Learn → Practice → Apply) ---------- */
+  function skPracticeCount(d, rec) {
+    var n = 0;
+    for (var i = 0; i < d.subs.length; i++) if (rec && rec.practice && rec.practice[String(i)]) n += 1;
+    return n;
+  }
+  function skAllPractice(d, rec) {
+    return skPracticeCount(d, rec) >= d.subs.length;
+  }
+  function skRecLabel(st) {
+    if (!st || !st.rec) return "🎤 녹음하며 말하기";
+    if (st.rec.status === "recording") return "■ 녹음 중… (최대 5초) 그만 녹음";
+    if (st.rec.status === "starting") return "🎤 마이크 여는 중…";
+    return "🎤 다시 녹음하며 말하기";
+  }
+
+  function skOpenDrill(id) {
+    Speech.stop();
+    VoiceRec.stop();
+    var st = skUI();
+    var d = SK26().drillById(id);
+    st.drillId = d.id;
+    st.stage = 1;
+    st.subIdx = 0;
+    st.applied = false;
+    st.rec = null;
+    UI.view = "speak26Drill";
+    render();
+  }
+
+  function skSetStage(n) {
+    var st = skUI();
+    st.stage = C.clamp(Number(n) || 1, 1, 3);
+    st.rec = null;
+    Speech.stop();
+    VoiceRec.stop();
+    render();
+  }
+
+  function skDrillNext() {
+    var st = skUI();
+    var list = SK26().DRILLS;
+    var idx = 0;
+    for (var i = 0; i < list.length; i++) if (list[i].id === st.drillId) idx = i;
+    skOpenDrill(list[(idx + 1) % list.length].id);
+  }
+
+  function skSpeakPattern(d) {
+    Speech.speak(d.learn.model, "en-US", 0.95);
+    toast("패턴: " + d.pattern + " — 원어민 소리를 따라 말해 봐요");
+  }
+
+  function skPlayRhythm(model) {
+    Speech.speak("Ready. " + model, "en-US", 0.8);
+    toast("리듬에 맞춰 속으로 따라 말해요 — 3 · 2 · 1");
+    var box = document.getElementById ? document.getElementById("skSilentBeat") : null;
+    if (box && typeof box.querySelector === "function") {
+      var beats = box.querySelector(".sk-beats");
+      if (beats && beats.classList) {
+        beats.classList.add("is-on");
+        if (typeof setTimeout === "function") {
+          setTimeout(function () { try { beats.classList.remove("is-on"); } catch (e) { /* noop */ } }, 2200);
+        }
+      }
+    }
+  }
+
+  function skLearnDone() {
+    var st = skUI();
+    var d = SK26().drillById(st.drillId);
+    S.speak26.markLearn(d.id);
+    beep("correct");
+    skSetStage(2);
+  }
+
+  function skSpeakSub() {
+    var st = skUI();
+    var d = SK26().drillById(st.drillId);
+    var rec = S.speak26.drill(d.id);
+    if (rec.practice[String(st.subIdx)]) {
+      if (st.subIdx < d.subs.length - 1) { st.subIdx += 1; render(); }
+      return;
+    }
+    S.speak26.markPractice(d.id, st.subIdx);
+    if (!rec.learn) S.speak26.markLearn(d.id);
+    var n = S.speak26.addSpoken(1);
+    beep("correct");
+    if (st.subIdx < d.subs.length - 1) {
+      st.subIdx += 1;
+      toast("✓ 말했어요 · 오늘 " + n + " / " + S.speak26.counter().goal + "문장");
+      render();
+    } else {
+      st.rec = null;
+      toast("연습 " + d.subs.length + "문장 완료! 오늘 " + n + " / " + S.speak26.counter().goal + "문장");
+      render();
+    }
+  }
+
+  function skPracticeNext() { skSetStage(3); }
+
+  function skApplySpeak() {
+    var st = skUI();
+    var d = SK26().drillById(st.drillId);
+    if (st.applied) return;
+    var wasDone = !!S.speak26.drill(d.id).done;
+    var n = S.speak26.addSpoken(1);
+    S.speak26.finishDrill(d.id);
+    st.applied = true;
+    st.rec = null;
+    VoiceRec.stop();
+    if (!wasDone) { S.addXp(10); confetti(); }
+    beep("win");
+    toast(wasDone ? "✓ 다시 말했어요 · 오늘 " + n + " / " + S.speak26.counter().goal + "문장" : "드릴 완주! +10 XP · 오늘 " + n + " / " + S.speak26.counter().goal + "문장");
+    render();
+  }
+
+  function skRecToggle() {
+    var st = skUI();
+    if (st.rec && st.rec.status === "recording") { VoiceRec.stop(); return; }
+    st.rec = { status: "starting" };
+    render();
+    VoiceRec.start(function (res) {
+      var s2 = skUI();
+      if (res.status === "ready") {
+        s2.rec = { status: "ready", url: res.url };
+        var counted = false;
+        if (UI.view === "speak26Drill") {
+          var d = SK26().drillById(s2.drillId);
+          if (s2.stage === 2) {
+            if (!S.speak26.drill(d.id).practice[String(s2.subIdx)]) {
+              S.speak26.markPractice(d.id, s2.subIdx);
+              if (!S.speak26.drill(d.id).learn) S.speak26.markLearn(d.id);
+              S.speak26.addSpoken(1);
+              counted = true;
+              if (s2.subIdx < d.subs.length - 1) s2.subIdx += 1;
+            }
+          } else if (s2.stage === 3 && !s2.applied) {
+            var wasDone = !!S.speak26.drill(d.id).done;
+            S.speak26.addSpoken(1);
+            S.speak26.finishDrill(d.id);
+            s2.applied = true;
+            counted = true;
+            if (!wasDone) S.addXp(10);
+            confetti();
+          }
+        }
+        beep(counted ? "correct" : "tap");
+        toast(counted ? "🎤 녹음 완료 — 말한 문장으로 셌어요" : "🎤 녹음 완료");
+        render();
+      } else if (res.status === "recording") {
+        s2.rec = { status: "recording" };
+        render();
+      } else {
+        s2.rec = { status: res.status || "unsupported" };
+        toast(res.status === "denied" ? "마이크가 막혀 있어요. '말했어요 ✓'로 이어 가요." : "녹음을 쓸 수 없어요. '말했어요 ✓'로 이어 가요.");
+        render();
+      }
+    });
+  }
+
+  function viewSpeak26Drill() {
+    var st = skUI();
+    var M = SK26();
+    var d = M.drillById(st.drillId || M.DRILLS[0].id);
+    var rec = S.speak26.drill(d.id);
+    var silent = S.speak26.silent();
+    var ctr = S.speak26.counter();
+    var stage = C.clamp(Number(st.stage) || 1, 1, 3);
+    var wrap = el("div", { class: "view view-speak26-drill sk-tint-" + d.tint });
+
+    wrap.appendChild(el("div", { class: "ch-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "skDrillHome", on: { click: openSpeak26 } }, ["← 스픽 허브"]),
+      el("span", { class: "sk-count-chip", id: "skDrillCounter", text: "오늘 " + ctr.today + " / " + ctr.goal + "문장" })
+    ]));
+
+    wrap.appendChild(el("section", { class: "sk-hero sk-hero-sm" }, [
+      el("div", { class: "sk-hero-top" }, [
+        el("span", { class: "sk-hero-emoji", text: d.emoji }),
+        el("div", { class: "sk-hero-copy" }, [
+          el("p", { class: "sk-hero-label", text: "SPEAK DRILL · Learn → Practice → Apply" }),
+          el("h1", { class: "sk-hero-title", text: d.ko + " — " + d.en }),
+          el("p", { class: "sk-hero-sub", text: d.summary })
+        ])
+      ])
+    ]));
+
+    var stages = [
+      { n: 1, emoji: "🎧", ko: "Learn", sub: "패턴 듣기" },
+      { n: 2, emoji: "🔁", ko: "Practice", sub: "바꿔 말하기" },
+      { n: 3, emoji: "🔥", ko: "Apply", sub: "즉석 응용" }
+    ];
+    var tabs = el("div", { class: "sk-stages", role: "tablist", "aria-label": "발화 드릴 3단계" });
+    stages.forEach(function (s) {
+      var on = stage === s.n;
+      var doneFlag = s.n === 1 ? rec.learn : (s.n === 2 ? skAllPractice(d, rec) : rec.done);
+      tabs.appendChild(el("button", {
+        class: "sk-stage-btn" + (on ? " is-active" : "") + (doneFlag ? " is-done" : ""),
+        type: "button", role: "tab", id: "skStage-" + s.n, "aria-selected": on ? "true" : "false",
+        on: { click: function () { skSetStage(s.n); } }
+      }, [
+        el("span", { class: "sk-stage-no", text: doneFlag ? "✓" : String(s.n) }),
+        el("span", { class: "sk-stage-copy" }, [el("b", { text: s.emoji + " " + s.ko }), el("span", { text: s.sub })])
+      ]));
+    });
+    wrap.appendChild(tabs);
+
+    if (silent) {
+      wrap.appendChild(el("div", { class: "sk-silent-note", id: "skSilentNote" }, [
+        el("b", { text: "🚇 지하철(무음) 모드 켜짐" }),
+        el("span", { text: "원어민 TTS를 듣고 리듬에 맞춰 속으로 말한 뒤 '속으로 말했어요 ✓'를 누르면 발화로 인정돼요." })
+      ]));
+    }
+
+    var body = el("div", { class: "sk-body" });
+    if (stage === 1) {
+      body.appendChild(el("div", { class: "section-head" }, [el("h2", { text: "① Learn — 핵심 패턴 듣기" }), el("span", { class: "section-right", text: "1 / 3" })]));
+      body.appendChild(el("section", { class: "card sk-pattern-card" }, [
+        el("p", { class: "sk-kicker", text: "오늘의 패턴" }),
+        el("h2", { class: "sk-pattern", id: "skPatternText", text: d.pattern }),
+        el("p", { class: "sk-pattern-ko", text: d.patternKo }),
+        el("p", { class: "sk-note", text: "💡 " + d.learn.note }),
+        el("div", { class: "sk-model-box" }, [
+          el("p", { class: "sk-model", id: "skLearnModel", lang: "en", text: d.learn.model }),
+          el("p", { class: "sk-model-ko", text: d.learn.modelKo })
+        ]),
+        el("div", { class: "sk-audio-row" }, [
+          el("button", { class: "btn btn-blue btn-small", type: "button", id: "skPlayPattern", on: { click: function () { skSpeakPattern(d); } } }, [icon("speaker", "btn-ico"), "패턴 듣기"]),
+          el("button", { class: "btn btn-ghost btn-small", type: "button", id: "skPlaySlow", on: { click: function () { Speech.speak(d.learn.model, "en-US", 0.62); } } }, [icon("slow", "btn-ico"), "천천히"])
+        ]),
+        el("p", { class: "sk-steps-hint", text: "① 패턴을 두 번 들어요 → ② 같은 패턴에 단어만 바꿔 5문장을 연달아 말해요 → ③ 상황에 맞게 즉석에서 응용해요." })
+      ]));
+      body.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "skLearnNext", on: { click: skLearnDone } }, ["🔁 Practice — 바꿔 말하기로 →"]));
+    } else if (stage === 2) {
+      var allDone = skAllPractice(d, rec);
+      var idx = C.clamp(st.subIdx, 0, d.subs.length - 1);
+      var sub = d.subs[idx];
+      var doneThis = !!rec.practice[String(idx)];
+      var model = M.drillSentence(d, sub.val);
+      body.appendChild(el("div", { class: "section-head" }, [el("h2", { text: "② Practice — 바꿔 끼우며 연속 말하기" }), el("span", { class: "section-right", text: skPracticeCount(d, rec) + " / " + d.subs.length + "문장" })]));
+      body.appendChild(bar(C.percent(skPracticeCount(d, rec), d.subs.length), "orange"));
+      body.appendChild(el("section", { class: "card sk-practice-card" + (doneThis ? " is-done" : "") }, [
+        el("p", { class: "sk-kicker", text: "빈칸에 " + sub.emoji + " " + sub.ko + " 끼워 말하기" }),
+        el("h2", { class: "sk-practice-line", id: "skPracticeLine", text: model }),
+        el("p", { class: "sk-practice-ko", text: sub.ko + " — " + d.patternKo }),
+        el("div", { class: "sk-audio-row" }, [
+          el("button", { class: "btn btn-blue btn-small", type: "button", id: "skPlayModel", on: { click: function () { Speech.speak(model, "en-US", 0.95); } } }, [icon("speaker", "btn-ico"), "원어민 발음"]),
+          el("button", { class: "btn btn-ghost btn-small", type: "button", id: "skPlayModelSlow", on: { click: function () { Speech.speak(model, "en-US", 0.62); } } }, [icon("slow", "btn-ico"), "천천히"])
+        ]),
+        el("div", { class: "sk-sub-chips" }, d.subs.map(function (s2, i) {
+          return el("button", {
+            class: "sk-sub-chip" + (i === idx ? " is-active" : "") + (rec.practice[String(i)] ? " is-done" : ""),
+            type: "button", id: "skSubChip-" + i,
+            on: { click: function () { st.subIdx = i; Speech.stop(); render(); } }
+          }, [s2.emoji + " " + s2.ko]);
+        }))
+      ]));
+
+      if (silent) {
+        body.appendChild(el("div", { class: "sk-silent-beat", id: "skSilentBeat" }, [
+          el("div", { class: "sk-beats", "aria-hidden": "true" }, [
+            el("span", { class: "sk-beat" }), el("span", { class: "sk-beat" }), el("span", { class: "sk-beat" }), el("span", { class: "sk-beat sk-beat-go" })
+          ]),
+          el("p", { class: "sk-beat-text", text: "3 · 2 · 1 박자에 맞춰 원어민 소리를 속으로 따라 말해요" }),
+          el("button", { class: "btn btn-ghost btn-small btn-wide", type: "button", id: "skPlayRhythm", on: { click: function () { skPlayRhythm(model); } } }, ["▶ 리듬 카운트다운 들으며 속말"])
+        ]));
+        body.appendChild(el("div", { class: "sk-say-acts" }, [
+          el("button", { class: "btn btn-primary btn-wide", type: "button", id: "skSpeakDone", on: { click: skSpeakSub } }, [doneThis ? "✓ 말한 문장이에요 (다음으로)" : "🤫 속으로 말했어요 ✓"])
+        ]));
+      } else {
+        body.appendChild(el("div", { class: "sk-say-acts" }, [
+          el("button", { class: "btn btn-primary btn-wide", type: "button", id: "skSpeakDone", on: { click: skSpeakSub } }, [doneThis ? "✓ 말한 문장이에요 (다음으로)" : "✓ 직접 말해봤어요"]),
+          el("button", { class: "btn btn-blue btn-wide", type: "button", id: "skRecBtn", on: { click: skRecToggle } }, [skRecLabel(st)])
+        ]));
+        if (st.rec && st.rec.status === "ready") {
+          body.appendChild(el("button", { class: "btn btn-ghost btn-small btn-wide", type: "button", id: "skRecPlay", on: { click: function () { VoiceRec.play(function () { toast("녹음을 재생하지 못했어요"); }); } } }, ["▶ 내 녹음 듣기"]));
+        }
+      }
+      body.appendChild(el("div", { class: "sk-nav-acts" }, [
+        el("button", { class: "btn btn-ghost btn-small", type: "button", id: "skPracticePrev", on: { click: function () { skSetStage(1); } } }, ["← Learn"]),
+        allDone
+          ? el("button", { class: "btn btn-primary btn-small", type: "button", id: "skPracticeNext", on: { click: skPracticeNext } }, ["🔥 Apply — 즉석 응용으로 →"])
+          : el("span", { class: "sk-nav-hint", text: d.subs.length + "문장을 모두 말하면 Apply가 열려요" })
+      ]));
+    } else {
+      body.appendChild(el("div", { class: "section-head" }, [el("h2", { text: "③ Apply — 즉석 응용 말하기" }), el("span", { class: "section-right", text: "3 / 3" })]));
+      body.appendChild(el("section", { class: "card sk-apply-card" }, [
+        el("p", { class: "sk-kicker", text: "상황" }),
+        el("h2", { class: "sk-apply-situation", id: "skApplySituation", text: d.apply.situation }),
+        el("div", { class: "sk-guide" }, [
+          el("b", { text: "이렇게 말해 봐요" }),
+          el("ul", {}, d.apply.guide.map(function (g) { return el("li", { text: g }); }))
+        ]),
+        el("p", { class: "sk-apply-hint", text: "힌트 패턴: " + d.apply.guide[0] })
+      ]));
+      if (!st.applied) {
+        body.appendChild(el("div", { class: "sk-say-acts" }, [
+          el("button", { class: "btn btn-primary btn-wide", type: "button", id: "skApplyDone", on: { click: skApplySpeak } }, [silent ? "🤫 속으로 말했어요 ✓" : "✓ 말해봤어요 — 완료"]),
+          silent ? null : el("button", { class: "btn btn-blue btn-wide", type: "button", id: "skApplyRec", on: { click: skRecToggle } }, [skRecLabel(st)])
+        ]));
+        body.appendChild(el("div", { class: "sk-nav-acts" }, [
+          el("button", { class: "btn btn-ghost btn-small", type: "button", id: "skApplyPrev", on: { click: function () { skSetStage(2); } } }, ["← Practice"])
+        ]));
+      }
+      if (st.applied) {
+        body.appendChild(el("section", { class: "card sk-apply-result", id: "skDrillDone" }, [
+          el("b", { class: "sk-result-title", text: "✓ 응용 말하기까지 완주했어요!" }),
+          el("p", { class: "sk-kicker", text: "모범 답안" }),
+          el("p", { class: "sk-model", id: "skApplyModel", lang: "en", text: d.apply.model }),
+          el("p", { class: "sk-model-ko", text: d.apply.modelKo }),
+          el("button", { class: "btn btn-blue btn-small btn-wide", type: "button", id: "skApplyPlay", on: { click: function () { Speech.speak(d.apply.model, "en-US", 0.92); } } }, [icon("speaker", "btn-ico"), "모범 답안 듣고 따라 말하기"])
+        ]));
+        body.appendChild(el("div", { class: "sk-nav-acts" }, [
+          el("button", { class: "btn btn-ghost btn-small", type: "button", id: "skDrillHome2", on: { click: openSpeak26 } }, ["스픽 허브로"]),
+          el("button", { class: "btn btn-primary btn-small", type: "button", id: "skDrillNext", on: { click: skDrillNext } }, ["다음 주제 →"])
+        ]));
+      }
+    }
+    wrap.appendChild(body);
+    return wrap;
+  }
+
+  /* ---------- 나만의 맞춤 레슨 ---------- */
+  function skCustomDrillStats(rec, ans) {
+    var a = ans || {};
+    var drills = (rec && rec.drills) || [];
+    var answered = 0, right = 0;
+    drills.forEach(function (q, qi) {
+      if (typeof a[qi] === "number") { answered += 1; if (a[qi] === q.answer) right += 1; }
+    });
+    return { total: drills.length, answered: answered, right: right, all: drills.length > 0 && answered === drills.length };
+  }
+
+  function skCustomCreate(topicOverride) {
+    var st = skUI();
+    var raw;
+    if (typeof topicOverride === "string") raw = topicOverride;
+    else {
+      var inp = document.getElementById ? document.getElementById("skCustomInput") : null;
+      raw = (inp && typeof inp.value === "string" && inp.value.trim()) ? inp.value : st.customInput;
+    }
+    var topic = SK26().normTopic(raw || "");
+    if (!topic) { toast("주제를 한 줄로 적어 주세요. 예) 카페 환불 요청"); return; }
+    var existing = S.speak26.findCustom(topic);
+    if (existing) {
+      st.customInput = existing.topic;
+      toast("이미 만든 레슨이에요 · 저장된 레슨을 열어요");
+      skOpenCustom(existing.id);
+      return;
+    }
+    var lesson = SK26().buildCustomLesson(topic);
+    if (!lesson) { toast("주제를 조금 더 구체적으로 적어 주세요."); return; }
+    var rec = S.speak26.addCustom(lesson);
+    st.customInput = rec.topic;
+    beep("win");
+    toast("✨ 맞춤 레슨 생성 — 표현 " + rec.expressions.length + " · 드릴 " + rec.drills.length + " · 1:1 대화");
+    skOpenCustom(rec.id);
+  }
+
+  function skOpenCustom(id) {
+    Speech.stop();
+    VoiceRec.stop();
+    var st = skUI();
+    var rec = S.speak26.customGet(id);
+    if (!rec) { toast("맞춤 레슨을 찾지 못했어요"); openSpeak26(); return; }
+    st.customId = rec.id;
+    st.customInput = rec.topic;
+    st.customAns = {};
+    st.turn = 0;
+    st.said = {};
+    st.customFb = null;
+    st.rec = null;
+    UI.view = "speak26Custom";
+    render();
+  }
+
+  function skCustomAgain() {
+    var st = skUI();
+    st.customAns = {};
+    st.turn = 0;
+    st.said = {};
+    st.customFb = null;
+    Speech.stop();
+    render();
+  }
+
+  function skCustomDrillPick(qi, oi) {
+    var st = skUI();
+    if (typeof st.customAns[qi] === "number") return;
+    var rec = S.speak26.customGet(st.customId);
+    if (!rec || !rec.drills[qi]) return;
+    st.customAns[qi] = oi;
+    beep(oi === rec.drills[qi].answer ? "correct" : "wrong");
+    render();
+  }
+
+  function skCustomSay() {
+    var st = skUI();
+    var rec = S.speak26.customGet(st.customId);
+    if (!rec || st.said[st.turn]) return;
+    st.said[st.turn] = true;
+    var n = S.speak26.addSpoken(1);
+    beep("correct");
+    toast("✓ 말해봤어요 · 오늘 " + n + " / " + S.speak26.counter().goal + "문장");
+    render();
+  }
+
+  function skCustomNext() {
+    var st = skUI();
+    var rec = S.speak26.customGet(st.customId);
+    if (!rec) return;
+    var turns = (rec.mission && rec.mission.turns) || [];
+    if (st.turn < turns.length - 1) {
+      st.turn += 1;
+      Speech.stop();
+      render();
+      return;
+    }
+    if (!st.customFb) {
+      var wasDone = !!rec.done;
+      S.speak26.markCustomDone(rec.id);
+      st.customFb = { done: true, first: !wasDone };
+      if (!wasDone) { S.addXp(15); confetti(); }
+      beep("win");
+      toast(wasDone ? "맞춤 레슨 다시 완료!" : "맞춤 레슨 완료! +15 XP");
+    }
+    render();
+  }
+
+  function skCustomDelete(id) {
+    var st = skUI();
+    if (!S.speak26.deleteCustom(id)) return;
+    if (st.customId === id) st.customId = null;
+    beep("tap");
+    toast("맞춤 레슨을 지웠어요");
+    if (UI.view === "speak26Custom") openSpeak26();
+    else render();
+  }
+
+  function viewSpeak26Custom() {
+    var st = skUI();
+    var rec = S.speak26.customGet(st.customId);
+    var wrapper = el("div", { class: "view view-speak26-custom sk-tint-" + ((rec && rec.tint) || "yellow") });
+    wrapper.appendChild(el("div", { class: "ch-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "skCustomHome", on: { click: openSpeak26 } }, ["← 스픽 허브"]),
+      el("span", { class: "sk-count-chip", text: "오늘 " + S.speak26.counter().today + " / " + S.speak26.counter().goal + "문장" })
+    ]));
+    if (!rec) {
+      wrapper.appendChild(el("p", { class: "sk-lead", text: "맞춤 레슨을 찾지 못했어요." }));
+      return wrapper;
+    }
+    wrapper.appendChild(el("section", { class: "sk-hero sk-hero-sm" }, [
+      el("div", { class: "sk-hero-top" }, [
+        el("span", { class: "sk-hero-emoji", text: rec.emoji }),
+        el("div", { class: "sk-hero-copy" }, [
+          el("p", { class: "sk-hero-label", text: "MY LESSON · " + rec.catName + (rec.done ? " · 완료 ✓" : "") }),
+          el("h1", { class: "sk-hero-title", id: "skCustomTitle", text: rec.title }),
+          el("p", { class: "sk-hero-sub", text: "핵심 표현 " + rec.expressions.length + " · 패턴 드릴 " + rec.drills.length + "문항 · 1:1 실전 대화 " + ((rec.mission && rec.mission.turns) || []).length + "턴" })
+        ])
+      ])
+    ]));
+
+    if (st.customFb) {
+      var ds0 = skCustomDrillStats(rec, st.customAns);
+      wrapper.appendChild(el("section", { class: "card sk-apply-result", id: "skCustomDone" }, [
+        el("span", { class: "sk-result-emoji", text: "🎉" }),
+        el("b", { class: "sk-result-title", text: "맞춤 레슨 완료!" }),
+        el("p", { class: "sk-result-sub", text: "드릴 " + ds0.right + " / " + ds0.total + " · 실전 대화 " + ((rec.mission && rec.mission.turns) || []).length + "턴 완주" }),
+        el("div", { class: "sk-nav-acts" }, [
+          el("button", { class: "btn btn-ghost btn-small", type: "button", id: "skCustomAgain", on: { click: skCustomAgain } }, ["한 번 더"]),
+          el("button", { class: "btn btn-primary btn-small", type: "button", id: "skCustomHome2", on: { click: openSpeak26 } }, ["스픽 허브로 →"])
+        ])
+      ]));
+    }
+
+    wrapper.appendChild(el("div", { class: "section-head" }, [el("h2", { text: "① 핵심 표현 " + rec.expressions.length }), el("span", { class: "section-right", text: "눌러서 듣기" })]));
+    var expBox = el("div", { class: "sk-exprs", id: "skExprList" });
+    rec.expressions.forEach(function (e, i) {
+      expBox.appendChild(el("div", { class: "sk-expr" }, [
+        el("button", { class: "sk-expr-play", type: "button", id: "skExprPlay-" + i, "aria-label": e.en + " 듣기", on: { click: function () { Speech.speak(e.en, "en-US", 0.92); } } }, [icon("speaker")]),
+        el("div", { class: "sk-expr-copy" }, [
+          el("b", { class: "sk-expr-en", lang: "en", text: e.en }),
+          el("span", { class: "sk-expr-ko", text: e.ko }),
+          e.tip ? el("span", { class: "sk-expr-tip", text: "💡 " + e.tip }) : null
+        ])
+      ]));
+    });
+    wrapper.appendChild(expBox);
+
+    var dsNow = skCustomDrillStats(rec, st.customAns);
+    wrapper.appendChild(el("div", { class: "section-head" }, [el("h2", { text: "② 패턴 드릴 " + rec.drills.length + "문항" }), el("span", { class: "section-right", text: dsNow.answered + " / " + dsNow.total + " 답함" })]));
+    var drillBox = el("div", { class: "sk-cus-drills", id: "skCusDrills" });
+    rec.drills.forEach(function (q, qi) {
+      var picked = st.customAns[qi];
+      var answered = typeof picked === "number";
+      var qbox = el("section", { class: "card sk-cus-drill" }, [
+        el("p", { class: "sk-cus-q", text: (qi + 1) + ". " + q.q })
+      ]);
+      var opts = el("div", { class: "sk-cus-opts" });
+      q.choices.forEach(function (c, oi) {
+        var cls = "sk-cus-opt";
+        if (answered && oi === q.answer) cls += " is-correct";
+        if (answered && picked === oi && oi !== q.answer) cls += " is-wrong";
+        opts.appendChild(el("button", {
+          class: cls, type: "button", id: "skCusOpt-" + qi + "-" + oi, disabled: answered ? true : null,
+          on: { click: function () { skCustomDrillPick(qi, oi); } }
+        }, [el("span", { class: "ch-opt-mark", text: String.fromCharCode(65 + oi) }), el("span", { class: "sk-cus-opt-text", text: c })]));
+      });
+      qbox.appendChild(opts);
+      if (answered) {
+        qbox.appendChild(el("p", { class: "sk-cus-why" + (picked === q.answer ? " is-right" : " is-bad"), text: (picked === q.answer ? "✓ 맞았어요 · " : "✗ 정답은 " + q.choices[q.answer] + " · ") + q.why }));
+      }
+      drillBox.appendChild(qbox);
+    });
+    wrapper.appendChild(drillBox);
+    if (dsNow.all) {
+      wrapper.appendChild(el("div", { class: "sk-cus-score" + (dsNow.right >= 2 ? " is-pass" : ""), id: "skCusDrillResult" }, [
+        el("b", { text: "드릴 " + dsNow.right + " / " + dsNow.total + " 정답" }),
+        el("span", { text: dsNow.right === dsNow.total ? "완벽해요! 이제 1:1 실전 대화로 가요." : "해설을 읽고 표현을 한 번 더 입으로 말해 봐요. 이제 1:1 실전 대화로!" })
+      ]));
+    }
+
+    var turns = (rec.mission && rec.mission.turns) || [];
+    wrapper.appendChild(el("div", { class: "section-head" }, [el("h2", { text: "③ 1:1 실전 대화 미션" }), el("span", { class: "section-right", text: turns.length ? ((st.customFb ? turns.length : st.turn + 1) + " / " + turns.length + "턴") : "0턴" })]));
+    if (turns.length && !st.customFb) {
+      var ti = C.clamp(st.turn, 0, turns.length - 1);
+      var t = turns[ti];
+      var said = !!st.said[ti];
+      wrapper.appendChild(el("section", { class: "card sk-mission" }, [
+        el("p", { class: "sk-kicker", text: "상황 — " + rec.mission.situation }),
+        el("div", { class: "sk-chat-partner" }, [
+          el("span", { class: "sk-chat-who", text: "🧑 원어민" }),
+          el("p", { class: "sk-chat-line", lang: "en", text: t.partner }),
+          el("p", { class: "sk-chat-ko", text: t.partnerKo }),
+          el("button", { class: "btn btn-ghost btn-small", type: "button", id: "skChatPlay", on: { click: function () { Speech.speak(t.partner, "en-US", 0.92); } } }, [icon("speaker", "btn-ico"), "듣기"])
+        ]),
+        el("div", { class: "sk-chat-me" + (said ? " is-said" : "") }, [
+          el("span", { class: "sk-chat-who", text: "🙋 나" }),
+          said
+            ? el("div", { id: "skCusModel" }, [
+                el("p", { class: "sk-chat-line", lang: "en", text: t.my }),
+                el("p", { class: "sk-chat-ko", text: t.myKo }),
+                el("button", { class: "btn btn-blue btn-small", type: "button", id: "skCusModelPlay", on: { click: function () { Speech.speak(t.my, "en-US", 0.92); } } }, [icon("speaker", "btn-ico"), "모범 답안 듣기"])
+              ])
+            : el("p", { class: "sk-chat-hint", text: "원어민 말에 내 생각을 입으로 답해 보세요. 말했으면 아래 버튼을 눌러요." })
+        ])
+      ]));
+      wrapper.appendChild(el("div", { class: "sk-say-acts" }, [
+        !said
+          ? el("button", { class: "btn btn-primary btn-wide", type: "button", id: "skCusSay", on: { click: skCustomSay } }, ["✓ 말해봤어요 — 모범 답안 보기"])
+          : el("button", { class: "btn btn-primary btn-wide", type: "button", id: "skCusNext", on: { click: skCustomNext } }, [ti + 1 >= turns.length ? "✓ 미션 완료!" : "다음 턴 →"])
+      ]));
+    } else if (!turns.length) {
+      wrapper.appendChild(el("p", { class: "sk-lead", text: "이 레슨에는 대화 미션이 없어요." }));
+    }
+    return wrapper;
+  }
+
+  /* ---------- 1분 사이드 퀘스트 ---------- */
+  function openSpeak26Quest() {
+    Speech.stop();
+    VoiceRec.stop();
+    skStopQuestTimer();
+    var st = skUI();
+    st.questId = null;
+    st.running = false;
+    st.questIdx = 0;
+    st.questAns = {};
+    st.questPicked = null;
+    st.questResult = null;
+    UI.view = "speak26Quest";
+    render();
+  }
+
+  function skQuestStart(setId) {
+    var st = skUI();
+    var set = SK26().questSetById(setId);
+    skStopQuestTimer();
+    st.questId = set.id;
+    st.questIdx = 0;
+    st.questAns = {};
+    st.questPicked = null;
+    st.questResult = null;
+    st.running = true;
+    st.questStartAt = Date.now();
+    skQuestTimerStart();
+    beep("tap");
+    render();
+  }
+
+  function skQuestPick(oi) {
+    var st = skUI();
+    if (typeof st.questPicked === "number") return;
+    var set = SK26().questSetById(st.questId);
+    var q = set.questions[st.questIdx];
+    st.questPicked = oi;
+    st.questAns[st.questIdx] = oi;
+    beep(oi === q.answer ? "correct" : "wrong");
+    render();
+  }
+
+  function skQuestNext() {
+    var st = skUI();
+    var set = SK26().questSetById(st.questId);
+    if (st.questIdx < set.questions.length - 1) {
+      st.questIdx += 1;
+      st.questPicked = null;
+      render();
+      return;
+    }
+    if (!st.questResult) {
+      var answers = set.questions.map(function (_, i) { return st.questAns[i]; });
+      var g = SK26().gradeQuest(answers, set.id);
+      var sec = Math.max(1, Math.round((Date.now() - (st.questStartAt || Date.now())) / 1000));
+      var beforeDone = S.speak26.questDoneCount();
+      st.questResult = { setId: set.id, right: g.right, total: g.total, score: g.score, passed: g.passed, sec: sec };
+      st.running = false;
+      skStopQuestTimer();
+      S.speak26.recordQuest(set.id, st.questResult);
+      var newlyDone = S.speak26.questDoneCount() > beforeDone;
+      if (g.passed) {
+        if (newlyDone) { S.addXp(8); confetti(); toast("1분 사이드 퀘스트 통과! +8 XP"); }
+        else toast("다시 통과! 오늘 기록을 또 쌓았어요");
+        beep("win");
+      } else {
+        beep("wrong");
+        toast("아쉬워요 · 4문항 중 3문항 이상 맞히면 통과예요");
+      }
+    }
+    render();
+  }
+
+  function viewSpeak26Quest() {
+    var M = SK26();
+    var st = skUI();
+    var wrap = el("div", { class: "view view-speak26-quest" });
+    wrap.appendChild(el("div", { class: "ch-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "skQuestHome", on: { click: openSpeak26 } }, ["← 스픽 허브"]),
+      el("span", { class: "sk-count-chip", text: "오늘 " + S.speak26.counter().today + " / " + S.speak26.counter().goal + "문장" })
+    ]));
+    wrap.appendChild(viewHead("⚡ 1분 사이드 퀘스트", "바쁜 날 1분 안에 끝내는 원어민 숙어·빈칸 채우기 4문항 세트예요."));
+
+    if (st.questResult) {
+      var r = st.questResult;
+      var inTime = r.sec <= M.QUEST_TIME;
+      wrap.appendChild(el("section", { class: "card sk-apply-result sk-quest-result" + (r.passed ? " is-pass" : " is-fail"), id: "skQuestResult" }, [
+        el("span", { class: "sk-result-emoji", text: r.passed ? "🎉" : "💪" }),
+        el("b", { class: "sk-result-title", id: "skQuestScore", text: r.score + "점 · " + r.right + " / " + r.total }),
+        el("p", { class: "sk-result-sub", id: "skQuestTime", text: r.sec + "초 소요 · " + (inTime ? "1분 안 완주!" : "1분 조금 넘었지만 완주!") }),
+        el("p", { class: "sk-result-sub", text: r.passed ? "통과! 3문항 이상 맞혔어요." : "3문항 이상 맞히면 통과예요. 해설을 보고 다시 도전해 보세요." }),
+        el("div", { class: "sk-nav-acts" }, [
+          el("button", { class: "btn btn-ghost btn-small", type: "button", id: "skQuestAgain", on: { click: function () { skQuestStart(r.setId); } } }, ["한 번 더"]),
+          el("button", { class: "btn btn-primary btn-small", type: "button", id: "skQuestBack", on: { click: openSpeak26Quest } }, ["다른 세트 →"])
+        ])
+      ]));
+      return wrap;
+    }
+
+    if (st.running && st.questId) {
+      var set = M.questSetById(st.questId);
+      var q = set.questions[st.questIdx];
+      var picked = st.questPicked;
+      var answered = typeof picked === "number";
+      var leftMs = Math.max(0, (st.questStartAt + M.QUEST_TIME * 1000) - Date.now());
+      var leftSec = Math.ceil(leftMs / 1000);
+      var timerText = "⏱ " + Math.floor(leftSec / 60) + ":" + (leftSec % 60 < 10 ? "0" : "") + (leftSec % 60);
+      wrap.appendChild(el("div", { class: "sk-quest-top" }, [
+        el("span", { class: "sk-quest-setname", text: set.emoji + " " + set.title }),
+        el("b", { class: "sk-quest-timer", id: "skQuestTimer", text: timerText })
+      ]));
+      wrap.appendChild(bar(C.percent(st.questIdx, set.questions.length), "yellow"));
+      wrap.appendChild(el("section", { class: "card jg-qcard" }, [
+        el("p", { class: "sk-kicker", text: "문항 " + (st.questIdx + 1) + " / " + set.questions.length }),
+        el("h2", { class: "jg-q", id: "skQuestQ", text: q.q })
+      ]));
+      var opts = el("div", { class: "sk-quest-opts" });
+      q.choices.forEach(function (c, oi) {
+        var cls = "sk-quest-opt";
+        if (answered && oi === q.answer) cls += " is-correct";
+        if (answered && picked === oi && oi !== q.answer) cls += " is-wrong";
+        opts.appendChild(el("button", {
+          class: cls, type: "button", id: "skQuestOpt-" + oi, disabled: answered ? true : null,
+          on: { click: function () { skQuestPick(oi); } }
+        }, [el("span", { class: "ch-opt-mark", text: String.fromCharCode(65 + oi) }), el("span", { class: "sk-quest-opt-text", text: c })]));
+      });
+      wrap.appendChild(opts);
+      if (answered) {
+        var ok = picked === q.answer;
+        wrap.appendChild(el("div", { class: "jg-verdict " + (ok ? "is-right" : "is-bad"), id: "skQuestVerdict" }, [
+          el("b", { text: ok ? "✓ 정답!" : "✗ 정답은 " + q.choices[q.answer] }),
+          el("p", { text: q.why })
+        ]));
+        wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "skQuestNext", on: { click: skQuestNext } }, [st.questIdx + 1 >= set.questions.length ? "결과 보기 →" : "다음 문항 →"]));
+      }
+      return wrap;
+    }
+
+    wrap.appendChild(el("div", { class: "section-head" }, [el("h2", { text: "세트 고르기" }), el("span", { class: "section-right", text: "완료 " + S.speak26.questDoneCount() + " / " + M.QUEST_SETS.length })]));
+    var sets = S.get().speak26.quest.sets;
+    var list = el("div", { class: "sk-quest-list" });
+    M.QUEST_SETS.forEach(function (s) {
+      var rec = sets[s.id];
+      list.appendChild(el("button", {
+        class: "sk-quest-set" + (rec && rec.done ? " is-done" : ""), type: "button", id: "skQuestStart-" + s.id,
+        on: { click: function () { skQuestStart(s.id); } }
+      }, [
+        el("span", { class: "sk-quest-set-emoji", text: s.emoji }),
+        el("span", { class: "sk-quest-set-copy" }, [
+          el("b", { text: s.title }),
+          el("span", { text: s.desc }),
+          el("span", { class: "sk-quest-set-meta", text: rec ? ("최고 " + rec.best + "점" + (rec.done ? " · 통과 ✓" : "")) : "4문항 · 1분" })
+        ]),
+        el("span", { class: "sk-quest-go", text: rec && rec.done ? "다시" : "시작" })
+      ]));
+    });
+    wrap.appendChild(list);
+    return wrap;
+  }
+
+  /* ---------- 유닛 리프레셔 ---------- */
+  function openSpeak26Refresh() {
+    Speech.stop();
+    VoiceRec.stop();
+    var st = skUI();
+    st.refPackId = null;
+    st.refIdx = 0;
+    st.refRevealed = false;
+    st.refSpoken = {};
+    st.refDoneFb = null;
+    st.refStartAt = 0;
+    UI.view = "speak26Refresh";
+    render();
+  }
+
+  function skRefPack(packId) {
+    var packs = SK26().refresherPacks(D);
+    for (var i = 0; i < packs.length; i++) if (packs[i].id === packId) return packs[i];
+    return null;
+  }
+
+  function skRefStart(packId) {
+    var st = skUI();
+    var pack = skRefPack(packId);
+    if (!pack) { toast("리프레셔 팩을 찾지 못했어요"); return; }
+    st.refPackId = pack.id;
+    st.refIdx = 0;
+    st.refRevealed = false;
+    st.refSpoken = {};
+    st.refDoneFb = null;
+    st.refStartAt = Date.now();
+    beep("tap");
+    render();
+  }
+
+  function skRefSpeak() {
+    var st = skUI();
+    var pack = skRefPack(st.refPackId);
+    if (!pack) return;
+    var card = pack.cards[st.refIdx];
+    if (!card) return;
+    st.refSpoken[st.refIdx] = true;
+    var n = S.speak26.addSpoken(1);
+    if (st.refIdx < pack.cards.length - 1) {
+      st.refIdx += 1;
+      st.refRevealed = false;
+      beep("correct");
+      toast("✓ 말했어요 · 오늘 " + n + " / " + S.speak26.counter().goal + "문장");
+      render();
+    } else {
+      var sec = Math.max(1, Math.round((Date.now() - (st.refStartAt || Date.now())) / 1000));
+      var count = pack.cards.length;
+      var wasDone = !!(S.get().speak26.refresher.packs[pack.id] && S.get().speak26.refresher.packs[pack.id].done);
+      S.speak26.recordRefresher(pack.id, sec, count);
+      st.refDoneFb = { packId: pack.id, sec: sec, count: count };
+      if (!wasDone) { S.addXp(8); }
+      confetti();
+      beep("win");
+      toast(wasDone ? "리프레셔 다시 완주! " + count + "문장" : "리프레셔 완주! " + count + "문장 · +8 XP");
+      render();
+    }
+  }
+
+  function viewSpeak26Refresh() {
+    var M = SK26();
+    var st = skUI();
+    var packs = M.refresherPacks(D);
+    var wrap = el("div", { class: "view view-speak26-refresh" });
+    wrap.appendChild(el("div", { class: "ch-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "skRefHome", on: { click: openSpeak26 } }, ["← 스픽 허브"]),
+      el("span", { class: "sk-count-chip", text: "오늘 " + S.speak26.counter().today + " / " + S.speak26.counter().goal + "문장" })
+    ]));
+    wrap.appendChild(viewHead("⏱ 유닛 리프레셔", "킹링고 단원의 핵심 문장을 1~2분 안에 빠르게 훑고, 한국어만 보고 입으로 말해 점검해요."));
+
+    if (st.refDoneFb) {
+      var f = st.refDoneFb;
+      wrap.appendChild(el("section", { class: "card sk-apply-result", id: "skRefDone" }, [
+        el("span", { class: "sk-result-emoji", text: "🎉" }),
+        el("b", { class: "sk-result-title", text: f.count + "문장 완주!" }),
+        el("p", { class: "sk-result-sub", id: "skRefTime", text: f.sec + "초 걸렸어요 · " + (f.sec <= 120 ? "1~2분 압축 복습 성공!" : "천천히 복습했어요") }),
+        el("p", { class: "sk-result-sub", text: "방금 말한 " + f.count + "문장이 오늘 발화 카운트에 더해졌어요." }),
+        el("div", { class: "sk-nav-acts" }, [
+          el("button", { class: "btn btn-ghost btn-small", type: "button", id: "skRefAgain", on: { click: function () { skRefStart(f.packId); } } }, ["한 번 더"]),
+          el("button", { class: "btn btn-primary btn-small", type: "button", id: "skRefBack", on: { click: openSpeak26Refresh } }, ["다른 팩 →"])
+        ])
+      ]));
+      return wrap;
+    }
+
+    if (st.refPackId) {
+      var pack = skRefPack(st.refPackId);
+      if (pack) {
+        var card = pack.cards[C.clamp(st.refIdx, 0, pack.cards.length - 1)];
+        wrap.appendChild(el("div", { class: "sk-quest-top" }, [
+          el("span", { class: "sk-quest-setname", text: pack.emoji + " " + pack.title }),
+          el("b", { class: "sk-ref-count", id: "skRefCount", text: (st.refIdx + 1) + " / " + pack.cards.length })
+        ]));
+        wrap.appendChild(bar(C.percent(st.refIdx, pack.cards.length), "green"));
+        wrap.appendChild(el("section", { class: "card sk-ref-card" }, [
+          el("p", { class: "sk-kicker", text: "Day " + card.unitNo + " · " + card.unitTitle }),
+          el("h2", { class: "sk-ref-ko", id: "skRefKo", text: card.ko }),
+          el("p", { class: "sk-ref-hint", text: "한국어 뜻만 보고 영어로 소리 내어 말해 보세요." }),
+          st.refRevealed
+            ? el("div", { class: "sk-ref-answer", id: "skRefAnswer" }, [
+                el("p", { class: "sk-model", id: "skRefEn", lang: "en", text: card.text }),
+                card.tip ? el("p", { class: "sk-note", text: "💡 " + card.tip }) : null,
+                el("button", { class: "btn btn-blue btn-small btn-wide", type: "button", id: "skRefPlay", on: { click: function () { Speech.speak(card.text, "en-US", 0.95); } } }, [icon("speaker", "btn-ico"), "원어민 발음 듣기"])
+              ])
+            : null
+        ]));
+        if (!st.refRevealed) {
+          wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "skRefReveal", on: { click: function () { st.refRevealed = true; render(); } } }, ["정답 보기 →"]));
+        } else {
+          wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "skRefSpeak", on: { click: skRefSpeak } }, [st.refIdx + 1 >= pack.cards.length ? "✓ 말했어요 — 완주!" : "✓ 말했어요 — 다음 문장 →"]));
+        }
+        wrap.appendChild(el("button", { class: "btn btn-ghost btn-small btn-wide", type: "button", id: "skRefQuit", on: { click: openSpeak26Refresh } }, ["← 팩 목록"]));
+        return wrap;
+      }
+      st.refPackId = null;
+    }
+
+    wrap.appendChild(el("div", { class: "section-head" }, [el("h2", { text: "리프레셔 팩 고르기" }), el("span", { class: "section-right", text: "완료 " + S.speak26.refDoneCount() + " / " + packs.length })]));
+    var donePacks = S.get().speak26.refresher.packs;
+    var list = el("div", { class: "sk-ref-list" });
+    packs.forEach(function (p) {
+      var rec = donePacks[p.id];
+      list.appendChild(el("button", {
+        class: "sk-ref-pack" + (rec && rec.done ? " is-done" : ""), type: "button", id: "skRefPack-" + p.id,
+        on: { click: function () { skRefStart(p.id); } }
+      }, [
+        el("span", { class: "sk-quest-set-emoji", text: p.emoji }),
+        el("span", { class: "sk-quest-set-copy" }, [
+          el("b", { text: p.title }),
+          el("span", { text: p.desc }),
+          el("span", { class: "sk-quest-set-meta", text: p.cards.length + "문장" + (rec ? " · " + rec.sec + "초" + (rec.done ? " · 완료 ✓" : "") : "") })
+        ]),
+        el("span", { class: "sk-quest-go", text: rec && rec.done ? "다시" : "시작" })
+      ]));
+    });
+    wrap.appendChild(list);
+    return wrap;
+  }
+
+
   /* ---------- 탭바 ---------- */
   var TABS = [
     { id: "today", label: "오늘", icon: "home" },
@@ -13996,7 +15091,8 @@
     return ["lesson", "run", "report", "reader", "readerQuiz", "chainDrill", "pronDrill", "dictation", "shadow",
       "sorituneListen", "sorituneBlock", "sorituneEar", "sheet", "sip", "sipResult", "roleplayTalk",
       "bizDrill", "bibleLearn", "kessamItem", "nodetourPrint", "speakupRun",
-      "jeongijoReview", "jeongijoClinic", "noesegimMatch", "noesegimQuiz"].indexOf(UI.view) >= 0;
+      "jeongijoReview", "jeongijoClinic", "noesegimMatch", "noesegimQuiz",
+      "speak26Drill", "speak26Custom", "speak26Quest", "speak26Refresh"].indexOf(UI.view) >= 0;
   }
 
   function goTab(id) {
@@ -14011,6 +15107,8 @@
     stopReader();
     stopRecognize();
     Speech.stop();
+    if (typeof skStopQuestTimer === "function") skStopQuestTimer();
+    if (UI.speak26) { UI.speak26.rec = null; UI.speak26.running = false; }
     if (typeof OutRec !== "undefined") OutRec.stop();
     if (typeof eggChantStop === "function") eggChantStop(false);
     if (typeof v20StopRecog === "function") v20StopRecog();
@@ -14038,6 +15136,11 @@
     else if (UI.view === "jeongijoReview") { jgClearTimer(); if (UI.jeongijo) UI.jeongijo.phase = "idle"; UI.view = "jeongijo"; }
     else if (UI.view === "jeongijoClinic") { if (UI.jeongijo) UI.jeongijo.clinic = null; UI.view = "jeongijo"; }
     else if (UI.view === "noesegimMatch" || UI.view === "noesegimQuiz") UI.view = "noesegim";
+    else if (UI.view === "speak26Drill" || UI.view === "speak26Custom" || UI.view === "speak26Quest" || UI.view === "speak26Refresh") {
+      VoiceRec.stop(); skStopQuestTimer();
+      if (UI.speak26) { UI.speak26.rec = null; UI.speak26.running = false; }
+      UI.view = "speak26";
+    }
     else if (UI.view === "bizDrill") { UI.biz = null; UI.view = "biz"; }
     else if (UI.view === "bibleLearn") { UI.bibleRun = null; UI.view = "bible"; }
     else UI.view = "today";
@@ -14165,6 +15268,11 @@
     else if (UI.view === "noesegim") node = viewNoesegim();
     else if (UI.view === "noesegimMatch") node = viewNoesegimMatch();
     else if (UI.view === "noesegimQuiz") node = viewNoesegimQuiz();
+    else if (UI.view === "speak26") node = viewSpeak26();
+    else if (UI.view === "speak26Drill") node = viewSpeak26Drill();
+    else if (UI.view === "speak26Custom") node = viewSpeak26Custom();
+    else if (UI.view === "speak26Quest") node = viewSpeak26Quest();
+    else if (UI.view === "speak26Refresh") node = viewSpeak26Refresh();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -14204,6 +15312,7 @@
       if (hash === "chosen") UI.view = "chosen";
       if (hash === "jeongijo") UI.view = "jeongijo";
       if (hash === "noesegim") UI.view = "noesegim";
+      if (hash === "speak26") UI.view = "speak26";
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {
@@ -14400,6 +15509,33 @@
     nsQuizPick: nsQuizPick,
     nsQuizNext: nsQuizNext,
     nsState: function () { return nsState(); },
+    openSpeak26: openSpeak26,
+    skToggleSilent: skToggleSilent,
+    skOpenDrill: skOpenDrill,
+    skSetStage: skSetStage,
+    skLearnDone: skLearnDone,
+    skSpeakSub: skSpeakSub,
+    skPracticeNext: skPracticeNext,
+    skApplySpeak: skApplySpeak,
+    skRecToggle: skRecToggle,
+    skDrillNext: skDrillNext,
+    skCreateCustom: skCustomCreate,
+    skOpenCustom: skOpenCustom,
+    skCustomDrillPick: skCustomDrillPick,
+    skCustomSay: skCustomSay,
+    skCustomNext: skCustomNext,
+    skCustomAgain: skCustomAgain,
+    skCustomDelete: skCustomDelete,
+    openSpeak26Quest: openSpeak26Quest,
+    skQuestStart: skQuestStart,
+    skQuestPick: skQuestPick,
+    skQuestNext: skQuestNext,
+    openSpeak26Refresh: openSpeak26Refresh,
+    skRefStart: skRefStart,
+    skRefSpeak: skRefSpeak,
+    skState: function () { return skUI(); },
+    skLevel: function () { return S.speak26.level(); },
+    skCounter: function () { return S.speak26.counter(); },
     __ui: UI
   };
 
