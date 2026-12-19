@@ -31,6 +31,7 @@ FILES = [
     "js/jeongijo.js",
     "js/noesegim.js",
     "js/speak26.js",
+    "js/podo27.js",
     "js/store.js",
     "js/sheet.js",
     "js/bank.js",

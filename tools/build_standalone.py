@@ -29,7 +29,7 @@ def data_uri(path, mime="image/png"):
 def build_standalone():
     html = read("index.html")
     css = read("css/styles.css")
-    js_files = ["js/data.js", "js/core.js", "js/chain.js", "js/biz.js", "js/bible.js", "js/words.js", "js/real.js", "js/plan.js", "js/baegot.js", "js/grammar.js", "js/tutor.js", "js/praktika.js", "js/kessam.js", "js/twomentor.js", "js/nodetour.js", "js/egg.js", "js/ringle.js", "js/speakup.js", "js/chosen.js", "js/jeongijo.js", "js/noesegim.js", "js/speak26.js", "js/store.js", "js/sheet.js", "js/bank.js", "js/readers.js", "js/soritune.js", "js/roleplay.js", "js/output.js", "js/app.js"]
+    js_files = ["js/data.js", "js/core.js", "js/chain.js", "js/biz.js", "js/bible.js", "js/words.js", "js/real.js", "js/plan.js", "js/baegot.js", "js/grammar.js", "js/tutor.js", "js/praktika.js", "js/kessam.js", "js/twomentor.js", "js/nodetour.js", "js/egg.js", "js/ringle.js", "js/speakup.js", "js/chosen.js", "js/jeongijo.js", "js/noesegim.js", "js/speak26.js", "js/podo27.js", "js/store.js", "js/sheet.js", "js/bank.js", "js/readers.js", "js/soritune.js", "js/roleplay.js", "js/output.js", "js/app.js"]
     js = "\n;\n".join(read(p) for p in js_files)
 
     html = html.replace('<link rel="stylesheet" href="./css/styles.css">',

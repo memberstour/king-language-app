@@ -3891,6 +3891,227 @@
     check("스픽 타일 갱신", byClass("feature-tile").some(function (n) { return (n.textContent || "").indexOf("오늘 14 / 100문장 · Lv.3") >= 0; }));
   }
 
+
+  /* ---------------- v27: 🍇 포도스피킹(Podo Speaking) 더블팩 3종 ---------------- */
+  function v27Checks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var M = g.KING_PODO27;
+    var P = g.KingPodo27;
+
+    // --- 데이터: 더블팩 8강좌 ---
+    check("포도 더블팩 일본어·영어 팩", M.PACKS.ja.name === "일본어 집중" && M.PACKS.en.name === "영어 집중" && M.PACKS.ja.locale === "ja-JP" && M.PACKS.en.locale === "en-US");
+    check("포도 강좌 8개(일본어 4·영어 4)", M.COURSES.length === 8 && M.coursesOf("ja").length === 4 && M.coursesOf("en").length === 4);
+    check("일본어 4강좌 구성", M.coursesOf("ja").map(function (c) { return c.id; }).join(",") === "ja-travel,ja-workholiday,ja-daily,ja-business");
+    check("영어 4강좌 구성", M.coursesOf("en").map(function (c) { return c.id; }).join(",") === "en-travel,en-business,en-daily,en-news");
+    var badC = 0, exprTotal = 0, turnTotal = 0;
+    M.COURSES.forEach(function (c) {
+      if (!c.id || !c.emoji || !c.title || !c.sub || !c.level || !c.tint) badC += 1;
+      if (!c.expressions || c.expressions.length !== 6) badC += 1;
+      (c.expressions || []).forEach(function (e) {
+        exprTotal += 1;
+        if (!e.id || !e.text || !e.ko || !e.tip) badC += 1;
+        if (c.lang === "ja" && (!e.kana || !e.romaji)) badC += 1;
+      });
+      if (!c.scenario || c.scenario.length !== 5) badC += 1;
+      (c.scenario || []).forEach(function (t) {
+        turnTotal += 1;
+        if (!t.id || !t.tutor || !t.tutor.text || !t.tutor.ko || !t.promptKo) badC += 1;
+        if (!t.model || !t.model.text || !t.model.ko || !t.model.tip) badC += 1;
+        if (c.lang === "ja" && (!t.tutor.kana || !t.model.romaji)) badC += 1;
+        if (!t.accept || t.accept.length < 1) badC += 1;
+        if (!t.corrections || t.corrections.length < 1 || !t.corrections[0].wrong || !t.corrections[0].right || !t.corrections[0].why) badC += 1;
+      });
+    });
+    check("포도 8강좌 데이터 완결(표현 48·회화 40턴)", badC === 0 && exprTotal === 48 && turnTotal === 40, "bad=" + badC + " expr=" + exprTotal + " turns=" + turnTotal);
+
+    // --- 예습 게이지 ---
+    var jt = M.courseById("ja-travel");
+    check("8분 정석 예습 과제 18개(6표현×3)", M.prepTasks(jt, "8").length === 18);
+    check("1분 요약 예습 과제 3개", M.prepTasks(jt, "1").length === 3);
+    var pNone = M.prepProgress(jt, "8", {});
+    check("예습 0% · 잠김", pNone.pct === 0 && pNone.done === 0 && pNone.complete === false);
+    var d8 = {};
+    M.prepTasks(jt, "8").forEach(function (t) { d8[t.key] = true; });
+    var pFull = M.prepProgress(jt, "8", d8);
+    check("8분 예습 18개 → 100% 열림", pFull.pct === 100 && pFull.done === 18 && pFull.complete === true);
+    var d1 = {};
+    M.prepTasks(jt, "1").forEach(function (t) { d1[t.key] = true; });
+    check("1분 예습 3개 → 100% 열림", M.prepProgress(jt, "1", d1).complete === true && M.prepProgress(jt, "1", d1).pct === 100);
+    var qz = M.prepQuizOptions(jt, 2);
+    check("예습 뜻 확인 4지선다·정답 위치", qz.options.length === 4 && qz.options[qz.answer] === jt.expressions[2].ko && qz.correct === jt.expressions[2].ko);
+
+    // --- 답변 채점(한국어 → 현지어 · 교정 · 자연스러움) ---
+    var t1 = jt.scenario[0], t3 = jt.scenario[2];
+    var rKo = M.evaluateReply(jt, t1, "신주쿠 가고 싶어요");
+    check("한국어 답변 → kind ko·현지 표현 변환", rKo.kind === "ko" && rKo.ok === false && rKo.model === "新宿まで行きたいです。" && rKo.ko === "신주쿠까지 가고 싶어요." && rKo.tip.indexOf("한국어 그대로도 OK") === 0, rKo.kind);
+    var rOk = M.evaluateReply(jt, t1, "新宿まで行きたいです");
+    check("현지어 자연스러운 답변 → ok", rOk.kind === "ok" && rOk.ok === true && rOk.reaction.ko.indexOf("그대로") >= 0);
+    var rKana = M.evaluateReply(jt, t1, "しんじゅくまで いきたいです");
+    check("가나 표기 답변도 허용", rKana.kind === "ok");
+    var rFix = M.evaluateReply(jt, t3, "カードを払います");
+    check("자주 하는 실수 → fixed·교정 카드", rFix.kind === "fixed" && rFix.correction && rFix.correction.right === "カードでお願いします" && rFix.correction.why.indexOf("결제 수단") >= 0);
+    var rOther = M.evaluateReply(jt, t3, "カードを使います");
+    check("모범과 다른 현지어 → 교정 카드", rOther.kind === "fixed" && rOther.correction && rOther.correction.right === "カードでお願いします。");
+    var et = M.courseById("en-travel");
+    var rEn = M.evaluateReply(et, et.scenario[0], "I'd like to check in.");
+    check("영어 답변 → ok", rEn.kind === "ok" && rEn.ok === true);
+    var rEnKo = M.evaluateReply(et, et.scenario[1], "창가 자리로 주세요");
+    check("영어 강좌 한국어 답변 → ko", rEnKo.kind === "ko" && rEnKo.model === "A window seat, please.");
+    check("한글 판별", M.isHangul("신주쿠") === true && M.isHangul("Shinjuku") === false && M.isHangul("新宿") === false);
+
+    // --- AI 진단 리포트 · 자막 다시보기 · 맞춤 복습 퀴즈 ---
+    var sess = { lang: "ja", courseId: "ja-travel", at: "2026-12-19", turns: [
+      { turnId: t1.id, tutor: t1.tutor, promptKo: t1.promptKo, my: "신주쿠 가고 싶어요", kind: "ko", ok: false, model: t1.model, correction: null },
+      { turnId: jt.scenario[1].id, tutor: jt.scenario[1].tutor, promptKo: jt.scenario[1].promptKo, my: "往復でお願いします", kind: "ok", ok: true, model: jt.scenario[1].model, correction: null },
+      { turnId: jt.scenario[2].id, tutor: jt.scenario[2].tutor, promptKo: jt.scenario[2].promptKo, my: "カードを払います", kind: "fixed", ok: false, model: jt.scenario[2].model, correction: rFix.correction },
+      { turnId: jt.scenario[3].id, tutor: jt.scenario[3].tutor, promptKo: jt.scenario[3].promptKo, my: "ホテルはどこですか", kind: "fixed", ok: false, model: jt.scenario[3].model, correction: { wrong: "ホテルはどこですか", right: "ホテルはどこにありますか", why: "위치" } },
+      { turnId: jt.scenario[4].id, tutor: jt.scenario[4].tutor, promptKo: jt.scenario[4].promptKo, my: "ありがとうございます", kind: "ok", ok: true, model: jt.scenario[4].model, correction: null }
+    ] };
+    var A = M.analyze(sess, jt);
+    check("AI 리포트 3지표(유창성·어휘·복잡성)", A.fluency >= 0 && A.fluency <= 100 && A.vocab >= 0 && A.vocab <= 100 && A.complexity >= 0 && A.complexity <= 100 && A.overall === Math.round((A.fluency + A.vocab + A.complexity) / 3), JSON.stringify(A));
+    check("AI 리포트 턴 집계(5턴·자연 2·교정 2·한국어 1)", A.turns === 5 && A.ok === 2 && A.fixed === 2 && A.ko === 1 && A.grade.length > 0);
+    var goodSess = { lang: "ja", courseId: "ja-travel", at: "2026-12-19", turns: jt.scenario.map(function (t) { return { turnId: t.id, tutor: t.tutor, promptKo: t.promptKo, my: t.model.text, kind: "ok", ok: true, model: t.model, correction: null }; }) };
+    var AGood = M.analyze(goodSess, jt), ABad = A;
+    check("모두 자연스러우면 유창성 100·점수 상승", AGood.fluency === 100 && AGood.overall > ABad.overall, AGood.overall + " > " + ABad.overall);
+    var quiz = M.buildQuiz(sess, jt);
+    check("맞춤 복습 퀴즈 — 교정·한국어 3문항", quiz.length === 3 && quiz.every(function (q) { return q.options.length === 4 && q.options[q.answer] === q.correct; }), quiz.length);
+    check("퀴즈 1번 — 한국어 문장을 일본어로", quiz[0].prompt.indexOf("신주쿠 가고 싶어요") >= 0 && quiz[0].correct === "新宿まで行きたいです。");
+    check("퀴즈 2번 — 내 표현 고치기", quiz[1].prompt.indexOf("カードを払います") >= 0 && quiz[1].options.indexOf("カードを払います") >= 0 && quiz[1].correct === "カードでお願いします。");
+    var quizGood = M.buildQuiz(goodSess, jt);
+    check("교정이 없으면 핵심 3문장으로 퀴즈", quizGood.length === 3 && quizGood.every(function (q) { return q.options[q.answer] === q.correct; }));
+
+    // --- 저장고 ---
+    store.resetAll();
+    P.reset();
+    check("포도 기본 언어 ja·첫 강좌", store.podo27.lang() === "ja" && store.podo27.courseId("ja") === "ja-travel" && store.podo27.courseId("en") === "en-travel" && store.podo27.prepMode() === "8");
+    store.podo27.setLang("en");
+    store.podo27.setCourse("en", "en-news");
+    store.podo27.setPrepMode("1");
+    check("포도 언어·강좌·예습 모드 저장", store.podo27.lang() === "en" && store.podo27.courseId("en") === "en-news" && store.podo27.prepMode() === "1");
+    check("포도 예습 체크 저장", store.podo27.prepMark("en-news", "l:en-news-e1") === true && store.podo27.prepMark("en-news", "l:en-news-e1") === false && store.podo27.prepMap("en-news")["l:en-news-e1"] === true);
+    var saved = store.podo27.saveSession(sess);
+    check("포도 세션 저장·통계", saved && store.podo27.last().turns.length === 5 && store.podo27.stats().sessions === 1 && store.podo27.stats().ko === 1 && store.podo27.history().length === 1);
+    var added = store.podo27.addSrs(quiz.map(function (q) { return { id: q.turnId, lang: "ja", courseId: "ja-travel", text: q.correct, ko: q.ko, tip: q.tip, wrong: q.my }; }));
+    check("포도 복습 큐 저장·중복 방지", added === 3 && store.podo27.srsCount() === 3 && store.podo27.addSrs([{ id: quiz[0].turnId, lang: "ja", courseId: "ja-travel", text: quiz[0].correct }]) === 0);
+    store.podo27.quizAnswer(true); store.podo27.quizAnswer(false);
+    check("포도 퀴즈 정답 집계", store.podo27.stats().quizRight === 1 && store.podo27.stats().quizWrong === 1);
+    check("포도 상태 localStorage 저장", JSON.parse(g.localStorage.getItem(store.KEY)).podo27.lang === "en" && JSON.parse(g.localStorage.getItem(store.KEY)).podo27.srsOrder.length === 3);
+
+    // --- 화면: 오늘 배너 → 포도 허브 ---
+    store.resetAll();
+    P.reset();
+    ui.view = "today";
+    g.KingApp.render();
+    check("v27 오늘 포도 배너", !!byId("poTodayBanner") && txt(byId("poTodayBanner")).indexOf("포도스피킹 더블팩") >= 0 && txt(byId("poTodayBanner")).indexOf("일본어 집중") >= 0, txt(byId("poTodayBanner")));
+    check("v27 포도 타일", collect(ids.main).filter(function (n) { return n.className && n.className.indexOf("feature-tile") >= 0 && txt(n).indexOf("포도스피킹 더블팩") >= 0; }).length === 1);
+    clickNode(byId("poTodayBanner"), "포도 배너");
+    check("포도 허브 열림", ui.view === "podo27" && !!byId("poHero") && P.debug().view === "hub");
+    check("허브 더블팩 일본어 활성", byId("poPackJa").getAttribute("aria-pressed") === "true" && byId("poPackEn").getAttribute("aria-pressed") === "false");
+    check("허브 일본어 강좌 4개", byClass("po-course").length === 4 && !!byId("poCourse-ja-travel") && !!byId("poCourse-ja-business"));
+    check("허브 핵심 표현 6개", byClass("po-expr").length === 6 && txt(byId("poCourseTitle")).indexOf("여행 생존 일본어") >= 0);
+    check("허브 예습 게이지 0%·잠김", txt(byId("poPrepPct")) === "0%" && txt(byId("poPrepCount")) === "0 / 18 예습 과제" && byId("poEnterPractice").disabled === true, txt(byId("poPrepCount")));
+    check("허브 8분 예습 과제 6줄", byClass("po-prep-task").length === 6 && !!byId("poPrepListen-0") && !!byId("poPrepSay-0") && !!byId("poPrepOpt-0-0"));
+
+    // 더블팩 영어 전환 → 강좌 선택
+    clickNode(byId("poPackEn"), "영어 집중");
+    check("영어 팩 전환", byId("poPackEn").getAttribute("aria-pressed") === "true" && byClass("po-course").length === 4 && !!byId("poCourse-en-news") && txt(byId("poCourseTitle")).indexOf("여행 영어") >= 0);
+    clickNode(byId("poCourse-en-news"), "시사·토론 영어");
+    check("영어 강좌 선택", store.podo27.courseId("en") === "en-news" && txt(byId("poCourseTitle")).indexOf("시사·토론 영어") >= 0 && byClass("po-expr").length === 6);
+    clickNode(byId("poPackJa"), "일본어 집중으로 복귀");
+    check("일본어 팩 복귀", store.podo27.lang() === "ja" && txt(byId("poCourseTitle")).indexOf("여행 생존 일본어") >= 0);
+
+    // ⚡ 1분 요약 예습 → 게이지 100% → 실전 열림
+    clickNode(byId("poMode1"), "1분 요약 예습");
+    check("1분 요약 예습 모드", store.podo27.prepMode() === "1" && byClass("po-prep-task").length === 3 && txt(byId("poPrepCount")) === "0 / 3 핵심 문장", txt(byId("poPrepCount")));
+    for (var qi = 0; qi < 3; qi++) clickNode(byId("poPrepQuick-" + qi), "1분 예습 " + (qi + 1));
+    check("1분 예습 완료 → 100%·열림", txt(byId("poPrepPct")) === "100%" && byId("poEnterPractice").disabled !== true && txt(byId("poEnterPractice")).indexOf("실전 1:1 회화 입장") >= 0, txt(byId("poEnterPractice")));
+
+    // 8분 정석 예습: 듣기·따라 말하기·뜻 확인(오답 → 정답)
+    clickNode(byId("poMode8"), "8분 정석 예습");
+    check("8분 모드로 전환(1분 완료분은 남음)", byClass("po-prep-task").length === 6 && txt(byId("poPrepCount")) === "3 / 18 예습 과제", txt(byId("poPrepCount")));
+    clickNode(byId("poPrepListen-0"), "듣기 0");
+    clickNode(byId("poPrepSay-0"), "따라 말하기 0");
+    var q0 = M.prepQuizOptions(jt, 0);
+    var wrongIdx = (q0.answer + 1) % 4;
+    clickNode(byId("poPrepOpt-0-" + wrongIdx), "뜻 확인 오답");
+    check("뜻 확인 오답 → 진행 안 됨·다시 가능", store.podo27.prepMap("ja-travel")["q:ja-travel-e1"] !== true && !!byId("poPrepOpt-0-" + q0.answer));
+    clickNode(byId("poPrepOpt-0-" + q0.answer), "뜻 확인 정답");
+    check("뜻 확인 정답 → 체크", store.podo27.prepMap("ja-travel")["q:ja-travel-e1"] === true && txt(byId("poPrepCount")) === "5 / 18 예습 과제", txt(byId("poPrepCount")));
+    for (var ei = 1; ei < 6; ei++) {
+      clickNode(byId("poPrepListen-" + ei), "듣기 " + ei);
+      clickNode(byId("poPrepSay-" + ei), "따라 말하기 " + ei);
+      var qq = M.prepQuizOptions(jt, ei);
+      clickNode(byId("poPrepOpt-" + ei + "-" + qq.answer), "뜻 확인 정답 " + ei);
+    }
+    check("8분 예습 18개 완주 → 100%", txt(byId("poPrepPct")) === "100%" && txt(byId("poPrepState")).indexOf("예습 완료") >= 0 && byId("poEnterPractice").disabled !== true);
+
+    // --- 1:1 실전 회화 + 한국어 튜터·실시간 화이트보드 ---
+    var xp0 = store.totalXp();
+    clickNode(byId("poEnterPractice"), "실전 1:1 회화 입장");
+    check("실전 회화 화면", P.debug().view === "practice" && txt(byId("poTurnCount")) === "1 / 5" && !!byId("poTutorBubble") && txt(byId("poWbEmpty")).length > 0);
+    check("튜터 첫 문장·한국어 뜻·입력창", txt(byId("poTutorBubble")).indexOf("どちらへ行きますか") >= 0 && txt(byId("poTutorKo")).indexOf("어디로 가시나요") >= 0 && !!byId("poInput") && !!byId("poMicBtn") && !!byId("poSendBtn"));
+    byId("poInput").value = "신주쿠 가고 싶어요";
+    clickNode(byId("poSendBtn"), "한국어로 답하기");
+    check("한국어 답변 → 화이트보드 실시간 변환", !!byId("poWbCard") && txt(byId("poWbBadge")).indexOf("한국어") >= 0 && txt(byId("poWbMine")) === "신주쿠 가고 싶어요" && txt(byId("poWbModel")) === "新宿まで行きたいです。" && txt(byId("poWbRead")).indexOf("しんじゅく") >= 0 && txt(byId("poWbTip")).indexOf("핵심 포인트") >= 0, txt(byId("poWbBadge")));
+    check("튜터 반응·다음 대화 버튼", !!byId("poReact") && txt(byId("poReact")).indexOf("韓国語でも大丈夫") >= 0 && !!byId("poNextTurn") && !byId("poInput"));
+    clickNode(byId("poNextTurn"), "다음 대화 1");
+    check("2턴 진행", txt(byId("poTurnCount")) === "2 / 5" && !!byId("poWbEmpty") && !byId("poWbCard"));
+    byId("poInput").value = "往復でお願いします。";
+    clickNode(byId("poSendBtn"), "2턴 자연스러운 일본어");
+    check("자연스러운 일본어 → ✓ 배지", txt(byId("poWbBadge")).indexOf("자연스러워요") >= 0 && !byId("poWbCorrection"), txt(byId("poWbBadge")));
+    clickNode(byId("poNextTurn"), "다음 대화 2");
+    byId("poInput").value = "カードを払います";
+    clickNode(byId("poSendBtn"), "3턴 자주 하는 실수");
+    check("교정 카드 ✕→✓·이유", txt(byId("poWbBadge")).indexOf("교정") >= 0 && !!byId("poWbCorrection") && txt(byId("poWbCorrection")).indexOf("カードでお願いします") >= 0 && txt(byId("poWbCorrection")).indexOf("결제 수단") >= 0 && txt(byId("poWbModel")) === "カードでお願いします。");
+    clickNode(byId("poNextTurn"), "다음 대화 3");
+    byId("poInput").value = "ホテルはどこですか";
+    clickNode(byId("poSendBtn"), "4턴 교정");
+    check("4턴 교정 → ホテルはどこにありますか", txt(byId("poWbModel")) === "ホテルはどこにありますか。" && !!byId("poWbCorrection"));
+    clickNode(byId("poNextTurn"), "다음 대화 4");
+    byId("poInput").value = "ありがとうございます";
+    clickNode(byId("poSendBtn"), "5턴 자연스러운 일본어");
+    check("마지막 턴 → 레슨 마치기 버튼", !!byId("poFinish") && !byId("poNextTurn"));
+    clickNode(byId("poFinish"), "레슨 마치고 리포트");
+    var D = P.debug();
+    check("레슨 완료 → 리포트 전환·+10 XP·저장", D.view === "report" && store.totalXp() === xp0 + 10 && store.podo27.stats().sessions === 1 && store.podo27.last().turns.length === 5, store.totalXp() - xp0);
+
+    // --- AI 진단 리포트 · 자막 다시보기 · 맞춤 복습 퀴즈 ---
+    check("AI 리포트 카드 3지표", !!byId("poReportCard") && txt(byId("poOverallScore")).indexOf("점") >= 0 && txt(byId("poOverallGrade")).length > 0 && !!byId("poValFluency") && !!byId("poValVocab") && !!byId("poValComplexity") && !!byId("poStatTurns"));
+    check("리포트 집계 5턴·자연 2·교정 2·한국어 1", txt(byId("poStatTurns")) === "5" && txt(byId("poStatOk")) === "2" && txt(byId("poStatFixed")) === "2" && txt(byId("poStatKo")) === "1", [txt(byId("poStatOk")), txt(byId("poStatFixed")), txt(byId("poStatKo"))].join("/"));
+    check("자막 다시보기 10줄(튜터 5·내 말 5)", byClass("po-sub").length === 10 && byClass("po-sub-tutor").length === 5 && byClass("po-sub-my").length === 5 && !!byId("poReplayPlay-t-0") && !!byId("poReplayPlay-m-4"));
+    check("자막 다시보기 교정 표시", txt(byId("poReplay")).indexOf("✕ カードを払います") >= 0 && txt(byId("poReplay")).indexOf("✕ 신주쿠 가고 싶어요") >= 0);
+    check("맞춤 복습 퀴즈 3문항 시작", !!byId("poQuizBox") && txt(byId("poQuizCount")) === "1 / 3" && byClass("po-quiz-opt").length === 4 && txt(byId("poQuizQ")).indexOf("신주쿠 가고 싶어요") >= 0);
+    var uz = D.report.quiz;
+    for (var ki = 0; ki < uz.length; ki++) {
+      clickNode(byId("poQuizOpt-" + uz[ki].answer), "퀴즈 정답 " + (ki + 1));
+      if (ki === 0) check("퀴즈 정답 피드백", !!byId("poQuizFb") && txt(byId("poQuizFb")).indexOf("정답") >= 0 && byClass("po-quiz-opt").length === 4);
+      clickNode(byId("poQuizNext"), "퀴즈 다음 " + (ki + 1));
+    }
+    check("퀴즈 결과 3 / 3", !!byId("poQuizResult") && txt(byId("poQuizScore")) === "3 / 3" && store.podo27.stats().quizRight === 3);
+    clickNode(byId("poSrsSave"), "복습 큐에 저장");
+    check("복습 큐 저장 메시지·카운트", !!byId("poSrsSaved") && txt(byId("poSrsSaved")).indexOf("3개") >= 0 && store.podo27.srsCount() === 3, txt(byId("poSrsSaved")));
+    clickNode(byId("poReportHub2"), "포도 허브로");
+    check("허브 복귀 → 지난 레슨·복습 큐 표시", P.debug().view === "hub" && !!byId("poLastReplay") && !!byId("poSrsCard") && txt(byId("poSrsCount")) === "3개" && txt(byId("poHeroSessions")).indexOf("1회") >= 0, txt(byId("poHeroSessions")));
+    clickNode(byId("poLastReplay"), "지난 레슨 다시보기");
+    check("지난 레슨 다시보기 → 리포트·자막 복원", P.debug().view === "report" && txt(byId("poStatTurns")) === "5" && byClass("po-sub").length === 10 && txt(byId("poQuizCount")) === "1 / 3");
+    clickNode(byId("poReportHub"), "허브로");
+    ui.view = "today";
+    g.KingApp.render();
+    check("오늘 배너 갱신(완료 1회)", txt(byId("poTodayBanner")).indexOf("완료 1회") >= 0, txt(byId("poTodayBanner")));
+
+    // --- A4 핵심 표현 카드 인쇄 뷰 ---
+    ui.view = "podo27Print";
+    g.KingApp.render();
+    check("A4 인쇄 뷰 — 핵심 표현 카드+따라 말하기", ui.view === "podo27Print" && !!byId("poPaper") && !!byId("poPaperQuiz") && byClass("po-tr").length === 7 && byClass("po-qrow").length === 6, byClass("po-tr").length + "/" + byClass("po-qrow").length);
+    check("A4 인쇄 뷰 — 인쇄 버튼·허브 복귀", !!byId("poPrintNow") && !!byId("poPrintBack") && txt(byId("poPaper")).indexOf("すみません、駅はどこですか。") >= 0);
+    clickNode(byId("poPrintBack"), "포도 허브로 복귀");
+    check("인쇄 뷰에서 허브 복귀", ui.view === "podo27" && P.debug().view === "hub");
+
+    ui.view = "today";
+    g.KingApp.render();
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -3945,6 +4166,7 @@
       v24RingleChecks();
       v25Checks();
       v26Checks();
+      v27Checks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

@@ -558,6 +558,7 @@
     ]));
 
     wrap.appendChild(speak26Banner());
+    wrap.appendChild(podo27Banner());
     wrap.appendChild(plannerRxCard());
     wrap.appendChild(outputBanner());
     if (L() === "en") wrap.appendChild(twoBodyBanner());
@@ -674,6 +675,7 @@
     featureGrid.appendChild(featureTile("refresh", "⏱ 정이조 3분 리뷰", "WING " + S.jeongijo.stage().name + " · 약점 클리닉", "blue", openJeongijo));
     featureGrid.appendChild(featureTile("speaker", "🧠 뇌새김 그림·파형", "그림 카드 " + NSG().CARDS.length + " · 동사×전치사 " + NSG().COMBOS_LIST.length, "purple", openNoesegim));
     featureGrid.appendChild(featureTile("bolt", "⚡ 스픽 집중 말하기", "오늘 " + S.speak26.counter().today + " / 100문장 · Lv." + S.speak26.level().level, "yellow", openSpeak26));
+    featureGrid.appendChild(featureTile("speaker", "🍇 포도스피킹 더블팩", "일본어·영어 8강좌 · 완료 " + S.podo27.stats().sessions + "회", "purple", openPodo27));
     if (L() === "en") {
       featureGrid.appendChild(featureTile("pencil", "케쌤 5형식 영작", "완료 " + S.kessam.doneCount() + " / " + KS().items.length + "문장", "blue", openKessam));
       featureGrid.appendChild(featureTile("target", "영어인바디 진단", "9단계 · " + (S.two.last() ? S.two.last().step + "단계" : "진단 전"), "green", openTwoBody));
@@ -14015,6 +14017,63 @@
     }, 250);
   }
 
+  /* ---------- v27: 포도스피킹 더블팩 ---------- */
+  function openPodo27() {
+    Speech.stop();
+    VoiceRec.stop();
+    if (global.KingPodo27) global.KingPodo27.openHub();
+    UI.view = "podo27";
+    render();
+  }
+
+  function podo27Banner() {
+    var P = global.KING_PODO27;
+    var S27 = S.podo27;
+    var pack = P && P.PACKS ? P.PACKS[S27.lang()] : { flag: "🇯🇵", name: "일본어 집중" };
+    var course = P ? P.courseById(S27.courseId(S27.lang())) : null;
+    var stt = S27.stats();
+    return el("button", {
+      class: "sk-banner po-banner" + (stt.sessions > 0 ? " is-done" : ""), type: "button", id: "poTodayBanner",
+      on: { click: openPodo27 }
+    }, [
+      el("span", { class: "sk-banner-emoji", text: "🍇" }),
+      el("span", { class: "sk-banner-copy" }, [
+        el("b", { class: "sk-banner-title", text: "포도스피킹 더블팩" }),
+        el("span", { class: "sk-banner-sub", text: pack.name + (course ? " · " + course.title : "") + " · 완료 " + stt.sessions + "회" })
+      ]),
+      icon("chevron", "sk-banner-chev")
+    ]);
+  }
+
+  function podoDeps() {
+    return {
+      speak: function (text, loc, rate) { return Speech.speak(text, loc, rate); },
+      stopSpeak: function () { Speech.stop(); },
+      toast: toast,
+      beep: beep,
+      confetti: confetti,
+      addXp: function (n) { S.addXp(n); },
+      print: printSheet,
+      openPrint: function () { UI.view = "podo27Print"; render(); },
+      goHub: function () { UI.view = "podo27"; render(); },
+      renderApp: render
+    };
+  }
+
+  function viewPodo27() {
+    var wrap = el("div", { class: "view view-podo27" });
+    var P = global.KingPodo27;
+    if (P && P.mount) P.mount(wrap, podoDeps());
+    return wrap;
+  }
+
+  function viewPodo27Print() {
+    var wrap = el("div", { class: "view view-podo27-print" });
+    var P = global.KingPodo27;
+    if (P && P.mountPrint) P.mountPrint(wrap, podoDeps());
+    return wrap;
+  }
+
   function openSpeak26() {
     Speech.stop();
     VoiceRec.stop();
@@ -15092,7 +15151,7 @@
       "sorituneListen", "sorituneBlock", "sorituneEar", "sheet", "sip", "sipResult", "roleplayTalk",
       "bizDrill", "bibleLearn", "kessamItem", "nodetourPrint", "speakupRun",
       "jeongijoReview", "jeongijoClinic", "noesegimMatch", "noesegimQuiz",
-      "speak26Drill", "speak26Custom", "speak26Quest", "speak26Refresh"].indexOf(UI.view) >= 0;
+      "speak26Drill", "speak26Custom", "speak26Quest", "speak26Refresh", "podo27Print"].indexOf(UI.view) >= 0;
   }
 
   function goTab(id) {
@@ -15273,6 +15332,8 @@
     else if (UI.view === "speak26Custom") node = viewSpeak26Custom();
     else if (UI.view === "speak26Quest") node = viewSpeak26Quest();
     else if (UI.view === "speak26Refresh") node = viewSpeak26Refresh();
+    else if (UI.view === "podo27") node = viewPodo27();
+    else if (UI.view === "podo27Print") node = viewPodo27Print();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -15313,6 +15374,7 @@
       if (hash === "jeongijo") UI.view = "jeongijo";
       if (hash === "noesegim") UI.view = "noesegim";
       if (hash === "speak26") UI.view = "speak26";
+      if (hash === "podo27") UI.view = "podo27";
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {
@@ -15510,6 +15572,7 @@
     nsQuizNext: nsQuizNext,
     nsState: function () { return nsState(); },
     openSpeak26: openSpeak26,
+    openPodo27: openPodo27,
     skToggleSilent: skToggleSilent,
     skOpenDrill: skOpenDrill,
     skSetStage: skSetStage,

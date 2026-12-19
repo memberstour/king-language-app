@@ -78,6 +78,17 @@
         quest: { tries: 0, best: 0, last: null, sets: {} },
         refresher: { runs: 0, last: null, packs: {} }
       },
+      podo27: {
+        lang: "ja",
+        course: { ja: null, en: null },
+        prepMode: "8",
+        prep: {},
+        last: null,
+        history: [],
+        srs: {},
+        srsOrder: [],
+        stats: { sessions: 0, turns: 0, ok: 0, fixed: 0, ko: 0, quizRight: 0, quizWrong: 0 }
+      },
       createdAt: C.dateKey()
     };
   }
@@ -139,6 +150,7 @@
     st.jeongijo = normalizeJeongijo(st.jeongijo);
     st.noesegim = normalizeNoesegim(st.noesegim);
     st.speak26 = normalizeSpeak26(st.speak26);
+    st.podo27 = normalizePodo27(st.podo27);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -3164,6 +3176,238 @@
     return (Number(s.totalSpoken) || 0) + (Number(s.customDone) || 0) * 8 + (Number(s.questDone) || 0) * 6 + (Number(s.drillDone) || 0) * 10 + (Number(s.refDone) || 0) * 4;
   }
 
+  /* ---------- v27: 포도스피킹(Podo Speaking) 더블팩 — 예습 게이지 · 1:1 세션 · 맞춤 복습 큐 ---------- */
+  function normalizePoAnalysis(raw) {
+    if (!isObj(raw)) return null;
+    return {
+      turns: Math.max(0, Math.floor(Number(raw.turns) || 0)),
+      ok: Math.max(0, Math.floor(Number(raw.ok) || 0)),
+      fixed: Math.max(0, Math.floor(Number(raw.fixed) || 0)),
+      ko: Math.max(0, Math.floor(Number(raw.ko) || 0)),
+      fluency: C.clamp(Math.floor(Number(raw.fluency) || 0), 0, 100),
+      vocab: C.clamp(Math.floor(Number(raw.vocab) || 0), 0, 100),
+      complexity: C.clamp(Math.floor(Number(raw.complexity) || 0), 0, 100),
+      overall: C.clamp(Math.floor(Number(raw.overall) || 0), 0, 100),
+      grade: str(raw.grade)
+    };
+  }
+  function sanitizePoTurn(t) {
+    if (!isObj(t)) return null;
+    var m = isObj(t.model) ? t.model : {};
+    var tu = isObj(t.tutor) ? t.tutor : {};
+    var corr = isObj(t.correction) ? { wrong: str(t.correction.wrong), right: str(t.correction.right), why: str(t.correction.why) } : null;
+    var kind = t.kind === "ok" ? "ok" : (t.kind === "ko" ? "ko" : "fixed");
+    return {
+      turnId: str(t.turnId), promptKo: str(t.promptKo), my: str(t.my), kind: kind, ok: kind === "ok",
+      tutor: { text: str(tu.text), kana: str(tu.kana), romaji: str(tu.romaji), ko: str(tu.ko) },
+      model: { text: str(m.text), kana: str(m.kana), romaji: str(m.romaji), ko: str(m.ko), tip: str(m.tip) },
+      correction: corr
+    };
+  }
+  function sanitizePoSession(s) {
+    if (!isObj(s) || !Array.isArray(s.turns) || !s.turns.length) return null;
+    var turns = s.turns.slice(0, 12).map(sanitizePoTurn).filter(Boolean);
+    if (!turns.length) return null;
+    var out = {
+      lang: s.lang === "en" ? "en" : "ja", courseId: str(s.courseId),
+      at: /^\d{4}-\d{2}-\d{2}$/.test(str(s.at)) ? s.at : C.dateKey(), turns: turns
+    };
+    var an = normalizePoAnalysis(s.analysis);
+    if (an) out.analysis = an;
+    return out;
+  }
+  function normalizePodo27(raw) {
+    var out = {
+      lang: "ja", course: { ja: null, en: null }, prepMode: "8", prep: {},
+      last: null, history: [], srs: {}, srsOrder: [],
+      stats: { sessions: 0, turns: 0, ok: 0, fixed: 0, ko: 0, quizRight: 0, quizWrong: 0 }
+    };
+    if (!isObj(raw)) return out;
+    var P = global.KING_PODO27;
+    function validCourse(lang, id) {
+      var v = str(id);
+      if (!v) return null;
+      if (P && P.courseById) {
+        var c = P.courseById(v);
+        return c && c.lang === lang ? v : null;
+      }
+      return v;
+    }
+    out.lang = raw.lang === "en" ? "en" : "ja";
+    if (isObj(raw.course)) {
+      out.course.ja = validCourse("ja", raw.course.ja);
+      out.course.en = validCourse("en", raw.course.en);
+    }
+    out.prepMode = raw.prepMode === "1" ? "1" : "8";
+    if (isObj(raw.prep)) {
+      Object.keys(raw.prep).forEach(function (cid) {
+        var rec = raw.prep[cid];
+        if (!isObj(rec) || !isObj(rec.done) || !str(cid)) return;
+        var done = {};
+        Object.keys(rec.done).forEach(function (k) { if (rec.done[k] && typeof k === "string") done[k] = true; });
+        out.prep[str(cid)] = { done: done, at: /^\d{4}-\d{2}-\d{2}$/.test(str(rec.at)) ? rec.at : null };
+      });
+    }
+    if (isObj(raw.stats)) {
+      ["sessions", "turns", "ok", "fixed", "ko", "quizRight", "quizWrong"].forEach(function (k) {
+        out.stats[k] = Math.max(0, Math.floor(Number(raw.stats[k]) || 0));
+      });
+    }
+    out.last = sanitizePoSession(raw.last);
+    if (Array.isArray(raw.history)) {
+      out.history = raw.history.slice(0, 20).map(function (h) {
+        if (!isObj(h)) return null;
+        return {
+          lang: h.lang === "en" ? "en" : "ja", courseId: str(h.courseId),
+          at: /^\d{4}-\d{2}-\d{2}$/.test(str(h.at)) ? h.at : null,
+          turns: Math.max(0, Math.floor(Number(h.turns) || 0)),
+          overall: C.clamp(Math.floor(Number(h.overall) || 0), 0, 100)
+        };
+      }).filter(Boolean);
+    }
+    if (isObj(raw.srs)) {
+      Object.keys(raw.srs).forEach(function (k) {
+        var s = raw.srs[k];
+        if (!isObj(s) || !k) return;
+        out.srs[k] = {
+          id: str(s.id), lang: s.lang === "en" ? "en" : "ja", courseId: str(s.courseId),
+          text: str(s.text), ko: str(s.ko), tip: str(s.tip), wrong: str(s.wrong),
+          kind: str(s.kind) || "fixed", why: str(s.why),
+          count: Math.max(0, Math.floor(Number(s.count) || 0)),
+          rightCount: Math.max(0, Math.floor(Number(s.rightCount) || 0)),
+          at: /^\d{4}-\d{2}-\d{2}$/.test(str(s.at)) ? s.at : null
+        };
+      });
+      var order = [];
+      if (Array.isArray(raw.srsOrder)) {
+        raw.srsOrder.forEach(function (k) { if (typeof k === "string" && out.srs[k] && order.indexOf(k) < 0) order.push(k); });
+      }
+      Object.keys(out.srs).forEach(function (k) { if (order.indexOf(k) < 0) order.push(k); });
+      out.srsOrder = order;
+    }
+    return out;
+  }
+
+  function pm() { return get().podo27; }
+  function poLang() { return pm().lang; }
+  function poSetLang(lang) {
+    var st = pm();
+    st.lang = lang === "en" ? "en" : "ja";
+    save();
+    return st.lang;
+  }
+  function poCourseId(lang) {
+    var l = lang || poLang();
+    var st = pm();
+    if (st.course[l]) return st.course[l];
+    var P = global.KING_PODO27;
+    return P ? P.defaultCourseId(l) : null;
+  }
+  function poSetCourse(lang, id) {
+    var l = lang === "en" ? "en" : "ja";
+    var st = pm();
+    st.course[l] = str(id) || null;
+    save();
+    return st.course[l];
+  }
+  function poPrepMode() { return pm().prepMode; }
+  function poSetPrepMode(m) {
+    var st = pm();
+    st.prepMode = m === "1" ? "1" : "8";
+    save();
+    return st.prepMode;
+  }
+  function poPrepMap(courseId) {
+    var st = pm();
+    var rec = st.prep[str(courseId)];
+    return rec ? rec.done : {};
+  }
+  function poPrepMark(courseId, key) {
+    var st = pm();
+    var cid = str(courseId);
+    if (!cid || !str(key)) return false;
+    if (!st.prep[cid]) st.prep[cid] = { done: {}, at: null };
+    if (st.prep[cid].done[key]) return false;
+    st.prep[cid].done[key] = true;
+    st.prep[cid].at = C.dateKey();
+    save();
+    return true;
+  }
+  function poPrepReset(courseId) {
+    var st = pm();
+    delete st.prep[str(courseId)];
+    save();
+  }
+  function poSaveSession(session) {
+    var st = pm();
+    var s = sanitizePoSession(session);
+    if (!s) return null;
+    var an = normalizePoAnalysis(session.analysis);
+    if (an) s.analysis = an;
+    st.last = s;
+    st.history.unshift({
+      lang: s.lang, courseId: s.courseId, at: s.at, turns: s.turns.length,
+      overall: (s.analysis && s.analysis.overall) || 0
+    });
+    st.history = st.history.slice(0, 20);
+    st.stats.sessions += 1;
+    s.turns.forEach(function (t) {
+      st.stats.turns += 1;
+      if (t.kind === "ok") st.stats.ok += 1;
+      else if (t.kind === "ko") st.stats.ko += 1;
+      else st.stats.fixed += 1;
+    });
+    save();
+    return s;
+  }
+  function poLast() { return pm().last; }
+  function poHistory() { return pm().history.slice(); }
+  function poAddSrs(items) {
+    var st = pm();
+    var added = 0;
+    (Array.isArray(items) ? items : []).forEach(function (it) {
+      if (!isObj(it) || !str(it.id) || !str(it.text)) return;
+      var key = (it.lang === "en" ? "en" : "ja") + "|" + str(it.courseId) + "|" + str(it.id);
+      if (st.srs[key]) return;
+      st.srs[key] = {
+        id: str(it.id), lang: it.lang === "en" ? "en" : "ja", courseId: str(it.courseId),
+        text: str(it.text), ko: str(it.ko), tip: str(it.tip), wrong: str(it.wrong),
+        kind: str(it.kind) || "fixed", why: str(it.why), count: 0, rightCount: 0, at: C.dateKey()
+      };
+      st.srsOrder.push(key);
+      added += 1;
+    });
+    if (added) save();
+    return added;
+  }
+  function poSrsList() {
+    var st = pm();
+    return st.srsOrder.map(function (k) { return st.srs[k]; }).filter(Boolean);
+  }
+  function poSrsCount() { return pm().srsOrder.length; }
+  function poSrsAnswer(key, ok) {
+    var st = pm();
+    var it = st.srs[str(key)];
+    if (!it) return null;
+    it.count += 1;
+    if (ok) it.rightCount += 1;
+    save();
+    return it;
+  }
+  function poQuizAnswer(ok) {
+    var st = pm();
+    if (ok) st.stats.quizRight += 1; else st.stats.quizWrong += 1;
+    save();
+    return st.stats;
+  }
+  function poStats() {
+    var st = pm();
+    return {
+      sessions: st.stats.sessions, turns: st.stats.turns, ok: st.stats.ok,
+      fixed: st.stats.fixed, ko: st.stats.ko, quizRight: st.stats.quizRight, quizWrong: st.stats.quizWrong
+    };
+  }
+
   function resetAll() {
     var track = get().prefs.track;
     state = defaults();
@@ -3388,6 +3632,26 @@
       recordRefresher: spRefRecord,
       refDoneCount: spRefDoneCount,
       level: spLevel
+    },
+    podo27: {
+      lang: poLang,
+      setLang: poSetLang,
+      courseId: poCourseId,
+      setCourse: poSetCourse,
+      prepMode: poPrepMode,
+      setPrepMode: poSetPrepMode,
+      prepMap: poPrepMap,
+      prepMark: poPrepMark,
+      prepReset: poPrepReset,
+      saveSession: poSaveSession,
+      last: poLast,
+      history: poHistory,
+      addSrs: poAddSrs,
+      srsList: poSrsList,
+      srsCount: poSrsCount,
+      srsAnswer: poSrsAnswer,
+      quizAnswer: poQuizAnswer,
+      stats: poStats
     },
     egg: {
       story: eggStory,

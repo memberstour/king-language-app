@@ -1992,6 +1992,242 @@ def main():
                 and "Lv.3 일상 대화" in page.inner_text("#skTodayBanner"), page.inner_text("#skTodayBanner"))
         r.overflow("v26 오늘 복귀")
 
+        # ---------------- v27: 🍇 포도스피킹(Podo Speaking) 더블팩 3종 ----------------
+        page.evaluate("() => { window.KingStore.resetAll(); window.KingPodo27.reset(); window.KingApp.__ui.view = 'today'; window.KingApp.render(); }")
+        page.wait_for_timeout(260)
+        r.check("v27 오늘 포도 배너", page.locator("#poTodayBanner").count() == 1
+                and "포도스피킹 더블팩" in page.inner_text("#poTodayBanner")
+                and "일본어 집중" in page.inner_text("#poTodayBanner"), page.inner_text("#poTodayBanner"))
+        r.check("v27 포도 타일", page.locator(".feature-tile", has_text="포도스피킹 더블팩").count() == 1)
+        r.overflow("v27 오늘")
+        page.click("#poTodayBanner")
+        page.wait_for_timeout(280)
+        r.check("v27 포도 허브", page.evaluate("() => window.KingApp.__ui.view") == "podo27"
+                and page.evaluate("() => window.KingPodo27.debug().view") == "hub" and page.locator("#poHero").count() == 1)
+        r.check("v27 일본어 팩 기본·강좌 4·표현 6", page.get_attribute("#poPackJa", "aria-pressed") == "true"
+                and page.locator(".po-course").count() == 4 and page.locator(".po-expr").count() == 6,
+                page.locator(".po-course").count())
+        r.check("v27 예습 게이지 0%·잠김", page.inner_text("#poPrepPct") == "0%"
+                and page.inner_text("#poPrepCount") == "0 / 18 예습 과제"
+                and page.is_disabled("#poEnterPractice"), page.inner_text("#poPrepCount"))
+        r.overflow("v27 포도 허브")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "85-v27-podo-hub.png"), full_page=True)
+
+        # 더블팩 전환: 🇺🇸 영어 → 강좌 선택 → 🇯🇵 일본어 복귀
+        page.click("#poPackEn")
+        page.wait_for_timeout(240)
+        r.check("v27 영어 팩 전환", page.get_attribute("#poPackEn", "aria-pressed") == "true"
+                and page.locator(".po-course").count() == 4 and page.locator("#poCourse-en-news").count() == 1
+                and "여행 영어" in page.inner_text("#poCourseTitle"), page.inner_text("#poCourseTitle"))
+        r.check("v27 영어 표현에 가나 없음·로마자 없음", page.locator(".po-expr-kana").count() == 0)
+        page.click("#poCourse-en-news")
+        page.wait_for_timeout(240)
+        r.check("v27 영어 강좌(시사·토론) 선택", page.evaluate("() => window.KingStore.podo27.courseId('en')") == "en-news"
+                and "시사·토론 영어" in page.inner_text("#poCourseTitle"))
+        r.overflow("v27 영어 강좌")
+        page.click("#poPackJa")
+        page.wait_for_timeout(240)
+        r.check("v27 일본어 팩 복귀", page.evaluate("() => window.KingStore.podo27.lang()") == "ja"
+                and "여행 생존 일본어" in page.inner_text("#poCourseTitle") and page.locator(".po-expr-kana").count() == 6)
+        page.click("#poCourse-ja-business")
+        page.wait_for_timeout(220)
+        r.check("v27 비즈니스 경어 강좌 선택", "비즈니스 경어" in page.inner_text("#poCourseTitle")
+                and page.locator(".po-expr").count() == 6)
+        page.click("#poCourse-ja-travel")
+        page.wait_for_timeout(220)
+
+        # ⚡ 1분 요약 예습 → 100% → 실전 열림
+        page.click("#poMode1")
+        page.wait_for_timeout(220)
+        r.check("v27 1분 요약 예습 모드", page.evaluate("() => window.KingStore.podo27.prepMode()") == "1"
+                and page.locator(".po-prep-task").count() == 3
+                and page.inner_text("#poPrepCount") == "0 / 3 핵심 문장", page.inner_text("#poPrepCount"))
+        r.overflow("v27 1분 예습")
+        for qi in range(3):
+            page.click("#poPrepQuick-%d" % qi)
+            page.wait_for_timeout(120)
+        r.check("v27 1분 예습 완료 → 100%·열림", page.inner_text("#poPrepPct") == "100%"
+                and not page.is_disabled("#poEnterPractice")
+                and "실전 1:1 회화 입장" in page.inner_text("#poEnterPractice"))
+
+        # 8분 정석 예습 — 듣기·따라 말하기·뜻 확인(오답 → 정답)
+        page.click("#poMode8")
+        page.wait_for_timeout(220)
+        r.check("v27 8분 예습 과제 6줄", page.locator(".po-prep-task").count() == 6
+                and page.inner_text("#poPrepCount") == "3 / 18 예습 과제", page.inner_text("#poPrepCount"))
+        r.overflow("v27 8분 예습")
+        page.click("#poPrepListen-0")
+        page.wait_for_timeout(120)
+        page.click("#poPrepSay-0")
+        page.wait_for_timeout(120)
+        q0 = page.evaluate("() => window.KING_PODO27.prepQuizOptions(window.KING_PODO27.courseById('ja-travel'), 0)")
+        page.click("#poPrepOpt-0-%d" % ((q0["answer"] + 1) % 4))
+        page.wait_for_timeout(180)
+        r.check("v27 뜻 확인 오답 → 다시 고르기", page.evaluate("() => !!window.KingStore.podo27.prepMap('ja-travel')['q:ja-travel-e1']") is False
+                and page.locator(".po-quiz-chip.is-wrong").count() == 1)
+        page.click("#poPrepOpt-0-%d" % q0["answer"])
+        page.wait_for_timeout(180)
+        r.check("v27 뜻 확인 정답 → 체크", page.evaluate("() => window.KingStore.podo27.prepMap('ja-travel')['q:ja-travel-e1']") is True
+                and page.inner_text("#poPrepCount") == "5 / 18 예습 과제", page.inner_text("#poPrepCount"))
+        for ei in range(1, 6):
+            page.click("#poPrepListen-%d" % ei)
+            page.wait_for_timeout(70)
+            page.click("#poPrepSay-%d" % ei)
+            page.wait_for_timeout(70)
+            qq = page.evaluate("(i) => window.KING_PODO27.prepQuizOptions(window.KING_PODO27.courseById('ja-travel'), i)", ei)
+            page.click("#poPrepOpt-%d-%d" % (ei, qq["answer"]))
+            page.wait_for_timeout(90)
+        r.check("v27 8분 예습 18개 완주 → 100%", page.inner_text("#poPrepPct") == "100%"
+                and "예습 완료" in page.inner_text("#poPrepState") and not page.is_disabled("#poEnterPractice"))
+        r.overflow("v27 예습 완료")
+
+        # 1:1 실전 회화 — 한국어 답변 → 실시간 화이트보드 교정
+        xp0 = page.evaluate("() => window.KingStore.totalXp()")
+        page.click("#poEnterPractice")
+        page.wait_for_timeout(280)
+        r.check("v27 실전 회화 진입", page.evaluate("() => window.KingPodo27.debug().view") == "practice"
+                and page.inner_text("#poTurnCount") == "1 / 5"
+                and "どちらへ行きますか" in page.inner_text("#poTutorBubble")
+                and page.locator("#poWbEmpty").count() == 1)
+        r.overflow("v27 회화 1턴")
+        page.fill("#poInput", "신주쿠 가고 싶어요")
+        page.click("#poSendBtn")
+        page.wait_for_timeout(260)
+        r.check("v27 한국어 답변 → 화이트보드 변환", page.locator("#poWbCard").count() == 1
+                and "한국어" in page.inner_text("#poWbBadge")
+                and page.inner_text("#poWbMine") == "신주쿠 가고 싶어요"
+                and page.inner_text("#poWbModel") == "新宿まで行きたいです。"
+                and "しんじゅく" in page.inner_text("#poWbRead")
+                and "핵심 포인트" in page.inner_text("#poWbTip"), page.inner_text("#poWbBadge"))
+        r.check("v27 튜터 반응·다음 대화", page.locator("#poReact").count() == 1
+                and "韓国語でも大丈夫" in page.inner_text("#poReact") and page.locator("#poNextTurn").count() == 1)
+        r.overflow("v27 화이트보드 교정")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "86-v27-whiteboard.png"), full_page=True)
+        page.click("#poNextTurn")
+        page.wait_for_timeout(240)
+        r.check("v27 2턴 시작", page.inner_text("#poTurnCount") == "2 / 5" and page.locator("#poWbEmpty").count() == 1)
+        page.fill("#poInput", "往復でお願いします。")
+        page.click("#poSendBtn")
+        page.wait_for_timeout(220)
+        r.check("v27 자연스러운 일본어 → ✓ 배지", "자연스러워요" in page.inner_text("#poWbBadge")
+                and page.locator("#poWbCorrection").count() == 0, page.inner_text("#poWbBadge"))
+        page.click("#poNextTurn")
+        page.wait_for_timeout(220)
+        page.fill("#poInput", "カードを払います")
+        page.click("#poSendBtn")
+        page.wait_for_timeout(220)
+        r.check("v27 교정 카드 ✕→✓·이유", "교정" in page.inner_text("#poWbBadge")
+                and page.locator("#poWbCorrection").count() == 1
+                and "カードでお願いします" in page.inner_text("#poWbCorrection")
+                and "결제 수단" in page.inner_text("#poWbCorrection"), page.inner_text("#poWbCorrection"))
+        page.click("#poNextTurn")
+        page.wait_for_timeout(220)
+        page.fill("#poInput", "ホテルはどこですか")
+        page.click("#poSendBtn")
+        page.wait_for_timeout(220)
+        r.check("v27 4턴 교정", page.inner_text("#poWbModel") == "ホテルはどこにありますか。"
+                and page.locator("#poWbCorrection").count() == 1)
+        page.click("#poNextTurn")
+        page.wait_for_timeout(220)
+        page.fill("#poInput", "ありがとうございます")
+        page.click("#poSendBtn")
+        page.wait_for_timeout(220)
+        r.check("v27 마지막 턴 → 레슨 마치기 버튼", page.locator("#poFinish").count() == 1
+                and page.locator("#poNextTurn").count() == 0)
+        page.click("#poFinish")
+        page.wait_for_timeout(350)
+        r.check("v27 레슨 완료 → 리포트·+10 XP·저장", page.evaluate("() => window.KingPodo27.debug().view") == "report"
+                and page.evaluate("() => window.KingStore.totalXp()") == xp0 + 10
+                and page.evaluate("() => window.KingStore.podo27.stats().sessions") == 1)
+
+        # AI 진단 리포트 · 자막 다시보기 · 맞춤 복습 퀴즈
+        r.check("v27 AI 리포트 3지표", page.locator("#poReportCard").count() == 1
+                and "점" in page.inner_text("#poOverallScore") and len(page.inner_text("#poOverallGrade")) > 0
+                and page.locator("#poValFluency").count() == 1 and page.locator("#poValVocab").count() == 1
+                and page.locator("#poValComplexity").count() == 1)
+        r.check("v27 리포트 집계 5턴·자연 2·교정 2·한국어 1", page.inner_text("#poStatTurns") == "5"
+                and page.inner_text("#poStatOk") == "2" and page.inner_text("#poStatFixed") == "2"
+                and page.inner_text("#poStatKo") == "1",
+                "/".join([page.inner_text("#poStatOk"), page.inner_text("#poStatFixed"), page.inner_text("#poStatKo")]))
+        r.overflow("v27 리포트")
+        r.check("v27 자막 다시보기 10줄", page.locator(".po-sub").count() == 10
+                and page.locator(".po-sub-tutor").count() == 5 and page.locator(".po-sub-my").count() == 5
+                and page.locator("#poReplayPlay-t-0").count() == 1 and page.locator("#poReplayPlay-m-4").count() == 1)
+        r.check("v27 자막 다시보기 교정 표시", "✕ カードを払います" in page.inner_text("#poReplay")
+                and "✕ 신주쿠 가고 싶어요" in page.inner_text("#poReplay"))
+        r.check("v27 맞춤 복습 퀴즈 3문항", page.locator("#poQuizBox").count() == 1
+                and page.inner_text("#poQuizCount") == "1 / 3" and page.locator(".po-quiz-opt").count() == 4
+                and "신주쿠 가고 싶어요" in page.inner_text("#poQuizQ"), page.inner_text("#poQuizCount"))
+        r.overflow("v27 자막·퀴즈")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "87-v27-replay-quiz.png"), full_page=True)
+        qz = page.evaluate("() => window.KingPodo27.debug().report.quiz")
+        for ki, q in enumerate(qz):
+            page.click("#poQuizOpt-%d" % q["answer"])
+            page.wait_for_timeout(140)
+            if ki == 0:
+                r.check("v27 퀴즈 정답 피드백", page.locator("#poQuizFb").count() == 1
+                        and "정답" in page.inner_text("#poQuizFb"))
+            page.click("#poQuizNext")
+            page.wait_for_timeout(140)
+        r.check("v27 퀴즈 결과 3 / 3", page.locator("#poQuizResult").count() == 1
+                and page.inner_text("#poQuizScore") == "3 / 3"
+                and page.evaluate("() => window.KingStore.podo27.stats().quizRight") == 3)
+        page.click("#poSrsSave")
+        page.wait_for_timeout(220)
+        r.check("v27 복습 큐 저장", page.locator("#poSrsSaved").count() == 1
+                and "3개" in page.inner_text("#poSrsSaved")
+                and page.evaluate("() => window.KingStore.podo27.srsCount()") == 3, page.inner_text("#poSrsSaved"))
+        r.overflow("v27 퀴즈 결과")
+        page.click("#poReportHub2")
+        page.wait_for_timeout(250)
+        r.check("v27 허브 복귀 — 지난 레슨·복습 큐", page.evaluate("() => window.KingPodo27.debug().view") == "hub"
+                and page.locator("#poLastReplay").count() == 1 and page.locator("#poSrsCard").count() == 1
+                and "3개" in page.inner_text("#poSrsCount") and "1회" in page.inner_text("#poHeroSessions"),
+                page.inner_text("#poHeroSessions"))
+        r.overflow("v27 허브(레슨 후)")
+        page.click("#poLastReplay")
+        page.wait_for_timeout(250)
+        r.check("v27 지난 레슨 다시보기", page.evaluate("() => window.KingPodo27.debug().view") == "report"
+                and page.inner_text("#poStatTurns") == "5" and page.locator(".po-sub").count() == 10)
+        page.click("#poReportHub")
+        page.wait_for_timeout(220)
+        page.evaluate("() => { window.KingApp.__ui.view = 'today'; window.KingApp.render(); }")
+        page.wait_for_timeout(220)
+        r.check("v27 오늘 배너 갱신(완료 1회)", "완료 1회" in page.inner_text("#poTodayBanner"), page.inner_text("#poTodayBanner"))
+
+        # A4 핵심 표현 카드 인쇄 뷰
+        page.click("#poTodayBanner")
+        page.wait_for_timeout(250)
+        page.click("#poPrintOpen")
+        page.wait_for_timeout(260)
+        r.check("v27 A4 인쇄 뷰", page.evaluate("() => window.KingApp.__ui.view") == "podo27Print"
+                and page.evaluate("() => document.body.getAttribute('data-screen')") == "podo27Print"
+                and page.locator("#poPaper").count() == 1 and page.locator("#poPaperQuiz").count() == 1
+                and page.locator(".po-tr").count() == 7 and page.locator(".po-qrow").count() == 6,
+                "%d/%d" % (page.locator(".po-tr").count(), page.locator(".po-qrow").count()))
+        r.overflow("v27 A4 인쇄 뷰")
+        page.emulate_media(media="print")
+        page.wait_for_timeout(180)
+        st = {x["sel"]: x for x in print_state(page, ["#topbar", ".po-print > .sheet-nav", "#poPaper", "#poPaperQuiz"])}
+        r.check("v27 인쇄: 상단·버튼 숨김", st["#topbar"]["display"] == "none" and st[".po-print > .sheet-nav"]["display"] == "none",
+                st[".po-print > .sheet-nav"].get("display"))
+        r.check("v27 인쇄: 핵심 표현 카드 보임", st["#poPaper"]["display"] != "none" and st["#poPaperQuiz"]["display"] != "none")
+        r.check("v27 인쇄: 따라 말하기 다음 장", st["#poPaperQuiz"]["breakBefore"] == "page", st["#poPaperQuiz"].get("breakBefore"))
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "88-v27-print.png"), full_page=True)
+        page.emulate_media(media="screen")
+        page.wait_for_timeout(160)
+        page.click("#poPrintBack")
+        page.wait_for_timeout(240)
+        r.check("v27 인쇄 뷰에서 허브 복귀", page.evaluate("() => window.KingApp.__ui.view") == "podo27"
+                and page.evaluate("() => window.KingPodo27.debug().view") == "hub")
+        page.evaluate("() => { window.KingApp.__ui.view = 'today'; window.KingApp.render(); }")
+        page.wait_for_timeout(200)
+        r.overflow("v27 오늘 복귀")
+
         page.wait_for_timeout(200)
         r.check("콘솔 에러 없음", not console_errors, console_errors[:3])
         r.check("페이지 예외 없음", not page_errors, page_errors[:3])
