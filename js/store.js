@@ -100,6 +100,17 @@
         tutor: { sessions: 0, turns: 0, corrected: 0, spoken: 0 },
         stats: { mappings: 0, writings: 0, supplements: 0 }
       },
+      crew29: {
+        startDate: null,
+        sets: {},
+        kinds: {},
+        patterns: {},
+        emotion: {},
+        smalltalk: {},
+        streak: { count: 0, best: 0, last: null },
+        history: [],
+        stats: { sets: 0, patterns: 0, emotion: 0, smalltalk: 0 }
+      },
       createdAt: C.dateKey()
     };
   }
@@ -163,6 +174,7 @@
     st.speak26 = normalizeSpeak26(st.speak26);
     st.podo27 = normalizePodo27(st.podo27);
     st.elea28 = normalizeElea28(st.elea28);
+    st.crew29 = normalizeCrew29(st.crew29);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -3765,6 +3777,259 @@
     };
   }
 
+  /* ---------- v29 크루잉글리쉬 영어 PT (CREW English) ---------- */
+  function normalizeCrew29(raw) {
+    var out = {
+      startDate: null, sets: {}, kinds: {}, patterns: {}, emotion: {}, smalltalk: {},
+      streak: { count: 0, best: 0, last: null }, history: [],
+      stats: { sets: 0, patterns: 0, emotion: 0, smalltalk: 0 }
+    };
+    if (!isObj(raw)) return out;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str(raw.startDate))) out.startDate = raw.startDate;
+    if (isObj(raw.sets)) {
+      Object.keys(raw.sets).forEach(function (k) {
+        var n = Math.floor(Number(raw.sets[k]) || 0);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(k) && n > 0) out.sets[k] = Math.min(99, n);
+      });
+    }
+    if (isObj(raw.kinds)) {
+      Object.keys(raw.kinds).forEach(function (k) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isObj(raw.kinds[k])) return;
+        var rec = {};
+        ["pattern", "emotion", "smalltalk"].forEach(function (kk) { rec[kk] = Math.max(0, Math.floor(Number(raw.kinds[k][kk]) || 0)); });
+        out.kinds[k] = rec;
+      });
+    }
+    if (isObj(raw.patterns)) {
+      Object.keys(raw.patterns).forEach(function (pid) {
+        var r = raw.patterns[pid];
+        if (!str(pid) || !isObj(r)) return;
+        var rec = { steps: {}, done: !!r.done, doneAt: /^\d{4}-\d{2}-\d{2}$/.test(str(r.doneAt)) ? r.doneAt : null, lastAt: /^\d{4}-\d{2}-\d{2}$/.test(str(r.lastAt)) ? r.lastAt : null };
+        if (isObj(r.steps)) {
+          Object.keys(r.steps).forEach(function (k) {
+            if (!/^[1-6]$/.test(k) || !isObj(r.steps[k])) return;
+            rec.steps[k] = {
+              done: !!r.steps[k].done, spoken: !!r.steps[k].spoken,
+              tries: Math.max(0, Math.floor(Number(r.steps[k].tries) || 0)),
+              at: /^\d{4}-\d{2}-\d{2}$/.test(str(r.steps[k].at)) ? r.steps[k].at : null
+            };
+          });
+        }
+        out.patterns[str(pid).slice(0, 40)] = rec;
+      });
+    }
+    if (isObj(raw.emotion)) {
+      Object.keys(raw.emotion).forEach(function (tid) {
+        var r = raw.emotion[tid];
+        if (!str(tid) || !isObj(r)) return;
+        var rec = { done: {}, doneAt: null };
+        if (isObj(r.done)) {
+          Object.keys(r.done).forEach(function (sid) {
+            var d = r.done[sid];
+            if (!str(sid) || !isObj(d)) return;
+            rec.done[str(sid).slice(0, 40)] = { score: C.clamp(Math.floor(Number(d.score) || 0), 0, 100), at: /^\d{4}-\d{2}-\d{2}$/.test(str(d.at)) ? d.at : null };
+          });
+        }
+        rec.doneAt = /^\d{4}-\d{2}-\d{2}$/.test(str(r.doneAt)) ? r.doneAt : null;
+        out.emotion[str(tid).slice(0, 30)] = rec;
+      });
+    }
+    if (isObj(raw.smalltalk)) {
+      Object.keys(raw.smalltalk).forEach(function (sid) {
+        var r = raw.smalltalk[sid];
+        if (!str(sid) || !isObj(r)) return;
+        out.smalltalk[str(sid).slice(0, 40)] = {
+          best: C.clamp(Math.floor(Number(r.best) || 0), 0, 9),
+          tries: Math.max(0, Math.floor(Number(r.tries) || 0)),
+          done: !!r.done,
+          at: /^\d{4}-\d{2}-\d{2}$/.test(str(r.at)) ? r.at : null
+        };
+      });
+    }
+    if (isObj(raw.streak)) {
+      out.streak.count = Math.max(0, Math.floor(Number(raw.streak.count) || 0));
+      out.streak.best = Math.max(0, Math.floor(Number(raw.streak.best) || 0));
+      out.streak.last = /^\d{4}-\d{2}-\d{2}$/.test(str(raw.streak.last)) ? raw.streak.last : null;
+    }
+    if (Array.isArray(raw.history)) {
+      out.history = raw.history.filter(isObj).slice(0, 200).map(function (h) {
+        return {
+          at: /^\d{4}-\d{2}-\d{2}$/.test(str(h.at)) ? h.at : C.dateKey(),
+          kind: ["pattern", "emotion", "smalltalk"].indexOf(h.kind) >= 0 ? h.kind : "pattern",
+          id: (typeof h.id === "number" ? String(h.id) : str(h.id)).slice(0, 40),
+          sets: Math.max(0, Math.floor(Number(h.sets) || 0))
+        };
+      });
+    }
+    if (isObj(raw.stats)) {
+      ["sets", "patterns", "emotion", "smalltalk"].forEach(function (k) { out.stats[k] = Math.max(0, Math.floor(Number(raw.stats[k]) || 0)); });
+    }
+    return out;
+  }
+
+  function cr() { return get().crew29; }
+
+  function crTracker() {
+    var st = cr();
+    var today = C.dateKey();
+    var M = global.KING_CREW29;
+    if (M && M.trackerFrom) return M.trackerFrom(st.startDate, st.sets, today, st.streak.best);
+    var start = st.startDate || today;
+    var total = 0;
+    var todaySets = Math.max(0, Math.floor(Number(st.sets[today]) || 0));
+    Object.keys(st.sets).forEach(function (k) { total += st.sets[k]; });
+    return { startDate: start, today: today, dayIdx: 0, weekOfDay: 1, todaySets: todaySets, totalSets: total, windowStamped: todaySets > 0 ? 1 : 0, attendanceDays: Object.keys(st.sets).length, streak: todaySets > 0 ? 1 : 0, best: st.streak.best, pct: todaySets > 0 ? 1 : 0, cells: [], goal: 3 };
+  }
+
+  function crEnsureStart() {
+    var st = cr();
+    if (!st.startDate) st.startDate = C.dateKey();
+  }
+
+  function crAddSet(kind, id) {
+    var st = cr();
+    var today = C.dateKey();
+    crEnsureStart();
+    st.sets[today] = Math.min(99, Math.max(0, Math.floor(Number(st.sets[today]) || 0)) + 1);
+    if (!isObj(st.kinds[today])) st.kinds[today] = { pattern: 0, emotion: 0, smalltalk: 0 };
+    st.kinds[today][kind] = Math.max(0, Math.floor(Number(st.kinds[today][kind]) || 0)) + 1;
+    st.history.unshift({ at: today, kind: kind, id: str(id), sets: st.sets[today] });
+    st.history = st.history.slice(0, 200);
+    var t = crTracker();
+    st.streak.count = t.streak;
+    st.streak.best = Math.max(st.streak.best, t.streak);
+    st.streak.last = today;
+    st.stats.sets += 1;
+    return st.sets[today];
+  }
+
+  function crPattern(patternId) {
+    var st = cr();
+    var id = str(patternId);
+    if (!isObj(st.patterns[id])) st.patterns[id] = { steps: {}, done: false, doneAt: null, lastAt: null };
+    return st.patterns[id];
+  }
+  function crPatternProgress(patternId) {
+    var M = global.KING_CREW29;
+    var rec = isObj(cr().patterns[str(patternId)]) ? cr().patterns[str(patternId)] : { steps: {}, done: false };
+    var total = M ? M.TOTAL_STEPS : 6;
+    var done = 0, nextIdx = -1;
+    for (var i = 1; i <= total; i++) {
+      if (rec.steps && rec.steps[String(i)] && rec.steps[String(i)].done) done += 1;
+      else if (nextIdx < 0) nextIdx = i - 1;
+    }
+    return { done: done, total: total, complete: !!rec.done || done >= total, pct: C.clamp(Math.round(done / total * 100), 0, 100), nextIdx: nextIdx < 0 ? 0 : nextIdx };
+  }
+  function crStepRecord(patternId, stepNo, info) {
+    var st = cr();
+    var id = str(patternId);
+    var n = Math.floor(Number(stepNo) || 0);
+    var today = C.dateKey();
+    if (!id || n < 1 || n > 6) return { first: false, done: false, patternDone: false, sets: Math.max(0, Number(st.sets[today]) || 0), streak: st.streak.count };
+    var rec = crPattern(id);
+    var key = String(n);
+    info = info || {};
+    var prev = isObj(rec.steps[key]) ? rec.steps[key] : { done: false, spoken: false, tries: 0, at: null };
+    var first = !prev.done;
+    rec.steps[key] = {
+      done: true,
+      spoken: !!prev.spoken || !!info.spoken,
+      tries: Math.max(0, Math.floor(Number(prev.tries) || 0)) + Math.max(0, Math.floor(Number(info.tries) || 0)),
+      at: today
+    };
+    rec.lastAt = today;
+    var doneCount = 0;
+    for (var i = 1; i <= 6; i++) if (rec.steps[String(i)] && rec.steps[String(i)].done) doneCount += 1;
+    var allDone = doneCount >= 6;
+    var patternDone = false;
+    if (allDone && !rec.done) {
+      rec.done = true;
+      rec.doneAt = today;
+      st.stats.patterns += 1;
+      crAddSet("pattern", id);
+      patternDone = true;
+    }
+    save();
+    return {
+      first: first, done: allDone, patternDone: patternDone,
+      sets: Math.max(0, Math.floor(Number(st.sets[today]) || 0)),
+      streak: st.streak.count, best: st.streak.best
+    };
+  }
+
+  function crEmotion(themeId) {
+    var st = cr();
+    var id = str(themeId);
+    if (!isObj(st.emotion[id])) st.emotion[id] = { done: {}, doneAt: null };
+    return st.emotion[id];
+  }
+  function crEmotionRecord(themeId, sitId, res) {
+    var st = cr();
+    var tid = str(themeId), sid = str(sitId);
+    if (!tid || !sid) return { first: false, themeDone: false, firstThemeDone: false };
+    var rec = crEmotion(tid);
+    var first = !rec.done[sid];
+    res = res || {};
+    rec.done[sid] = { score: C.clamp(Math.floor(Number(res.score) || 0), 0, 100), at: /^\d{4}-\d{2}-\d{2}$/.test(str(res.at)) ? res.at : C.dateKey() };
+    var M = global.KING_CREW29;
+    var sits = M && M.themeSituations ? M.themeSituations(tid) : [];
+    var need = sits.length || 3;
+    var doneN = 0;
+    if (sits.length) sits.forEach(function (s) { if (rec.done[s.id]) doneN += 1; });
+    else doneN = Object.keys(rec.done).length;
+    var themeDone = doneN >= need;
+    var firstThemeDone = false;
+    if (themeDone && !rec.doneAt) {
+      rec.doneAt = C.dateKey();
+      st.stats.emotion += 1;
+      crAddSet("emotion", tid);
+      firstThemeDone = true;
+    }
+    save();
+    return { first: first, themeDone: themeDone, firstThemeDone: firstThemeDone, doneCount: doneN, need: need };
+  }
+  function crSmalltalk(setId) {
+    return isObj(cr().smalltalk[str(setId)]) ? cr().smalltalk[str(setId)] : null;
+  }
+  function crSmalltalkRecord(setId, right, total) {
+    var st = cr();
+    var id = str(setId);
+    if (!id) return { first: false, best: 0 };
+    var prev = isObj(st.smalltalk[id]) ? st.smalltalk[id] : { best: 0, tries: 0, done: false, at: null };
+    var first = !prev.done;
+    var r = Math.max(0, Math.floor(Number(right) || 0));
+    st.smalltalk[id] = {
+      best: Math.max(Math.max(0, Math.floor(Number(prev.best) || 0)), r),
+      tries: Math.max(0, Math.floor(Number(prev.tries) || 0)) + 1,
+      done: true,
+      at: C.dateKey()
+    };
+    if (first) {
+      st.stats.smalltalk += 1;
+      crAddSet("smalltalk", id);
+    }
+    save();
+    return { first: first, best: st.smalltalk[id].best };
+  }
+  function crTodayPatterns() {
+    var M = global.KING_CREW29;
+    if (!M || !M.pickTodayPatterns) return [];
+    return M.pickTodayPatterns(M.PATTERNS, cr().patterns, C.dateKey());
+  }
+  function crHistory(limit) {
+    var h = cr().history;
+    return h.slice(0, Math.max(1, Math.floor(Number(limit) || 6)));
+  }
+  function crStats() {
+    var st = cr();
+    var completed = 0;
+    Object.keys(st.patterns).forEach(function (k) { if (st.patterns[k] && st.patterns[k].done) completed += 1; });
+    return {
+      sets: st.stats.sets, patterns: st.stats.patterns, emotion: st.stats.emotion, smalltalk: st.stats.smalltalk,
+      completedPatterns: completed
+    };
+  }
+
   function resetAll() {
     var track = get().prefs.track;
     state = defaults();
@@ -3989,6 +4254,19 @@
       recordRefresher: spRefRecord,
       refDoneCount: spRefDoneCount,
       level: spLevel
+    },
+    crew29: {
+      tracker: crTracker,
+      stats: crStats,
+      pattern: function (id) { return isObj(cr().patterns[str(id)]) ? cr().patterns[str(id)] : { steps: {}, done: false, doneAt: null, lastAt: null }; },
+      patternProgress: crPatternProgress,
+      stepRecord: crStepRecord,
+      emotion: function (themeId) { return isObj(cr().emotion[str(themeId)]) ? cr().emotion[str(themeId)] : { done: {}, doneAt: null }; },
+      emotionRecord: crEmotionRecord,
+      smalltalk: crSmalltalk,
+      smalltalkRecord: crSmalltalkRecord,
+      todayPatterns: crTodayPatterns,
+      history: crHistory
     },
     elea28: {
       level: elLevel,

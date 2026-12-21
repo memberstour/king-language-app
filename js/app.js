@@ -560,6 +560,7 @@
     wrap.appendChild(speak26Banner());
     wrap.appendChild(podo27Banner());
     wrap.appendChild(elea28Banner());
+    wrap.appendChild(crew29Banner());
     wrap.appendChild(plannerRxCard());
     wrap.appendChild(outputBanner());
     if (L() === "en") wrap.appendChild(twoBodyBanner());
@@ -678,6 +679,7 @@
     featureGrid.appendChild(featureTile("bolt", "⚡ 스픽 집중 말하기", "오늘 " + S.speak26.counter().today + " / 100문장 · Lv." + S.speak26.level().level, "yellow", openSpeak26));
     featureGrid.appendChild(featureTile("speaker", "🍇 포도스피킹 더블팩", "일본어·영어 8강좌 · 완료 " + S.podo27.stats().sessions + "회", "purple", openPodo27));
     featureGrid.appendChild(featureTile("star", "🌟 엘리아 AI 튜터 & CEFR 8단계", "CEFR 8단계 · 진행 " + elea28Pct() + "%", "yellow", openElea28));
+    featureGrid.appendChild(featureTile("bolt", "🏋️ 크루잉글리쉬 영어 PT", "오늘 " + crew29Tracker().todaySets + "세트 · 84일 " + crew29Tracker().pct + "%", "orange", openCrew29));
     if (L() === "en") {
       featureGrid.appendChild(featureTile("pencil", "케쌤 5형식 영작", "완료 " + S.kessam.doneCount() + " / " + KS().items.length + "문장", "blue", openKessam));
       featureGrid.appendChild(featureTile("target", "영어인바디 진단", "9단계 · " + (S.two.last() ? S.two.last().step + "단계" : "진단 전"), "green", openTwoBody));
@@ -14087,6 +14089,68 @@
     return wrap;
   }
 
+  /* ---------- v29: 크루잉글리쉬 영어 PT 팩 (10분 영어 홈트 · 감정 표현 PT · 12주 트래커) ---------- */
+  function crew29Tracker() {
+    return S.crew29 && S.crew29.tracker ? S.crew29.tracker() : { todaySets: 0, streak: 0, pct: 0, goal: 3 };
+  }
+
+  function openCrew29() {
+    Speech.stop();
+    VoiceRec.stop();
+    if (global.KingCrew29) global.KingCrew29.openHub();
+    UI.view = "crew29";
+    render();
+  }
+
+  function crew29Banner() {
+    var t = crew29Tracker();
+    return el("button", {
+      class: "sk-banner cr-banner" + (t.todaySets > 0 ? " is-done" : ""), type: "button", id: "crTodayBanner",
+      on: { click: openCrew29 }
+    }, [
+      el("span", { class: "sk-banner-emoji", text: "🏋️" }),
+      el("span", { class: "sk-banner-copy" }, [
+        el("b", { class: "sk-banner-title", text: "크루잉글리쉬 10분 영어 PT" }),
+        el("span", { class: "sk-banner-sub", text: "오늘 " + t.todaySets + "세트 · 연속 " + t.streak + "일 · 84일 " + t.pct + "%" })
+      ]),
+      icon("chevron", "sk-banner-chev")
+    ]);
+  }
+
+  function crewDeps() {
+    return {
+      speak: function (text, loc, rate) { return Speech.speak(text, loc, rate); },
+      speakCue: function (text, loc, rate, onEnd) { return Speech.speakCue(text, loc, rate, onEnd); },
+      stopSpeak: function () { Speech.stop(); },
+      toast: toast,
+      beep: beep,
+      confetti: confetti,
+      addXp: function (n) { S.addXp(n); },
+      print: printSheet,
+      openPrint: function () { UI.view = "crew29Print"; render(); },
+      goHome: function () { UI.view = "today"; render(); },
+      goHub: function () {
+        UI.view = "crew29";
+        if (global.KingCrew29) global.KingCrew29.openHub();
+        render();
+      }
+    };
+  }
+
+  function viewCrew29() {
+    var wrap = el("div", { class: "view view-crew29" });
+    var M = global.KingCrew29;
+    if (M && M.mount) M.mount(wrap, crewDeps());
+    return wrap;
+  }
+
+  function viewCrew29Print() {
+    var wrap = el("div", { class: "view view-crew29-print" });
+    var M = global.KingCrew29;
+    if (M && M.mountPrint) M.mountPrint(wrap, crewDeps());
+    return wrap;
+  }
+
   /* ---------- v27: 포도스피킹 더블팩 ---------- */
   function openPodo27() {
     Speech.stop();
@@ -15221,7 +15285,7 @@
       "sorituneListen", "sorituneBlock", "sorituneEar", "sheet", "sip", "sipResult", "roleplayTalk",
       "bizDrill", "bibleLearn", "kessamItem", "nodetourPrint", "speakupRun",
       "jeongijoReview", "jeongijoClinic", "noesegimMatch", "noesegimQuiz",
-      "speak26Drill", "speak26Custom", "speak26Quest", "speak26Refresh", "podo27Print", "elea28Print"].indexOf(UI.view) >= 0;
+      "speak26Drill", "speak26Custom", "speak26Quest", "speak26Refresh", "podo27Print", "elea28Print", "crew29Print"].indexOf(UI.view) >= 0;
   }
 
   function goTab(id) {
@@ -15322,6 +15386,9 @@
     if (global.KingElea28 && UI.view !== "elea28" && UI.view !== "elea28Print" && global.KingElea28.stopAudio) {
       try { global.KingElea28.stopAudio(); global.KingElea28.resetRec(); } catch (e) { /* noop */ }
     }
+    if (global.KingCrew29 && UI.view !== "crew29" && UI.view !== "crew29Print" && global.KingCrew29.stopAudio) {
+      try { global.KingCrew29.stopAudio(); } catch (e) { /* noop */ }
+    }
     stopRecognize();
     var inLesson = UI.view === "lesson";
     if (document.body && document.body.classList) document.body.classList.toggle("in-lesson", inLesson);
@@ -15409,6 +15476,8 @@
     else if (UI.view === "podo27Print") node = viewPodo27Print();
     else if (UI.view === "elea28") node = viewElea28();
     else if (UI.view === "elea28Print") node = viewElea28Print();
+    else if (UI.view === "crew29") node = viewCrew29();
+    else if (UI.view === "crew29Print") node = viewCrew29Print();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -15451,6 +15520,7 @@
       if (hash === "speak26") UI.view = "speak26";
       if (hash === "podo27") UI.view = "podo27";
       if (hash === "elea28") UI.view = "elea28";
+      if (hash === "crew29") UI.view = "crew29";
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {
@@ -15650,6 +15720,7 @@
     openSpeak26: openSpeak26,
     openPodo27: openPodo27,
     openElea28: openElea28,
+    openCrew29: openCrew29,
     skToggleSilent: skToggleSilent,
     skOpenDrill: skOpenDrill,
     skSetStage: skSetStage,

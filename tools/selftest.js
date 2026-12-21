@@ -4454,6 +4454,358 @@
     P.reset();
   }
 
+  /* ---------- v29: 🏋️ 크루잉글리쉬 영어 PT 팩 ---------- */
+  function v29Checks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var M = g.KING_CREW29;
+    var P = g.KingCrew29;
+    function setVal(id, val) {
+      var n = byId(id);
+      if (!n) return false;
+      n.value = val;
+      n.dispatch("input", { target: n });
+      return true;
+    }
+    function typeIn(id, val) {
+      if (!byId("crAnswerInput")) clickNode(byId("crInputMode"), "직접 입력 전환");
+      return setVal(id, val);
+    }
+    function clickTokens(step) {
+      var tokens = step.answer.split(/\s+/);
+      tokens.forEach(function (tok) {
+        var chips = byClass("cr-chip");
+        var hit = null;
+        for (var i = 0; i < chips.length; i++) {
+          if (chips[i].getAttribute("data-chip") === tok) { hit = chips[i]; break; }
+        }
+        if (hit) hit.click();
+      });
+    }
+
+    // --- 1) 패턴 16개 × 6단계 데이터 무결성 ---
+    check("크루잉 패턴 16개", M.PATTERNS.length === 16 && M.PATTERNS.map(function (p) { return p.id; }).join(",").split(",").length === 16);
+    var needPats = ["I'm sick of ~", "I'm cool with ~", "It turns out ~", "I ended up ~", "I feel like ~", "What if ~?"];
+    check("필수 핵심 패턴 6종 포함", needPats.every(function (pt) { return M.PATTERNS.some(function (p) { return p.pattern === pt; }); }));
+    var bad = 0, stepTotal = 0, chunkBad = 0;
+    var patIds = {};
+    M.PATTERNS.forEach(function (p) {
+      if (!p.id || patIds[p.id] || !p.pattern || !p.base || !p.ko || !p.tip || !p.emotion || !M.emotionById(p.emotion)) bad += 1;
+      patIds[p.id] = true;
+      if (!p.steps || p.steps.length !== 6) bad += 1;
+      if (p.pattern.indexOf(p.base) < 0) bad += 1;
+      (p.steps || []).forEach(function (s, i) {
+        stepTotal += 1;
+        if (s.n !== i + 1 || !s.label || !s.answer || !s.ko || !s.chunks || !s.chunks.length) bad += 1;
+        if (s.chunks.slice().sort().join(" ") !== s.answer.split(/\s+/).slice().sort().join(" ")) chunkBad += 1;
+        if (s.answer.split(/\s+/).length > 1 && s.chunks.join(" ") === s.answer) chunkBad += 1;
+        if (i === 5 && (!s.line || !s.lineKo || !s.scene)) bad += 1;
+      });
+    });
+    check("16패턴 × 6단계 = 96단계 콘텐츠 완결", stepTotal === 96 && bad === 0, "steps=" + stepTotal + " bad=" + bad);
+    check("단어 칩은 모두 섞여 있고 정답 단어를 빠짐없이 포함", chunkBad === 0, chunkBad);
+    check("6단계 라벨 — 뼈대→대상→행동→시간·장소→이유·감정→실전 응답", M.STEP_DEFS.map(function (d) { return d.label; }).join(",") === "핵심 뼈대,대상·명사,행동(동명사·구),시간·장소,이유·감정,실전 상황 대화 응답");
+    var progressionBad = 0;
+    M.PATTERNS.forEach(function (p) {
+      for (var i = 1; i < 6; i++) { if (p.steps[i].answer.length <= p.steps[i - 1].answer.length) progressionBad += 1; }
+      var w0 = p.steps[0].answer.split(/\s+/).length, w4 = p.steps[4].answer.split(/\s+/).length, w5 = p.steps[5].answer.split(/\s+/).length;
+      if (!(w0 < w4 && w5 >= w4)) progressionBad += 1;
+    });
+    check("한 단계씩 살이 붙는다 — 6단계까지 문장이 점점 길어짐", progressionBad === 0, progressionBad);
+
+    // 감정·스몰톡 데이터
+    check("감정 테마 6개 — 짜증·질림/괜찮음·동의/기대·설렘/당황·실수/안도/망설임", M.EMOTIONS.length === 6 && M.EMOTIONS.map(function (e) { return e.ko; }).join(",") === "짜증·질림,괜찮음·동의,기대·설렘,당황·실수,안도,망설임");
+    check("감정 테마마다 핵심 표현 5개", M.EMOTIONS.every(function (e) { return e.phrases.length === 5 && e.phrases.every(function (ph) { return ph.en && ph.ko && ph.tip; }); }));
+    var sitBad = 0;
+    M.EMOTIONS.forEach(function (e) {
+      var sits = M.themeSituations(e.id);
+      if (sits.length !== 3) sitBad += 1;
+      sits.forEach(function (s) {
+        if (!s.situation || !s.scene || !s.npc || !s.npcKo || !s.pick || s.pick.options.length !== 3 || s.pick.answer !== 0 || !s.pick.why) sitBad += 1;
+        if (!s.say || !s.say.model || !s.say.modelKo || !s.say.key || !s.say.hints || s.say.hints.length < 2) sitBad += 1;
+        if (!s.follow || s.follow.options.length !== 3 || s.follow.answer !== 0 || !s.follow.why) sitBad += 1;
+        if (!s.coach || !s.coach.strength || !s.coach.fix || !s.coach.tip) sitBad += 1;
+      });
+    });
+    check("감정 PT 18상황(6테마×3) 데이터 완결", M.SITUATIONS.length === 18 && sitBad === 0, "bad=" + sitBad);
+    check("스몰톡 세트 4개 × 3턴", M.SMALLTALK.length === 4 && M.SMALLTALK.every(function (s) { return s.turns.length === 3 && s.turns.every(function (t) { return t.npc && t.options.length === 3 && t.answer === 0 && t.why; }); }));
+
+    // --- 2) 순수 로직 ---
+    var st1 = M.patternById("sick-of").steps[0];
+    check("checkStep — 대소문자·문장부호·아포스트로피 무시", M.checkStep(st1, "im sick of").ok === true && M.checkStep(st1, "I'm sick of!").ok === true);
+    var cr1 = M.checkStep(M.patternById("sick-of").steps[4], "I'm sick of");
+    check("checkStep — 단어가 모자르면 힌트", cr1.ok === false && cr1.hint.indexOf("단어가") >= 0, cr1.hint);
+    var cr2 = M.checkStep(st1, "sick of I'm");
+    check("checkStep — 순서가 틀리면 순서 힌트", cr2.ok === false && cr2.hint.indexOf("순서") >= 0, cr2.hint);
+    check("stepHint — 첫 단어와 단어 수", M.stepHint(st1).indexOf("I'm") >= 0 && M.stepHint(st1).indexOf("3단어") >= 0);
+    var themeA = M.emotionById("annoyed");
+    var sitA = M.situationById("annoyed-1");
+    var sayOk = M.evaluateSay(themeA, sitA, sitA.say.model, false);
+    check("evaluateSay — 모범 문장 그대로면 100점·3체크", sayOk.score === 100 && sayOk.checks.every(function (c) { return c.ok; }));
+    var sayMid = M.evaluateSay(themeA, sitA, "I want to go home", false);
+    check("evaluateSay — 패턴 없이 말하면 교정 안내", sayMid.score < 100 && sayMid.fix.indexOf("I'm sick of ~") >= 0, sayMid.score + " / " + sayMid.fix);
+    var saySpoke = M.evaluateSay(themeA, sitA, "", true);
+    check("evaluateSay — 말했어요만으로도 통과", saySpoke.score === 100 && saySpoke.checks[0].label.indexOf("말로") >= 0);
+    var emoOk = M.evaluateEmotion(themeA, sitA, { pickOk: true, pickTries: 1, sayResult: sayOk, followOk: true, followTries: 1 });
+    check("evaluateEmotion — 첫 시도 만점이면 100점·3항목", emoOk.score === 100 && emoOk.items.length === 3 && emoOk.items.every(function (it) { return it.ok; }));
+    var emoRetry = M.evaluateEmotion(themeA, sitA, { pickOk: true, pickTries: 2, sayResult: sayMid, followOk: true, followTries: 1 });
+    check("evaluateEmotion — 재시도·부족한 말하기는 점수 반영", emoRetry.score < 100 && emoRetry.items[0].ok === false && emoRetry.items[1].ok === false);
+    var stDef = M.smalltalkById("st-weekend");
+    check("evaluateSmalltalk — 첫 시도 정답 집계", M.evaluateSmalltalk(stDef, [true, true, true]).score === 100 && M.evaluateSmalltalk(stDef, [true, false, true]).right === 2);
+    var blankBad = 0;
+    M.PATTERNS.forEach(function (p, i) {
+      var b = M.buildBlank(p, i + 1);
+      if (b.sentence.indexOf("________") < 0 || b.answer !== p.base || b.full.indexOf(p.base) < 0 || !b.ko) blankBad += 1;
+    });
+    check("빈칸 복습 테스트 — 16패턴 모두 빈칸 생성", blankBad === 0, blankBad);
+    var tr = M.trackerFrom("2026-12-15", { "2026-12-15": 2, "2026-12-16": 1, "2026-12-18": 1, "2026-12-21": 2 }, "2026-12-21", 0);
+    check("trackerFrom — 84칸·오늘 세트·출석일·게이지", tr.cells.length === 84 && tr.todaySets === 2 && tr.totalSets === 6 && tr.attendanceDays === 4 && tr.windowStamped === 4 && tr.dayIdx === 6 && tr.weekOfDay === 1 && tr.pct === Math.round(4 / 84 * 100), JSON.stringify({ t: tr.todaySets, d: tr.attendanceDays, p: tr.pct }));
+    check("trackerFrom — 오늘 출석·셀 표시", tr.cells[6].isToday === true && tr.cells[6].isToday === true && tr.cells[0].stamped === true && tr.cells[2].stamped === false && tr.cells[7].isFuture === true && tr.streak === 1);
+    var tr2 = M.trackerFrom("2026-12-19", { "2026-12-19": 1, "2026-12-20": 1, "2026-12-21": 3 }, "2026-12-21", 0);
+    check("trackerFrom — 3일 연속 기록·최고 연속", tr2.streak === 3 && tr2.best === 3 && tr2.dayIdx === 2 && tr2.weekOfDay === 1);
+    check("trackerFrom — 이전 최고 기록 유지", M.trackerFrom("2026-12-21", {}, "2026-12-21", 9).best === 9);
+    var picked = M.pickTodayPatterns(M.PATTERNS, { "cool-with": { done: false, steps: { "1": { done: true } }, lastAt: "2026-12-21" }, "turns-out": { done: true, doneAt: "2026-12-21" } }, "2026-12-21");
+    check("오늘의 패턴 10개 — 오늘 완주·진행 우선 후 일반 패턴으로 충족", picked.length === 10 && picked[0].id === "turns-out" && picked[1].id === "cool-with" && picked.indexOf(M.patternById("sick-of")) >= 0);
+
+    // --- 3) 저장고 로직 ---
+    store.resetAll(); P.reset();
+    var t0 = store.crew29.tracker();
+    check("초기 트래커 0세트·0%·목표 3세트", t0.todaySets === 0 && t0.totalSets === 0 && t0.streak === 0 && t0.pct === 0 && t0.goal === 3 && store.crew29.todayPatterns().length === 10);
+    var p1p = M.patternById("sick-of");
+    var recMid = null;
+    for (var i = 0; i < 5; i++) recMid = store.crew29.stepRecord("sick-of", i + 1, { spoken: i === 0, tries: 1 });
+    check("단계 기록 — 5단계까지는 완주 아직", recMid.done === false && recMid.patternDone === false && store.crew29.patternProgress("sick-of").done === 5 && store.crew29.patternProgress("sick-of").pct === 83 && store.crew29.tracker().todaySets === 0);
+    check("단계 기록 — spoken·tries 저장", store.crew29.pattern("sick-of").steps["1"].spoken === true && store.crew29.pattern("sick-of").steps["2"].spoken === false && store.crew29.pattern("sick-of").steps["1"].tries === 1);
+    var recLast = store.crew29.stepRecord("sick-of", 6, { spoken: true, tries: 1 });
+    var trNow = store.crew29.tracker();
+    check("6단계 완주 → 패턴 완료·1세트·출석 도장", recLast.patternDone === true && recLast.done === true && store.crew29.pattern("sick-of").done === true && trNow.todaySets === 1 && trNow.attendanceDays === 1 && trNow.windowStamped === 1 && trNow.pct === 1 && trNow.streak === 1 && store.crew29.stats().patterns === 1 && store.crew29.stats().sets === 1);
+    check("세트 기록 — 히스토리·시작일", store.crew29.history(5)[0].kind === "pattern" && store.crew29.history(5)[0].id === "sick-of" && trNow.startDate === trNow.today && store.get().crew29.startDate === trNow.today);
+    var recAgain = store.crew29.stepRecord("sick-of", 6, { spoken: true, tries: 1 });
+    check("이미 완주한 패턴 재기록 — 새 세트 없음", recAgain.patternDone === false && recAgain.first === false && store.crew29.tracker().todaySets === 1);
+    // 다른 패턴 완주 → 같은 날 2세트
+    var p2 = M.patternById("cool-with");
+    for (var j = 0; j < 6; j++) store.crew29.stepRecord("cool-with", j + 1, {});
+    check("같은 날 두 번째 세트 · 출석일은 1일", store.crew29.tracker().todaySets === 2 && store.crew29.tracker().attendanceDays === 1 && store.crew29.stats().patterns === 2);
+    // 어제·그제 세트를 더하면 연속 3일
+    var today = M.PATTERNS[0].steps[0] && store.crew29.tracker().today;
+    var dt = g.KingCore;
+    store.get().crew29.sets[dt.addDays(today, -1)] = 1;
+    store.get().crew29.sets[dt.addDays(today, -2)] = 1;
+    store.save();
+    check("연속 기록 — 오늘·어제·그제 3일", store.crew29.tracker().streak === 3 && store.crew29.tracker().best === 3, store.crew29.tracker().streak);
+    delete store.get().crew29.sets[dt.addDays(today, -1)];
+    delete store.get().crew29.sets[dt.addDays(today, -2)];
+    store.get().crew29.streak.best = 3;
+    store.save();
+    // 감정 PT 완주
+    var e1 = store.crew29.emotionRecord("annoyed", "annoyed-1", { score: 80 });
+    var e2 = store.crew29.emotionRecord("annoyed", "annoyed-2", { score: 100 });
+    var e3 = store.crew29.emotionRecord("annoyed", "annoyed-3", { score: 100 });
+    var e4 = store.crew29.emotionRecord("annoyed", "annoyed-1", { score: 100 });
+    check("감정 PT 3상황 완주 → 테마 완료·세트 1회", e1.themeDone === false && e2.themeDone === false && e3.themeDone === true && e3.firstThemeDone === true && e4.firstThemeDone === false && store.crew29.emotion("annoyed").doneAt === today && store.crew29.stats().emotion === 1 && store.crew29.tracker().todaySets === 3);
+    var s1 = store.crew29.smalltalkRecord("st-weekend", 2, 3);
+    var s2 = store.crew29.smalltalkRecord("st-weekend", 3, 3);
+    check("스몰톡 기록 — 첫 완주만 세트·최고 정답 갱신", s1.first === true && s2.first === false && s2.best === 3 && store.crew29.smalltalk("st-weekend").done === true && store.crew29.smalltalk("st-weekend").tries === 2 && store.crew29.stats().smalltalk === 1 && store.crew29.tracker().todaySets === 4);
+    var tp = store.crew29.todayPatterns();
+    check("오늘의 패턴 10개 — 오늘 완주한 패턴이 맨 앞", tp.length === 10 && tp[0].id === "sick-of" && tp[1].id === "cool-with");
+    var hist = store.crew29.history(10);
+    check("최근 기록 — 스몰톡·감정 PT·패턴 순", hist.length >= 4 && hist[0].kind === "smalltalk" && hist[0].id === "st-weekend" && hist.some(function (h) { return h.kind === "emotion" && h.id === "annoyed"; }));
+
+    // --- 깨진 저장값 정규화 ---
+    var snap = g.localStorage.getItem(store.KEY);
+    var rawState = JSON.parse(snap);
+    rawState.crew29 = {
+      startDate: "bad", sets: { "2026-01-02": "x", "2026-01-03": 2, "bad": 3 },
+      patterns: { "sick-of": { steps: { "1": { done: 1, spoken: "yes", tries: -3 }, "9": { done: true } }, done: true, doneAt: "bad" }, bad: 5 },
+      emotion: { annoyed: { done: { "annoyed-1": { score: 999, at: "bad" } } } },
+      smalltalk: { "st-weekend": { best: 99, tries: -1, done: 1 } },
+      streak: { count: -1, best: "x", last: 5 },
+      history: [{ at: "bad", kind: "hack", id: 3 }, 5],
+      stats: { sets: -2, patterns: "x" }
+    };
+    g.localStorage.setItem(store.KEY, JSON.stringify(rawState));
+    store.load();
+    var nc = store.get().crew29;
+    check("깨진 crew29 정규화 — 세트·패턴·단계", nc.startDate === null && Object.keys(nc.sets).join(",") === "2026-01-03" && nc.sets["2026-01-03"] === 2 && Object.keys(nc.patterns).join(",") === "sick-of" && nc.patterns["sick-of"].steps["1"].done === true && nc.patterns["sick-of"].steps["1"].tries === 0 && nc.patterns["sick-of"].steps["9"] === undefined && nc.patterns["sick-of"].doneAt === null, JSON.stringify(nc.sets));
+    check("깨진 crew29 정규화 — 감정·스몰톡·연속·히스토리·통계", nc.emotion.annoyed.done["annoyed-1"].score === 100 && nc.emotion.annoyed.done["annoyed-1"].at === null && nc.smalltalk["st-weekend"].best === 9 && nc.smalltalk["st-weekend"].tries === 0 && nc.smalltalk["st-weekend"].done === true && nc.streak.count === 0 && nc.streak.best === 0 && nc.streak.last === null && nc.history.length === 1 && nc.history[0].kind === "pattern" && nc.history[0].id === "3" && nc.stats.sets === 0 && nc.stats.patterns === 0);
+    g.localStorage.setItem(store.KEY, snap);
+    store.load();
+
+    // --- 4) 화면 흐름 ---
+    store.resetAll(); P.reset();
+    ui.view = "today";
+    g.KingApp.render();
+    check("v29 오늘 화면 크루잉 배너", !!byId("crTodayBanner") && txt(byId("crTodayBanner")).indexOf("크루잉글리쉬 10분 영어 PT") >= 0 && txt(byId("crTodayBanner")).indexOf("오늘 0세트") >= 0 && txt(byId("crTodayBanner")).indexOf("84일 0%") >= 0, txt(byId("crTodayBanner")));
+    check("v29 더 배우기 크루잉 타일", collect(ids.main).filter(function (n) { return n.className && n.className.indexOf("feature-tile") >= 0 && txt(n).indexOf("크루잉글리쉬 영어 PT") >= 0; }).length === 1);
+
+    clickNode(byId("crTodayBanner"), "크루잉 배너");
+    check("크루잉 허브 열림", ui.view === "crew29" && P.debug().view === "hub" && !!byId("crHero") && !!byId("crTodayCard"));
+    check("허브 — 패턴 16개·감정 테마 6개·스몰톡 4개", byClass("cr-pattern").length === 16 && byClass("cr-emo-card").length === 6 && byClass("cr-st-card").length === 4 && !!byId("crPattern-sick-of") && !!byId("crEmotion-annoyed") && !!byId("crSmalltalk-st-weekend"));
+    check("허브 — 오늘의 패턴 카드·6단계 표시", txt(byId("crTodayPattern")) === "I'm sick of ~" && byClass("cr-dot").length === 6 && txt(byId("crTodayPct")).indexOf("0 / 6") >= 0 && txt(byId("crHeroSets")) === "오늘 0 / 3세트");
+
+    // 드릴 1: sick-of — 1단계는 칩 조립, 2~6단계는 직접 입력
+    clickNode(byId("crStartDrill"), "오늘의 드릴 시작");
+    var d0 = P.debug();
+    check("드릴 화면 — sick-of 1단계", d0.view === "drill" && d0.patternId === "sick-of" && d0.stepNo === 1 && txt(byId("crStepLabel")).indexOf("핵심 뼈대") >= 0 && byClass("cr-stepchip").length === 6 && byClass("cr-chip").length === 3);
+    clickNode(byId("crListenNormal"), "보통 속도 듣기");
+    clickNode(byId("crListenSlow"), "천천히 듣기");
+    clickNode(byId("crHint"), "힌트");
+    check("드릴 — 힌트 표시", txt(byId("crHintText")).indexOf("I'm") >= 0);
+    var stp0 = M.patternById("sick-of").steps[0];
+    clickNode(byClass("cr-chip")[0], "첫 단어 칩");
+    check("드릴 — 단어 칩 클릭 → 슬롯 채움", byClass("cr-slot").length === 1 && byClass("cr-chip").length === 2);
+    clickNode(byId("crSlot-0"), "슬롯 단어 빼기");
+    check("드릴 — 슬롯 클릭 → 칩으로 되돌림", byClass("cr-slot").length === 0 && byClass("cr-chip").length === 3);
+    clickTokens(stp0);
+    check("드릴 — 칩 3개 조립 완성", byClass("cr-slot").length === 3 && P.debug().placedText === "I'm sick of");
+    clickNode(byId("crCheck"), "확인(정답)");
+    check("드릴 — 정답 피드백·문장·뜻", !!byId("crResult") && txt(byId("crResultSentence")) === "I'm sick of" && byId("crResult").className.indexOf("is-ok") >= 0 && !!byId("crShadow") && !!byId("crNextStep"));
+    clickNode(byId("crShadow"), "따라 말하기 체크");
+    check("드릴 — 따라 말하기 체크 저장", P.debug().shadow === true && byId("crShadow").getAttribute("aria-pressed") === "true");
+    clickNode(byId("crNextStep"), "다음 단계");
+    check("드릴 — 2단계로 이동·1단계 완료 저장(spoken)", P.debug().stepNo === 2 && store.crew29.pattern("sick-of").steps["1"].done === true && store.crew29.pattern("sick-of").steps["1"].spoken === true && byId("crStepChip-1").className.indexOf("is-done") >= 0);
+    // 2단계 — 오답 후 정답
+    var stp1 = M.patternById("sick-of").steps[1];
+    clickNode(byId("crInputMode"), "직접 입력 전환");
+    setVal("crAnswerInput", "I'm sick");
+    clickNode(byId("crCheck"), "확인(오답)");
+    check("드릴 — 오답 → 안내·다음 잠김", !!byId("crResultNo") && byId("crResultNo").className.indexOf("is-no") >= 0 && txt(byId("crResultMsg")).indexOf("단어가") >= 0 && !byId("crNextStep") && P.debug().result.ok === false, txt(byId("crResultMsg")));
+    setVal("crAnswerInput", stp1.answer);
+    clickNode(byId("crCheck"), "확인(정답)");
+    check("드릴 — 직접 입력 정답·문장 표시", P.debug().result.ok === true && txt(byId("crResultSentence")) === stp1.answer && txt(byId("crResultKo")) === stp1.ko);
+    clickNode(byId("crNextStep"), "3단계로");
+    // 3~5단계 반복
+    var stepOk = true;
+    for (var k = 2; k <= 4; k++) {
+      var sk = M.patternById("sick-of").steps[k];
+      if (P.debug().stepNo !== k + 1) stepOk = false;
+      if (!byId("crAnswerInput")) clickNode(byId("crInputMode"), "직접 입력");
+      setVal("crAnswerInput", sk.answer);
+      clickNode(byId("crCheck"), "확인");
+      if (!P.debug().result.ok) stepOk = false;
+      clickNode(byId("crNextStep"), "다음");
+    }
+    check("드릴 — 3~5단계 직접 입력으로 진행", stepOk && P.debug().stepNo === 6 && store.crew29.pattern("sick-of").steps["5"].done === true);
+    // 6단계 실전 대화 응답
+    var stp5 = M.patternById("sick-of").steps[5];
+    check("6단계 — 실전 상황 대화 말풍선", !!byId("crDialogue") && txt(byId("crDlgLine")) === stp5.line && txt(byId("crDlgScene")).indexOf(stp5.scene) >= 0 && !!byId("crDlgListen"));
+    if (!byId("crAnswerInput")) clickNode(byId("crInputMode"), "직접 입력");
+    setVal("crAnswerInput", stp5.answer);
+    clickNode(byId("crCheck"), "확인");
+    clickNode(byId("crShadow"), "따라 말하기");
+    clickNode(byId("crNextStep"), "6단계 완주");
+    var dDone = P.debug();
+    check("6단계 완주 → 완주 화면·1세트·출석 도장", dDone.done && dDone.done.first === true && dDone.done.complete === true && !!byId("crDone") && txt(byId("crDoneTitle")).indexOf("6단계 완주") >= 0 && txt(byId("crDoneSets")) === "1" && txt(byId("crDoneStreak")) === "1일" && txt(byId("crDoneStamp")).indexOf("출석 도장") >= 0);
+    check("6단계 완주 — 저장고 반영", store.crew29.pattern("sick-of").done === true && store.crew29.tracker().todaySets === 1 && store.crew29.tracker().streak === 1 && store.crew29.stats().patterns === 1 && store.crew29.history(1)[0].kind === "pattern");
+    clickNode(byId("crNextPattern"), "다음 패턴");
+    check("다음 패턴 — cool-with 1단계", P.debug().patternId === "cool-with" && P.debug().stepNo === 1);
+    // 단계 건너뛰기 → 6단계만 완료하면 미완주 안내
+    clickNode(byId("crStepChip-2"), "2단계부터");
+    check("드릴 — 단계 칩으로 이동", P.debug().stepNo === 2);
+    clickNode(byId("crStepChip-6"), "6단계로");
+    var cw5 = M.patternById("cool-with").steps[5];
+    if (!byId("crAnswerInput")) clickNode(byId("crInputMode"), "직접 입력");
+    setVal("crAnswerInput", cw5.answer);
+    clickNode(byId("crCheck"), "확인");
+    clickNode(byId("crNextStep"), "6단계 완료");
+    check("6단계만 완료 — 아직 미완주 안내·세트 없음", P.debug().done && P.debug().done.complete === false && txt(byId("crDoneSub")).indexOf("남은 단계가 5개") >= 0 && store.crew29.tracker().todaySets === 1 && !!byId("crDoneNextIncomplete"));
+    clickNode(byId("crDoneNextIncomplete"), "남은 단계 이어서");
+    check("남은 단계 이어서 — 1단계(미완료)로 이동", P.debug().patternId === "cool-with" && P.debug().stepNo === 1);
+    clickNode(byId("crDrillBack"), "드릴에서 홈트북으로");
+    check("드릴 → 허브 복귀·진행 표시", P.debug().view === "hub" && txt(byId("crTodayPct")).indexOf("1 / 6") >= 0 && txt(byId("crPattern-sick-of")).indexOf("완주") >= 0);
+
+    // --- 감정 표현 & 스몰톡 PT ---
+    clickNode(byId("crEmotion-annoyed"), "짜증·질림 테마");
+    check("감정 PT 테마 화면", P.debug().view === "emotion" && txt(byId("crEmoTitle")) === "짜증·질림" && byClass("cr-phrase").length === 5 && byClass("cr-sit").length === 3 && !!byId("crEmoStart"));
+    clickNode(byId("crSit-annoyed-1"), "상황 1 시작");
+    check("감정 PT 상황 화면 — 상황·원어민 첫 마디", P.debug().view === "emotionRun" && P.debug().emo.sitId === "annoyed-1" && txt(byId("crSitName")) === "야근이 계속될 때" && txt(byId("crEmoNpc")) === sitA.npc && !!byId("crNpcListen") && !!byId("crNpcSlow"));
+    clickNode(byId("crPick-1"), "패턴 오답");
+    check("감정 PT — 오답이면 다시 고르기 안내", byId("crPickFb").className.indexOf("is-no") >= 0 && P.debug().emo.pickDone === false && P.debug().emo.pickWrongIdx.join(",") === "1" && txt(byId("crPickFb")).indexOf(sitA.pick.why) >= 0);
+    clickNode(byId("crPick-0"), "패턴 정답");
+    check("감정 PT — 정답 표시·다음 버튼", byId("crPickFb").className.indexOf("is-ok") >= 0 && P.debug().emo.pickDone === true && P.debug().emo.pickFirst === false && !!byId("crPickNext"));
+    clickNode(byId("crPickNext"), "말하기로");
+    check("감정 PT — 내 문장으로 말하기 화면", P.debug().emo.step === 1 && byClass("cr-hintchip").length === 2 && !!byId("crSayInput") && !!byId("crSaid"));
+    clickNode(byId("crSayCheck"), "빈 말하기 확인");
+    check("감정 PT — 빈 입력이면 안내만", !!byId("crSayMsg") && P.debug().emo.saidResult === null);
+    setVal("crSayInput", sitA.say.model);
+    clickNode(byId("crSayCheck"), "내 문장 확인");
+    check("감정 PT — 말하기 100점·체크 3개·모범 문장", txt(byId("crSayScore")) === "말하기 점수 100점" && byClass("cr-say-check").length === 3 && byClass("cr-say-check").filter(function (n) { return n.className.indexOf("is-ok") >= 0; }).length === 3 && txt(byId("crModelEn")) === sitA.say.model && !!byId("crModelListen") && !!byId("crModelSlow"));
+    clickNode(byId("crSayShadow"), "따라 말하기");
+    clickNode(byId("crSayNext"), "스몰톡 이어가기로");
+    check("감정 PT — 스몰톡 이어가기 화면", P.debug().emo.step === 2 && txt(byId("crFollowNpc")) === sitA.follow.npc && !!byId("crFollowListen"));
+    clickNode(byId("crFollow-1"), "이어가기 오답");
+    check("감정 PT — 이어가기 오답 안내", byId("crFollowFb").className.indexOf("is-no") >= 0 && P.debug().emo.followDone === false);
+    clickNode(byId("crFollow-0"), "이어가기 정답");
+    clickNode(byId("crFollowNext"), "PT 코칭 피드백");
+    var coach = P.debug().emo; 
+    check("감정 PT — PT 코칭 피드백 카드", P.debug().emo.step === 3 && !!byId("crCoachCard") && byClass("cr-coach-item").length === 3 && txt(byId("crCoachScore")).indexOf("PT 점수") >= 0 && txt(byId("crCoachStrength")).length > 8 && txt(byId("crCoachFix")).length > 8 && txt(byId("crCoachTip")).length > 8, txt(byId("crCoachScore")));
+    check("감정 PT — 1상황 완료 저장(아직 테마 미완주)", store.crew29.emotion("annoyed").done["annoyed-1"].score === 33 && P.debug().tracker.todaySets === 1 && !!byId("crEmoNextSit"));
+    clickNode(byId("crEmoNextSit"), "다음 상황");
+    check("감정 PT — 상황 2로 이동", P.debug().emo.sitIdx === 1 && P.debug().emo.sitId === "annoyed-2" && P.debug().emo.step === 0 && txt(byId("crSitName")) === "매일 아침 지각할 때");
+    var sit2 = M.situationById("annoyed-2");
+    clickNode(byId("crPick-0"), "상황2 패턴 정답");
+    clickNode(byId("crPickNext"), "말하기로");
+    setVal("crSayInput", sit2.say.model);
+    clickNode(byId("crSayCheck"), "확인");
+    clickNode(byId("crSayNext"), "이어가기로");
+    clickNode(byId("crFollow-0"), "이어가기 정답");
+    clickNode(byId("crFollowNext"), "코칭");
+    check("감정 PT — 첫 시도 만점 100점", P.debug().emo.coach.score === 100 && txt(byId("crCoachScore")) === "PT 점수 100점" && P.debug().emo.themeDone === false);
+    clickNode(byId("crEmoNextSit"), "상황 3으로");
+    var sit3 = M.situationById("annoyed-3");
+    check("감정 PT — 상황 3 진입", P.debug().emo.sitId === "annoyed-3");
+    clickNode(byId("crPick-0"), "상황3 패턴 정답");
+    clickNode(byId("crPickNext"), "말하기로");
+    clickNode(byId("crSaid"), "말했어요(말로만)");
+    check("감정 PT — 🎤 말했어요만으로 말하기 통과", P.debug().emo.spoke === true && P.debug().emo.saidResult.score === 100 && byId("crSaid").getAttribute("aria-pressed") === "true");
+    clickNode(byId("crSayNext"), "이어가기로");
+    clickNode(byId("crFollow-0"), "이어가기 정답");
+    clickNode(byId("crFollowNext"), "코칭");
+    check("감정 PT — 3상황 완주·테마 완료·세트 1회·출석 도장", P.debug().emo.themeDone === true && P.debug().emo.firstThemeDone === true && !!byId("crEmoThemeDone") && txt(byId("crEmoDoneTitle")).indexOf("3 / 3 상황 완주") >= 0 && txt(byId("crEmoDoneNote")).indexOf("출석 도장") >= 0 && store.crew29.tracker().todaySets === 2 && store.crew29.stats().emotion === 1);
+    clickNode(byId("crEmoToTracker"), "트래커로");
+
+    // --- 12주 트래커 ---
+    var td = P.debug();
+    check("트래커 화면 — 12주 84칸 도장판", td.view === "tracker" && byClass("cr-week").length === 12 && byClass("cr-cell").length === 84 && byId("crCell-1").className.indexOf("is-stamped") >= 0 && byId("crCell-1").className.indexOf("is-today") >= 0 && txt(byId("crCell-1")) === "✓" && byId("crCell-2").className.indexOf("is-future") >= 0, byClass("cr-cell").length);
+    check("트래커 — 성장 게이지·세트·연속·주차", txt(byId("crGrowthPct")) === "1%" && txt(byId("crStatToday")) === "2 / 3세트" && txt(byId("crStatDays")) === "1일" && txt(byId("crStatStreak")) === "1일" && txt(byId("crStatBest")) === "1일" && txt(byId("crStatWeek")) === "1주차" && txt(byId("crStatPatterns")) === "1 / 16" && byClass("cr-hist-row").length === 2, txt(byId("crStatToday")) + " / " + txt(byId("crGrowthPct")));
+    check("트래커 — 최근 세트 기록에 감정 PT·패턴 세트", txt(byId("crHist")).indexOf("감정 PT") >= 0 && txt(byId("crHist")).indexOf("I'm sick of ~") >= 0);
+    clickNode(byId("crTrackerBack"), "트래커에서 홈트북으로");
+    check("트래커 → 허브 복귀", P.debug().view === "hub" && txt(byId("crHeroSets")) === "오늘 2 / 3세트");
+
+    // --- 일상 스몰톡 ---
+    clickNode(byId("crSmalltalk-st-weekend"), "주말 근황 스몰톡");
+    check("스몰톡 화면 — 대화 1 / 3", P.debug().view === "smalltalk" && txt(byId("crStPct")) === "대화 1 / 3" && txt(byId("crStNpc")) === "Any plans for the weekend?" && !!byId("crStListen"));
+    clickNode(byId("crSt-1"), "스몰톡 오답");
+    check("스몰톡 — 오답 안내·다시 고르기", byId("crStFb").className.indexOf("is-no") >= 0 && P.debug().st.turnIdx === 0);
+    clickNode(byId("crSt-0"), "스몰톡 정답");
+    check("스몰톡 — 정답 안내·이유", byId("crStFb").className.indexOf("is-ok") >= 0 && txt(byId("crStFb")).indexOf("Nothing much") >= 0 && !!byId("crStNext"));
+    clickNode(byId("crStNext"), "다음 대화");
+    check("스몰톡 — 대화 2로", P.debug().st.turnIdx === 1 && txt(byId("crStPct")) === "대화 2 / 3");
+    clickNode(byId("crSt-0"), "턴2 정답");
+    clickNode(byId("crStNext"), "다음");
+    clickNode(byId("crSt-0"), "턴3 정답");
+    clickNode(byId("crStNext"), "스몰톡 완주");
+    check("스몰톡 완주 — 첫 시도 정답 2 / 3·코칭", !!byId("crStDone") && txt(byId("crStScore")).indexOf("첫 시도 정답 2 / 3") >= 0 && byClass("cr-st-tip").length === 3 && store.crew29.stats().smalltalk === 1 && store.crew29.tracker().todaySets === 3 && store.crew29.history(1)[0].kind === "smalltalk", txt(byId("crStScore")));
+    clickNode(byId("crStToHub"), "스몰톡에서 홈트북으로");
+    check("스몰톡 → 허브 복귀", P.debug().view === "hub");
+
+    // --- A4 영어 홈트북 인쇄 ---
+    clickNode(byId("crHubPrint"), "A4 홈트북 열기");
+    check("A4 홈트북 인쇄 뷰", ui.view === "crew29Print" && g.document.body.getAttribute("data-screen") === "crew29Print" && !!byId("crPaper1") && !!byId("crPaper2") && !!byId("crPrintDo") && !!byId("crPrintBack"));
+    check("A4 1장 — 오늘의 패턴 10개·단계별 예문 60줄", byClass("cr-paper-pat").length === 10 && byClass("cr-pstep").length === 60 && txt(byId("crPaperPatterns")).indexOf("I'm sick of ~") >= 0 && txt(byId("crPaperMeta")).indexOf("오늘 3세트") >= 0 && txt(byId("crPaperMeta")).indexOf("연속 1일") >= 0, byClass("cr-pstep").length);
+    check("A4 2장 — 빈칸 복습 테스트 10문항·정답 10개", byClass("cr-blank").length === 10 && byClass("cr-key-item").length === 10 && txt(byId("crBlankList")).indexOf("________") >= 0 && txt(byId("crBlankKey")).indexOf("I'm sick of") >= 0);
+    clickNode(byId("crPrintBack"), "홈트북으로 복귀");
+    check("인쇄 뷰 → 홈트북 복귀", ui.view === "crew29" && P.debug().view === "hub");
+
+    // 오늘 화면 배너 갱신
+    ui.view = "today";
+    g.KingApp.render();
+    check("v29 오늘 배너 갱신 — 오늘 3세트·연속 1일", txt(byId("crTodayBanner")).indexOf("오늘 3세트") >= 0 && txt(byId("crTodayBanner")).indexOf("연속 1일") >= 0 && txt(byId("crTodayBanner")).indexOf("84일 1%") >= 0, txt(byId("crTodayBanner")));
+    P.reset();
+    store.resetAll();
+    check("v29 초기화 후 트래커 0으로", store.crew29.tracker().todaySets === 0 && store.crew29.tracker().pct === 0 && P.debug().view === "hub");
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -4510,6 +4862,7 @@
       v26Checks();
       v27Checks();
       v28Checks();
+      v29Checks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

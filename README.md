@@ -19,7 +19,7 @@
 index.html  manifest.json  sw.js            ← 앱 1 (영어·중국어·일본어)
 css/styles.css  js/data.js  js/core.js  js/chain.js  js/words.js  js/real.js  js/plan.js
 js/baegot.js  js/grammar.js  js/tutor.js  js/praktika.js  js/kessam.js  js/twomentor.js  js/nodetour.js  js/egg.js
-js/ringle.js  js/speakup.js  js/podo27.js  js/elea28.js
+js/ringle.js  js/speakup.js  js/podo27.js  js/elea28.js  js/crew29.js
 js/store.js  js/bank.js  js/readers.js  js/soritune.js  js/roleplay.js  js/biz.js  js/bible.js  js/output.js  js/app.js
 beginner/                                   ← 앱 2 (러시아어·스페인어·베트남어 입문)
   index.html  manifest.json  sw.js  css/  js/  icon-*.png
@@ -270,6 +270,19 @@ GitHub Pages의 `/<저장소>/` 하위 경로에서도 그대로 실행됩니다
 | 🎯 약점 자동 보충 과제 | 가장 점수가 낮은 **1~2개 영역**을 자동 판별해 현재 단계 콘텐츠로 **맞춤 보충 과제**(듣기·말하기·읽기·쓰기·어휘·문법별 3~4문제)를 자동 배정합니다. **▶ 바로 풀기** 한 번으로 풀이에 들어가고, 완료하면 해당 영역 활동 +15와 점수 상승이 리포트에 반영됩니다. |
 | 🧾 기록 | 저장 | `kinglingo.state.v1`의 `elea28`에 선택 단계, 단계별 진도(어휘·스피킹·문법·Mapping·Guided Writing), 6대 영역 활동·월간 집계·이력, 배정된 보충 과제와 완료, 기준선 점수, 튜터 세션 통계를 저장합니다. |
 
+### 🏋️ 크루잉글리쉬 영어 PT — CREW English 3종 (v29)
+
+헬스 PT처럼 매일 10분 영어 홈트로 말하기를 키우는 **크루잉글리쉬(CREW English) 영어 PT 팩**입니다. 오늘 화면의 **🏋️ 크루잉글리쉬 10분 영어 PT** 배너와
+**더 배우기**의 「🏋️ 크루잉글리쉬 영어 PT」 타일에서 홈트북 허브가 열립니다(캐시 `kinglingo-v29`, `js/crew29.js`).
+
+| 코너 | 내용 |
+| --- | --- |
+| 🧩 6단계 '패턴 살 붙이기' 확장 드릴 | 핵심 회화 패턴 **16개**(`I'm sick of ~`, `I'm cool with ~`, `It turns out ~`, `I ended up ~`, `I feel like ~`, `What if ~?`, `I can't wait to ~`, `I'm about to ~`, `I'm not sure if ~`, `I should have ~`, `I'm so relieved ~`, `I'm nervous about ~`, `It was so awkward when ~`, `I'm in the mood for ~`, `I'm afraid ~`, `I'm tired of ~`)를 **1단계 핵심 뼈대 → 2단계 대상·명사 → 3단계 행동(동명사·구) → 4단계 시간·장소 → 5단계 이유·감정 → 6단계 실전 상황 대화 응답**으로 한 단계씩 살을 붙여 늘립니다. 단계마다 **TTS 보통(0.95×)/천천히(0.7×) 듣기**, **단어 칩 조립 또는 직접 입력**, **따라 말하기 체크**, 오답 힌트(빠진 단어 수·순서·첫 단어)가 들어 있습니다. 6단계를 모두 마치면 1세트·출석 도장. |
+| 🗣️ 감정 표현 & 스몰톡 집중 PT | 초보자가 막히는 **감정·의견 말하기 6테마**(😤 짜증·질림 / 🤝 괜찮음·동의 / 🤩 기대·설렘 / 😅 당황·실수 / 😮‍💨 안도 / 🤔 망설임) × **3상황**(상황 제시 → **내 감정 패턴 고르기** → **내 문장으로 말하기**(패턴 사용·단어 수·자연스러움 채점, 🎤 말했어요) → **원어민 스몰톡 이어가기** → **PT 코칭 피드백**(항목별 ✓/△·강점·교정·다음 레프))을 완주합니다. 테마마다 핵심 표현 5개와 **일상 스몰톡 이어가기 4세트**(주말·날씨·음식·일)도 들어 있습니다. 3상황 완주 시 1세트. |
+| 📅 3개월(12주) PT 세트 트래커 | 하루 세트 완주 시 **세트·출석 도장**을 `localStorage`에 기록하고 **12주(84일) 출석 도장판**, **84일 성장 게이지(%)**, 오늘 세트(목표 3세트), 출석일, 연속 기록·최고 연속, 주차, 완주 패턴, 최근 세트 기록을 보여 줍니다. |
+| 🖨️ A4 영어 홈트북 인쇄 | **오늘의 패턴 10개**와 단계별 확장 예문 60줄(1장, 2단) + **빈칸 복습 테스트 10문항**·정답·Self-check(2장, 다음 장)를 A4로 인쇄/PDF 저장합니다. 오늘 완주·진행한 패턴이 맨 앞에 옵니다. |
+| 🧾 기록 | 저장 | `kinglingo.state.v1`의 `crew29`에 시작일, 날짜별 세트·종류, 패턴별 단계 진도(완료·따라 말하기·시도), 감정 테마별 상황 점수, 스몰톡 기록, 연속 기록, 이력, 통계를 저장합니다. |
+
 ## 앱 2 — 킹링고 입문 (러시아어 · 스페인어 · 베트남어)
 
 | 탭 | 내용 |
@@ -404,6 +417,7 @@ python3 tools/test_apps.py
 # + v26 스픽 집중 말하기(100문장 카운터·무음 모드 드릴·맞춤 레슨·1분 퀘스트·리프레셔·말하기 레벨)
 # + v27 🍇 포도스피킹 더블팩(일본어↔영어 전환·예습 게이지·한국어 튜터 화이트보드·AI 리포트·자막 다시보기·복습 퀴즈·A4 카드)
 # + v28 🌟 엘리아 팩(AI 디지털 휴먼 튜터·CEFR 8단계·Mapping 독해·Guided Writing·A4 학습지·6대 영역 성장 리포트·맞춤 보충 과제)
+# + v29 🏋️ 크루잉글리쉬 영어 PT(6단계 패턴 살 붙이기·감정 표현 & 스몰톡 PT·일상 스몰톡·12주 84일 세트 트래커·A4 영어 홈트북)
 python3 tools/lingo_browser_test.py --shots
 
 # 라이브(깃허브 페이지) 메아리 코칭·한국어 힌트·메이트 리포트 스크린샷
@@ -447,6 +461,10 @@ python3 tools/v27_live_check.py --live --shots   # → downloads/kinglingo-v27/
 python3 tools/v28_live_check.py
 python3 tools/v28_live_check.py --live --shots   # → downloads/kinglingo-v28/
 
+# 킹링고 v29 🏋️ 크루잉글리쉬 영어 PT 로컬/라이브 점검 (390×844 + 1440×900, --live --shots → downloads/kinglingo-v29/ 핵심 3장+원본)
+python3 tools/v29_live_check.py
+python3 tools/v29_live_check.py --live --shots   # → downloads/kinglingo-v29/
+
 # A4 인쇄 뷰 가로 넘침·지면 확인 (PDF 저장)
 python3 tools/nd_print_check.py --shots
 
@@ -486,7 +504,7 @@ python3 tools/make_app_icons.py  # 앱 2·3
 python3 tools/build_standalone.py
 
 # 배포 전에 각 sw.js의 CACHE_NAME을 올려 주세요
-# (현재 앱 1은 kinglingo-v28, 앱 2는 v12, 앱 3은 v14, 아카데미는 kinglingo-academy-v2).
+# (현재 앱 1은 kinglingo-v29, 앱 2는 v12, 앱 3은 v14, 아카데미는 kinglingo-academy-v2).
 # 올리지 않으면 이미 설치한 홈 화면 앱이 예전 파일을 계속 씁니다.
 sw.js, beginner/sw.js, hanja/sw.js, academy/sw.js
 
