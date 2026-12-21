@@ -203,7 +203,8 @@ TESTS = r"""
 
   /* --- 2. 첫 화면 --- */
   check("브랜드", txt(ids.topbar).indexOf(D.name) >= 0, txt(ids.topbar).slice(0, 40));
-  check("탭 수", byClass("tab", ids.tabbar).length === (D.mode === "hanja" ? 6 : 4), byClass("tab", ids.tabbar).length);
+  var TAB_OFF = D.mode === "hanja" ? 1 : 0; // 한자 앱은 「만화」 탭이 둘째 자리에 있음
+  check("탭 수", byClass("tab", ids.tabbar).length === (D.mode === "hanja" ? 7 : 4), byClass("tab", ids.tabbar).length);
   var icons = byClass("ico");
   check("아이콘 렌더", icons.length > 0 && icons.some(function (n) { return (n.innerHTML || "").indexOf("<svg") >= 0; }), icons.length);
   check("단원 pill", byClass("pill").length === 14, byClass("pill").length);
@@ -229,7 +230,7 @@ TESTS = r"""
 
   /* --- 5. 읽기·쓰기 --- */
   var tabs = byClass("tab", ids.tabbar);
-  tap(tabs[1], "쓰기 탭");
+  tap(tabs[1 + TAB_OFF], "쓰기 탭");
   if (D.mode === "beginner") {
     var letters = byClass("letter");
     check("문자 버튼", letters.length >= 25, letters.length);
@@ -395,7 +396,7 @@ TESTS = r"""
 
   /* --- 6. 카드 --- */
   var tabs2 = byClass("tab", ids.tabbar);
-  tap(tabs2[2], "카드 탭");
+  tap(tabs2[2 + TAB_OFF], "카드 탭");
   check("카드 있음", byClass("flash").length === 1);
   var flash = first("flash");
   tap(flash, "카드 뒤집기");
@@ -407,7 +408,7 @@ TESTS = r"""
 
   /* --- 7. 퀴즈 --- */
   var tabs3 = byClass("tab", ids.tabbar);
-  tap(tabs3[3], "퀴즈 탭");
+  tap(tabs3[3 + TAB_OFF], "퀴즈 탭");
   check("퀴즈 옵션 4개", byClass("option").length === 4, byClass("option").length);
   var guard = 0;
   while (app.__ui.quiz && !app.__ui.quiz.done && guard < 20) {

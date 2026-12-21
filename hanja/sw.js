@@ -1,11 +1,13 @@
 /* 킹링고 — 앱 껍데기를 캐시해 오프라인에서도 실행합니다. */
-var CACHE_NAME = "kinglingo-hanja-v14";
+var CACHE_NAME = "kinglingo-hanja-v15";
 var ASSETS = [
   "./",
   "./index.html",
   "./css/styles.css",
   "./js/data.js",
   "./js/grades.js",
+  "./js/comics.js",
+  "./js/comics-data.js",
   "./js/app.js",
   "./js/strokes.js",
   "./manifest.json",

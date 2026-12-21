@@ -170,6 +170,7 @@
     defaultGrade: "g7",
     tabs: [
       { id: "today", label: "오늘", icon: "home" },
+      { id: "comic", label: "만화", icon: "comic" },
       { id: "write", label: "쓰기", icon: "pen" },
       { id: "cards", label: "카드", icon: "cards" },
       { id: "quiz", label: "퀴즈", icon: "quiz" },

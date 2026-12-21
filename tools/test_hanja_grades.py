@@ -171,7 +171,7 @@ TESTS = r"""
   var xp0 = store.xp;
   tap(findBtn("다 봤어요"), "단원 완료");
   check("단원 완료 XP +10", store.xp === xp0 + 10, store.xp - xp0);
-  tap(byClass("tab", ids.tabbar)[3], "퀴즈 탭");
+  tap(byClass("tab", ids.tabbar)[4], "퀴즈 탭");
   var guard = 0;
   var wrongOnce = false;
   while (app.__ui.quiz && !app.__ui.quiz.done && guard < 80) {
@@ -191,7 +191,7 @@ TESTS = r"""
   check("맞힌 한자 다음 복습일", srsFirst && srsFirst.box >= 1 && srsFirst.due > "2026-01-01", JSON.stringify(srsFirst));
 
   /* --- 5. 실전 모의고사 --- */
-  tap(byClass("tab", ids.tabbar)[4], "시험 탭");
+  tap(byClass("tab", ids.tabbar)[5], "시험 탭");
   check("모의고사 소개", txt(ids.main).indexOf("실전 모의고사") >= 0, txt(ids.main).slice(0, 30));
   check("합격 기준 안내", txt(ids.main).indexOf("70%") >= 0);
   tap(findBtn("모의고사 시작"), "모의고사 시작");
@@ -249,7 +249,7 @@ TESTS = r"""
   check("오답 기록", !!wrongCh && !!store.srs[wrongCh] && store.srs[wrongCh].wrong >= 1, wrongCh + " " + JSON.stringify(wrongCh && store.srs[wrongCh]));
   check("오답은 내일 복습", !!wrongCh && store.srs[wrongCh].box === 0 && store.srs[wrongCh].due !== null, JSON.stringify(wrongCh && store.srs[wrongCh]));
   app.__ui.exam = null;
-  tap(byClass("tab", ids.tabbar)[5], "복습 탭");
+  tap(byClass("tab", ids.tabbar)[6], "복습 탭");
   check("오답노트 표시", txt(ids.main).indexOf("오답노트") >= 0, txt(ids.main).slice(0, 40));
   check("오답 한자 줄", byClass("wrong-row").length >= 1, byClass("wrong-row").length);
   check("오답 집중 버튼", !!findBtn("오답만 집중 복습") || !!findBtn("오늘 복습 시작"), txt(ids.main).slice(0, 60));

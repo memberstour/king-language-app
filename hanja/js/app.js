@@ -7,6 +7,8 @@
   var D = global.APP_DATA;
   var KEY = D.storageKey;
   var G = global.HANJA_GRADES || { grades: [], chars: [], gradeOf: function () { return null; } };
+  // 한자 원리 4컷 만화 자료 (hanja/js/comics.js · comics-data.js)
+  var CM = global.HANJA_COMICS || { comics: [], themes: [], byId: function () { return null; }, svgOf: function () { return ""; } };
   // 간격 반복 복습: 맞힐 때마다 다음 복습일이 1·3·7·14·30·60일로 늘어납니다.
   var SRS_STEPS = [1, 3, 7, 14, 30, 60];
   // 한국어문회 모의고사 구성 (문항 종류별 개수)
@@ -79,6 +81,7 @@
       mastered: {},
       srs: {},
       exam: {},
+      comics: { read: {}, quiz: {} },
       prefs: {
         sound: true, slow: false, guide: true, gridMode: "ta",
         pen: { width: 9, color: "#1f2937", tool: "pen" },
@@ -120,6 +123,21 @@
       e.total = Math.max(0, Math.floor(Number(e.total) || 0));
       e.correct = Math.max(0, Math.floor(Number(e.correct) || 0));
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(e.at || ""))) e.at = null;
+    });
+    // 4컷 만화: 읽은 만화(read: {id: 날짜})와 퀴즈 최고 점수(quiz: {id: {best,last,tries,at}})
+    if (!isObj(st.comics)) st.comics = { read: {}, quiz: {} };
+    if (!isObj(st.comics.read)) st.comics.read = {};
+    if (!isObj(st.comics.quiz)) st.comics.quiz = {};
+    Object.keys(st.comics.read).forEach(function (id) {
+      if (!st.comics.read[id]) delete st.comics.read[id];
+    });
+    Object.keys(st.comics.quiz).forEach(function (id) {
+      var r = st.comics.quiz[id];
+      if (!isObj(r)) { delete st.comics.quiz[id]; return; }
+      r.best = clamp(Math.floor(Number(r.best) || 0), 0, 100);
+      r.last = clamp(Math.floor(Number(r.last) || 0), 0, 100);
+      r.tries = Math.max(0, Math.floor(Number(r.tries) || 0));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(r.at || ""))) r.at = null;
     });
     st.xp = Math.max(0, Math.floor(Number(st.xp) || 0));
     if (!isObj(st.streak)) st.streak = d.streak;
@@ -409,6 +427,7 @@
       quiz: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.2 2.4c-.7.3-1 .9-1 1.6"/><path d="M12 17h.01"/>',
       exam: '<rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 11h7"/><path d="M8.5 15h4.5"/>',
       review: '<path d="M4 11a8 8 0 0 1 13.7-5.6L20 8"/><path d="M20 4v4h-4"/><path d="M20 13a8 8 0 0 1-13.7 5.6L4 16"/><path d="M4 20v-4h4"/>',
+      comic: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="8.8" cy="9.8" r="1.6"/><path d="m5.5 16.5 4.2-4.2 3 3 2.5-2.5 4.3 4.2"/>',
       flame: '<path d="M12 3s5 4.2 5 8.4A5 5 0 0 1 7 11.4C7 7.2 12 3 12 3Z"/>',
       bolt: '<path d="M13 3 5 14h5l-1 7 8-11h-5l1-7Z"/>',
       undo: '<path d="M9 7 5 11l4 4"/><path d="M5 11h8a5 5 0 0 1 0 10"/>',
@@ -1276,7 +1295,8 @@
   }
 
   /* ---------- 화면 ---------- */
-  var UI = { tab: "today", flipped: false, cardIdx: 0, quiz: null, letter: 0, view: "", sheet: null };
+  var UI = { tab: "today", flipped: false, cardIdx: 0, quiz: null, letter: 0, view: "", sheet: null,
+    comic: null, comicFilter: "all", comicQuiz: null };
   var roots = { top: null, main: null, tab: null };
 
   function header() {
@@ -1318,6 +1338,8 @@
     if (!top) return;
     clear(top);
     top.appendChild(header());
+    // 만화 탭은 급수와 상관없이 56편 전체를 보므로 급수 선택줄을 숨깁니다.
+    if (UI.tab === "comic") return;
     top.appendChild(el("div", { class: "top-row top-row-2" }, [gradeSeg()]));
     top.appendChild(gradeStatus());
     var seg = courseSeg();
@@ -1437,6 +1459,21 @@
       el("h1", { class: "day-title", text: u.title }),
       el("p", { class: "day-goal", text: u.goal })
     ]));
+    if (CM && CM.comics && CM.comics.length) {
+      var cmAll = CM.comics;
+      var cmRead = cmAll.filter(function (c) { return comicRead(c.id); }).length;
+      wrap.appendChild(el("button", {
+        class: "cm-today-banner", id: "cmTodayBanner", type: "button",
+        on: { click: function () { UI.tab = "comic"; UI.view = ""; UI.comic = null; UI.comicQuiz = null; render(); } }
+      }, [
+        el("span", { class: "cm-today-ch", text: "休" }),
+        el("span", { class: "cm-today-copy" }, [
+          el("b", { text: "🎬 한자 원리 4컷 만화 " + cmAll.length + "편" }),
+          el("span", { text: "쉴 휴는 나무 그늘에서 한숨 돌리는 이야기! · 본 만화 " + cmRead + "편" })
+        ]),
+        el("span", { class: "cm-today-go", text: "보기 ▶" })
+      ]));
+    }
     wrap.appendChild(unitPicker());
     var due = dueChars().length;
     var wrongN = wrongChars().length;
@@ -2684,16 +2721,484 @@
     return wrap;
   }
 
+  /* ---------- 한자 원리 4컷 만화 ---------- */
+  function comicList() { return (CM && CM.comics) || []; }
+  function comicById(id) { return CM && CM.byId ? CM.byId(id) : null; }
+  function comicRead(id) {
+    var st = get();
+    return !!(st.comics && st.comics.read && st.comics.read[id]);
+  }
+  function markComicRead(id) {
+    var st = get();
+    if (!isObj(st.comics)) st.comics = { read: {}, quiz: {} };
+    if (st.comics.read[id]) return false;
+    st.comics.read[id] = dateKey();
+    addXp(2);
+    save();
+    return true;
+  }
+  function openComic(id) {
+    UI.tab = "comic";
+    UI.comic = id;
+    UI.view = "comic";
+    UI.comicQuiz = null;
+    markComicRead(id);
+    render();
+  }
+  function comicFormulaNodes(c, extraCls) {
+    var wrap = el("div", { class: "cm-formula" + (c.parts.length >= 3 ? " is-many" : "") + (extraCls ? " " + extraCls : "") });
+    if (!c.parts.length) {
+      wrap.appendChild(el("div", { class: "cm-thumb", html: CM.svgOf(c.panels[0]) }));
+      wrap.appendChild(el("span", { class: "cm-op", text: "→" }));
+      wrap.appendChild(el("div", { class: "cm-part is-result" }, [
+        el("span", { class: "cm-part-ch", text: c.ch }),
+        el("span", { class: "cm-part-name", text: c.read })
+      ]));
+      return [wrap];
+    }
+    c.parts.forEach(function (p, i) {
+      if (i > 0) wrap.appendChild(el("span", { class: "cm-op", text: "+" }));
+      wrap.appendChild(el("div", { class: "cm-part" }, [
+        el("span", { class: "cm-part-ch", text: p.ch }),
+        el("span", { class: "cm-part-name", text: p.name }),
+        p.role ? el("span", { class: "cm-part-role", text: p.role }) : null
+      ]));
+    });
+    wrap.appendChild(el("span", { class: "cm-op cm-op-eq", text: "=" }));
+    wrap.appendChild(el("div", { class: "cm-part is-result" }, [
+      el("span", { class: "cm-part-ch", text: c.ch }),
+      el("span", { class: "cm-part-name", text: c.read })
+    ]));
+    return [wrap];
+  }
+  function comicWordNodes(c) {
+    var wrap = el("div", { class: "cm-words" });
+    wrap.appendChild(el("span", { class: "cm-words-mark", text: c.ch }));
+    c.words.forEach(function (w) {
+      wrap.appendChild(el("div", { class: "cm-word" }, [
+        el("b", { class: "cm-word-ko", text: w.w }),
+        el("span", { class: "cm-word-han", text: w.h }),
+        el("span", { class: "cm-word-m", text: w.m })
+      ]));
+    });
+    return [wrap];
+  }
+  function comicPanelNode(c, idx) {
+    var no = idx + 1;
+    var fig = el("figure", { class: "cm-panel cm-p" + no });
+    fig.appendChild(el("span", { class: "cm-no", text: String(no) }));
+    var art, bubble = "", pos = "tr", caption = "", stageCls = "";
+    if (idx < 2) {
+      var p = c.panels[idx];
+      art = el("div", { class: "cm-art", html: CM.svgOf(p) });
+      bubble = p.bubble; pos = p.pos || "tr"; caption = p.caption;
+    } else if (idx === 2) {
+      art = el("div", { class: "cm-art cm-art-formula" }, comicFormulaNodes(c));      bubble = c.b3 || (c.parts.length ? CM.formulaText(c) + "!" : "모양 그대로 글자가 됐어요!");
+      pos = "tr";
+      caption = c.origin;
+      stageCls = "cm-stage-formula";
+    } else {
+      art = el("div", { class: "cm-art cm-art-words" }, comicWordNodes(c));
+      bubble = c.b4 || "오늘의 단어로 마무리!";
+      pos = "tr";
+      caption = "생활 속 낱말: " + c.words.map(function (w) { return w.w; }).join(" · ");
+      stageCls = "cm-stage-words";
+    }
+    var stage = el("div", { class: "cm-stage" + (stageCls ? " " + stageCls : "") });
+    var bubbleNode = bubble ? el("div", { class: "cm-bubble is-" + pos }, [bubble]) : null;
+    if (idx >= 2) {
+      // 3·4컷은 글자·단어가 빽빽해서 말풍선을 그림 위가 아니라 그림 위쪽 줄에 둡니다.
+      if (bubbleNode) stage.appendChild(bubbleNode);
+      stage.appendChild(art);
+    } else {
+      stage.appendChild(art);
+      if (bubbleNode) stage.appendChild(bubbleNode);
+    }
+    fig.appendChild(stage);
+    fig.appendChild(el("figcaption", { class: "cm-cap", text: caption }));
+    return fig;
+  }
+  function viewComicList() {
+    var all = comicList();
+    var readN = all.filter(function (c) { return comicRead(c.id); }).length;
+    var filter = UI.comicFilter || "all";
+    var wrap = el("div", { class: "view view-comics" });
+    wrap.appendChild(el("div", { class: "day-head" }, [
+      el("p", { class: "eyebrow", text: "킹한자 · 한자 원리 4컷 만화" }),
+      el("h1", { class: "day-title", text: "🎬 만화로 배우는 한자 " + all.length + "편" }),
+      el("p", { class: "day-goal", text: "상형·회의·형성 원리를 4컷 만화로 보고, 바로 퀴즈와 A4 학습지까지!" })
+    ]));
+    var pct = Math.round((readN / Math.max(1, all.length)) * 100);
+    wrap.appendChild(el("section", { class: "card cm-progress" }, [
+      el("div", { class: "cm-progress-top" }, [
+        el("b", { text: "본 만화 " + readN + " / " + all.length + "편" }),
+        el("span", { text: pct + "%" })
+      ]),
+      el("div", { class: "cm-bar" }, [el("i", { style: "width:" + pct + "%" })])
+    ]));
+    var next = all.filter(function (c) { return !comicRead(c.id); })[0] || all[0];
+    if (next) {
+      wrap.appendChild(el("button", {
+        class: "cm-continue", id: "cmContinue", type: "button",
+        on: { click: function () { openComic(next.id); } }
+      }, [
+        el("span", { class: "cm-continue-ch", text: next.ch }),
+        el("span", { class: "cm-continue-copy" }, [
+          el("b", { text: (readN < all.length ? "이어서 볼 만화 · " : "처음부터 다시 보기 · ") + next.num + "편" }),
+          el("span", { text: next.read + " · " + next.title })
+        ]),
+        el("span", { class: "cm-continue-go", text: "보기 ▶" })
+      ]));
+    }
+    var seg = el("div", { class: "seg cm-filter", role: "tablist", "aria-label": "한자 원리 종류" });
+    var opts = [{ code: "all", name: "전체 " + all.length }];
+    (CM.themes || []).forEach(function (t) {
+      opts.push({ code: t.code, name: t.name + " " + all.filter(function (c) { return c.theme === t.code; }).length });
+    });
+    opts.forEach(function (o) {
+      var active = filter === o.code;
+      seg.appendChild(el("button", {
+        class: "seg-btn" + (active ? " is-active" : ""), type: "button", role: "tab",
+        "aria-selected": active ? "true" : "false", id: "cmFilter-" + o.code,
+        on: { click: function () { UI.comicFilter = o.code; render(); } }
+      }, [el("span", { text: o.name })]));
+    });
+    wrap.appendChild(seg);
+    var shown = all.filter(function (c) { return filter === "all" || c.theme === filter; });
+    var grid = el("div", { class: "cm-grid" });
+    shown.forEach(function (c) {
+      grid.appendChild(el("button", {
+        class: "cm-card" + (comicRead(c.id) ? " is-read" : ""), type: "button", id: "cmCard-" + c.id,
+        on: { click: function () { openComic(c.id); } }
+      }, [
+        el("span", { class: "cm-card-th", text: c.ch }),
+        el("span", { class: "cm-card-read", text: c.read }),
+        el("span", { class: "cm-card-title", text: c.title }),
+        el("span", { class: "cm-card-foot" }, [
+          el("span", { class: "cm-tag cm-tag-" + c.theme, text: c.themeName }),
+          el("span", { class: "cm-card-state", text: comicRead(c.id) ? "봤어요 ✓" : "4컷" })
+        ])
+      ]));
+    });
+    wrap.appendChild(grid);
+    wrap.appendChild(el("p", { class: "foot-note", text: "만화를 누르면 4컷을 보고, 바로 「이 만화 한자 퀴즈 풀기」와 「🖨️ A4 한자 4컷 만화 학습지 인쇄」를 할 수 있어요." }));
+    return wrap;
+  }
+  function viewComic() {
+    var all = comicList();
+    var c = comicById(UI.comic) || all[0];
+    if (!c) return el("div", { class: "view" });
+    var idx = all.indexOf(c);
+    var wrap = el("div", { class: "view view-comic" });
+    wrap.appendChild(el("div", { class: "sheet-nav cm-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "cmBack", on: { click: function () { UI.view = ""; UI.comic = null; UI.comicQuiz = null; render(); } } }, [ico("back"), "만화 목록"]),
+      el("span", { class: "sheet-nav-sum", text: (idx + 1) + " / " + all.length }),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "cmNextTop", on: { click: function () { openComic(all[(idx + 1) % all.length].id); } } }, ["다음 만화", ico("chevron")])
+    ]));
+    wrap.appendChild(el("div", { class: "day-head cm-head" }, [
+      el("p", { class: "eyebrow", text: "4컷 만화 · " + c.grade + " · " + c.themeName }),
+      el("h1", { class: "day-title", text: c.ch + " · " + c.read }),
+      el("p", { class: "day-goal", text: "「" + c.title + "」" })
+    ]));
+    var strip = el("div", { class: "cm-strip", id: "cmStrip" });
+    for (var i = 0; i < 4; i++) strip.appendChild(comicPanelNode(c, i));
+    wrap.appendChild(strip);
+    wrap.appendChild(el("section", { class: "card cm-deco" }, [
+      el("p", { class: "cm-sec-title", text: "🔍 오늘의 한자 분해" }),
+      el("div", { class: "cm-deco-formula" }, comicFormulaNodes(c, "is-static")),
+      el("p", { class: "cm-origin", text: c.origin })
+    ]));
+    var wcard = el("section", { class: "card cm-deco" }, [
+      el("p", { class: "cm-sec-title", text: "📚 오늘의 단어 · 눌러서 소리 듣기" })
+    ]);
+    var wlist = el("div", { class: "cm-wlist" });
+    c.words.forEach(function (w) {
+      wlist.appendChild(el("button", { class: "cm-wrow", type: "button", on: { click: function () { speak(w.w, 0.85, "ko-KR"); } } }, [
+        el("b", { class: "cm-wrow-ko", text: w.w }),
+        el("span", { class: "cm-wrow-han", text: w.h }),
+        el("span", { class: "cm-wrow-m", text: w.m }),
+        ico("speaker")
+      ]));
+    });
+    wcard.appendChild(wlist);
+    wrap.appendChild(wcard);
+    var best = get().comics.quiz[c.id];
+    wrap.appendChild(el("div", { class: "cm-actions" }, [
+      el("button", { class: "btn btn-primary btn-wide", type: "button", id: "cmQuizBtn", on: { click: function () { startComicQuiz(c.id); } } }, [ico("quiz"), "이 만화 한자 퀴즈 풀기" + (best && best.best ? " · 최고 " + best.best + "점" : "")]),
+      el("button", { class: "btn btn-blue btn-wide", type: "button", id: "cmSheetBtn", on: { click: function () { UI.comic = c.id; UI.view = "comicsheet"; render(); } } }, [ico("printer"), "🖨️ A4 한자 4컷 만화 학습지 인쇄"])
+    ]));
+    wrap.appendChild(el("div", { class: "flash-nav cm-footnav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "cmPrev", on: { click: function () { openComic(all[(idx - 1 + all.length) % all.length].id); } } }, [ico("back"), "이전 만화"]),
+      el("span", { class: "count", text: (idx + 1) + " / " + all.length }),
+      el("button", { class: "btn btn-primary btn-small", type: "button", id: "cmNext", on: { click: function () { openComic(all[(idx + 1) % all.length].id); } } }, ["다음 만화", ico("chevron")])
+    ]));
+    return wrap;
+  }
+  function buildComicQuiz(c) {
+    var all = comicList();
+    var qs = [];
+    var wrongReads = [];
+    shuffle(all.slice()).forEach(function (x) {
+      if (wrongReads.length >= 3) return;
+      if (x.id !== c.id && x.read !== c.read && wrongReads.indexOf(x.read) < 0) wrongReads.push(x.read);
+    });
+    qs.push({
+      type: "read", tag: "훈·음", prompt: "이 한자의 훈·음은 무엇일까요?", big: c.ch,
+      options: shuffle([{ text: c.read, correct: true }].concat(wrongReads.map(function (t) { return { text: t, correct: false }; }))),
+      reveal: c.ch + " · " + c.read + " — " + c.title, answered: false
+    });
+    var wrongChars = [];
+    shuffle(all.slice()).forEach(function (x) {
+      if (wrongChars.length >= 3) return;
+      if (x.id !== c.id && x.ch !== c.ch && wrongChars.indexOf(x.ch) < 0) wrongChars.push(x.ch);
+    });
+    var charOpts = shuffle([{ text: c.ch, correct: true }].concat(wrongChars.map(function (t) { return { text: t, correct: false }; })));
+    if (c.parts.length) {
+      qs.push({
+        type: "formula", tag: "원리",
+        prompt: c.parts.map(function (p) { return p.ch; }).join(" + ") + " = ?",
+        formula: c.parts.map(function (p) { return p.name; }).join(" + "),
+        options: charOpts, reveal: c.ch + " · " + c.read + " — " + c.origin, answered: false
+      });
+    } else {
+      qs.push({
+        type: "picto", tag: "원리", prompt: "이 그림을 본떠 만든 한자는?",
+        art: CM.svgOf(c.panels[0]), options: charOpts,
+        reveal: c.ch + " · " + c.read + " — " + c.origin, answered: false
+      });
+    }
+    var word = c.words[Math.floor(Math.random() * c.words.length)] || c.words[0];
+    var wrongWords = [];
+    shuffle(all.slice()).forEach(function (x) {
+      if (wrongWords.length >= 3) return;
+      if (x.id === c.id) return;
+      x.words.forEach(function (w) {
+        if (wrongWords.length >= 3) return;
+        if (w.h.indexOf(c.ch) < 0 && w.w !== word.w && wrongWords.indexOf(w.w) < 0) wrongWords.push(w.w);
+      });
+    });
+    qs.push({
+      type: "word", tag: "낱말", prompt: "‘" + c.ch + "’가 들어 있는 낱말은?",
+      options: shuffle([{ text: word.w, correct: true }].concat(wrongWords.map(function (t) { return { text: t, correct: false }; }))),
+      reveal: word.w + "(" + word.h + ") · " + word.m, answered: false
+    });
+    return qs;
+  }
+  function finishComicQuiz(c, q) {
+    var st = get();
+    if (!isObj(st.comics)) st.comics = { read: {}, quiz: {} };
+    if (!isObj(st.comics.quiz)) st.comics.quiz = {};
+    var score = Math.round((q.correct / Math.max(1, q.total)) * 100);
+    var prev = isObj(st.comics.quiz[c.id]) ? st.comics.quiz[c.id] : { best: 0, last: 0, tries: 0 };
+    var rec = {
+      best: Math.max(Number(prev.best) || 0, score), last: score,
+      tries: (Number(prev.tries) || 0) + 1, at: dateKey()
+    };
+    st.comics.quiz[c.id] = rec;
+    save();
+    return rec;
+  }
+  function startComicQuiz(cid) {
+    var c = comicById(cid);
+    if (!c) return;
+    UI.tab = "comic";
+    UI.comic = cid;
+    UI.view = "comicquiz";
+    UI.comicQuiz = { id: cid, qs: buildComicQuiz(c), idx: 0, correct: 0, total: 0, done: false };
+    render();
+  }
+  function viewComicQuiz() {
+    var q = UI.comicQuiz;
+    var c = q && comicById(q.id);
+    if (!q || !c) { UI.view = "comic"; return viewComic(); }
+    var wrap = el("div", { class: "view view-comic-quiz" });
+    wrap.appendChild(el("div", { class: "sheet-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "cmqBack", on: { click: function () { UI.view = "comic"; UI.comic = c.id; UI.comicQuiz = null; render(); } } }, [ico("back"), "만화로 돌아가기"]),
+      el("span", { class: "sheet-nav-sum", text: q.done ? "결과" : (q.idx + 1) + " / " + q.qs.length })
+    ]));
+    wrap.appendChild(el("div", { class: "day-head" }, [
+      el("p", { class: "eyebrow", text: "4컷 만화 퀴즈 · " + c.ch + " " + c.read }),
+      el("h1", { class: "day-title", text: q.done ? "결과" : "만화를 기억해서 풀어 보세요" }),
+      el("p", { class: "day-goal", text: q.done ? q.correct + " / " + q.total + " 문제를 맞혔어요" : (q.idx + 1) + " / " + q.qs.length + " · " + q.qs[q.idx].tag + " 문제" })
+    ]));
+    if (q.done) {
+      var score = Math.round((q.correct / Math.max(1, q.total)) * 100);
+      wrap.appendChild(el("div", { class: "result-card" }, [
+        el("p", { class: "result-score", text: score + "%" }),
+        el("p", { class: "result-copy", text: q.correct === q.total ? "완벽해요! 이 한자는 이제 내 것 🎉" : "좋아요! 만화를 한 번 더 보면 더 잘 기억나요." })
+      ]));
+      wrap.appendChild(el("div", { class: "flash-actions" }, [
+        el("button", { class: "btn btn-ghost", type: "button", id: "cmqAgain", on: { click: function () { startComicQuiz(c.id); } } }, ["다시 풀기"]),
+        el("button", { class: "btn btn-primary", type: "button", id: "cmqReplay", on: { click: function () { UI.view = "comic"; UI.comic = c.id; UI.comicQuiz = null; render(); } } }, ["만화 다시 보기"])
+      ]));
+      wrap.appendChild(el("button", { class: "btn btn-blue btn-wide", type: "button", id: "cmqSheet", on: { click: function () { UI.comic = c.id; UI.comicQuiz = null; UI.view = "comicsheet"; render(); } } }, [ico("printer"), "🖨️ A4 한자 4컷 만화 학습지 인쇄"]));
+      wrap.appendChild(el("button", { class: "btn btn-ghost btn-wide", type: "button", id: "cmqNextComic", on: { click: function () { var all = comicList(); openComic(all[(all.indexOf(c) + 1) % all.length].id); } } }, ["다음 만화 보기"]));
+      return wrap;
+    }
+    var cur = q.qs[q.idx];
+    var prompt = el("section", { class: "quiz-card cmq-card" });
+    if (cur.big) prompt.appendChild(el("p", { class: "quiz-char", text: cur.big }));
+    if (cur.art) prompt.appendChild(el("div", { class: "cmq-art", html: cur.art }));
+    if (cur.type === "formula") prompt.appendChild(el("p", { class: "cmq-formula", text: cur.prompt }));
+    else prompt.appendChild(el("p", { class: "quiz-q", text: cur.prompt }));
+    if (cur.type === "formula") prompt.appendChild(el("p", { class: "quiz-q", text: "부품(" + cur.formula + ")을 합치면?" }));
+    wrap.appendChild(prompt);
+    var opts = el("div", { class: "options" }, cur.options.map(function (o, i) {
+      return el("button", {
+        class: "option" + (cur.answered ? " is-locked" : "") + (cur.answered && o.correct ? " is-correct" : "") + (cur.answered && cur.isRight === false && cur.picked === i ? " is-wrong" : ""),
+        type: "button", id: "cmOpt" + i,
+        on: {
+          click: function () {
+            if (cur.answered) return;
+            cur.answered = true;
+            cur.picked = i;
+            cur.isRight = !!o.correct;
+            q.total += 1;
+            if (o.correct) { q.correct += 1; addXp(2); }
+            srsMark(c.ch, !!o.correct);
+            render();
+          }
+        }
+      }, [el("span", { class: "option-text" + (cur.type === "picto" || cur.type === "formula" ? " is-char" : ""), text: o.text }), cur.answered && o.correct ? ico("check") : null]);
+    }));
+    wrap.appendChild(opts);
+    if (cur.answered) {
+      wrap.appendChild(el("div", { class: "banner " + (cur.isRight ? "good" : "bad") }, [cur.isRight ? "정답이에요! +2 XP" : "아쉬워요. 정답을 확인해 보세요."]));
+      wrap.appendChild(el("p", { class: "reveal", text: cur.reveal }));
+      wrap.appendChild(el("button", {
+        class: "btn btn-primary btn-wide", type: "button", id: "cmqNext",
+        on: {
+          click: function () {
+            if (q.idx + 1 >= q.qs.length) { q.done = true; finishComicQuiz(c, q); }
+            else { q.idx += 1; }
+            render();
+          }
+        }
+      }, [q.idx + 1 >= q.qs.length ? "결과 보기" : "다음 문제", ico("chevron")]));
+    } else {
+      wrap.appendChild(el("p", { class: "foot-note", text: "보기 하나를 고르면 바로 정답을 확인해요." }));
+    }
+    return wrap;
+  }
+  function viewComicSheet() {
+    var all = comicList();
+    var c = comicById(UI.comic) || all[0];
+    if (!c) return el("div", { class: "view" });
+    var qs = buildComicQuiz(c);
+    var wrap = el("div", { class: "view view-sheet view-comicsheet" });
+    wrap.appendChild(el("div", { class: "sheet-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "cmSheetBack", on: { click: function () { UI.view = "comic"; UI.comic = c.id; render(); } } }, [ico("back"), "만화로 돌아가기"]),
+      el("span", { class: "sheet-nav-sum", text: "A4 한 장 · 만화 " + c.num + " / " + all.length })
+    ]));
+    wrap.appendChild(el("div", { class: "day-head" }, [
+      el("p", { class: "eyebrow", text: "킹한자 · A4 한자 4컷 만화 학습지" }),
+      el("h1", { class: "day-title", text: "🖨️ 4컷 만화 학습지 뽑기" }),
+      el("p", { class: "day-goal", text: "만화를 골라 A4 한 장으로 인쇄하거나 PDF로 저장할 수 있어요. 4컷 만화 · 한자 분해 · 따라 쓰기 · 낱말 · 퀴즈가 함께 들어 있어요." })
+    ]));
+    var sel = el("select", { class: "ws-select cm-sheet-select", id: "cmSheetPick", "aria-label": "만화 고르기" });
+    all.forEach(function (x) { sel.appendChild(el("option", { value: x.id, text: x.num + ". " + x.ch + " " + x.read + " — " + x.title })); });
+    sel.value = c.id;
+    sel.addEventListener("change", function () { UI.comic = sel.value; render(); });
+    wrap.appendChild(el("section", { class: "card ws-options" }, [
+      el("p", { class: "ws-opt-label", text: "만화 고르기" }), sel,
+      el("button", { class: "btn btn-primary btn-wide ws-print", type: "button", id: "cmSheetPrint", on: { click: function () { try { if (global.print) global.print(); } catch (e) { /* 인쇄를 못 여는 브라우저 */ } } } }, [ico("printer"), "인쇄 / PDF 저장"])
+    ]));
+
+    var paper = el("section", { class: "ws-paper cm-paper", id: "cmPaper" });
+    paper.appendChild(el("div", { class: "ws-head" }, [
+      el("p", { class: "ws-brand", text: D.name + " · 한자 원리 4컷 만화 학습지" }),
+      el("h2", { class: "ws-title-main", text: c.ch + " (" + c.read + ") — " + c.title }),
+      el("p", { class: "ws-sub", text: c.themeName + " · " + c.grade + " · " + (c.parts.length ? CM.formulaText(c) : "모양을 본뜬 글자") }),
+      el("div", { class: "ws-meta-row" }, [
+        el("span", {}, [el("i", { text: "이름" }), el("b", { class: "ws-blank" })]),
+        el("span", {}, [el("i", { text: "날짜" }), el("b", { class: "ws-blank is-short" })])
+      ])
+    ]));
+    var strip = el("div", { class: "cm-strip cm-paper-strip" });
+    for (var i = 0; i < 4; i++) strip.appendChild(comicPanelNode(c, i));
+    paper.appendChild(strip);
+
+    var deco = el("div", { class: "cm-ws-sec" });
+    deco.appendChild(el("p", { class: "cm-ws-title", text: "① 한자 분해해 보세요" }));
+    if (c.parts.length) {
+      var f = el("div", { class: "cm-formula cm-ws-formula" });
+      c.parts.forEach(function (p, pi) {
+        if (pi > 0) f.appendChild(el("span", { class: "cm-op", text: "+" }));
+        f.appendChild(el("span", { class: "cm-blank-box", text: "" }));
+      });
+      f.appendChild(el("span", { class: "cm-op cm-op-eq", text: "=" }));
+      f.appendChild(el("span", { class: "cm-blank-box is-wide", text: "" }));
+      deco.appendChild(f);
+      deco.appendChild(el("p", { class: "cm-ws-hint", text: "돌아보기: " + c.parts.map(function (p) { return p.ch + "(" + p.name + ")"; }).join(" + ") + " = " + c.ch + "(" + c.read + ")" }));
+    } else {
+      deco.appendChild(el("p", { class: "cm-ws-hint", text: "이 글자가 만들어진 모양을 써 보세요: " + c.origin }));
+      deco.appendChild(el("div", { class: "cm-ws-lines" }, [el("span", {}), el("span", {})]));
+    }
+    paper.appendChild(deco);
+
+    var wr = el("div", { class: "cm-ws-sec" });
+    wr.appendChild(el("p", { class: "cm-ws-title", text: "② 따라 쓰고 다섯 번 써 보세요" }));
+    var cells = el("div", { class: "ws-cells cm-ws-cells" });
+    cells.appendChild(el("span", { class: "ws-cell is-model" + (c.ch.length > 1 ? " is-pair" : "") }, [el("span", { class: "ws-glyph", text: c.ch })]));
+    for (var k = 0; k < 5; k++) cells.appendChild(el("span", { class: "ws-cell" }));
+    wr.appendChild(cells);
+    wr.appendChild(el("p", { class: "ws-foot", text: c.ch + " · " + c.read + " · " + (c.parts.length ? CM.formulaText(c) : c.origin) }));
+    paper.appendChild(wr);
+
+    var wsec = el("div", { class: "cm-ws-sec" });
+    wsec.appendChild(el("p", { class: "cm-ws-title", text: "③ 오늘의 단어를 써 보세요" }));
+    var wl = el("div", { class: "cm-ws-words" });
+    c.words.forEach(function (w) {
+      wl.appendChild(el("div", { class: "cm-ws-word" }, [
+        el("b", { text: w.w + " (" + w.h + ")" }),
+        el("span", { text: w.m }),
+        el("i", { class: "cm-ws-writeline" })
+      ]));
+    });
+    wsec.appendChild(wl);
+    paper.appendChild(wsec);
+
+    var qsec = el("div", { class: "cm-ws-sec" });
+    qsec.appendChild(el("p", { class: "cm-ws-title", text: "④ 만화 기억 퀴즈 — 알맞은 것에 ○표 하세요" }));
+    var qlist = el("div", { class: "cm-ws-quiz" });
+    var marks = ["①", "②", "③", "④"];
+    qs.forEach(function (q, qi) {
+      var ptxt = q.type === "formula" ? q.prompt.replace(" = ?", " = ( ? )") : (q.type === "picto" ? "위 만화를 본떠 만든 한자는?" : q.prompt);
+      var qb = el("div", { class: "cm-ws-q" });
+      qb.appendChild(el("p", { class: "cm-ws-qhead", text: (qi + 1) + ". " + ptxt + (q.type === "read" ? " ( " + c.ch + " )" : "") }));
+      qb.appendChild(el("p", { class: "cm-ws-opts", text: q.options.map(function (o, oi) { return marks[oi] + " " + o.text; }).join("   ") }));
+      qlist.appendChild(qb);
+    });
+    qsec.appendChild(qlist);
+    qsec.appendChild(el("p", { class: "cm-ws-key", text: "정답(접어서 보세요): " + qs.map(function (q, qi) {
+      var ans = q.options.map(function (o, oi) { return o.correct ? marks[oi] + " " + o.text : ""; }).filter(Boolean)[0];
+      return (qi + 1) + ") " + ans;
+    }).join(" · ") }));
+    paper.appendChild(qsec);
+
+    var msec = el("div", { class: "cm-ws-sec" });
+    msec.appendChild(el("p", { class: "cm-ws-title", text: "⑤ 오늘 배운 한자로 다른 낱말을 찾아 써 보세요" }));
+    msec.appendChild(el("div", { class: "cm-ws-lines" }, [el("span", {}), el("span", {})]));
+    paper.appendChild(msec);
+    wrap.appendChild(paper);
+    wrap.appendChild(el("p", { class: "ws-note", text: "💡 인쇄하면 A4 한 장에 4컷 만화 · 한자 분해 · 따라 쓰기 · 낱말 · 퀴즈가 모두 나와요. 아이폰 사파리에서는 공유 → 프린트 → PDF로 저장하면 파일로 남길 수 있어요." }));
+    return wrap;
+  }
+
   /* ---------- 렌더 ---------- */
   function render() {
     if (!roots.main) return;
     renderTop();
     renderTab();
     clear(roots.main);
-    if (document.body && document.body.setAttribute) document.body.setAttribute("data-screen", (UI.view === "sheet" || UI.view === "paper") ? "sheet" : "tab");
+    if (document.body && document.body.setAttribute) document.body.setAttribute("data-screen", (UI.view === "sheet" || UI.view === "paper") ? "sheet" : (UI.view === "comicsheet" ? "comic-sheet" : "tab"));
     var node;
     if (UI.view === "sheet") node = viewSheet();
     else if (UI.view === "paper") node = viewExamPaper();
+    else if (UI.view === "comic") node = viewComic();
+    else if (UI.view === "comicquiz") node = viewComicQuiz();
+    else if (UI.view === "comicsheet") node = viewComicSheet();
+    else if (UI.tab === "comic") node = viewComicList();
     else if (UI.tab === "write") node = D.mode === "hanja" ? viewWriteHanja() : viewWriteBeginner();
     else if (UI.tab === "cards") node = viewCards();
     else if (UI.tab === "quiz") node = viewQuiz();
@@ -2731,6 +3236,8 @@
     wrongChars: wrongChars, startExam: startExam, makeExam: makeExam, charItem: charItem,
     markLearned: markLearned, markMastered: markMastered, isMastered: isMastered,
     openWriteSheet: openWriteSheet, sheetBlocks: sheetBlocks, sheetTitle: sheetTitle,
+    openComic: openComic, startComicQuiz: startComicQuiz, buildComicQuiz: buildComicQuiz,
+    comicRead: comicRead, finishComicQuiz: finishComicQuiz,
     __ui: UI, __data: D
   };
 
