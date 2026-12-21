@@ -19,7 +19,7 @@
 index.html  manifest.json  sw.js            ← 앱 1 (영어·중국어·일본어)
 css/styles.css  js/data.js  js/core.js  js/chain.js  js/words.js  js/real.js  js/plan.js
 js/baegot.js  js/grammar.js  js/tutor.js  js/praktika.js  js/kessam.js  js/twomentor.js  js/nodetour.js  js/egg.js
-js/ringle.js  js/speakup.js
+js/ringle.js  js/speakup.js  js/podo27.js  js/elea28.js
 js/store.js  js/bank.js  js/readers.js  js/soritune.js  js/roleplay.js  js/biz.js  js/bible.js  js/output.js  js/app.js
 beginner/                                   ← 앱 2 (러시아어·스페인어·베트남어 입문)
   index.html  manifest.json  sw.js  css/  js/  icon-*.png
@@ -254,6 +254,22 @@ GitHub Pages의 `/<저장소>/` 하위 경로에서도 그대로 실행됩니다
 | 🖨️ A4 핵심 표현 카드 | 허브의 **🖨️ 핵심 표현 카드 A4 인쇄**로 1장은 표현·읽기·뜻·팁 표, 2장(다음 장)은 한국어만 보고 말하고 쓰는 따라 말하기 체크지를 인쇄/PDF 저장합니다. |
 | 🧾 기록 | 저장 | `kinglingo.state.v1`의 `podo27`에 선택한 언어·강좌·예습 모드, 강좌별 예습 체크, 마지막 세션(자막 다시보기·퀴즈 복원), 기록 20개, SRS 복습 큐, 통계를 저장합니다. |
 
+
+### 🌟 엘리아 AI 튜터 & CEFR 8단계 — 엘리아 팩 3종 (v28)
+
+**엘리아영어(ELEA English)** 의 핵심 3가지를 옮겼습니다. 오늘 화면의 **🌟 엘리아 AI 튜터 & CEFR 8단계** 배너와
+**더 배우기**의 「🌟 엘리아 AI 튜터 & CEFR 8단계」 타일에서 엘리아 허브가 열립니다(캐시 `kinglingo-v28`, `js/elea28.js`).
+
+| 코너 | 내용 |
+| --- | --- |
+| 👩‍🏫 AI 디지털 휴먼 튜터 | 화면 위 **엠마(EMMA) SVG 아바타**가 TTS 발화에 맞춰 **입모양(작게·넓게·둥글게)·표정(눈썹·볼)·눈깜빡임**을 실시간으로 움직입니다. 튜터 질문 → **텍스트 또는 🎙 마이크 녹음(MediaRecorder)** 으로 답하면 → **▶ 내 녹음 다시 듣기**(녹음 미지원·거부 환경은 원어민 모범 발음 폴백) → **힌트 칩으로 시작 문장 채우기** → **오답·한국어·자주 하는 실수·발음 반복 교정 루프**(내 답 → 모범 문장 + 이유 + 발음 팁 + 다시 말해 보기 + 천천히 듣기)가 이어집니다. 3문장을 마치면 세션 통계와 XP. |
+| 🧭 CEFR 8단계 로드맵 | **A0 Beginner · A0+ Starter · A1 Explorer · A1+ Builder · A2 Navigator · A2+ Communicator · B1 Presenter · B1+ Leader** 8단계. 단계마다 주제 세트(인사와 나 · 매일의 루틴 · 여행과 길 찾기 · 음식과 주문 · 쇼핑과 비교 · 이웃과 공동체 · 발표와 의견 · 리더십과 문제 해결)가 있고 **어휘 6 → AI 튜터 스피킹 3 → 문법 3 → Mapping 독해 → Guided Writing** 5단계가 연계됩니다. |
+| 🗺️ Mapping 독해 | 단계별 영어 지문을 읽고(듣기·한국어 해석 토글) **주제 · 원인 · 결과 · 세부사항 2개** 카드를 4지선다로 채웁니다. 틀리면 다시 읽기 안내, 모두 채우면 **마인드맵 카드 + 구조화 표**가 열리고 한 줄 요약을 저장할 수 있습니다. |
+| ✍️ Guided Writing + A4 학습지 | 가이드 질문 4개에 **문장 칩을 고르거나 직접 입력**하면 연결어(Also, Next, Finally)로 이어 **하나의 영어 문단 초안**으로 조립하고, 6가지 체크리스트(**질문 답변·영어 문장·14단어 이상·연결어·대소문자/마침표·단계 어휘**)로 점수·피드백합니다. **🖨️ A4 학습지 인쇄**는 가이드 질문·낱말 은행(1장)과 Final Draft 작문 칸·Self-check(2장)를 인쇄/PDF로 저장합니다. |
+| 📊 월간 6대 영역 성장 리포트 | **듣기(Listening) · 말하기(Speaking) · 읽기(Reading) · 쓰기(Writing) · 어휘(Voca) · 문법(Grammar)** 점수를 `localStorage`의 쌓인 학습 기록(소리튠·도서관·스픽·포도·롤플레이·링글·아웃풋·단어집·문법 등)과 엘리아 학습 활동에서 자동 집계하고 **SVG 레이더 + 막대 그래프**로 보여 줍니다. 이번 달 학습 일수·XP·기준선 대비 성장도 함께 봅니다. |
+| 🎯 약점 자동 보충 과제 | 가장 점수가 낮은 **1~2개 영역**을 자동 판별해 현재 단계 콘텐츠로 **맞춤 보충 과제**(듣기·말하기·읽기·쓰기·어휘·문법별 3~4문제)를 자동 배정합니다. **▶ 바로 풀기** 한 번으로 풀이에 들어가고, 완료하면 해당 영역 활동 +15와 점수 상승이 리포트에 반영됩니다. |
+| 🧾 기록 | 저장 | `kinglingo.state.v1`의 `elea28`에 선택 단계, 단계별 진도(어휘·스피킹·문법·Mapping·Guided Writing), 6대 영역 활동·월간 집계·이력, 배정된 보충 과제와 완료, 기준선 점수, 튜터 세션 통계를 저장합니다. |
+
 ## 앱 2 — 킹링고 입문 (러시아어 · 스페인어 · 베트남어)
 
 | 탭 | 내용 |
@@ -387,6 +403,7 @@ python3 tools/test_apps.py
 # + v25 최선 순환 4스킬·어원·2중 에세이 첨삭, 정이조 3분 리뷰·약점 클리닉·WING, 뇌새김 그림 카드·발음 파형·120조합 엔진
 # + v26 스픽 집중 말하기(100문장 카운터·무음 모드 드릴·맞춤 레슨·1분 퀘스트·리프레셔·말하기 레벨)
 # + v27 🍇 포도스피킹 더블팩(일본어↔영어 전환·예습 게이지·한국어 튜터 화이트보드·AI 리포트·자막 다시보기·복습 퀴즈·A4 카드)
+# + v28 🌟 엘리아 팩(AI 디지털 휴먼 튜터·CEFR 8단계·Mapping 독해·Guided Writing·A4 학습지·6대 영역 성장 리포트·맞춤 보충 과제)
 python3 tools/lingo_browser_test.py --shots
 
 # 라이브(깃허브 페이지) 메아리 코칭·한국어 힌트·메이트 리포트 스크린샷
@@ -425,6 +442,10 @@ python3 tools/v26_live_check.py
 # 킹링고 v27 포도스피킹 더블팩 로컬/라이브 점검 (390×844 + 1440×900, --live 로 깃허브 페이지)
 python3 tools/v27_live_check.py
 python3 tools/v27_live_check.py --live --shots   # → downloads/kinglingo-v27/
+
+# 킹링고 v28 🌟 엘리아 팩 로컬/라이브 점검 (390×844 + 1440×900, --live --shots → downloads/kinglingo-v28/ 핵심 3장+원본)
+python3 tools/v28_live_check.py
+python3 tools/v28_live_check.py --live --shots   # → downloads/kinglingo-v28/
 
 # A4 인쇄 뷰 가로 넘침·지면 확인 (PDF 저장)
 python3 tools/nd_print_check.py --shots
@@ -465,7 +486,7 @@ python3 tools/make_app_icons.py  # 앱 2·3
 python3 tools/build_standalone.py
 
 # 배포 전에 각 sw.js의 CACHE_NAME을 올려 주세요
-# (현재 앱 1은 kinglingo-v27, 앱 2는 v12, 앱 3은 v14, 아카데미는 kinglingo-academy-v2).
+# (현재 앱 1은 kinglingo-v28, 앱 2는 v12, 앱 3은 v14, 아카데미는 kinglingo-academy-v2).
 # 올리지 않으면 이미 설치한 홈 화면 앱이 예전 파일을 계속 씁니다.
 sw.js, beginner/sw.js, hanja/sw.js, academy/sw.js
 

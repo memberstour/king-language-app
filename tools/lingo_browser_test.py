@@ -17,6 +17,9 @@
   · v22: 🥚 에그 스토리 7편 — 문장 카드 콕 눌러 듣기, 리듬 챈트 4박자 강조,
     「나라면?」 단어 칩 바꾸기·직접 입력 채점·복습 담기, 드라마 파닉스 4세트
     (소리 쪼개기·최소대립쌍·소리 고르기), 그림 단어 Q&A 12장과 4지선다 8문항
+  · v28: 🌟 엘리아 팩 — AI 디지털 휴먼 튜터(입모양·표정·눈깜빡임·녹음 다시 듣기·힌트 칩·교정 루프),
+    CEFR 8단계 로드맵·어휘·문법·Mapping 독해(마인드맵·구조화 표)·Guided Writing(문단 조립·A4 학습지),
+    월간 6대 영역 성장 리포트(SVG 레이더·막대)·약점 자동 보충 과제
   · 가로 넘침 0건, 콘솔 에러 0건
 """
 import functools
@@ -2227,6 +2230,329 @@ def main():
         page.evaluate("() => { window.KingApp.__ui.view = 'today'; window.KingApp.render(); }")
         page.wait_for_timeout(200)
         r.overflow("v27 오늘 복귀")
+
+        # ---------------- v28: 🌟 엘리아 팩 (ELEA English) 3종 ----------------
+        page.evaluate("() => { window.KingStore.resetAll(); window.KingElea28.reset(); window.KingApp.__ui.view = 'today'; window.KingApp.render(); }")
+        page.wait_for_timeout(260)
+        r.check("v28 오늘 엘리아 배너", page.locator("#eaTodayBanner").count() == 1
+                and "엘리아 AI 튜터 & CEFR 8단계" in page.inner_text("#eaTodayBanner")
+                and "A0 Beginner" in page.inner_text("#eaTodayBanner"), page.inner_text("#eaTodayBanner"))
+        r.check("v28 엘리아 타일", page.locator(".feature-tile", has_text="엘리아 AI 튜터 & CEFR 8단계").count() == 1)
+        r.overflow("v28 오늘")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "90-v28-today.png"), full_page=True)
+        page.click("#eaTodayBanner")
+        page.wait_for_timeout(280)
+        r.check("v28 엘리아 허브", page.evaluate("() => window.KingApp.__ui.view") == "elea28"
+                and page.evaluate("() => window.KingElea28.debug().view") == "hub"
+                and page.locator("#eaLevelRoad .ea-level").count() == 8
+                and page.locator("#eaSteps .ea-step").count() == 5)
+        r.check("v28 허브 CEFR 8단계 A0~B1", "A0" in page.inner_text("#eaLevel-a0-beginner")
+                and "Beginner" in page.inner_text("#eaLevel-a0-beginner")
+                and "B1+" in page.inner_text("#eaLevel-b1-leader")
+                and "Leader" in page.inner_text("#eaLevel-b1-leader"))
+        r.overflow("v28 허브")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "91-v28-elea-hub.png"), full_page=True)
+        page.click("#eaLevel-a1-builder")
+        page.wait_for_timeout(200)
+        r.check("v28 단계 선택 저장", page.evaluate("() => window.KingStore.elea28.level()") == "a1-builder"
+                and "Builder" in page.inner_text("#eaLevelTitle"))
+        page.click("#eaLevel-a0-beginner")
+        page.wait_for_timeout(200)
+
+        # 어휘 → 6 / 6
+        page.click("#eaStep-vocab")
+        page.wait_for_timeout(240)
+        r.check("v28 어휘 화면 6단어", page.evaluate("() => window.KingElea28.debug().view") == "vocab"
+                and page.locator(".ea-vocab").count() == 6 and page.locator(".ea-vocab-btn").count() == 6)
+        for i in range(6):
+            page.locator(".ea-vocab-btn").nth(i).click()
+            page.wait_for_timeout(60)
+        r.check("v28 어휘 6 / 6 완료", "6 / 6" in page.inner_text("#eaVocabCount")
+                and page.locator("#eaVocabDone").count() == 1
+                and page.evaluate("() => window.KingStore.elea28.stats().vocab") == 6)
+        r.overflow("v28 어휘")
+        page.click("#eaVocabNext")
+        page.wait_for_timeout(280)
+
+        # 디지털 휴먼 튜터 — 아바타·입모양·눈깜빡임
+        r.check("v28 디지털 휴먼 튜터 진입", page.evaluate("() => window.KingElea28.debug().view") == "tutor"
+                and page.evaluate("() => window.KingElea28.debug().session.idx") == 0)
+        r.check("v28 아바타 SVG·입·눈·눈썹", page.locator("#eaAvatar").count() == 1
+                and page.get_attribute("#eaAvatar", "data-mouth") == "rest"
+                and page.get_attribute("#eaAvatar", "data-expression") == "idle"
+                and page.locator("#eaAvatar .ea-eye").count() == 2
+                and page.locator("#eaAvatar .ea-brow").count() == 2
+                and page.locator("#eaAvatar .ea-mouth").count() == 1)
+        r.check("v28 눈깜빡임 애니메이션", "ea-blink" in page.evaluate(
+            "() => getComputedStyle(document.querySelector('#eaAvatar .ea-eye')).animationName"))
+        # TTS 스텁: 발화가 0.9초 동안 이어지는 것처럼 만들어 입모양·표정을 검증합니다.
+        page.evaluate("""() => {
+          window.__ttsCalls = [];
+          window.SpeechSynthesisUtterance = function (t) { this.text = t; this.lang = ''; this.rate = 1; this.pitch = 1; };
+          var stub = {
+            cancel: function () {},
+            speak: function (u) { window.__ttsCalls.push(u.text); setTimeout(function () { if (u.onend) u.onend(); }, 900); },
+            getVoices: function () { return [{ lang: 'en-US', name: 'Test', localService: true }]; },
+            addEventListener: function () {}, onvoiceschanged: null
+          };
+          Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: stub });
+        }""")
+        page.click("#eaSpeakTutor")
+        page.wait_for_timeout(70)
+        st0 = page.evaluate("""() => {
+          const d = window.KingElea28.debug();
+          const a = document.getElementById('eaAvatar');
+          return { speaking: d.speaking, expr: a.getAttribute('data-expression'), cls: a.getAttribute('class') || '',
+                   tts: window.__ttsCalls.slice(),
+                   brow: getComputedStyle(document.querySelector('#eaAvatar .ea-brow-l')).transform };
+        }""")
+        mouths = []
+        for _ in range(9):
+            mouths.append(page.get_attribute("#eaAvatar", "data-mouth") or "")
+            page.wait_for_timeout(80)
+        r.check("v28 TTS 발화 → 입모양 실시간 움직임", st0["speaking"] is True and "is-speaking" in st0["cls"]
+                and st0["expr"] == "speaking" and len(set(mouths)) >= 2
+                and any(m in ("small", "wide", "round") for m in mouths),
+                "%s / %s" % (st0["speaking"], mouths))
+        r.check("v28 TTS 발화 → 표정(눈썹) 변화", st0["brow"].startswith("matrix"), st0["brow"])
+        r.check("v28 튜터 질문이 TTS로 전달됨", len(st0["tts"]) >= 1 and "What's your name" in st0["tts"][0], st0["tts"])
+        page.wait_for_timeout(900)
+        st1 = page.evaluate("() => { const d = window.KingElea28.debug(); const a = document.getElementById('eaAvatar'); return { speaking: d.speaking, mouth: a.getAttribute('data-mouth'), expr: a.getAttribute('data-expression') }; }")
+        r.check("v28 TTS 끝나면 입 닫힘·표정 복귀", st1["speaking"] is False and st1["mouth"] == "rest"
+                and st1["expr"] == "idle", st1)
+
+        # 힌트 칩 → 오답 → 교정 카드 → 다시 말하기 → 정답
+        page.click("#eaHintChip-0")
+        page.wait_for_timeout(140)
+        r.check("v28 힌트 칩이 입력창 채움", "My name is" in page.input_value("#eaReplyInput"),
+                page.input_value("#eaReplyInput"))
+        page.fill("#eaReplyInput", "I name is Minji")
+        page.click("#eaSend")
+        page.wait_for_timeout(220)
+        r.check("v28 오답 → 교정 카드(내 답 → 모범)", page.locator("#eaFbCard").count() == 1
+                and "I name is Minji" in page.inner_text("#eaFbWrong")
+                and "My name is Minji." in page.inner_text("#eaFbRight")
+                and page.locator("#eaRetry").count() == 1)
+        r.check("v28 교정 루프 — 힌트 칩·발음 팁", page.locator("#eaHintChips .ea-hint-chip").count() == 2
+                and page.locator("#eaPronList .ea-pron").count() == 1
+                and page.locator("#eaSpeakModel").count() == 1)
+        r.overflow("v28 튜터 교정")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "92-v28-tutor.png"), full_page=True)
+        page.click("#eaRetry")
+        page.wait_for_timeout(180)
+        r.check("v28 다시 말하기 → 입력 초기화", page.locator("#eaFbCard").count() == 0
+                and page.input_value("#eaReplyInput") == "")
+        page.fill("#eaReplyInput", "My name is Minji.")
+        page.click("#eaSend")
+        page.wait_for_timeout(220)
+        r.check("v28 정답 → 성공 카드·다음 질문", page.locator("#eaNextTurn").count() == 1
+                and "좋아요" in page.inner_text("#eaFbTitle")
+                and page.evaluate("() => window.KingStore.elea28.stats().speak") == 1)
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "93-v28-tutor-ok.png"), full_page=True)
+        page.click("#eaNextTurn")
+        page.wait_for_timeout(240)
+        r.check("v28 2번째 질문", page.inner_text("#eaTurnCount") == "턴 2 / 3")
+
+        # 내 목소리 녹음 → 내 녹음 다시 듣기 → 녹음으로 답 제출
+        page.click("#eaMicBtn")
+        page.wait_for_function("() => window.KingElea28.debug().rec.status === 'recording'", timeout=4000)
+        page.wait_for_timeout(700)
+        page.click("#eaMicBtn")
+        page.wait_for_function("() => window.KingElea28.debug().rec.status === 'ready'", timeout=5000)
+        rec = page.evaluate("() => window.KingElea28.debug().rec")
+        r.check("v28 MediaRecorder 내 목소리 녹음", rec["status"] == "ready" and rec["hasUrl"] is True
+                and rec["duration"] >= 400, rec)
+        r.check("v28 내 녹음 다시 듣기 버튼", page.locator("#eaRecPlay").count() == 1
+                and page.locator("#eaRecSubmit").count() == 1 and page.locator("#eaRecAgain").count() == 1)
+        page.click("#eaRecPlay")
+        page.wait_for_timeout(220)
+        rec2 = page.evaluate("() => window.KingElea28.debug().rec")
+        r.check("v28 내 녹음 다시 듣기 재생", rec2["played"] >= 1 and rec2["playedMode"] in ("audio", "fallback"), rec2)
+        page.click("#eaRecSubmit")
+        page.wait_for_timeout(240)
+        r.check("v28 녹음으로 답 제출 → 모범 문장 비교", page.locator("#eaNextTurn").count() == 1
+                and "녹음으로 답했어요" in page.inner_text("#eaFbTitle")
+                and page.evaluate("() => window.KingElea28.debug().fb.kind") == "spoken")
+        r.overflow("v28 튜터 녹음")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "94-v28-tutor-recorded.png"), full_page=True)
+        page.click("#eaNextTurn")
+        page.wait_for_timeout(240)
+        page.fill("#eaReplyInput", "I like apples.")
+        page.click("#eaSend")
+        page.wait_for_timeout(220)
+        page.click("#eaNextTurn")
+        page.wait_for_timeout(260)
+        r.check("v28 튜터 세션 완료", page.locator("#eaTutorDone").count() == 1
+                and page.evaluate("() => window.KingStore.elea28.stats().tutor.sessions") == 1
+                and page.evaluate("() => window.KingStore.elea28.stats().tutor.turns") == 3)
+        r.overflow("v28 튜터 완료")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "95-v28-tutor-done.png"), full_page=True)
+        page.click("#eaTutorNextStep")
+        page.wait_for_timeout(240)
+
+        # 문법 3문항
+        r.check("v28 문법 화면", page.evaluate("() => window.KingElea28.debug().view") == "grammar"
+                and page.locator(".ea-gram-q").count() == 3
+                and "am / is / are" in page.inner_text("#eaGramPoint"))
+        g_ans = page.evaluate("() => window.KING_ELEA28.levelById('a0-beginner').grammar.quiz.map(q => q.answer)")
+        page.click("#eaGramOpt-0-%d" % ((g_ans[0] + 1) % 4))
+        page.wait_for_timeout(120)
+        r.check("v28 문법 오답 → 다시 고르기", page.locator(".ea-gram-why.is-hint").count() == 1)
+        for qi, ans in enumerate(g_ans):
+            page.click("#eaGramOpt-%d-%d" % (qi, ans))
+            page.wait_for_timeout(110)
+        r.check("v28 문법 3문항 완료", page.locator("#eaGramDone").count() == 1
+                and page.evaluate("() => window.KingStore.elea28.progress('a0-beginner').grammar.done") is True)
+        r.overflow("v28 문법")
+        page.click("#eaGramNext")
+        page.wait_for_timeout(240)
+
+        # Mapping 독해
+        r.check("v28 Mapping 독해 화면", page.evaluate("() => window.KingElea28.debug().view") == "mapping"
+                and page.locator(".ea-map-field").count() == 5
+                and "Minji is a new student." in page.inner_text("#eaMapText"))
+        m_fields = page.evaluate("() => window.KING_ELEA28.levelById('a0-beginner').reading.fields.map(f => ({key: f.key, answer: f.answer}))")
+        page.click("#eaMapOpt-%s-%d" % (m_fields[0]["key"], (m_fields[0]["answer"] + 1) % 4))
+        page.wait_for_timeout(120)
+        r.check("v28 Mapping 오답 → 다시 읽기", page.locator(".ea-map-opt.is-wrong").count() == 1
+                and page.inner_text("#eaMapCount") == "0 / 5 카드")
+        for f in m_fields:
+            if f["key"] != m_fields[0]["key"]:
+                page.click("#eaMapOpt-%s-%d" % (f["key"], (f["answer"] + 1) % 4))
+                page.wait_for_timeout(70)
+            page.click("#eaMapOpt-%s-%d" % (f["key"], f["answer"]))
+            page.wait_for_timeout(110)
+        r.check("v28 Mapping 5카드 완료 — 마인드맵·구조화 표", page.inner_text("#eaMapCount") == "5 / 5 카드"
+                and page.locator("#eaMindMap").count() == 1 and page.locator("#eaMapTable").count() == 1
+                and page.locator(".ea-ms-branch").count() == 4
+                and page.locator(".ea-map-answer").count() == 5)
+        page.fill("#eaMapSummary", "Minji becomes happy after making a new friend.")
+        page.click("#eaMapSaveSummary")
+        page.wait_for_timeout(180)
+        r.check("v28 Mapping 한 줄 요약 저장", page.evaluate("() => window.KingElea28.debug().mapping.summary") == "Minji becomes happy after making a new friend.")
+        r.overflow("v28 Mapping")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "96-v28-mapping.png"), full_page=True)
+        page.click("#eaMapToWriting")
+        page.wait_for_timeout(240)
+
+        # Guided Writing
+        r.check("v28 Guided Writing 화면", page.evaluate("() => window.KingElea28.debug().view") == "writing"
+                and page.locator(".ea-wq").count() == 4 and page.locator(".ea-wchip").count() == 8)
+        for i in range(4):
+            page.locator(".ea-wchip[data-prompt='a0b-wp%d']" % (i + 1)).first.click()
+            page.wait_for_timeout(80)
+        r.check("v28 가이드 칩 → 입력창 반영", page.input_value("#eaWriteInput-0") == "My name is Minji."
+                and page.input_value("#eaWriteInput-2") == "I live in Seoul.")
+        page.click("#eaWriteBuild")
+        page.wait_for_timeout(240)
+        draft = page.inner_text("#eaWriteDraft")
+        r.check("v28 Guided Writing 초안 조립", draft == "My name is Minji. Also, I like apples. Next, I live in Seoul. Finally, I am happy today.", draft)
+        r.check("v28 Guided Writing 피드백 100점·체크 6/6", page.inner_text("#eaWriteScore") == "100점 · 18단어"
+                and page.locator(".ea-wf-check.is-ok").count() == 6
+                and page.evaluate("() => window.KingStore.elea28.progress('a0-beginner').writing.done") is True)
+        r.overflow("v28 Guided Writing")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "97-v28-writing.png"), full_page=True)
+        # A4 학습지 인쇄 뷰
+        page.click("#eaWritePrint")
+        page.wait_for_timeout(280)
+        r.check("v28 A4 Guided Writing 인쇄 뷰", page.evaluate("() => window.KingApp.__ui.view") == "elea28Print"
+                and page.evaluate("() => document.body.getAttribute('data-screen')") == "elea28Print"
+                and page.locator("#eaPaper1").count() == 1 and page.locator("#eaPaper2").count() == 1
+                and page.locator(".ea-paper-q").count() == 4 and page.locator(".ea-line").count() == 18,
+                "%d/%d" % (page.locator(".ea-paper-q").count(), page.locator(".ea-line").count()))
+        r.overflow("v28 A4 인쇄 뷰")
+        page.emulate_media(media="print")
+        page.wait_for_timeout(180)
+        st = {x["sel"]: x for x in print_state(page, ["#topbar", ".ea-print-nav", "#eaPaper1", "#eaPaper2"])}
+        r.check("v28 인쇄: 상단·버튼 숨김", st["#topbar"]["display"] == "none" and st[".ea-print-nav"]["display"] == "none",
+                st[".ea-print-nav"].get("display"))
+        r.check("v28 인쇄: 학습지 2장 보임", st["#eaPaper1"]["display"] != "none" and st["#eaPaper2"]["display"] != "none")
+        r.check("v28 인쇄: 2장 다음 페이지", st["#eaPaper2"]["breakBefore"] == "page", st["#eaPaper2"].get("breakBefore"))
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "98-v28-print.png"), full_page=True)
+        page.emulate_media(media="screen")
+        page.wait_for_timeout(160)
+        page.click("#eaPrintBack")
+        page.wait_for_timeout(260)
+        r.check("v28 인쇄 뷰 → 허브 복귀", page.evaluate("() => window.KingApp.__ui.view") == "elea28"
+                and page.evaluate("() => window.KingElea28.debug().view") == "hub")
+
+        # 월간 6대 영역 성장 리포트 & 보충 과제 자동 배정
+        page.click("#eaHubReport")
+        page.wait_for_timeout(280)
+        rep = page.evaluate("() => window.KingElea28.debug().report")
+        r.check("v28 성장 리포트 — SVG 레이더·막대", page.evaluate("() => window.KingElea28.debug().view") == "report"
+                and page.locator("#eaRadar svg").count() == 1 and page.locator("#eaRadar .ea-radar-poly").count() == 1
+                and page.locator("#eaRadar svg text").count() == 6 and page.locator("#eaRadar svg circle").count() == 6
+                and page.locator("#eaBars .ea-bar-fill").count() == 6 and page.locator(".ea-area-row").count() == 6)
+        low = page.evaluate("(s) => window.KING_ELEA28.lowestAreas(s, 2)", rep["scores"])
+        r.check("v28 성장 리포트 — 약점 1~2개 자동 판별·배정", 1 <= len(rep["weak"]) <= 2 and rep["weak"] == low
+                and len(rep["tasks"]) == len(rep["weak"])
+                and page.locator("#eaTaskList .ea-task").count() == len(rep["tasks"]), "%s %s" % (rep["weak"], rep["scores"]))
+        r.check("v28 성장 리포트 — 6대 영역 점수·집계", all(0 <= v <= 100 for v in rep["scores"].values())
+                and rep["scores"]["speaking"] > 0 and rep["scores"]["grammar"] > 0 and rep["scores"]["voca"] > 0
+                and rep["scores"]["reading"] > 0 and rep["scores"]["writing"] > 0, rep["scores"])
+        r.check("v28 성장 리포트 — 약점 영역 이름 표시", "점" in page.inner_text("#eaWeakNames")
+                and page.locator("#eaTaskGo-0").count() == 1)
+        r.overflow("v28 성장 리포트")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "99-v28-report.png"), full_page=True)
+
+        t0 = page.evaluate("() => window.KingStore.elea28.assigned().tasks[0]")
+        t0_full = page.evaluate("(t) => { const q = window.KING_ELEA28.buildTask(t.area, t.levelId); return { total: q.questions.length, questions: q.questions.map(function (x) { return { type: x.type, answer: (x.answer === undefined ? -1 : x.answer) }; }) }; }", t0)
+        act_before = page.evaluate("(a) => window.KingStore.get().elea28.activity[a]", t0["area"])
+        page.click("#eaTaskGo-0")
+        page.wait_for_timeout(260)
+        r.check("v28 보충 과제 클릭 한 번 진입", page.evaluate("() => window.KingElea28.debug().view") == "supplement"
+                and page.inner_text("#eaSupCount") == "1 / %d" % t0_full["total"], page.inner_text("#eaSupCount"))
+        for qi, q in enumerate(t0_full["questions"]):
+            if q["type"] == "speak":
+                page.click("#eaSupReveal")
+                page.wait_for_timeout(90)
+                page.click("#eaSupSaid")
+                page.wait_for_timeout(120)
+            else:
+                if page.locator("#eaSupListen").count() == 1 and qi == 0:
+                    page.click("#eaSupListen")
+                    page.wait_for_timeout(120)
+                wo = (q["answer"] + 1) % 4
+                page.click("#eaSupOpt-%d" % wo)
+                page.wait_for_timeout(110)
+                if qi == 0:
+                    r.check("v28 보충 과제 오답 → 안내·다음 잠김", page.locator("#eaSupFb.is-no").count() == 1
+                            and page.locator("#eaSupNext").is_disabled())
+                page.click("#eaSupOpt-%d" % q["answer"])
+                page.wait_for_timeout(120)
+            r.check("v28 보충 과제 %d번 답 피드백" % (qi + 1), page.locator("#eaSupFb.is-ok").count() == 1
+                    and page.locator("#eaSupNext").count() == 1)
+            page.click("#eaSupNext")
+            page.wait_for_timeout(160)
+        r.check("v28 보충 과제 완료 — 영역 활동 +15", page.locator("#eaSupDone").count() == 1
+                and "첫 시도 정답" in page.inner_text("#eaSupScore")
+                and page.evaluate("() => window.KingStore.elea28.stats().stats.supplements") == 1
+                and page.evaluate("(a) => window.KingStore.get().elea28.activity[a]", t0["area"]) == act_before + 15,
+                page.inner_text("#eaSupScore"))
+        r.overflow("v28 보충 완료")
+        if shots:
+            page.screenshot(path=os.path.join(SHOT_DIR, "100-v28-supplement.png"), full_page=True)
+        page.click("#eaSupToReport")
+        page.wait_for_timeout(260)
+        r.check("v28 보충 완료 → 리포트 완료 표시", page.locator(".ea-task-done").count() == 1
+                and page.inner_text("#eaStatTasks") == "1 / %d" % len(rep["tasks"])
+                and page.locator(".ea-task.is-done").count() == 1, page.inner_text("#eaStatTasks"))
+        r.overflow("v28 리포트 완료 후")
+        page.evaluate("() => { window.KingApp.__ui.view = 'today'; window.KingApp.render(); }")
+        page.wait_for_timeout(240)
+        r.check("v28 오늘 배너 진행률 갱신", "진행 100%" in page.inner_text("#eaTodayBanner"), page.inner_text("#eaTodayBanner"))
+        r.overflow("v28 오늘 복귀")
 
         page.wait_for_timeout(200)
         r.check("콘솔 에러 없음", not console_errors, console_errors[:3])

@@ -89,6 +89,17 @@
         srsOrder: [],
         stats: { sessions: 0, turns: 0, ok: 0, fixed: 0, ko: 0, quizRight: 0, quizWrong: 0 }
       },
+      elea28: {
+        level: "a0-beginner",
+        progress: {},
+        activity: { listening: 0, speaking: 0, reading: 0, writing: 0, voca: 0, grammar: 0 },
+        monthly: {},
+        history: [],
+        assigned: null,
+        baseline: null,
+        tutor: { sessions: 0, turns: 0, corrected: 0, spoken: 0 },
+        stats: { mappings: 0, writings: 0, supplements: 0 }
+      },
       createdAt: C.dateKey()
     };
   }
@@ -151,6 +162,7 @@
     st.noesegim = normalizeNoesegim(st.noesegim);
     st.speak26 = normalizeSpeak26(st.speak26);
     st.podo27 = normalizePodo27(st.podo27);
+    st.elea28 = normalizeElea28(st.elea28);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -3408,6 +3420,351 @@
     };
   }
 
+  /* ---------- v28 엘리아 팩 (ELEA) ---------- */
+  var ELEA_AREAS = ["listening", "speaking", "reading", "writing", "voca", "grammar"];
+  var ELEA_FALLBACK_LEVELS = ["a0-beginner", "a0-starter", "a1-explorer", "a1-builder", "a2-navigator", "a2-communicator", "b1-presenter", "b1-leader"];
+
+  function eleaValidLevel(id) {
+    var E = global.KING_ELEA28;
+    if (E && E.levelById) return !!E.levelById(id);
+    return ELEA_FALLBACK_LEVELS.indexOf(id) >= 0;
+  }
+  function eleaEmptyProg() {
+    return {
+      vocab: {},
+      speak: {},
+      grammar: { answers: {}, tries: 0, right: 0, done: false },
+      mapping: { fields: {}, summary: "", done: false },
+      writing: { answers: {}, draft: "", score: 0, done: false, at: null }
+    };
+  }
+  function normalizeEleaProg(raw) {
+    var out = eleaEmptyProg();
+    if (!isObj(raw)) return out;
+    if (isObj(raw.vocab)) {
+      Object.keys(raw.vocab).forEach(function (k) { if (raw.vocab[k] && str(k)) out.vocab[str(k)] = true; });
+    }
+    if (isObj(raw.speak)) {
+      Object.keys(raw.speak).forEach(function (k) {
+        var r = raw.speak[k];
+        if (!isObj(r) || !str(k)) return;
+        out.speak[str(k)] = {
+          done: !!r.done, corrected: !!r.corrected, spoken: !!r.spoken,
+          attempts: Math.max(0, Math.floor(Number(r.attempts) || 0))
+        };
+      });
+    }
+    if (isObj(raw.grammar)) {
+      if (isObj(raw.grammar.answers)) {
+        Object.keys(raw.grammar.answers).forEach(function (k) { if (raw.grammar.answers[k] && /^\d+$/.test(k)) out.grammar.answers[k] = true; });
+      }
+      out.grammar.tries = Math.max(0, Math.floor(Number(raw.grammar.tries) || 0));
+      out.grammar.right = Math.max(0, Math.floor(Number(raw.grammar.right) || 0));
+      out.grammar.done = !!raw.grammar.done;
+    }
+    if (isObj(raw.mapping)) {
+      if (isObj(raw.mapping.fields)) Object.keys(raw.mapping.fields).forEach(function (k) { if (raw.mapping.fields[k] && str(k)) out.mapping.fields[str(k)] = true; });
+      out.mapping.summary = str(raw.mapping.summary).slice(0, 300);
+      out.mapping.done = !!raw.mapping.done;
+    }
+    if (isObj(raw.writing)) {
+      if (isObj(raw.writing.answers)) {
+        Object.keys(raw.writing.answers).forEach(function (k) {
+          if (str(k)) out.writing.answers[str(k)] = str(raw.writing.answers[k]).slice(0, 400);
+        });
+      }
+      out.writing.draft = str(raw.writing.draft).slice(0, 2000);
+      out.writing.score = C.clamp(Math.floor(Number(raw.writing.score) || 0), 0, 100);
+      out.writing.done = !!raw.writing.done;
+      out.writing.at = /^\d{4}-\d{2}-\d{2}$/.test(str(raw.writing.at)) ? raw.writing.at : null;
+    }
+    return out;
+  }
+  function normalizeElea28(raw) {
+    var out = {
+      level: "a0-beginner",
+      progress: {},
+      activity: { listening: 0, speaking: 0, reading: 0, writing: 0, voca: 0, grammar: 0 },
+      monthly: {},
+      history: [],
+      assigned: null,
+      baseline: null,
+      tutor: { sessions: 0, turns: 0, corrected: 0, spoken: 0 },
+      stats: { mappings: 0, writings: 0, supplements: 0 }
+    };
+    if (!isObj(raw)) return out;
+    out.level = eleaValidLevel(str(raw.level)) ? str(raw.level) : out.level;
+    if (isObj(raw.progress)) {
+      Object.keys(raw.progress).forEach(function (lid) {
+        if (eleaValidLevel(lid) && isObj(raw.progress[lid])) out.progress[lid] = normalizeEleaProg(raw.progress[lid]);
+      });
+    }
+    if (isObj(raw.activity)) {
+      ELEA_AREAS.forEach(function (a) { out.activity[a] = Math.max(0, Math.floor(Number(raw.activity[a]) || 0)); });
+    }
+    if (isObj(raw.monthly)) {
+      Object.keys(raw.monthly).forEach(function (m) {
+        if (!/^\d{4}-\d{2}$/.test(m) || !isObj(raw.monthly[m])) return;
+        var rec = { areas: {}, days: {} };
+        ELEA_AREAS.forEach(function (a) { rec.areas[a] = Math.max(0, Math.floor(Number((raw.monthly[m].areas || {})[a]) || 0)); });
+        if (isObj(raw.monthly[m].days)) {
+          Object.keys(raw.monthly[m].days).forEach(function (k) {
+            var n = Math.floor(Number(raw.monthly[m].days[k]) || 0);
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && n > 0) rec.days[k] = Math.min(999, n);
+          });
+        }
+        out.monthly[m] = rec;
+      });
+    }
+    if (Array.isArray(raw.history)) {
+      out.history = raw.history.filter(isObj).slice(0, 300).map(function (h) {
+        return {
+          at: /^\d{4}-\d{2}-\d{2}$/.test(str(h.at)) ? str(h.at) : null,
+          area: ELEA_AREAS.indexOf(h.area) >= 0 ? h.area : "voca",
+          amount: Math.max(0, Math.floor(Number(h.amount) || 0)),
+          kind: str(h.kind).slice(0, 20)
+        };
+      });
+    }
+    if (isObj(raw.assigned) && /^\d{4}-\d{2}$/.test(str(raw.assigned.month))) {
+      var asg = { month: raw.assigned.month, at: /^\d{4}-\d{2}-\d{2}$/.test(str(raw.assigned.at)) ? raw.assigned.at : null, areas: [], tasks: [], done: {} };
+      if (Array.isArray(raw.assigned.areas)) raw.assigned.areas.forEach(function (a) { if (ELEA_AREAS.indexOf(a) >= 0 && asg.areas.indexOf(a) < 0) asg.areas.push(a); });
+      if (Array.isArray(raw.assigned.tasks)) {
+        raw.assigned.tasks.slice(0, 4).forEach(function (t) {
+          if (!isObj(t) || !str(t.id) || ELEA_AREAS.indexOf(t.area) < 0) return;
+          asg.tasks.push({ id: str(t.id), area: t.area, title: str(t.title).slice(0, 120), desc: str(t.desc).slice(0, 200), levelId: str(t.levelId) });
+        });
+      }
+      if (isObj(raw.assigned.done)) {
+        Object.keys(raw.assigned.done).forEach(function (k) {
+          var d = raw.assigned.done[k];
+          if (!isObj(d) || !str(k)) return;
+          asg.done[k] = { correct: Math.max(0, Math.floor(Number(d.correct) || 0)), total: Math.max(0, Math.floor(Number(d.total) || 0)), at: /^\d{4}-\d{2}-\d{2}$/.test(str(d.at)) ? d.at : null };
+        });
+      }
+      out.assigned = asg;
+    }
+    if (isObj(raw.baseline) && /^\d{4}-\d{2}$/.test(str(raw.baseline.month)) && isObj(raw.baseline.scores)) {
+      var bsc = {};
+      ELEA_AREAS.forEach(function (a) { bsc[a] = C.clamp(Math.floor(Number(raw.baseline.scores[a]) || 0), 0, 100); });
+      out.baseline = { month: raw.baseline.month, scores: bsc };
+    }
+    if (isObj(raw.tutor)) {
+      ["sessions", "turns", "corrected", "spoken"].forEach(function (k) { out.tutor[k] = Math.max(0, Math.floor(Number(raw.tutor[k]) || 0)); });
+    }
+    if (isObj(raw.stats)) {
+      ["mappings", "writings", "supplements"].forEach(function (k) { out.stats[k] = Math.max(0, Math.floor(Number(raw.stats[k]) || 0)); });
+    }
+    return out;
+  }
+
+  function em() { return get().elea28; }
+  function elLevel() { return em().level; }
+  function elSetLevel(id) {
+    var st = em();
+    st.level = eleaValidLevel(str(id)) ? str(id) : "a0-beginner";
+    save();
+    return st.level;
+  }
+  function elProg(levelId) {
+    var st = em();
+    var id = str(levelId) || st.level;
+    if (!isObj(st.progress[id])) st.progress[id] = eleaEmptyProg();
+    return st.progress[id];
+  }
+  function elProgress(levelId) {
+    var st = em();
+    var id = str(levelId) || st.level;
+    return isObj(st.progress[id]) ? st.progress[id] : eleaEmptyProg();
+  }
+  function elRecordActivity(area, amount, kind) {
+    if (ELEA_AREAS.indexOf(area) < 0) return;
+    var amt = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!amt) return;
+    var st = em();
+    st.activity[area] = Math.max(0, Math.floor(Number(st.activity[area]) || 0)) + amt;
+    var today = C.dateKey();
+    var month = today.slice(0, 7);
+    if (!isObj(st.monthly[month])) st.monthly[month] = { areas: {}, days: {} };
+    var m = st.monthly[month];
+    m.areas[area] = Math.max(0, Math.floor(Number(m.areas[area]) || 0)) + amt;
+    m.days[today] = Math.min(999, Math.max(0, Math.floor(Number(m.days[today]) || 0)) + 1);
+    st.history.unshift({ at: today, area: area, amount: amt, kind: str(kind).slice(0, 20) });
+    st.history = st.history.slice(0, 300);
+    save();
+  }
+  function elVocabMark(levelId, wordId) {
+    if (!str(wordId)) return { first: false, count: 0 };
+    var rec = elProg(levelId);
+    if (rec.vocab[wordId]) return { first: false, count: Object.keys(rec.vocab).length };
+    rec.vocab[wordId] = true;
+    elRecordActivity("voca", 4, "vocab");
+    save();
+    return { first: true, count: Object.keys(rec.vocab).length };
+  }
+  function elSpeak(levelId, turnId, result) {
+    var rec = elProg(levelId);
+    var cur = isObj(rec.speak[turnId]) ? rec.speak[turnId] : { done: false, corrected: false, spoken: false, attempts: 0 };
+    var first = !!(result && result.done && !cur.done);
+    if (result) {
+      if (result.done) cur.done = true;
+      if (result.corrected) cur.corrected = true;
+      if (result.spoken) cur.spoken = true;
+      cur.attempts = Math.max(cur.attempts, Math.max(0, Math.floor(Number(result.attempts) || 0)));
+    }
+    rec.speak[turnId] = cur;
+    if (first) elRecordActivity("speaking", cur.corrected ? 5 : 6, "tutor");
+    save();
+    return { first: first, rec: cur };
+  }
+  function elTutorSession(res) {
+    var st = em();
+    res = res || {};
+    st.tutor.sessions += 1;
+    st.tutor.turns += Math.max(0, Math.floor(Number(res.turns) || 0));
+    st.tutor.corrected += Math.max(0, Math.floor(Number(res.corrected) || 0));
+    st.tutor.spoken += Math.max(0, Math.floor(Number(res.spoken) || 0));
+    save();
+    return st.tutor;
+  }
+  function elGrammar(levelId, qIdx, ok, total) {
+    var rec = elProg(levelId);
+    rec.grammar.tries += 1;
+    var first = false;
+    if (ok) {
+      first = !rec.grammar.answers[qIdx];
+      rec.grammar.answers[qIdx] = true;
+      rec.grammar.right += 1;
+      var n = Object.keys(rec.grammar.answers).length;
+      var tot = Math.max(1, Math.floor(Number(total) || 1));
+      if (n >= tot) rec.grammar.done = true;
+      if (first) elRecordActivity("grammar", 4, "grammar");
+    }
+    save();
+    return { first: first, right: rec.grammar.right, tries: rec.grammar.tries, allDone: !!rec.grammar.done };
+  }
+  function elMapField(levelId, key, total) {
+    if (!str(key)) return { allDone: false, count: 0 };
+    var rec = elProg(levelId);
+    var first = !rec.mapping.fields[key];
+    rec.mapping.fields[key] = true;
+    var count = Object.keys(rec.mapping.fields).length;
+    var tot = Math.max(1, Math.floor(Number(total) || 1));
+    if (first) elRecordActivity("reading", 2, "mapping-field");
+    save();
+    return { allDone: count >= tot, first: first, count: count };
+  }
+  function elMapComplete(levelId) {
+    var rec = elProg(levelId);
+    if (rec.mapping.done) return { first: false };
+    rec.mapping.done = true;
+    var st = em();
+    st.stats.mappings += 1;
+    elRecordActivity("reading", 10, "mapping");
+    save();
+    return { first: true };
+  }
+  function elMappingSummary(levelId, text) {
+    var rec = elProg(levelId);
+    rec.mapping.summary = str(text).slice(0, 300);
+    save();
+    return rec.mapping.summary;
+  }
+  function elWriteSave(levelId, answers, draft, score) {
+    var rec = elProg(levelId);
+    var first = !rec.writing.done;
+    var clean = {};
+    if (isObj(answers)) {
+      Object.keys(answers).forEach(function (k) { clean[str(k)] = str(answers[k]).slice(0, 400); });
+    }
+    rec.writing = {
+      answers: clean,
+      draft: str(draft).slice(0, 2000),
+      score: C.clamp(Math.floor(Number(score) || 0), 0, 100),
+      done: true,
+      at: C.dateKey()
+    };
+    var st = em();
+    if (first) {
+      st.stats.writings += 1;
+      elRecordActivity("writing", 12, "writing");
+    }
+    save();
+    return { first: first };
+  }
+  function elAssign(month, areas, tasks) {
+    var st = em();
+    var m = str(month) || C.dateKey().slice(0, 7);
+    st.assigned = {
+      month: m,
+      at: C.dateKey(),
+      areas: (areas || []).filter(function (a) { return ELEA_AREAS.indexOf(a) >= 0; }).slice(0, 2),
+      tasks: (tasks || []).map(function (t) {
+        return { id: str(t.id), area: str(t.area), title: str(t.title).slice(0, 120), desc: str(t.desc).slice(0, 200), levelId: str(t.levelId) };
+      }),
+      done: {}
+    };
+    save();
+    return st.assigned;
+  }
+  function elAssigned() { return em().assigned; }
+  function elCompleteTask(taskId, correct, total, area) {
+    var st = em();
+    var asg = st.assigned;
+    if (!isObj(asg) || !str(taskId)) return { first: false };
+    var first = !asg.done[taskId];
+    var ar = ELEA_AREAS.indexOf(area) >= 0 ? area : null;
+    if (!ar && Array.isArray(asg.tasks)) {
+      asg.tasks.forEach(function (t) { if (t.id === taskId && ELEA_AREAS.indexOf(t.area) >= 0) ar = t.area; });
+    }
+    asg.done[taskId] = {
+      correct: Math.max(0, Math.floor(Number(correct) || 0)),
+      total: Math.max(0, Math.floor(Number(total) || 0)),
+      at: C.dateKey()
+    };
+    if (first) {
+      st.stats.supplements += 1;
+      if (ar) elRecordActivity(ar, 15, "supplement");
+    }
+    save();
+    return { first: first, area: ar };
+  }
+  function elBaseline(month, scores) {
+    var st = em();
+    var m = str(month) || C.dateKey().slice(0, 7);
+    function copy(src) {
+      var o = {};
+      ELEA_AREAS.forEach(function (a) { o[a] = C.clamp(Math.floor(Number(src && src[a]) || 0), 0, 100); });
+      return o;
+    }
+    if (st.baseline && st.baseline.month === m && isObj(st.baseline.scores)) return copy(st.baseline.scores);
+    var snap = copy(scores);
+    st.baseline = { month: m, scores: snap };
+    save();
+    return copy(snap);
+  }
+  function elStats() {
+    var st = em();
+    var vocab = 0, speak = 0, grammar = 0, mapping = 0, writing = 0;
+    Object.keys(st.progress).forEach(function (lid) {
+      var p = st.progress[lid] || {};
+      vocab += Object.keys(p.vocab || {}).length;
+      speak += Object.keys(p.speak || {}).filter(function (k) { return p.speak[k] && p.speak[k].done; }).length;
+      grammar += Object.keys((p.grammar && p.grammar.answers) || {}).length;
+      if (p.mapping && p.mapping.done) mapping += 1;
+      if (p.writing && p.writing.done) writing += 1;
+    });
+    return {
+      vocab: vocab, speak: speak, grammar: grammar, mapping: mapping, writing: writing,
+      tutor: { sessions: st.tutor.sessions, turns: st.tutor.turns, corrected: st.tutor.corrected, spoken: st.tutor.spoken },
+      stats: { mappings: st.stats.mappings, writings: st.stats.writings, supplements: st.stats.supplements },
+      activity: {
+        listening: st.activity.listening, speaking: st.activity.speaking, reading: st.activity.reading,
+        writing: st.activity.writing, voca: st.activity.voca, grammar: st.activity.grammar
+      }
+    };
+  }
+
   function resetAll() {
     var track = get().prefs.track;
     state = defaults();
@@ -3632,6 +3989,25 @@
       recordRefresher: spRefRecord,
       refDoneCount: spRefDoneCount,
       level: spLevel
+    },
+    elea28: {
+      level: elLevel,
+      setLevel: elSetLevel,
+      progress: elProgress,
+      vocabMark: elVocabMark,
+      speak: elSpeak,
+      tutorSession: elTutorSession,
+      grammar: elGrammar,
+      mapField: elMapField,
+      mapComplete: elMapComplete,
+      mappingSummary: elMappingSummary,
+      writeSave: elWriteSave,
+      assign: elAssign,
+      assigned: elAssigned,
+      completeTask: elCompleteTask,
+      baseline: elBaseline,
+      activity: elRecordActivity,
+      stats: elStats
     },
     podo27: {
       lang: poLang,

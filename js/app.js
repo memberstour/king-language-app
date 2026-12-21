@@ -559,6 +559,7 @@
 
     wrap.appendChild(speak26Banner());
     wrap.appendChild(podo27Banner());
+    wrap.appendChild(elea28Banner());
     wrap.appendChild(plannerRxCard());
     wrap.appendChild(outputBanner());
     if (L() === "en") wrap.appendChild(twoBodyBanner());
@@ -676,6 +677,7 @@
     featureGrid.appendChild(featureTile("speaker", "🧠 뇌새김 그림·파형", "그림 카드 " + NSG().CARDS.length + " · 동사×전치사 " + NSG().COMBOS_LIST.length, "purple", openNoesegim));
     featureGrid.appendChild(featureTile("bolt", "⚡ 스픽 집중 말하기", "오늘 " + S.speak26.counter().today + " / 100문장 · Lv." + S.speak26.level().level, "yellow", openSpeak26));
     featureGrid.appendChild(featureTile("speaker", "🍇 포도스피킹 더블팩", "일본어·영어 8강좌 · 완료 " + S.podo27.stats().sessions + "회", "purple", openPodo27));
+    featureGrid.appendChild(featureTile("star", "🌟 엘리아 AI 튜터 & CEFR 8단계", "CEFR 8단계 · 진행 " + elea28Pct() + "%", "yellow", openElea28));
     if (L() === "en") {
       featureGrid.appendChild(featureTile("pencil", "케쌤 5형식 영작", "완료 " + S.kessam.doneCount() + " / " + KS().items.length + "문장", "blue", openKessam));
       featureGrid.appendChild(featureTile("target", "영어인바디 진단", "9단계 · " + (S.two.last() ? S.two.last().step + "단계" : "진단 전"), "green", openTwoBody));
@@ -14017,6 +14019,74 @@
     }, 250);
   }
 
+  /* ---------- v28: 엘리아 팩 (AI 디지털 휴먼 튜터 & CEFR 8단계) ---------- */
+  function elea28Pct() {
+    var E = global.KING_ELEA28;
+    if (!E || !S.elea28) return 0;
+    var lv = E.levelById(S.elea28.level());
+    if (!lv) return 0;
+    return E.levelProgress(lv, S.elea28.progress(lv.id)).pct;
+  }
+
+  function openElea28() {
+    Speech.stop();
+    VoiceRec.stop();
+    if (global.KingElea28) global.KingElea28.openHub();
+    UI.view = "elea28";
+    render();
+  }
+
+  function elea28Banner() {
+    var E = global.KING_ELEA28;
+    var lv = E ? E.levelById(S.elea28.level()) : null;
+    var pct = elea28Pct();
+    return el("button", {
+      class: "sk-banner ea-banner" + (pct >= 100 ? " is-done" : ""), type: "button", id: "eaTodayBanner",
+      on: { click: openElea28 }
+    }, [
+      el("span", { class: "sk-banner-emoji", text: "🌟" }),
+      el("span", { class: "sk-banner-copy" }, [
+        el("b", { class: "sk-banner-title", text: "엘리아 AI 튜터 & CEFR 8단계" }),
+        el("span", { class: "sk-banner-sub", text: (lv ? lv.code + " " + lv.name + " · " + lv.theme + " · 진행 " + pct + "%" : "CEFR 8단계 · 디지털 휴먼 튜터") })
+      ]),
+      icon("chevron", "sk-banner-chev")
+    ]);
+  }
+
+  function eleaDeps() {
+    return {
+      speak: function (text, loc, rate) { return Speech.speak(text, loc, rate); },
+      speakCue: function (text, loc, rate, onEnd) { return Speech.speakCue(text, loc, rate, onEnd); },
+      stopSpeak: function () { Speech.stop(); },
+      toast: toast,
+      beep: beep,
+      confetti: confetti,
+      addXp: function (n) { S.addXp(n); },
+      print: printSheet,
+      openPrint: function () { UI.view = "elea28Print"; render(); },
+      goHome: function () { UI.view = "today"; render(); },
+      goHub: function () {
+        if (global.KingElea28) global.KingElea28.openHub();
+        UI.view = "elea28";
+        render();
+      }
+    };
+  }
+
+  function viewElea28() {
+    var wrap = el("div", { class: "view view-elea28" });
+    var E = global.KingElea28;
+    if (E && E.mount) E.mount(wrap, eleaDeps());
+    return wrap;
+  }
+
+  function viewElea28Print() {
+    var wrap = el("div", { class: "view view-elea28-print" });
+    var E = global.KingElea28;
+    if (E && E.mountPrint) E.mountPrint(wrap, eleaDeps());
+    return wrap;
+  }
+
   /* ---------- v27: 포도스피킹 더블팩 ---------- */
   function openPodo27() {
     Speech.stop();
@@ -15151,7 +15221,7 @@
       "sorituneListen", "sorituneBlock", "sorituneEar", "sheet", "sip", "sipResult", "roleplayTalk",
       "bizDrill", "bibleLearn", "kessamItem", "nodetourPrint", "speakupRun",
       "jeongijoReview", "jeongijoClinic", "noesegimMatch", "noesegimQuiz",
-      "speak26Drill", "speak26Custom", "speak26Quest", "speak26Refresh", "podo27Print"].indexOf(UI.view) >= 0;
+      "speak26Drill", "speak26Custom", "speak26Quest", "speak26Refresh", "podo27Print", "elea28Print"].indexOf(UI.view) >= 0;
   }
 
   function goTab(id) {
@@ -15249,6 +15319,9 @@
   /* ---------- 렌더 ---------- */
   function render() {
     if (!roots.main) return;
+    if (global.KingElea28 && UI.view !== "elea28" && UI.view !== "elea28Print" && global.KingElea28.stopAudio) {
+      try { global.KingElea28.stopAudio(); global.KingElea28.resetRec(); } catch (e) { /* noop */ }
+    }
     stopRecognize();
     var inLesson = UI.view === "lesson";
     if (document.body && document.body.classList) document.body.classList.toggle("in-lesson", inLesson);
@@ -15334,6 +15407,8 @@
     else if (UI.view === "speak26Refresh") node = viewSpeak26Refresh();
     else if (UI.view === "podo27") node = viewPodo27();
     else if (UI.view === "podo27Print") node = viewPodo27Print();
+    else if (UI.view === "elea28") node = viewElea28();
+    else if (UI.view === "elea28Print") node = viewElea28Print();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -15375,6 +15450,7 @@
       if (hash === "noesegim") UI.view = "noesegim";
       if (hash === "speak26") UI.view = "speak26";
       if (hash === "podo27") UI.view = "podo27";
+      if (hash === "elea28") UI.view = "elea28";
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {
@@ -15573,6 +15649,7 @@
     nsState: function () { return nsState(); },
     openSpeak26: openSpeak26,
     openPodo27: openPodo27,
+    openElea28: openElea28,
     skToggleSilent: skToggleSilent,
     skOpenDrill: skOpenDrill,
     skSetStage: skSetStage,

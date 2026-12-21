@@ -337,7 +337,10 @@
     store.addXp(1);
     check("어제 이어서 스트릭 +1", store.streakInfo().count === 6, store.streakInfo().count);
 
-    store.get().streak = { count: 4, best: 7, last: core.addDays(core.dateKey(), -3) };
+    // 주말은 연속 기록이 끊기지 않으므로, 주말만 낀 경우에는 하루 더 앞선 날로 시험합니다. (월요일 등)
+    var restDay = core.addDays(core.dateKey(), -3);
+    if (store.weekendGap && store.weekendGap(restDay, core.dateKey())) restDay = core.addDays(restDay, -1);
+    store.get().streak = { count: 4, best: 7, last: restDay };
     store.save();
     store.addXp(1);
     check("3일 쉬면 스트릭 1", store.streakInfo().count === 1, store.streakInfo().count);
@@ -4112,6 +4115,345 @@
     g.KingApp.render();
   }
 
+  /* ---------------- v28: 🌟 엘리아 팩 (ELEA English) 3종 ---------------- */
+  function v28Checks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var M = g.KING_ELEA28;
+    var P = g.KingElea28;
+    function setVal(id, val) {
+      var n = byId(id);
+      if (!n) return false;
+      n.value = val;
+      n.dispatch("input", { target: n });
+      return true;
+    }
+
+    // --- 1) CEFR 8단계 데이터 무결성 ---
+    check("엘리아 CEFR 8단계 로드맵", M.LEVELS.length === 8 && M.LEVELS.map(function (l) { return l.id; }).join(",") === "a0-beginner,a0-starter,a1-explorer,a1-builder,a2-navigator,a2-communicator,b1-presenter,b1-leader");
+    check("CEFR 8단계 코드 A0~B1", M.LEVELS.map(function (l) { return l.code; }).join(",") === "A0,A0+,A1,A1+,A2,A2+,B1,B1+");
+    check("CEFR 8단계 이름 Beginner~Leader", M.LEVELS.map(function (l) { return l.name; }).join(",") === "Beginner,Starter,Explorer,Builder,Navigator,Communicator,Presenter,Leader");
+    check("6대 영역 정의(듣기·말하기·읽기·쓰기·어휘·문법)", M.AREAS.map(function (a) { return a.id; }).join(",") === "listening,speaking,reading,writing,voca,grammar" && M.AREAS.map(function (a) { return a.ko; }).join(",") === "듣기,말하기,읽기,쓰기,어휘,문법");
+    var bad = 0, vocabN = 0, speakN = 0, gramN = 0, fieldN = 0, writeN = 0;
+    M.LEVELS.forEach(function (lv) {
+      if (!lv.theme || !lv.goal || !lv.cefr) bad += 1;
+      if (!lv.vocab || lv.vocab.length !== 6) bad += 1;
+      (lv.vocab || []).forEach(function (w) { vocabN += 1; if (!w.id || !w.en || !w.ko || !w.ex) bad += 1; });
+      if (!lv.speaking || lv.speaking.length !== 3) bad += 1;
+      (lv.speaking || []).forEach(function (t) {
+        speakN += 1;
+        if (!t.id || !t.tutor || !t.tutorKo || !t.promptKo || !t.model || !t.ko || !t.why) bad += 1;
+        if (!t.hints || t.hints.length < 2 || !t.accept || !t.accept.length || !t.traps || !t.traps.length || !t.pron || !t.pron.length) bad += 1;
+        (t.traps || []).forEach(function (tr) { if (!tr.wrong || !tr.right || !tr.why) bad += 1; });
+      });
+      if (!lv.grammar || !lv.grammar.point || !lv.grammar.explain || !lv.grammar.quiz || lv.grammar.quiz.length !== 3 || lv.grammar.examples.length < 2) bad += 1;
+      (lv.grammar.quiz || []).forEach(function (q) {
+        gramN += 1;
+        if (!q.q || !q.why || !q.options || q.options.length !== 4 || q.answer < 0 || q.answer > 3) bad += 1;
+      });
+      var rd = lv.reading || {};
+      if (!rd.title || !rd.text || rd.text.length < 80 || !rd.ko || !rd.fields || rd.fields.length !== 5) bad += 1;
+      var keys = (rd.fields || []).map(function (f) { return f.key; }).join(",");
+      if (keys !== "topic,cause,effect,detail1,detail2") bad += 1;
+      (rd.fields || []).forEach(function (f) {
+        fieldN += 1;
+        if (!f.label || !f.prompt || !f.note || !f.options || f.options.length !== 4 || f.answer < 0 || f.answer > 3) bad += 1;
+      });
+      var wr = lv.writing || {};
+      if (!wr.title || !wr.prompts || wr.prompts.length !== 4) bad += 1;
+      (wr.prompts || []).forEach(function (p) {
+        writeN += 1;
+        if (!p.id || !p.q || !p.chips || p.chips.length < 2 || !p.placeholder) bad += 1;
+      });
+    });
+    check("엘리아 8단계 콘텐츠 완결(단어 48·회화 24·문법 24·독해 40·작문 32)", bad === 0 && vocabN === 48 && speakN === 24 && gramN === 24 && fieldN === 40 && writeN === 32, "bad=" + bad + " " + vocabN + "/" + speakN + "/" + gramN + "/" + fieldN + "/" + writeN);
+
+    // --- 2) 순수 로직: 튜터 채점 · Mapping · Guided Writing · 조립 ---
+    var lv0 = M.LEVELS[0];
+    var turn1 = lv0.speaking[0];
+    var rOk = M.evaluateTurn(turn1, "My name is Minji.");
+    check("튜터 채점 — 모범 답변 ok", rOk.ok === true && rOk.kind === "ok" && rOk.title.indexOf("좋아요") >= 0);
+    var rTrap = M.evaluateTurn(turn1, "I name is Minji");
+    check("튜터 채점 — 자주 하는 실수 교정 카드", rTrap.ok === false && rTrap.kind === "fix" && rTrap.correction.right === "My name is Minji." && rTrap.correction.why.indexOf("My name is") >= 0);
+    var rKo = M.evaluateTurn(turn1, "내 이름은 민지야");
+    check("튜터 채점 — 한국어 답변 → 영어 교정", rKo.ok === false && rKo.kind === "ko" && rKo.correction.right === "My name is Minji." && rKo.hint.indexOf("My name is") >= 0);
+    var rEmpty = M.evaluateTurn(turn1, "   ");
+    check("튜터 채점 — 빈 답변 안내", rEmpty.ok === false && rEmpty.kind === "empty" && rEmpty.hints.length === 2);
+    var rWrong = M.evaluateTurn(turn1, "Minji is name");
+    check("튜터 채점 — 다른 답변 → 모범 문장 교정", rWrong.ok === false && rWrong.kind === "fix" && rWrong.correction.right === turn1.model);
+    var rClose = M.evaluateTurn(turn1, "My name is Minji");
+    check("튜터 채점 — 마침표 없는 거의 같은 답도 ok", rClose.ok === true);
+
+    var lv2 = M.levelById("a1-builder");
+    var pt = M.evaluateTurn(lv2.speaking[0], "I'd like a chicken salad, please.");
+    check("튜터 채점 — 축약 표현(I'd like) 허용", pt.ok === true);
+    var pt2 = M.evaluateTurn(lv2.speaking[0], "I like a chicken salad");
+    check("튜터 채점 — I like 오답을 주문 표현으로 교정", pt2.ok === false && pt2.correction.right.indexOf("I'd like") >= 0);
+
+    var f0 = lv0.reading.fields[1];
+    check("Mapping 채점 — 원인 카드 정답/오답", M.checkMappingField(f0, 0) === true && M.checkMappingField(f0, 1) === false);
+
+    var ans = {};
+    lv0.writing.prompts.forEach(function (p) { ans[p.id] = p.chips[0]; });
+    var draft = M.buildDraft(lv0, ans);
+    check("Guided Writing — 4답변 → 연결어 문단 조립", draft.sentences.length === 4 && draft.draft === "My name is Minji. Also, I like apples. Next, I live in Seoul. Finally, I am happy today.", draft.draft);
+    var fb = M.feedbackDraft(lv0, ans, draft);
+    check("Guided Writing — 만점 피드백(100점·체크 6/6)", fb.score === 100 && fb.checks.length === 6 && fb.checks.every(function (c) { return c.ok; }) && fb.words === 18, fb.score + "점/" + fb.words + "단어");
+    var ansKo = JSON.parse(JSON.stringify(ans));
+    ansKo[lv0.writing.prompts[3].id] = "오늘 기분이 좋아요";
+    var draftKo = M.buildDraft(lv0, ansKo);
+    var fbKo = M.feedbackDraft(lv0, ansKo, draftKo);
+    check("Guided Writing — 한국어 답은 초안에서 빼고 피드백", draftKo.sentences.length === 3 && draftKo.korean.length === 1 && fbKo.checks.filter(function (c) { return !c.ok; }).length >= 2 && fbKo.score < 100, fbKo.score);
+    var ansEmpty = {};
+    var fbEmpty = M.feedbackDraft(lv0, ansEmpty);
+    check("Guided Writing — 빈 답변 피드백", fbEmpty.score === 0 && fbEmpty.draft === "" && fbEmpty.tips.length === 6);
+
+    var lp0 = M.levelProgress(lv0, {});
+    check("단계 진도 — 빈 기록 0%·5단계", lp0.pct === 0 && lp0.totalSteps === 5 && lp0.doneSteps === 0 && lp0.steps.length === 5);
+
+    // --- 6대 영역 점수 집계 (localStorage 학습 기록 기반) ---
+    var zero = M.areaScores({});
+    check("6대 영역 — 빈 기록은 모두 0점", M.AREAS.every(function (a) { return zero[a.id] === 0; }));
+    var fake = {
+      soritune: { ear: { best: 80, tries: 3 } },
+      library: { b1: { done: true }, b2: { done: true } },
+      dict: { d1: { best: 70, tries: 2 } },
+      podo27: { stats: { ok: 4, fixed: 2 } },
+      speak26: { totalSpoken: 50 },
+      roleplay: { runs: { s1: { done: true }, s2: { done: true } } },
+      tutor: { turns: 10 },
+      ringle: { briefs: { x1: { done: true } } },
+      output: { topics: { t1: { done: true }, t2: { done: true } } },
+      chosen: { essays: [{ text: "a" }] },
+      kessam: { items: { k1: { done: true }, k2: { done: true } } },
+      words: { mastered: { "en-1": true, "en-2": true, "en-3": true } },
+      noesegim: { cards: { seen: { c1: true, c2: true } } },
+      grammar: { items: { g1: { done: true } } },
+      two: { last: { pct: 60, step: 5 } },
+      elea28: {
+        progress: { "a0-beginner": { vocab: { w1: true, w2: true }, speak: { t1: { done: true } }, grammar: { answers: { 0: true, 1: true } }, mapping: { done: true, fields: {} }, writing: { done: true, draft: "x" } } },
+        activity: { listening: 10, speaking: 20, reading: 10, writing: 10, voca: 10, grammar: 4 }
+      }
+    };
+    var sc = M.areaScores(fake);
+    check("6대 영역 — 기록에서 0~100점 집계", M.AREAS.every(function (a) { return sc[a.id] > 0 && sc[a.id] <= 100; }) && sc.speaking > 0 && sc.grammar > 0, JSON.stringify(sc));
+    var weakFake = {
+      elea28: { progress: {}, activity: { listening: 40, speaking: 40, reading: 40, writing: 40, voca: 40, grammar: 0 } }
+    };
+    var scWeak = M.areaScores(weakFake);
+    var low = M.lowestAreas(scWeak, 2);
+    check("약점 1~2개 영역 자동 판별 — 문법이 가장 낮음", low[0] === "grammar" && low.length >= 1 && low.length <= 2 && low.indexOf("listening") >= 0, low.join(",") + " " + JSON.stringify(scWeak));
+    var lowZero = M.lowestAreas(M.areaScores({}), 2);
+    check("빈 기록 약점 — 듣기·말하기 2개", lowZero.join(",") === "listening,speaking");
+    var lowOne = M.lowestAreas({ listening: 90, speaking: 95, reading: 92, writing: 88, voca: 91, grammar: 40 }, 2);
+    check("한 영역만 낮으면 1개만 배정", lowOne.length === 1 && lowOne[0] === "grammar");
+
+    // --- 맞춤 보충 과제 생성 ---
+    var tGrammar = M.buildTask("grammar", "a0-beginner");
+    check("보충 과제 — 문법 3문제 4지선다", tGrammar.area === "grammar" && tGrammar.questions.length === 3 && tGrammar.questions.every(function (q) { return q.options.length === 4 && q.answer >= 0 && q.answer < 4 && q.note; }));
+    var tListen = M.buildTask("listening", "a0-beginner");
+    check("보충 과제 — 듣기 3문제(소리 포함)", tListen.questions.length === 3 && tListen.questions.every(function (q) { return !!q.speak && q.options.length === 4; }));
+    var tSpeak = M.buildTask("speaking", "a0-beginner");
+    check("보충 과제 — 말하기 3문장(따라 말하기)", tSpeak.questions.length === 3 && tSpeak.questions.every(function (q) { return q.type === "speak" && !!q.model && !!q.hint; }));
+    var tVoca = M.buildTask("voca", "a0-beginner");
+    var tRead = M.buildTask("reading", "a0-beginner");
+    var tWrite = M.buildTask("writing", "a0-beginner");
+    check("보충 과제 — 어휘 4 · 읽기 3 · 쓰기 3문제", tVoca.questions.length === 4 && tRead.questions.length === 3 && tWrite.questions.length === 3 && [tVoca, tRead, tWrite].every(function (t) { return t.questions.every(function (q) { return q.options.length === 4 && q.answer >= 0 && q.answer < 4; }); }));
+    var supAll = M.buildSupplement(["grammar", "listening"], "a0-beginner");
+    check("보충 과제 묶음 — 약점 2영역", supAll.length === 2 && supAll[0].area === "grammar" && supAll[1].area === "listening");
+
+    // --- SVG 차트 ---
+    var radar = M.radarSvg(sc);
+    check("SVG 레이더 차트 — 6축·폴리곤", radar.indexOf("<svg") >= 0 && radar.indexOf("ea-radar-poly") >= 0 && (radar.match(/<text /g) || []).length === 6 && (radar.match(/<circle /g) || []).length === 6);
+    var bars = M.barsSvg(sc);
+    check("SVG 막대 그래프 — 6개 막대", bars.indexOf("<svg") >= 0 && (bars.match(/class="ea-bar-fill"/g) || []).length === 6 && bars.indexOf('data-area="grammar"') >= 0);
+    var ms = M.monthlySummary({ daily: { "2026-12-01": 30, "2026-12-19": 50, "2026-11-30": 99 }, elea28: { monthly: { "2026-12": { areas: { speaking: 10 }, days: { "2026-12-01": 2, "2026-12-19": 3 } } } } }, "2026-12");
+    check("월간 요약 — 학습 일수·XP 집계", ms.days === 2 && ms.xp === 80 && ms.areas.speaking === 10 && ms.areas.grammar === 0);
+
+    // --- 3) 화면 흐름 ---
+    store.resetAll();
+    P.reset();
+    ui.view = "today";
+    g.KingApp.render();
+    check("v28 오늘 화면 엘리아 배너", !!byId("eaTodayBanner") && txt(byId("eaTodayBanner")).indexOf("엘리아 AI 튜터 & CEFR 8단계") >= 0 && txt(byId("eaTodayBanner")).indexOf("A0 Beginner") >= 0, txt(byId("eaTodayBanner")));
+    check("v28 더 배우기 엘리아 타일", collect(ids.main).filter(function (n) { return n.className && n.className.indexOf("feature-tile") >= 0 && txt(n).indexOf("엘리아 AI 튜터 & CEFR 8단계") >= 0; }).length === 1);
+
+    clickNode(byId("eaTodayBanner"), "엘리아 배너");
+    check("엘리아 허브 열림", ui.view === "elea28" && P.debug().view === "hub" && !!byId("eaHero") && !!byId("eaLevelRoad"));
+    check("허브 — CEFR 8단계 레벨 버튼 8개", byClass("ea-level").length === 8 && !!byId("eaLevel-a0-beginner") && !!byId("eaLevel-b1-leader"));
+    check("허브 — 연계 5단계 세트 버튼", ["vocab", "tutor", "grammar", "mapping", "writing"].every(function (s) { return !!byId("eaStep-" + s); }) && byClass("ea-step").length === 5);
+    clickNode(byId("eaLevel-a1-builder"), "A1+ Builder 선택");
+    check("허브 — 단계 선택 저장·허브 갱신", store.elea28.level() === "a1-builder" && txt(byId("eaLevelTitle")).indexOf("Builder") >= 0 && txt(byId("eaHeroLevel")) === "A1+ Builder");
+    clickNode(byId("eaLevel-a0-beginner"), "A0 Beginner로 복귀");
+    check("허브 — A0 Beginner 복귀", store.elea28.level() === "a0-beginner" && txt(byId("eaLevelTitle")).indexOf("Beginner") >= 0);
+
+    // 빈 기록 상태에서 리포트 → 약점 2개 자동 배정
+    clickNode(byId("eaHubReport"), "월간 리포트 열기");
+    check("리포트 — 빈 기록 약점 듣기·말하기 자동 배정", P.debug().view === "report" && P.debug().report.weak.join(",") === "listening,speaking" && P.debug().report.tasks.length === 2 && byClass("ea-task").length === 2, P.debug().report.weak.join(","));
+    check("리포트 — SVG 레이더·막대 렌더", byId("eaRadar").innerHTML.indexOf("ea-radar-poly") >= 0 && (byId("eaBars").innerHTML.match(/ea-bar-fill/g) || []).length === 6 && byClass("ea-area-row").length === 6);
+    check("리포트 — 자동 배정 과제에 바로 풀기 버튼", !!byId("eaTaskGo-0") && !!byId("eaTaskGo-1"));
+    clickNode(byId("eaReportToHub"), "리포트에서 허브로");
+    check("리포트 → 허브 복귀", P.debug().view === "hub");
+
+    // 어휘 6개
+    clickNode(byId("eaStep-vocab"), "어휘 열기");
+    check("어휘 화면 — 6단어", P.debug().view === "vocab" && byClass("ea-vocab").length === 6 && byClass("ea-vocab-btn").length === 6);
+    byClass("ea-vocab-btn").slice().forEach(function (b) { b.click(); });
+    check("어휘 6 / 6 완료·진도 반영", txt(byId("eaVocabCount")) === "6 / 6 외웠어요" && !!byId("eaVocabDone") && P.debug().progress.vocab.done === 6 && store.elea28.stats().vocab === 6 && store.get().elea28.activity.voca === 24, store.get().elea28.activity.voca);
+    clickNode(byId("eaVocabNext"), "어휘 → 튜터");
+    check("어휘 완료 → AI 튜터 진입", ui.view === "elea28" && P.debug().view === "tutor" && P.debug().session.idx === 0);
+
+    // 디지털 휴먼 튜터
+    var avNode = byId("eaAvatarWrap");
+    var avHtml = avNode ? avNode.innerHTML : "";
+    check("튜터 — 디지털 휴먼 아바타 SVG", !!avNode && avHtml.indexOf('id="eaAvatar"') >= 0 && avHtml.indexOf('data-mouth="rest"') >= 0 && avHtml.indexOf('data-expression="idle"') >= 0 && (avHtml.match(/class="ea-eye /g) || []).length === 2 && (avHtml.match(/class="ea-brow /g) || []).length === 2 && (avHtml.match(/class="ea-mouth"/g) || []).length === 1 && avHtml.indexOf("ea-sound") >= 0, avHtml.length);
+    check("튜터 — 입모양 순환 6단계·눈깜빡임 클래스", M.mouthCycle.length === 6 && M.mouthCycle.indexOf("wide") >= 0 && byId("eaHuman") && txt(byId("eaTurnCount")) === "턴 1 / 3");
+    check("튜터 — 질문 말풍선·한국어 뜻·힌트 칩", txt(byId("eaTutorText")) === turn1.tutor && txt(byId("eaTutorKo")) === turn1.tutorKo && byClass("ea-hint-chip").length === 2 && !!byId("eaSpeakTutor") && !!byId("eaSpeakSlow"));
+    // 힌트 칩 → 입력창 채우기
+    clickNode(byId("eaHintChip-0"), "힌트 칩 1");
+    check("튜터 — 힌트 칩이 입력창에 문장 시작 채움", (byId("eaReplyInput").getAttribute("value") || "").indexOf("My name is") >= 0, byId("eaReplyInput").getAttribute("value"));
+    // 녹음 미지원 환경 폴백 (quickjs)
+    clickNode(byId("eaMicBtn"), "녹음 버튼");
+    check("튜터 — 녹음 미지원 폴백 안내", P.debug().rec.status === "unsupported" && !!byId("eaRecFallback") && !!byId("eaRecFallbackSpeak"), P.debug().rec.status);
+    clickNode(byId("eaRecFallbackSpeak"), "폴백 모범 발음 듣기");
+    // 오답 → 교정 카드 + 힌트 칩 + 발음 팁
+    setVal("eaReplyInput", "I name is Minji");
+    clickNode(byId("eaSend"), "오답 보내기");
+    check("튜터 — 오답 → 교정 카드(내 답 → 모범)", P.debug().fb && P.debug().fb.ok === false && P.debug().fb.kind === "fix" && !!byId("eaFbCard") && txt(byId("eaFbWrong")).indexOf("I name is Minji") >= 0 && txt(byId("eaFbRight")).indexOf("My name is Minji.") >= 0 && txt(byId("eaFbWhy")).indexOf("My name is") >= 0);
+    check("튜터 — 교정 루프에 힌트 칩·발음 팁·다시 말하기", byClass("ea-hint-chip").length === 2 && byClass("ea-pron").length === 1 && !!byId("eaRetry") && !!byId("eaSpeakModel") && P.debug().session.attempts === 1);
+    clickNode(byId("eaRetry"), "다시 말해 보기");
+    check("튜터 — 다시 말하기 → 입력창 초기화", P.debug().fb === null && byId("eaFbCard") === null && byId("eaReplyInput") !== null);
+    // 정답 → 성공 카드 → 다음 질문
+    setVal("eaReplyInput", "My name is Minji.");
+    clickNode(byId("eaSend"), "정답 보내기");
+    check("튜터 — 정답 → 성공 카드·다음 질문 버튼", P.debug().fb.ok === true && txt(byId("eaFbTitle")).indexOf("좋아요") >= 0 && !!byId("eaNextTurn") && P.debug().progress.speaking.done === 1 && store.elea28.progress("a0-beginner").speak["a0b-t1"].corrected === true, JSON.stringify(P.debug().fb.title));
+    clickNode(byId("eaNextTurn"), "다음 질문");
+    check("튜터 — 2번째 질문으로 이동", P.debug().session.idx === 1 && txt(byId("eaTurnCount")) === "턴 2 / 3" && txt(byId("eaTutorText")) === lv0.speaking[1].tutor);
+    // 한국어 답 → 영어 교정 → 다시 말해 정답
+    setVal("eaReplyInput", "잘 지내 고마워");
+    clickNode(byId("eaSend"), "한국어 답변");
+    check("튜터 — 한국어 답변 → 영어 교정 카드", P.debug().fb.kind === "ko" && txt(byId("eaFbRight")).indexOf("I'm fine, thank you.") >= 0);
+    clickNode(byId("eaRetry"), "다시 말하기");
+    setVal("eaReplyInput", "I'm fine, thank you.");
+    clickNode(byId("eaSend"), "정답 보내기");
+    check("튜터 — 재시도 정답 → 교정 완료 기록", P.debug().fb.ok === true && store.elea28.progress("a0-beginner").speak["a0b-t2"].done === true && store.elea28.progress("a0-beginner").speak["a0b-t2"].corrected === true);
+    clickNode(byId("eaNextTurn"), "다음 질문");
+    setVal("eaReplyInput", "I like apples.");
+    clickNode(byId("eaSend"), "정답 보내기");
+    check("튜터 — 마지막 턴 → 세션 마치기 버튼", txt(byId("eaNextTurn")).indexOf("세션 마치기") >= 0);
+    clickNode(byId("eaNextTurn"), "세션 마치기");
+    check("튜터 — 세션 완료 화면·통계", !!byId("eaTutorDone") && P.debug().session.finished === true && store.elea28.stats().tutor.sessions === 1 && store.elea28.stats().tutor.turns === 3 && store.elea28.stats().tutor.corrected === 2 && P.debug().progress.speaking.complete === true, JSON.stringify(store.elea28.stats().tutor));
+    clickNode(byId("eaTutorNextStep"), "문법으로 이동");
+    check("튜터 완료 → 문법 화면", P.debug().view === "grammar");
+
+    // 문법 3문항
+    check("문법 화면 — 포인트·예문·3문항", !!byId("eaGramPoint") && txt(byId("eaGramPoint")).indexOf("am / is / are") >= 0 && byClass("ea-gram-q").length === 3 && byClass("ea-ex-line").length === 3);
+    // 1번: 오답 → 힌트 후 정답
+    var q0 = lv0.grammar.quiz[0];
+    var wrongOpt0 = (q0.answer + 1) % 4;
+    clickNode(byId("eaGramOpt-0-" + wrongOpt0), "문법 1번 오답");
+    check("문법 — 오답 시 다시 고르기 안내", byClass("ea-gram-why").length === 1 && byId("eaGramOpt-0-" + q0.answer).className.indexOf("is-right") < 0);
+    clickNode(byId("eaGramOpt-0-" + q0.answer), "문법 1번 정답");
+    check("문법 — 1번 정답 처리", byId("eaGramOpt-0-" + q0.answer).className.indexOf("is-right") >= 0 && store.elea28.progress("a0-beginner").grammar.answers["0"] === true);
+    var q1 = lv0.grammar.quiz[1];
+    clickNode(byId("eaGramOpt-1-" + q1.answer), "문법 2번 정답");
+    var q2 = lv0.grammar.quiz[2];
+    clickNode(byId("eaGramOpt-2-" + q2.answer), "문법 3번 정답");
+    check("문법 — 3문항 완료", !!byId("eaGramDone") && store.elea28.progress("a0-beginner").grammar.done === true && store.elea28.stats().grammar === 3 && txt(byId("eaGramCount")) === "3 / 3 풀었어요");
+    clickNode(byId("eaGramNext"), "Mapping 독해로 이동");
+    check("문법 완료 → Mapping 독해", P.debug().view === "mapping");
+
+    // Mapping 독해
+    check("Mapping 독해 — 지문·5카드", !!byId("eaMapText") && txt(byId("eaMapText")).indexOf("Minji is a new student.") >= 0 && byClass("ea-map-field").length === 5 && txt(byId("eaMapCount")) === "0 / 5 카드");
+    clickNode(byId("eaMapSpeak"), "지문 듣기");
+    var f0 = lv0.reading.fields[0];
+    clickNode(byId("eaMapOpt-topic-" + ((f0.answer + 1) % 4)), "주제 카드 오답");
+    check("Mapping — 오답 카드 표시·다시 고르기", byClass("ea-map-opt").filter(function (n) { return n.className.indexOf("is-wrong") >= 0; }).length === 1 && byId("eaMapCount").textContent === "0 / 5 카드" && txt(byId("eaMapFields")).indexOf("다시 지문을") >= 0);
+    lv0.reading.fields.forEach(function (f) {
+      clickNode(byId("eaMapOpt-" + f.key + "-" + ((f.answer + 1) % 4)), f.label + " 오답");
+      clickNode(byId("eaMapOpt-" + f.key + "-" + f.answer), f.label + " 정답");
+    });
+    check("Mapping — 5카드 완료·마인드맵·구조화 표", txt(byId("eaMapCount")) === "5 / 5 카드" && !!byId("eaMindMap") && !!byId("eaMapTable") && byClass("ea-map-answer").length === 5 && byClass("ea-ms-branch").length === 4 && P.debug().mapping.complete === true && store.elea28.stats().stats.mappings === 1, JSON.stringify(P.debug().mapping));
+    setVal("eaMapSummary", "Minji becomes happy after making a new friend.");
+    clickNode(byId("eaMapSaveSummary"), "한 줄 요약 저장");
+    check("Mapping — 한 줄 요약 저장", P.debug().mapping.summary === "Minji becomes happy after making a new friend.");
+    clickNode(byId("eaMapToWriting"), "Guided Writing 이동");
+    check("Mapping → Guided Writing", P.debug().view === "writing");
+
+    // Guided Writing
+    check("Guided Writing — 가이드 질문 4개", byClass("ea-wq").length === 4 && byClass("ea-wchip").length === 8 && !!byId("eaWriteInput-0") && !!byId("eaWriteInput-3"));
+    lv0.writing.prompts.forEach(function (p, i) {
+      var chips = byClass("ea-wchip").filter(function (n) { return n.getAttribute("data-prompt") === p.id; });
+      clickNode(chips[0], "가이드 칩 " + (i + 1));
+    });
+    check("Guided Writing — 칩 선택이 입력창에 반영", byId("eaWriteInput-0").getAttribute("value") === "My name is Minji." && byId("eaWriteInput-2").getAttribute("value") === "I live in Seoul.");
+    clickNode(byId("eaWriteBuild"), "문단 조립 & 피드백");
+    check("Guided Writing — 문단 초안 조립", txt(byId("eaWriteDraft")) === "My name is Minji. Also, I like apples. Next, I live in Seoul. Finally, I am happy today." && txt(byId("eaWriteScore")) === "100점 · 18단어", txt(byId("eaWriteDraft")));
+    check("Guided Writing — 체크리스트 6개 통과·저장", byClass("ea-wf-check").length === 6 && byClass("ea-wf-check").filter(function (n) { return n.className.indexOf("is-ok") >= 0; }).length === 6 && store.elea28.progress("a0-beginner").writing.done === true && store.elea28.stats().stats.writings === 1, byClass("ea-wf-check").length);
+    // 한국어 입력은 초안에서 제외되고 피드백
+    setVal("eaWriteInput-3", "오늘 기분이 좋아요");
+    clickNode(byId("eaWriteBuild"), "한국어 답으로 다시 조립");
+    check("Guided Writing — 한국어 답은 초안에서 제외·피드백", txt(byId("eaWriteDraft")).indexOf("오늘 기분") < 0 && txt(byId("eaWriteDraft")).indexOf("Finally") < 0 && byClass("ea-wf-check").filter(function (n) { return n.className.indexOf("is-no") >= 0; }).length >= 2 && !!byId("eaWriteTips"));
+    // 다시 영어로 복원
+    clickNode(byClass("ea-wchip").filter(function (n) { return n.getAttribute("data-prompt") === lv0.writing.prompts[3].id; })[0], "4번 칩 복원");
+    clickNode(byId("eaWriteBuild"), "문단 다시 조립");
+    check("Guided Writing — 복원 후 다시 100점", txt(byId("eaWriteScore")) === "100점 · 18단어" && P.debug().progress.writing.complete === true);
+    // A4 학습지 인쇄 뷰
+    clickNode(byId("eaWritePrint"), "A4 학습지 인쇄");
+    check("A4 Guided Writing 인쇄 뷰", ui.view === "elea28Print" && !!byId("eaPaper1") && !!byId("eaPaper2") && byClass("ea-paper-q").length === 4 && byClass("ea-line").length === 18 && !!byId("eaPrintDo") && !!byId("eaPrintBack"), byClass("ea-line").length);
+    check("A4 학습지 — 낱말 은행·Self-check·모범 예시", txt(byId("eaPaper1")).indexOf("낱말 은행") >= 0 && txt(byId("eaPaper2")).indexOf("Self-check") >= 0 && txt(byId("eaPaper2")).indexOf("My name is Minji. Also, I like apples.") >= 0);
+    clickNode(byId("eaPrintBack"), "인쇄 뷰에서 허브 복귀");
+    check("인쇄 뷰 → 허브 복귀", ui.view === "elea28" && P.debug().view === "hub");
+
+    // --- 월간 리포트 & 보충 과제 ---
+    clickNode(byId("eaHubReport"), "성장 리포트 열기");
+    var rep = P.debug().report;
+    check("성장 리포트 — 6대 영역 점수·성장(기준선 대비)", rep && M.AREAS.every(function (a) { return typeof rep.scores[a.id] === "number"; }) && rep.scores.speaking > rep.base.speaking && rep.scores.voca > rep.base.voca && rep.scores.grammar > rep.base.grammar, JSON.stringify(rep && rep.scores));
+    check("성장 리포트 — 막대 폭이 점수와 비례", byId("eaBars").innerHTML.indexOf('data-area="speaking"') >= 0 && Number((byId("eaBars").innerHTML.match(/data-area="speaking" x="52" y="\d+" width="(\d+)"/) || [0, 0])[1]) > 0);
+    // 다시 배정 → 현재 가장 낮은 영역 1~2개
+    clickNode(byId("eaReassign"), "보충 과제 다시 배정");
+    var rep2 = P.debug().report;
+    check("성장 리포트 — 약점 영역 자동 재판별", rep2.weak.join(",") === M.lowestAreas(rep2.scores, 2).join(",") && rep2.tasks.length === rep2.weak.length && txt(byId("eaWeakNames")).length > 0, rep2.weak.join(",") + " / " + JSON.stringify(rep2.scores));
+    // 1번 보충 과제 바로 풀기
+    var taskIdx = 0;
+    var taskSlim = store.elea28.assigned().tasks[taskIdx];
+    var taskFull = M.buildTask(taskSlim.area, taskSlim.levelId);
+    var beforeAct = store.get().elea28.activity[taskSlim.area];
+    clickNode(byId("eaTaskGo-" + taskIdx), "보충 과제 바로 풀기");
+    check("보충 과제 — 클릭 한 번으로 진입", P.debug().view === "supplement" && P.debug().sup && P.debug().sup.taskId === taskSlim.id && txt(byId("eaSupCount")) === "1 / " + taskFull.questions.length, txt(byId("eaSupCount")));
+    var guard = 0;
+    while (!P.debug().sup.done && guard < 12) {
+      guard += 1;
+      var sp = P.debug().sup;
+      var q = taskFull.questions[sp.idx];
+      if (q.type === "speak") {
+        if (!byId("eaSupModel")) clickNode(byId("eaSupReveal"), "모범 문장 보기");
+        if (sp.idx === 0) check("보충 과제 — 말하기 유형 모범 문장·발음", !!byId("eaSupModel") && !!byId("eaSupSpeak") && txt(byId("eaSupModel")).indexOf(q.model) >= 0);
+        clickNode(byId("eaSupSaid"), "말했어요");
+      } else {
+        if (sp.idx === 0) {
+          var wo = (q.answer + 1) % 4;
+          clickNode(byId("eaSupOpt-" + wo), "보충 1번 오답");
+          check("보충 과제 — 오답 시 안내·다음 잠김", !!byId("eaSupFb") && byId("eaSupFb").className.indexOf("is-no") >= 0 && byId("eaSupNext").disabled === true);
+        }
+        clickNode(byId("eaSupOpt-" + q.answer), "보충 정답");
+      }
+      if (!byId("eaSupNext")) { check("보충 과제 — 정답 후 다음 버튼", false); break; }
+      clickNode(byId("eaSupNext"), "다음 문제");
+    }
+    check("보충 과제 — 완료 화면·영역 활동 반영", P.debug().sup.done === true && !!byId("eaSupDone") && store.elea28.stats().stats.supplements === 1 && store.get().elea28.activity[taskSlim.area] === beforeAct + 15 && txt(byId("eaSupScore")).indexOf("첫 시도 정답") >= 0, txt(byId("eaSupScore")));
+    clickNode(byId("eaSupToReport"), "리포트로 돌아가기");
+    var rep3 = P.debug().report;
+    check("보충 완료 → 리포트 완료 표시·과제 수 갱신", P.debug().view === "report" && byClass("ea-task-done").length === 1 && rep3.done.indexOf(taskSlim.id) >= 0 && rep3.scores[taskSlim.area] >= rep2.scores[taskSlim.area], JSON.stringify(rep3.done));
+    check("보충 완료 후 영역 점수 상승(활동 반영)", rep3.scores[taskSlim.area] >= rep2.scores[taskSlim.area]);
+
+    // 오늘 화면 배너 진행률 갱신
+    ui.view = "today";
+    g.KingApp.render();
+    check("v28 오늘 배너 진행률 갱신", txt(byId("eaTodayBanner")).indexOf("진행 100%") >= 0, txt(byId("eaTodayBanner")));
+    P.reset();
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -4167,6 +4509,7 @@
       v25Checks();
       v26Checks();
       v27Checks();
+      v28Checks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }
