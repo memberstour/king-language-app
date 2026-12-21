@@ -111,6 +111,15 @@
         history: [],
         stats: { sets: 0, patterns: 0, emotion: 0, smalltalk: 0 }
       },
+      steady31: {
+        track: "en",
+        tracks: {
+          en: { startDate: null, done: {}, sentences: {}, shadow: {}, reviews: {}, history: [] },
+          ja: { startDate: null, done: {}, sentences: {}, shadow: {}, reviews: {}, history: [] },
+          zh: { startDate: null, done: {}, sentences: {}, shadow: {}, reviews: {}, history: [] },
+          es: { startDate: null, done: {}, sentences: {}, shadow: {}, reviews: {}, history: [] }
+        }
+      },
       createdAt: C.dateKey()
     };
   }
@@ -175,6 +184,7 @@
     st.podo27 = normalizePodo27(st.podo27);
     st.elea28 = normalizeElea28(st.elea28);
     st.crew29 = normalizeCrew29(st.crew29);
+    st.steady31 = normalizeSteady31(st.steady31);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -3867,6 +3877,73 @@
     return out;
   }
 
+  /* ---------- v31 Steady365 데일리 드롭 상태 ---------- */
+  function normalizeSteady31(raw) {
+    function blankTrack() { return { startDate: null, done: {}, sentences: {}, shadow: {}, reviews: {}, history: [] }; }
+    var out = { track: "en", tracks: { en: blankTrack(), ja: blankTrack(), zh: blankTrack(), es: blankTrack() } };
+    if (!isObj(raw)) return out;
+    if (["en", "ja", "zh", "es"].indexOf(str(raw.track)) >= 0) out.track = raw.track;
+    if (!isObj(raw.tracks)) return out;
+    ["en", "ja", "zh", "es"].forEach(function (tid) {
+      var r = raw.tracks[tid];
+      if (!isObj(r)) return;
+      var t = blankTrack();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str(r.startDate))) t.startDate = r.startDate;
+      if (isObj(r.done)) {
+        Object.keys(r.done).forEach(function (k) {
+          if (!/^(?:[1-9]|1\d|2[0-8])$/.test(k)) return;
+          var d = r.done[k];
+          if (!d) return;
+          t.done[k] = {
+            at: isObj(d) && /^\d{4}-\d{2}-\d{2}$/.test(str(d.at)) ? d.at : null,
+            xp: C.clamp(Math.floor(Number(isObj(d) && d.xp) || 10), 0, 100)
+          };
+        });
+      }
+      if (isObj(r.sentences)) {
+        Object.keys(r.sentences).forEach(function (k) {
+          if (!/^(?:[1-9]|1\d|2[0-8])$/.test(k)) return;
+          var s = r.sentences[k];
+          var text = (isObj(s) ? str(s.text) : str(s)).slice(0, 300);
+          if (!text.trim()) return;
+          t.sentences[k] = { text: text, at: isObj(s) && /^\d{4}-\d{2}-\d{2}$/.test(str(s.at)) ? s.at : null };
+        });
+      }
+      if (isObj(r.shadow)) {
+        Object.keys(r.shadow).forEach(function (k) {
+          if (!/^(?:[1-9]|1\d|2[0-8])$/.test(k)) return;
+          var arr = r.shadow[k];
+          if (!Array.isArray(arr)) return;
+          t.shadow[k] = [!!arr[0], !!arr[1], !!arr[2]];
+        });
+      }
+      if (isObj(r.reviews)) {
+        Object.keys(r.reviews).forEach(function (k) {
+          if (!/^[1-4]$/.test(k) || !isObj(r.reviews[k])) return;
+          var rv = r.reviews[k];
+          t.reviews[k] = {
+            tries: Math.max(0, Math.floor(Number(rv.tries) || 0)),
+            best: C.clamp(Math.floor(Number(rv.best) || 0), 0, 5),
+            total: C.clamp(Math.floor(Number(rv.total) || 5), 1, 10),
+            last: /^\d{4}-\d{2}-\d{2}$/.test(str(rv.last)) ? rv.last : null
+          };
+        });
+      }
+      if (Array.isArray(r.history)) {
+        t.history = r.history.filter(isObj).slice(0, 200).map(function (h) {
+          return {
+            at: /^\d{4}-\d{2}-\d{2}$/.test(str(h.at)) ? h.at : C.dateKey(),
+            kind: ["drop", "review", "sentence"].indexOf(h.kind) >= 0 ? h.kind : "drop",
+            id: (typeof h.id === "number" ? String(h.id) : str(h.id)).slice(0, 40),
+            xp: Math.max(0, Math.floor(Number(h.xp) || 0))
+          };
+        });
+      }
+      out.tracks[tid] = t;
+    });
+    return out;
+  }
+
   function cr() { return get().crew29; }
 
   function crTracker() {
@@ -4028,6 +4105,136 @@
       sets: st.stats.sets, patterns: st.stats.patterns, emotion: st.stats.emotion, smalltalk: st.stats.smalltalk,
       completedPatterns: completed
     };
+  }
+
+  /* ---------- v31 Steady365 저장고 API ---------- */
+  function s31() { return get().steady31; }
+  function s31IsTrack(id) { return ["en", "ja", "zh", "es"].indexOf(str(id)) >= 0; }
+  function s31TrackId() { return s31().track; }
+  function s31SetTrack(id) {
+    var st = s31();
+    if (s31IsTrack(id)) st.track = str(id);
+    save();
+    return st.track;
+  }
+  function s31State(tid) {
+    var st = s31();
+    var id = s31IsTrack(tid) ? str(tid) : st.track;
+    if (!isObj(st.tracks[id])) st.tracks[id] = { startDate: null, done: {}, sentences: {}, shadow: {}, reviews: {}, history: [] };
+    return st.tracks[id];
+  }
+  function s31PushHistory(t, h) {
+    t.history.unshift(h);
+    t.history = t.history.slice(0, 200);
+  }
+  function s31EnsureStart(tid) {
+    var t = s31State(tid);
+    if (!t.startDate) t.startDate = C.dateKey();
+    return t.startDate;
+  }
+  function s31SetStart(tid, key) {
+    var t = s31State(tid);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str(key))) {
+      t.startDate = key;
+      save();
+    }
+    return t.startDate;
+  }
+  function s31Sentence(tid, day, text) {
+    var t = s31State(tid);
+    var d = Math.floor(Number(day) || 0);
+    if (!(d >= 1 && d <= 28)) return null;
+    var txt = str(text).slice(0, 300).trim();
+    if (!txt) return null;
+    var today = C.dateKey();
+    t.sentences[String(d)] = { text: txt, at: today };
+    s31PushHistory(t, { at: today, kind: "sentence", id: String(d), xp: 0 });
+    save();
+    return t.sentences[String(d)];
+  }
+  function s31Shadow(tid, day, idx) {
+    var t = s31State(tid);
+    var d = Math.floor(Number(day) || 0);
+    var i = Math.floor(Number(idx) || 0);
+    if (!(d >= 1 && d <= 28) || i < 0 || i > 2) return [false, false, false];
+    var cur = Array.isArray(t.shadow[String(d)]) ? t.shadow[String(d)].slice() : [false, false, false];
+    while (cur.length < 3) cur.push(false);
+    cur[i] = !cur[i];
+    t.shadow[String(d)] = [!!cur[0], !!cur[1], !!cur[2]];
+    save();
+    return t.shadow[String(d)];
+  }
+  function s31Complete(tid, day) {
+    var t = s31State(tid);
+    var d = Math.floor(Number(day) || 0);
+    if (!(d >= 1 && d <= 28)) return null;
+    s31EnsureStart(tid);
+    var today = C.dateKey();
+    var key = String(d);
+    var prev = t.done[key];
+    var first = !prev;
+    if (first) {
+      t.done[key] = { at: today, xp: 10 };
+      s31PushHistory(t, { at: today, kind: "drop", id: key, xp: 10 });
+    } else if (prev && !prev.at) {
+      prev.at = today;
+    }
+    save();
+    var tr = s31Tracker(tid);
+    return {
+      first: first, day: d, at: first ? today : ((prev && prev.at) || today), xp: first ? 10 : 0,
+      doneCount: tr.doneCount, streak: tr.streak, best: tr.best, pct: tr.pct,
+      reviewSubmitted: tr.reviewSubmitted, dayIdx: tr.dayIdx
+    };
+  }
+  function s31SaveReview(tid, week, res) {
+    var t = s31State(tid);
+    var w = Math.floor(Number(week) || 0);
+    if (!(w >= 1 && w <= 4)) return null;
+    res = res || {};
+    var score = C.clamp(Math.floor(Number(res.score) || 0), 0, 5);
+    var total = C.clamp(Math.floor(Number(res.total) || 5), 1, 10);
+    var today = C.dateKey();
+    var prev = isObj(t.reviews[String(w)]) ? t.reviews[String(w)] : { tries: 0, best: 0, total: total, last: null };
+    var first = !prev.tries;
+    t.reviews[String(w)] = {
+      tries: Math.max(0, Math.floor(Number(prev.tries) || 0)) + 1,
+      best: Math.max(Math.max(0, Math.floor(Number(prev.best) || 0)), score),
+      total: total, last: today
+    };
+    s31EnsureStart(tid);
+    s31PushHistory(t, { at: today, kind: "review", id: String(w), xp: score * 2 });
+    save();
+    var tr = s31Tracker(tid);
+    return {
+      first: first, week: w, score: score, total: total,
+      best: t.reviews[String(w)].best, tries: t.reviews[String(w)].tries,
+      reviewSubmitted: tr.reviewSubmitted, pct: tr.pct, streak: tr.streak
+    };
+  }
+  function s31Tracker(tid) {
+    var st = s31();
+    var id = s31IsTrack(tid) ? str(tid) : st.track;
+    var t = s31State(id);
+    var M = global.KING_STEADY31;
+    if (M && M.trackerFrom) return M.trackerFrom(t, id, C.dateKey(), 0);
+    return {
+      track: id, today: C.dateKey(), startDate: t.startDate || C.dateKey(), dayIdx: 1, weekOfDay: 1,
+      cells: [], doneCount: 0, attendanceDays: 0, reviewSubmitted: 0, reviews: [], sentenceCount: 0,
+      pct: 0, attendancePct: 0, refundPct: 0, streak: 0, best: 0, todayDone: false, badge: false
+    };
+  }
+  function s31Stats(tid) {
+    var tr = s31Tracker(tid);
+    return {
+      track: tr.track, today: tr.today, dayIdx: tr.dayIdx, doneCount: tr.doneCount, total: 28,
+      pct: tr.pct, streak: tr.streak, best: tr.best, todayDone: tr.todayDone,
+      reviewSubmitted: tr.reviewSubmitted, sentenceCount: tr.sentenceCount, badge: tr.badge
+    };
+  }
+  function s31History(tid, limit) {
+    var t = s31State(tid);
+    return t.history.slice(0, Math.max(1, Math.floor(Number(limit) || 8)));
   }
 
   function resetAll() {
@@ -4267,6 +4474,20 @@
       smalltalkRecord: crSmalltalkRecord,
       todayPatterns: crTodayPatterns,
       history: crHistory
+    },
+    steady31: {
+      track: s31TrackId,
+      setTrack: s31SetTrack,
+      state: s31State,
+      ensureStart: s31EnsureStart,
+      setStart: s31SetStart,
+      sentence: s31Sentence,
+      shadow: s31Shadow,
+      complete: s31Complete,
+      saveReview: s31SaveReview,
+      tracker: s31Tracker,
+      stats: s31Stats,
+      history: s31History
     },
     elea28: {
       level: elLevel,

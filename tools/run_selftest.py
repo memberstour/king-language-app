@@ -34,6 +34,7 @@ FILES = [
     "js/podo27.js",
     "js/elea28.js",
     "js/crew29.js",
+    "js/steady31.js",
     "js/store.js",
     "js/sheet.js",
     "js/bank.js",

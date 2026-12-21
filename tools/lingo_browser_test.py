@@ -485,7 +485,8 @@ def main():
         page.goto(base + "/hanja/", wait_until="load")
         page.wait_for_function("document.querySelector('#main .view')")
         page.wait_for_timeout(250)
-        page.locator(".tab").nth(1).click()
+        # v15에서 「만화」 탭이 생겨 쓰기 탭이 2번째로 밀렸으므로 이름으로 찾습니다.
+        page.locator(".tab", has_text="쓰기").click()
         page.wait_for_timeout(250)
         r.check("한자 따라 쓰기", page.locator("#openWs").count() == 1)
         page.click("#openWs")

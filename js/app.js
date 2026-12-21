@@ -561,6 +561,7 @@
     wrap.appendChild(podo27Banner());
     wrap.appendChild(elea28Banner());
     wrap.appendChild(crew29Banner());
+    wrap.appendChild(steady31Banner());
     wrap.appendChild(classdayBanner());
     wrap.appendChild(plannerRxCard());
     wrap.appendChild(outputBanner());
@@ -681,6 +682,7 @@
     featureGrid.appendChild(featureTile("speaker", "🍇 포도스피킹 더블팩", "일본어·영어 8강좌 · 완료 " + S.podo27.stats().sessions + "회", "purple", openPodo27));
     featureGrid.appendChild(featureTile("star", "🌟 엘리아 AI 튜터 & CEFR 8단계", "CEFR 8단계 · 진행 " + elea28Pct() + "%", "yellow", openElea28));
     featureGrid.appendChild(featureTile("bolt", "🏋️ 크루잉글리쉬 영어 PT", "오늘 " + crew29Tracker().todaySets + "세트 · 84일 " + crew29Tracker().pct + "%", "orange", openCrew29));
+    featureGrid.appendChild(featureTile("star", "💌 Steady365 데일리 드롭", steady31Sub(), "blue", openSteady31));
     featureGrid.appendChild(featureTile("book", "🏫 클래스데이 전과목 팩", classdaySub(), "blue", openClassdayPack));
     if (L() === "en") {
       featureGrid.appendChild(featureTile("pencil", "케쌤 5형식 영작", "완료 " + S.kessam.doneCount() + " / " + KS().items.length + "문장", "blue", openKessam));
@@ -14153,6 +14155,79 @@
     return wrap;
   }
 
+  /* ---------- v31: Steady365 데일리 드롭 팩 (오늘의 10분 데일리 드롭 · 주말 복습 & 4주 완주 챌린지) ---------- */
+  function steady31Stats() {
+    try {
+      if (S && S.steady31 && S.steady31.stats) return S.steady31.stats();
+    } catch (e) { /* noop */ }
+    return { dayIdx: 1, doneCount: 0, pct: 0, streak: 0, todayDone: false, reviewSubmitted: 0, total: 28, track: "en" };
+  }
+
+  function steady31Sub() {
+    var st = steady31Stats();
+    var tr = global.KING_STEADY31 ? global.KING_STEADY31.trackById(st.track) : { flag: "🇺🇸", ko: "영어" };
+    return "오늘 Day " + st.dayIdx + " · 완료 " + st.doneCount + "/28 · 연속 " + st.streak + "일 · " + tr.flag + " " + tr.ko;
+  }
+
+  function openSteady31() {
+    Speech.stop();
+    VoiceRec.stop();
+    if (global.KingSteady31) global.KingSteady31.openHub();
+    UI.view = "steady31";
+    render();
+  }
+
+  function steady31Banner() {
+    var st = steady31Stats();
+    var tr = global.KING_STEADY31 ? global.KING_STEADY31.trackById(st.track) : { flag: "🇺🇸", ko: "영어" };
+    return el("button", {
+      class: "sk-banner st-banner" + (st.todayDone ? " is-done" : ""), type: "button", id: "stTodayBanner",
+      on: { click: openSteady31 }
+    }, [
+      el("span", { class: "sk-banner-emoji", text: "💌" }),
+      el("span", { class: "sk-banner-copy" }, [
+        el("b", { class: "sk-banner-title", text: "오늘의 10분 데일리 드롭" }),
+        el("span", { class: "sk-banner-sub", text: "오늘 Day " + st.dayIdx + " · 완료 " + st.doneCount + "/28 · 연속 " + st.streak + "일 · " + tr.flag + " " + tr.ko })
+      ]),
+      icon("chevron", "sk-banner-chev")
+    ]);
+  }
+
+  function steadyDeps() {
+    return {
+      speak: function (text, loc, rate) { return Speech.speak(text, loc, rate); },
+      speakCue: function (text, loc, rate, onEnd) { return Speech.speakCue(text, loc, rate, onEnd); },
+      stopSpeak: function () { Speech.stop(); },
+      toast: toast,
+      beep: beep,
+      confetti: confetti,
+      addXp: function (n) { S.addXp(n); },
+      print: printSheet,
+      openPrint: function () { UI.view = "steady31Print"; render(); },
+      goHome: function () { UI.view = "today"; render(); },
+      goHub: function () {
+        UI.view = "steady31";
+        if (global.KingSteady31) global.KingSteady31.openHub();
+        render();
+      },
+      renderApp: render
+    };
+  }
+
+  function viewSteady31() {
+    var wrap = el("div", { class: "view view-steady31" });
+    var M = global.KingSteady31;
+    if (M && M.mount) M.mount(wrap, steadyDeps());
+    return wrap;
+  }
+
+  function viewSteady31Print() {
+    var wrap = el("div", { class: "view view-steady31-print" });
+    var M = global.KingSteady31;
+    if (M && M.mountPrint) M.mountPrint(wrap, steadyDeps());
+    return wrap;
+  }
+
   /* ---------- 🏫 클래스데이 전과목 팩 진입 (킹아카데미 /academy/#classday) ---------- */
   function classdayPackStats() {
     try {
@@ -15330,7 +15405,7 @@
       "sorituneListen", "sorituneBlock", "sorituneEar", "sheet", "sip", "sipResult", "roleplayTalk",
       "bizDrill", "bibleLearn", "kessamItem", "nodetourPrint", "speakupRun",
       "jeongijoReview", "jeongijoClinic", "noesegimMatch", "noesegimQuiz",
-      "speak26Drill", "speak26Custom", "speak26Quest", "speak26Refresh", "podo27Print", "elea28Print", "crew29Print"].indexOf(UI.view) >= 0;
+      "speak26Drill", "speak26Custom", "speak26Quest", "speak26Refresh", "podo27Print", "elea28Print", "crew29Print", "steady31Print"].indexOf(UI.view) >= 0;
   }
 
   function goTab(id) {
@@ -15434,6 +15509,9 @@
     if (global.KingCrew29 && UI.view !== "crew29" && UI.view !== "crew29Print" && global.KingCrew29.stopAudio) {
       try { global.KingCrew29.stopAudio(); } catch (e) { /* noop */ }
     }
+    if (global.KingSteady31 && UI.view !== "steady31" && UI.view !== "steady31Print" && global.KingSteady31.stopAudio) {
+      try { global.KingSteady31.stopAudio(); } catch (e) { /* noop */ }
+    }
     stopRecognize();
     var inLesson = UI.view === "lesson";
     if (document.body && document.body.classList) document.body.classList.toggle("in-lesson", inLesson);
@@ -15523,6 +15601,8 @@
     else if (UI.view === "elea28Print") node = viewElea28Print();
     else if (UI.view === "crew29") node = viewCrew29();
     else if (UI.view === "crew29Print") node = viewCrew29Print();
+    else if (UI.view === "steady31") node = viewSteady31();
+    else if (UI.view === "steady31Print") node = viewSteady31Print();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -15566,6 +15646,7 @@
       if (hash === "podo27") UI.view = "podo27";
       if (hash === "elea28") UI.view = "elea28";
       if (hash === "crew29") UI.view = "crew29";
+      if (hash === "steady31") UI.view = "steady31";
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {
@@ -15766,6 +15847,8 @@
     openPodo27: openPodo27,
     openElea28: openElea28,
     openCrew29: openCrew29,
+    openSteady31: openSteady31,
+    steady31Stats: steady31Stats,
     openClassdayPack: openClassdayPack,
     classdayPackStats: classdayPackStats,
     skToggleSilent: skToggleSilent,

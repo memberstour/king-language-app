@@ -19,7 +19,7 @@
 index.html  manifest.json  sw.js            ← 앱 1 (영어·중국어·일본어)
 css/styles.css  js/data.js  js/core.js  js/chain.js  js/words.js  js/real.js  js/plan.js
 js/baegot.js  js/grammar.js  js/tutor.js  js/praktika.js  js/kessam.js  js/twomentor.js  js/nodetour.js  js/egg.js
-js/ringle.js  js/speakup.js  js/podo27.js  js/elea28.js  js/crew29.js
+js/ringle.js  js/speakup.js  js/podo27.js  js/elea28.js  js/crew29.js  js/steady31.js
 js/store.js  js/bank.js  js/readers.js  js/soritune.js  js/roleplay.js  js/biz.js  js/bible.js  js/output.js  js/app.js
 beginner/                                   ← 앱 2 (러시아어·스페인어·베트남어 입문)
   index.html  manifest.json  sw.js  css/  js/  icon-*.png
@@ -290,6 +290,21 @@ GitHub Pages의 `/<저장소>/` 하위 경로에서도 그대로 실행됩니다
 킹아카데미의 클래스데이 팩(`/academy/#classday`)을 바로 엽니다(캐시 `kinglingo-v30`, 새 파일 없이 `js/app.js`만 변경).
 배너에는 아카데미 기록(`kingacademy.state.v1`)의 오늘 공부 시간·백지 완료 단원·쌍둥이 문항 수가 요약됩니다.
 
+### 💌 Steady365 데일리 드롭 — 오늘의 10분 데일리 드롭 · 주말 복습 & 4주 완주 챌린지 (v31)
+
+카톡으로 매일 하나씩 받아 공부하는 **Steady365(스티디365)** 의 마이크로 학습 루틴을 옮겼습니다. 오늘 화면의
+**💌 오늘의 10분 데일리 드롭** 배너(`#stTodayBanner`)와 **더 배우기**의 「💌 Steady365 데일리 드롭」 타일에서
+데일리 드롭 허브가 열립니다(캐시 `kinglingo-v31`, `js/steady31.js`).
+
+| 코너 | 내용 |
+| --- | --- |
+| 📨 4개 언어 × 4주(28일) 데일리 드롭 | **영어**(🇺🇸 해외 뉴스·시사/경제/IT → 📺 미드 속 뻔하지 않은 표현 → 🎙️ 미국 토크쇼 원어민 표현 → 🎤 오픽/토스 내 경험 답변), **일본어**(📺 일본 드라마 → 🍥 애니메이션 → 💼 비즈니스 회화 → 🏠 실생활 기초), **중국어**(💬 일상 → ✈️ 여행 필수 → 🍜 식당·쇼핑·교통 → 🧠 감정·의견·직장), **스페인어**(👋 왕초보 인사·기본 → ✈️ 여행·공항·호텔 → ☕ 식당·카페·쇼핑 → 🏠 일상·감정·약속). 트랙마다 **28일(4주) × 핵심 표현 3개 = 84개 표현**, 총 **336개 표현**. 상단 트랙 필터(영어/일본어/중국어/스페인어)로 골라 보고, 날짜·진도 기반으로 **오늘의 드롭**이 맨 위에 뜨며 **이전 드롭은 소급 열람**, 앞날은 잠금(D-n)입니다. |
+| 💌 오늘의 드롭 상세 | 표현마다 **원문 · 발음/읽기(한글 발음, 일본어 가나·중국어 병음) · 한국어 뜻 · 자연스러운 예문(한국어역)**과 팁. **TTS 듣기**(`speechSynthesis`, 보통 0.95× / 🐢 천천히 0.7× 토글, 언어별 코드 `en-US`/`ja-JP`/`zh-CN`/`es-ES`)로 표현·예문을 읽어 줍니다. 표현별 **🗣 따라 말했어요** 체크, **✍️ 내 문장 한 줄 만들기**(저장), 셋 중 하나를 채우면 **완료 체크(+10 XP) → 완료 도장**. |
+| 🔥 주말 복습 과제 | 그 주(1~4주차) 드롭에서 배운 표현 21개를 자동으로 모아 **5문항**(뜻 고르기 · 빈칸 채우기 · 표현 고르기)을 만듭니다. **제출하고 채점하기** → 점수·백분율, 틀린 문항의 **정답·해설 즉시 표시**, 다시 풀기, 주차 탭(제출 여부·최고 점수). |
+| 📅 4주(28일) 완주 챌린지 보드 | **28일 출석 도장판**(4주×7칸, 오늘/미래 표시, 도장 칸을 누르면 드롭 열기), **주간 복습 제출 현황**(1~4주차), **총 달성률(%)** = (출석 도장 + 복습 제출 주차) / 32, 연속 학습일·최고 연속, 내 문장 수, **🏅 상위 1% 성실 완주 도전!** 시뮬레이션 환급/완주 배지 게이지와 7·14·21·28일 배지. |
+| 🖨️ A4 데일리 드롭 & 주말 복습 학습지 | **오늘의 드롭**(핵심 표현 3개) 또는 **선택 주차**(1~4주차, 하루 대표 표현 7개)를 골라 ① 핵심 표현 정리 → ② 따라 쓰기(2줄) → ③ 빈칸 복습 테스트(오늘 3문항 / 주차 5문항, 4지선다) → ④ **접는 정답**(점선 접기)을 **A4 1쪽**으로 인쇄/PDF 저장합니다. |
+| 🧾 기록 | 저장 | `kinglingo.state.v1`의 `steady31`에 트랙, 트랙별 시작일·완료 도장(1~28일)·내 문장·따라 말하기 체크·주간 복습 기록(응시·최고점)·이력을 저장하고, 깨진 저장값은 정규화합니다. |
+
 ## 앱 2 — 킹링고 입문 (러시아어 · 스페인어 · 베트남어)
 
 | 탭 | 내용 |
@@ -462,6 +477,7 @@ python3 tools/test_apps.py
 # + v28 🌟 엘리아 팩(AI 디지털 휴먼 튜터·CEFR 8단계·Mapping 독해·Guided Writing·A4 학습지·6대 영역 성장 리포트·맞춤 보충 과제)
 # + v29 🏋️ 크루잉글리쉬 영어 PT(6단계 패턴 살 붙이기·감정 표현 & 스몰톡 PT·일상 스몰톡·12주 84일 세트 트래커·A4 영어 홈트북)
 # + v30 🏫 클래스데이 전과목 팩 진입 배너·타일 (킹링고 오늘 화면 → /academy/#classday)
+# + v31 💌 Steady365 데일리 드롭 (4언어×28일·TTS·내 문장·완료 도장·주말 복습 5문항·4주 챌린지 보드·A4 1쪽 학습지)
 python3 tools/lingo_browser_test.py --shots
 
 # 라이브(깃허브 페이지) 메아리 코칭·한국어 힌트·메이트 리포트 스크린샷
@@ -508,6 +524,10 @@ python3 tools/v28_live_check.py --live --shots   # → downloads/kinglingo-v28/
 # 킹링고 v29 🏋️ 크루잉글리쉬 영어 PT 로컬/라이브 점검 (390×844 + 1440×900, --live --shots → downloads/kinglingo-v29/ 핵심 3장+원본)
 python3 tools/v29_live_check.py
 python3 tools/v29_live_check.py --live --shots   # → downloads/kinglingo-v29/
+
+# 킹링고 v31 💌 Steady365 데일리 드롭 로컬/라이브 점검 (390×844 + 1440×900, --live --shots → downloads/kinglingo-v31/ 핵심 4장+PDF+원본)
+python3 tools/v31_live_check.py
+python3 tools/v31_live_check.py --live --shots   # → downloads/kinglingo-v31/
 
 # A4 인쇄 뷰 가로 넘침·지면 확인 (PDF 저장)
 python3 tools/nd_print_check.py --shots
@@ -560,7 +580,7 @@ python3 tools/make_app_icons.py  # 앱 2·3
 python3 tools/build_standalone.py
 
 # 배포 전에 각 sw.js의 CACHE_NAME을 올려 주세요
-# (현재 앱 1은 kinglingo-v30, 앱 2는 v12, 앱 3(킹한자)은 kinglingo-hanja-v15, 아카데미는 kinglingo-academy-v4).
+# (현재 앱 1은 kinglingo-v31, 앱 2는 v12, 앱 3(킹한자)은 kinglingo-hanja-v15, 아카데미는 kinglingo-academy-v4).
 # 올리지 않으면 이미 설치한 홈 화면 앱이 예전 파일을 계속 씁니다.
 sw.js, beginner/sw.js, hanja/sw.js, academy/sw.js
 

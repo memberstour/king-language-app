@@ -4807,6 +4807,215 @@
   }
 
 
+  /* ---------- v31 💌 Steady365 데일리 드롭 ---------- */
+  function v31Checks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var M = g.KING_STEADY31;
+    var P = g.KingSteady31;
+    var dt = g.KingCore;
+    function setVal(id, val) {
+      var n = byId(id);
+      if (!n) return false;
+      n.value = val;
+      n.dispatch("input", { target: n });
+      return true;
+    }
+
+    // --- 1) 데이터 ---
+    check("v31 트랙 4개 · 28일 × 핵심 표현 3개", M.TRACKS.length === 4 && M.TRACK_IDS.join(",") === "en,ja,zh,es" && M.TRACK_IDS.every(function (t) { return M.dropsFor(t).length === 28 && M.dropsFor(t).every(function (d) { return d.expressions.length === 3 && d.title && d.summary && d.expressions.every(function (e) { return e.text && e.reading && e.ko && e.example && e.exampleKo; }); }); }));
+    var allTextOK = M.TRACK_IDS.every(function (t) {
+      var seen = {}, dup = 0, bad = 0;
+      M.dropsFor(t).forEach(function (d) { d.expressions.forEach(function (e) { if (seen[e.text]) dup += 1; seen[e.text] = 1; if (!M.buildBlank(e.example, e.text)) bad += 1; }); });
+      return dup === 0 && bad === 0;
+    });
+    check("v31 표현 중복 0 · 빈칸 100% 생성", allTextOK);
+    var qAllOK = M.TRACK_IDS.every(function (t) {
+      return [1, 2, 3, 4].every(function (w) {
+        var qs = M.quizForWeek(t, w);
+        return qs.length === 5 && qs.every(function (q, i) { return q.no === i + 1 && q.options.length === 4 && q.options.indexOf(q.answerText) === q.answer && q.explain && q.day >= (w - 1) * 7 + 1 && q.day <= w * 7; });
+      });
+    });
+    check("v31 주말 복습 — 4트랙×4주 × 5문항 · 4지선다 정답", qAllOK);
+    var dayQs = M.quizForDay("en", 1);
+    check("v31 오늘의 드롭 — 3문항 빈칸 테스트", dayQs.length === 3 && dayQs[0].type === "blank" && dayQs[0].prompt.indexOf("_____") >= 0 && dayQs[0].options.length === 4);
+    var gr = M.gradeQuiz(M.quizForWeek("en", 1), { 1: 0, 2: 1, 3: 2, 4: 3, 5: 0 });
+    var expG = M.quizForWeek("en", 1).reduce(function (n, q) { return n + (q.answer === { 1: 0, 2: 1, 3: 2, 4: 3, 5: 0 }[q.no] ? 1 : 0); }, 0);
+    check("v31 채점 — 점수·백분율·오답 확인", gr.score === expG && gr.total === 5 && gr.results.length === 5 && gr.results.every(function (r, i) { return r.no === i + 1 && typeof r.explain === "string" && r.explain.length > 5; }), gr.score);
+
+    // --- 2) 트래커 순수 계산 ---
+    var today = dt.dateKey();
+    var start3 = dt.addDays(today, -2);
+    var tr0 = M.trackerFrom({ startDate: start3, done: {}, sentences: {}, shadow: {}, reviews: {} }, "en", today, 0);
+    check("v31 trackerFrom — Day 3 · 도장 28칸 · 오늘/미래 구분", tr0.dayIdx === 3 && tr0.weekOfDay === 1 && tr0.cells.length === 28 && tr0.cells[2].isToday === true && tr0.cells[0].unlocked === true && tr0.cells[3].isFuture === true && tr0.cells[3].unlocked === false && tr0.doneCount === 0 && tr0.pct === 0);
+    var tr1 = M.trackerFrom({ startDate: start3, done: { "1": { at: dt.addDays(today, -2), xp: 10 }, "2": { at: dt.addDays(today, -1), xp: 10 } }, sentences: { "1": { text: "hi", at: today } }, shadow: {}, reviews: { "1": { tries: 1, best: 4, total: 5, last: today } } }, "en", today, 0);
+    check("v31 trackerFrom — 출석 2일·연속 3일·달성률 9%·복습 1/4", tr1.doneCount === 2 && tr1.streak === 3 && tr1.best === 3 && tr1.sentenceCount === 1 && tr1.reviewSubmitted === 1 && tr1.pct === Math.round(3 / 32 * 100) && tr1.todayDone === false, JSON.stringify({ s: tr1.streak, p: tr1.pct }));
+    check("v31 streakFrom — 어제까지 연속 유지", M.streakFrom({ "2026-12-20": true, "2026-12-21": true }, "2026-12-22").streak === 2);
+
+    // --- 3) 저장고 ---
+    store.resetAll(); P.reset();
+    var s0 = store.steady31.stats();
+    check("v31 초기 상태 — 영어·Day 1·완료 0·달성 0%", store.steady31.track() === "en" && s0.dayIdx === 1 && s0.doneCount === 0 && s0.pct === 0 && s0.streak === 0 && s0.reviewSubmitted === 0);
+    store.steady31.setTrack("ja");
+    check("v31 트랙 전환 저장", store.steady31.track() === "ja" && store.steady31.state().startDate === null);
+    store.steady31.setTrack("en");
+    store.steady31.sentence("en", 1, "I'm a big fan of morning walks.");
+    var sh1 = store.steady31.shadow("en", 1, 0);
+    var sh2 = store.steady31.shadow("en", 1, 1);
+    var sh3 = store.steady31.shadow("en", 1, 2);
+    check("v31 내 문장 저장 · 따라 말하기 토글", store.steady31.state("en").sentences["1"].text === "I'm a big fan of morning walks." && sh1[0] === true && sh2[1] === true && sh3[2] === true && store.steady31.state("en").shadow["1"].join(",") === "true,true,true");
+    var c1 = store.steady31.complete("en", 1);
+    check("v31 완료 도장 — 첫 완료 +10XP·연속 1일·달성 3%", c1.first === true && c1.xp === 10 && c1.doneCount === 1 && c1.streak === 1 && c1.pct === Math.round(1 / 32 * 100) && store.steady31.state("en").done["1"].at === today && store.steady31.state("en").startDate === today);
+    var c2 = store.steady31.complete("en", 1);
+    check("v31 같은 드롭 재완료 — XP 없음", c2.first === false && c2.xp === 0 && c2.doneCount === 1);
+    var rv1 = store.steady31.saveReview("en", 1, { score: 4, total: 5 });
+    var rv2 = store.steady31.saveReview("en", 1, { score: 3, total: 5 });
+    check("v31 복습 저장 — 최고점 유지·응시 횟수", rv1.first === true && rv1.best === 4 && rv2.first === false && rv2.best === 4 && rv2.tries === 2 && rv2.reviewSubmitted === 1 && rv2.pct === Math.round(2 / 32 * 100));
+    store.steady31.setStart("en", start3);
+    check("v31 시작일 조정 — Day 3으로", store.steady31.tracker("en").dayIdx === 3 && store.steady31.tracker("en").cells[2].isToday === true);
+    store.steady31.setStart("en", today);
+
+    // 깨진 저장값 정규화
+    var snap31 = g.localStorage.getItem(store.KEY);
+    var raw31 = JSON.parse(snap31);
+    raw31.steady31 = {
+      track: "bad",
+      tracks: {
+        en: {
+          startDate: "bad",
+          done: { "1": { at: "bad", xp: "x" }, "29": { at: today }, "bad": { at: today } },
+          sentences: { "1": { text: "  hello  ", at: "bad" }, "99": { text: "x" }, "2": { text: "   " } },
+          shadow: { "1": [1, 0, "yes"], "2": "x" },
+          reviews: { "1": { tries: -2, best: 99, total: 99, last: "bad" }, "9": { tries: 1 } },
+          history: [{ at: "bad", kind: "hack", id: 3, xp: -5 }, 5]
+        },
+        ja: 5
+      }
+    };
+    g.localStorage.setItem(store.KEY, JSON.stringify(raw31));
+    store.load();
+    var ns = store.get().steady31;
+    var ne = ns.tracks.en;
+    check("v31 깨진 상태 정규화 — 트랙·완료·문장·그림자·복습·이력", ns.track === "en" && ne.startDate === null && Object.keys(ne.done).join(",") === "1" && ne.done["1"].at === null && ne.done["1"].xp === 10 && ne.sentences["1"].text === "  hello  " && ne.sentences["1"].at === null && ne.sentences["99"] === undefined && ne.sentences["2"] === undefined && ne.shadow["1"].join(",") === "true,false,true" && ne.shadow["2"] === undefined && ne.reviews["1"].tries === 0 && ne.reviews["1"].best === 5 && ne.reviews["1"].total === 10 && ne.reviews["1"].last === null && ne.reviews["9"] === undefined && ne.history.length === 1 && ne.history[0].kind === "drop" && ne.history[0].id === "3" && ne.history[0].xp === 0 && ns.tracks.ja.startDate === null, JSON.stringify(ne.done));
+    g.localStorage.setItem(store.KEY, snap31);
+    store.load();
+
+    // --- 4) 화면 흐름 ---
+    store.resetAll(); P.reset();
+    ui.view = "today";
+    g.KingApp.render();
+    var bn31 = byId("stTodayBanner");
+    check("v31 오늘 화면 💌 배너", !!bn31 && txt(bn31).indexOf("오늘의 10분 데일리 드롭") >= 0 && txt(bn31).indexOf("오늘 Day 1") >= 0 && txt(bn31).indexOf("완료 0/28") >= 0, txt(bn31));
+    check("v31 더 배우기 Steady365 타일", collect(ids.main).filter(function (n) { return n.className && n.className.indexOf("feature-tile") >= 0 && txt(n).indexOf("Steady365 데일리 드롭") >= 0; }).length === 1);
+
+    clickNode(byId("stTodayBanner"), "Steady365 배너");
+    check("v31 허브 열림 — 히어로·오늘의 드롭·트랙 4개·피드 28일", ui.view === "steady31" && P.debug().view === "hub" && !!byId("stHero") && !!byId("stTodayCard") && byClass("st-track").length === 4 && byClass("st-feed-card").length === 28 && txt(byId("stTodayTitle")).length > 4 && byClass("st-today-exp").length === 3);
+    check("v31 허브 — 기본 영어 트랙·오늘 Day 1", P.debug().track === "en" && byId("stTrack-en").className.indexOf("is-active") >= 0 && txt(byId("stHeroDay")) === "오늘 Day 1" && txt(byId("stHeroDone")) === "완료 0 / 28");
+
+    // 트랙 필터
+    var trackTitles = { ja: "일드", zh: "일상", es: "인사" };
+    clickNode(byId("stTrack-ja"), "일본어 트랙");
+    check("v31 트랙 필터 — 일본어", P.debug().track === "ja" && store.steady31.track() === "ja" && byId("stTrack-ja").className.indexOf("is-active") >= 0 && txt(byId("stTodayTitle")).indexOf("일드") >= 0 && txt(byId("stFeed-1")).indexOf("일드") >= 0);
+    clickNode(byId("stTrack-zh"), "중국어 트랙");
+    check("v31 트랙 필터 — 중국어", P.debug().track === "zh" && txt(byId("stTodayTitle")).indexOf("일상") >= 0 && txt(byId("stFeed-1")).indexOf("일상 ①") >= 0);
+    clickNode(byId("stTrack-es"), "스페인어 트랙");
+    check("v31 트랙 필터 — 스페인어", P.debug().track === "es" && txt(byId("stTodayTitle")).indexOf("인사") >= 0 && txt(byId("stFeed-1")).indexOf("인사 ①") >= 0);
+    clickNode(byId("stTrack-en"), "영어 트랙 복귀");
+    check("v31 트랙 필터 — 영어 복귀", P.debug().track === "en" && txt(byId("stFeed-1")).indexOf("뉴스 헤드라인") >= 0);
+
+    // 오늘의 드롭 열기
+    clickNode(byId("stStartToday"), "오늘의 드롭 열기");
+    check("v31 드롭 상세 — 표현 3개·발음·뜻·예문", P.debug().view === "drop" && P.debug().day === 1 && byClass("st-exp").length === 3 && txt(byId("stExpText-0")) === "ahead of" && txt(byId("stExpReading-0")) === "어헤드 어브" && txt(byId("stExpKo-0")) === "~를 앞두고" && txt(byId("stExpEx-0")).indexOf("ahead of") >= 0 && !!byId("stListen-0") && !!byId("stRateSlow") && !!byId("stRateNormal"));
+    clickNode(byId("stRateSlow"), "천천히 토글");
+    check("v31 TTS 속도 토글 — 천천히", P.debug().rate === "slow" && byId("stRateSlow").className.indexOf("is-on") >= 0);
+    clickNode(byId("stRateNormal"), "보통 토글");
+    check("v31 TTS 속도 토글 — 보통", P.debug().rate === "normal" && byId("stRateNormal").className.indexOf("is-on") >= 0);
+
+    // 완료 전 빈 상태 → 안내
+    clickNode(byId("stComplete"), "빈 완료 시도");
+    check("v31 따라 말하기·내 문장 없이 완료 → 안내만", !!byId("stDoneMsg") && store.steady31.state("en").done["1"] === undefined);
+
+    // 따라 말하기 3개 + 내 문장 저장 + 완료
+    clickNode(byId("stShadow-0"), "따라 말하기 1");
+    clickNode(byId("stShadow-1"), "따라 말하기 2");
+    clickNode(byId("stShadow-2"), "따라 말하기 3");
+    check("v31 따라 말하기 3개 체크", store.steady31.state("en").shadow["1"].join(",") === "true,true,true" && byId("stShadow-2").getAttribute("aria-pressed") === "true");
+    setVal("stSentenceInput", "Ahead of the meeting, I checked my notes.");
+    clickNode(byId("stSentenceSave"), "내 문장 저장");
+    check("v31 내 문장 저장 — 저장 문구", store.steady31.state("en").sentences["1"].text === "Ahead of the meeting, I checked my notes." && txt(byId("stSentenceSaved")).indexOf("Ahead of the meeting") >= 0);
+    var xpBefore = store.get().xp;
+    clickNode(byId("stComplete"), "완료 체크");
+    check("v31 완료 도장 — +10XP·연속 1일·완료 1/28", !!byId("stDoneStamp") && txt(byId("stDoneStamp")).indexOf("완료 도장") >= 0 && txt(byId("stDoneNote")).indexOf("연속 1일") >= 0 && txt(byId("stDoneNote")).indexOf("완료 1 / 28일") >= 0 && store.get().xp === xpBefore + 10 && store.steady31.state("en").done["1"].at === today);
+    clickNode(byId("stDoneFeed"), "드롭 피드로");
+    check("v31 피드 갱신 — Day 1 완료 도장", P.debug().view === "hub" && byId("stFeed-1").className.indexOf("is-done") >= 0 && txt(byId("stFeed-1")).indexOf("✓ 완료") >= 0 && txt(byId("stTodayMeta")).indexOf("오늘 완료 ✓") >= 0 && txt(byId("stHeroDone")) === "완료 1 / 28");
+    ui.view = "today";
+    g.KingApp.render();
+    check("v31 오늘 배너 갱신 — 완료 1/28·연속 1일", txt(byId("stTodayBanner")).indexOf("완료 1/28") >= 0 && txt(byId("stTodayBanner")).indexOf("연속 1일") >= 0, txt(byId("stTodayBanner")));
+
+    // 이전 드롭 소급 열람 — 시작일을 3일 전으로
+    store.steady31.setStart("en", start3);
+    g.KingApp.openSteady31();
+    check("v31 시작 3일 전 — Day 3·이전 드롭 열람 가능·미래 잠김", P.debug().tracker.dayIdx === 3 && byId("stFeed-2").disabled !== true && byId("stFeed-4").className.indexOf("is-locked") >= 0 && txt(byId("stFeed-4")).indexOf("🔒 D-1") >= 0 && txt(byId("stHeroDay")) === "오늘 Day 3");
+    clickNode(byId("stFeed-2"), "이전 드롭 Day 2");
+    check("v31 이전 드롭 소급 열람 — Day 2", P.debug().view === "drop" && P.debug().day === 2 && txt(byId("stDropTitle")).indexOf("경제 뉴스") >= 0 && txt(byId("stExpText-0")) === "keep pace with");
+    // 앞 드롭(오늘 Day 3) 열기 → 완료
+    P.openDrop(3);
+    clickNode(byId("stShadow-0"), "Day 3 따라 말하기 1");
+    clickNode(byId("stShadow-1"), "Day 3 따라 말하기 2");
+    clickNode(byId("stShadow-2"), "Day 3 따라 말하기 3");
+    clickNode(byId("stComplete"), "Day 3 완료");
+    check("v31 오늘(Day 3) 드롭 완료 — 도장 2일", store.steady31.state("en").done["3"] && store.steady31.tracker("en").doneCount === 2 && txt(byId("stDoneNote")).indexOf("연속 1일") >= 0 && txt(byId("stDoneNote")).indexOf("완료 2 / 28일") >= 0, txt(byId("stDoneNote")));
+
+    // 주말 복습 과제
+    P.openReview(1);
+    var q1 = M.quizForWeek("en", 1);
+    check("v31 주말 복습 화면 — 4주 탭·5문항·4지선다", P.debug().view === "review" && byClass("st-revweek").length === 4 && byClass("st-q").length === 5 && byClass("st-opt").length === 20 && txt(byId("stQPrompt-1")) === q1[0].prompt);
+    clickNode(byId("stRevSubmit"), "빈 제출");
+    check("v31 복습 빈 제출 → 안내", !!byId("stRevMsg") && txt(byId("stRevMsg")).indexOf("5문항") >= 0 && P.debug().result === null);
+    for (var qi = 0; qi < q1.length; qi++) clickNode(byId("stOpt-" + (qi + 1) + "-" + q1[qi].answer), "정답 " + (qi + 1));
+    check("v31 복습 선택 표시", byClass("st-opt").filter(function (n) { return n.className.indexOf("is-picked") >= 0; }).length === 5);
+    clickNode(byId("stRevSubmit"), "복습 제출");
+    check("v31 복습 채점 — 5/5·100%·제출 저장", !!byId("stRevResult") && txt(byId("stRevScore")) === "5 / 5" && txt(byId("stRevPct")) === "100%" && byClass("st-qfb").length === 5 && byClass("st-qfb").filter(function (n) { return n.className.indexOf("is-ok") >= 0; }).length === 5 && store.steady31.tracker("en").reviewSubmitted === 1 && store.steady31.state("en").reviews["1"].best === 5 && store.steady31.state("en").reviews["1"].tries === 1);
+    // 다시 풀기 — 한 문제 일부러 틀리기
+    clickNode(byId("stRevRetry"), "다시 풀기");
+    check("v31 다시 풀기 — 선택 초기화", P.debug().result === null && byClass("st-opt").filter(function (n) { return n.className.indexOf("is-picked") >= 0; }).length === 0 && !byId("stRevResult"));
+    var wrongIdx = (q1[0].answer + 1) % 4;
+    clickNode(byId("stOpt-1-" + wrongIdx), "1번 오답");
+    for (var qj = 1; qj < q1.length; qj++) clickNode(byId("stOpt-" + (qj + 1) + "-" + q1[qj].answer), "정답 " + (qj + 1));
+    clickNode(byId("stRevSubmit"), "재제출");
+    check("v31 복습 오답 즉시 확인 — 4/5·정답 표시·해설", txt(byId("stRevScore")) === "4 / 5" && byId("stQFb-1").className.indexOf("is-no") >= 0 && txt(byId("stQFb-1")).indexOf(q1[0].answerText) >= 0 && txt(byId("stQFb-1")).indexOf("Day") >= 0 && byId("stOpt-1-" + wrongIdx).className.indexOf("is-wrong") >= 0 && byId("stOpt-1-" + q1[0].answer).className.indexOf("is-right") >= 0 && store.steady31.state("en").reviews["1"].best === 5 && store.steady31.state("en").reviews["1"].tries === 2);
+    clickNode(byId("stRevWeek-2"), "2주차 탭");
+    check("v31 복습 2주차 전환", P.debug().reviewWeek === 2 && txt(byId("stRevTitle")).indexOf("2주차") >= 0 && txt(byId("stQPrompt-2")) === M.quizForWeek("en", 2)[1].prompt);
+
+    // 4주 완주 챌린지 보드
+    P.openBoard();
+    check("v31 챌린지 보드 — 28칸·출석 2일·복습 1/4·오늘 Day 3", P.debug().view === "board" && byClass("st-cell").length === 28 && byId("stCell-1").className.indexOf("is-stamped") >= 0 && byId("stCell-3").className.indexOf("is-today") >= 0 && byId("stCell-4").disabled === true && txt(byId("stStatDone")) === "2 / 28일" && txt(byId("stStatReviews")) === "1 / 4주" && txt(byId("stStatToday")) === "Day 3" && byId("stWRow-1").className.indexOf("is-done") >= 0 && byId("stWRow-2").className.indexOf("is-done") < 0 && txt(byId("stWRow-1")).indexOf("✓ 제출") >= 0 && byId("stRefundPct").textContent.indexOf("환급 도전") >= 0 && byClass("st-badge").length === 4);
+    var pctNow = store.steady31.tracker("en").pct;
+    check("v31 보드 달성률 — (출석 2 + 복습 1) / 32", txt(byId("stBoardPct")) === pctNow + "%" && pctNow === Math.round(3 / 32 * 100), txt(byId("stBoardPct")));
+    // 전부 완주 → 100%·완주 배지
+    for (var dd = 1; dd <= 28; dd++) store.steady31.complete("en", dd);
+    for (var ww = 1; ww <= 4; ww++) store.steady31.saveReview("en", ww, { score: 5, total: 5 });
+    P.openBoard();
+    check("v31 28일+복습 4주 완주 — 100%·환급 배지·배지 4개", txt(byId("stBoardPct")) === "100%" && txt(byId("stRefundBadge")).indexOf("완주 배지") >= 0 && byClass("st-badge").filter(function (n) { return n.className.indexOf("is-on") >= 0; }).length === 4 && byClass("st-cell").filter(function (n) { return n.className.indexOf("is-stamped") >= 0; }).length === 28 && P.debug().tracker.badge === true);
+
+    // A4 학습지 인쇄 뷰 (1쪽)
+    ui.view = "steady31Print";
+    g.KingApp.render();
+    check("v31 A4 인쇄 뷰 — 오늘의 드롭: 표현 3·따라쓰기 6줄·테스트 3·정답 3", ui.view === "steady31Print" && document.body.getAttribute("data-screen") === "steady31Print" && !!byId("stPaper") && byClass("st-p-exp").length === 3 && byClass("st-p-write").length === 3 && byClass("st-p-line").length === 6 && byClass("st-p-q").length === 3 && byClass("st-p-key-item").length === 3 && !!byId("stPrintDo") && !!byId("stPrintBack"));
+    clickNode(byId("stPrintWeek-1"), "1주차 학습지");
+    check("v31 A4 인쇄 뷰 — 1주차: 표현 7·테스트 5·정답 5", byClass("st-p-exp").length === 7 && byClass("st-p-q").length === 5 && byClass("st-p-key-item").length === 5 && txt(byId("stPaperTitle")).indexOf("1주차 주말 복습") >= 0);
+    clickNode(byId("stPrintModeDay"), "오늘의 드롭 모드");
+    check("v31 A4 인쇄 뷰 — 오늘 모드 복귀", byClass("st-p-exp").length === 3 && byClass("st-p-q").length === 3);
+    clickNode(byId("stPrintBack"), "인쇄에서 허브로");
+    check("v31 인쇄 뷰 → 허브 복귀", ui.view === "steady31" && P.debug().view === "hub");
+
+    P.reset();
+    store.resetAll();
+    ui.view = "today";
+    g.KingApp.render();
+    check("v31 초기화 후 오늘 배너 0으로", txt(byId("stTodayBanner")).indexOf("완료 0/28") >= 0 && txt(byId("stTodayBanner")).indexOf("오늘 Day 1") >= 0);
+  }
+
   /* ---------- 🏫 클래스데이 전과목 팩 진입(오늘 배너 · 더 배우기 타일) ---------- */
   function classdayEntryChecks() {
     var ui = g.KingApp.__ui;
@@ -4897,6 +5106,7 @@
       v28Checks();
       v29Checks();
       classdayEntryChecks();
+      v31Checks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }
