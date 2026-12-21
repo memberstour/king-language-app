@@ -2,7 +2,7 @@
 """킹아카데미 🏫 클래스데이(Classday) 전과목 팩 로컬/라이브 점검
 
   · HTTP 200 · 콘솔 에러 0 · 페이지 예외 0 · 가로 넘침 0 (아이폰 390×844 + 데스크톱 1440×900)
-  · 서비스 워커 캐시: 루트 kinglingo-v30 · 아카데미 kinglingo-academy-v3
+  · 서비스 워커 캐시: 루트 kinglingo-v30 · 아카데미 kinglingo-academy-v4
   · ① 전과목 '쌍둥이 문항 & 유사문제' 엔진 (선택 → 즉석 생성 → 정답·해설·유형 태그 → 다른 변형으로 또 풀기 → 결과)
   · ② '백지테스트' (25단원 목록 → 직접 쓰기 + 키워드 블록 → 자동 채점 → 모범 백지 노트) & 1:1 밀착 코칭 리포트
   · ③ '온라인 관리형 독서실' 집중 타이머 + 오늘의 전과목 미션 + 누적 시간, A4 쌍둥이 오답 학습지(2장·두 단 인쇄)
@@ -131,8 +131,8 @@ def run_mobile(browser, base, shots):
     page.wait_for_function("window.KingAcademy && document.querySelector('#main .view')")
     page.wait_for_timeout(350)
     check("아카데미 홈 로드", ac_view(page) == "home", ac_view(page))
-    check("서비스 워커 캐시 kinglingo-academy-v3",
-          page.evaluate("() => fetch('./sw.js', {cache:'no-store'}).then(r => r.text()).then(t => t.indexOf('kinglingo-academy-v3') >= 0)"))
+    check("서비스 워커 캐시 kinglingo-academy-v4",
+          page.evaluate("() => fetch('./sw.js', {cache:'no-store'}).then(r => r.text()).then(t => t.indexOf('kinglingo-academy-v4') >= 0)"))
     check("classday.js 서빙(전역 KingClassday)",
           page.evaluate("() => typeof window.KingClassday === 'object' && typeof window.KingClassday.generateForItem === 'function'"))
     check("홈 클래스데이 카드", page.locator("#acClassdayCard").count() == 1

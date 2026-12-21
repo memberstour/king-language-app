@@ -1005,6 +1005,285 @@
     ui.view = "home";
     g.KingAcademy.render();
   }
+  /* ---------- v4 통합 팩: 라스북 · 구몬식 주관식 · 말뼈사전 · 핀셋 코치 ---------- */
+  function v4Checks() {
+    function cls(n, c) { return !!n.className && (" " + n.className + " ").indexOf(" " + c + " ") >= 0; }
+    function countCls(c) { return collect(g.__ids.main).filter(function (n) { return cls(n, c); }).length; }
+    var A = acad();
+    var V = g.KingV4;
+    var S = store();
+    var KA = g.KingAcademy;
+    var v4 = A.v4;
+    check("v4 데이터 묶음", !!v4 && !!V && typeof V.gradeItem === "function");
+
+    /* 라스북 원리 편지 */
+    var letters = v4.lasbook.letters;
+    check("라스북 원리 편지 12편 이상", letters.length >= 12, letters.length);
+    var badL = [];
+    letters.forEach(function (l) {
+      if (!l.id || !l.emoji || !l.ko || !l.en) badL.push(l.id + ":meta");
+      ["ko", "en"].forEach(function (lg) {
+        var t = l[lg] || {};
+        if (!t.title || !t.hook || !Array.isArray(t.body) || t.body.length < 3) badL.push(l.id + ":" + lg);
+        if (lg === "en" && !/[A-Za-z]/.test(t.title + t.hook)) badL.push(l.id + ":en-text");
+      });
+      if (!l.question || !l.principle || !Array.isArray(l.applications) || l.applications.length < 2) badL.push(l.id + ":core");
+      if (l.thinkId && !V.thinkById(l.thinkId)) badL.push(l.id + ":think");
+      if (l.id === l.ko.title) badL.push(l.id + ":title");
+    });
+    check("원리 편지 한/영·질문·원리·응용 필드 완전", badL.length === 0, badL.slice(0, 3));
+    var idsL = letters.map(function (l) { return l.id; });
+    check("원리 편지 id 중복 없음", idsL.filter(function (x, i) { return idsL.indexOf(x) !== i; }).length === 0);
+    check("원리 편지 TTS용 텍스트(letterText ko/en)", V.letterText(letters[0], "ko").indexOf(letters[0].ko.title) === 0 && V.letterText(letters[0], "en").indexOf(letters[0].en.title) === 0);
+
+    /* 4단계 생각 카드 */
+    var think = v4.lasbook.thinking;
+    check("4단계 생각 카드 12장", think.length === 12, think.length);
+    var badT = [];
+    think.forEach(function (c) {
+      if (!c.id || !c.observe || !c.letterId || !V.letterById(c.letterId)) badT.push(c.id + ":base");
+      ["question", "principle", "apply"].forEach(function (k) {
+        var s = c[k];
+        if (!s || !s.prompt || !Array.isArray(s.choices) || s.choices.length !== 4 || s.answer < 0 || s.answer > 3) badT.push(c.id + ":" + k);
+      });
+      if (!c.principle.explain || !c.apply.explain) badT.push(c.id + ":explain");
+    });
+    check("생각 카드 관찰·질문·원리·응용 4단계 완전", badT.length === 0, badT.slice(0, 3));
+    check("생각 카드 주관식 쓰기 질문 필드", !!think[0].question.why);
+
+    /* 777 독서챌린지 */
+    check("777 독서챌린지 7분 기준", v4.lasbook.readingMin === 7);
+    var board = V.stampBoard("2026-12-22", S.addDays, ["2026-12-20", "2026-12-22"]);
+    check("7일 도장판 7칸·도장 상태", board.length === 7 && board[6].today && board[6].stamped && board[4].stamped && !board[5].stamped, board.map(function (d) { return d.stamped ? 1 : 0; }).join(""));
+    var st7 = V.streakFromDates(["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22"], "2026-12-22", S.addDays);
+    check("7일 연속이면 배지 달성", st7.count === 7 && st7.best === 7 && st7.achieved === true, JSON.stringify(st7));
+    check("오늘의 원리 편지(날짜 고정)", V.letterOfDay("2026-12-22").id === V.letterOfDay("2026-12-22").id);
+
+    /* 구몬식 스몰 스텝 */
+    var sets = v4.gumon.sets;
+    var totalQ = 0, badG = [], idsG = [];
+    sets.forEach(function (s) {
+      totalQ += s.a.items.length + s.b.items.length;
+      if (!s.id || !s.title || !s.a || !s.b || !s.a.items.length || !s.b.items.length) badG.push(s.id + ":side");
+      if (["math", "kor", "eng", "hanja"].indexOf(s.subject) < 0) badG.push(s.id + ":subject");
+      [s.a, s.b].forEach(function (side) {
+        side.items.forEach(function (it) {
+          idsG.push(it.id);
+          if (!it.q || !it.answer || !it.hint || !it.why || !it.id) badG.push(it.id + ":field");
+        });
+      });
+    });
+    check("구몬식 세트 12세트·60문항 이상", sets.length >= 12 && totalQ >= 60, sets.length + "세트/" + totalQ + "문항");
+    check("구몬식 A면·B면·문항 필드 완전", badG.length === 0, badG.slice(0, 3));
+    check("구몬식 문항 id 중복 없음", idsG.filter(function (x, i) { return idsG.indexOf(x) !== i; }).length === 0);
+    check("구몬식 이 수학·국어·영어·한자 모두 포함", ["math", "kor", "eng", "hanja"].every(function (sub) { return sets.some(function (s) { return s.subject === sub; }); }));
+    var m1 = V.setById("gm-m1");
+    check("주관식 채점(정답·오답·공백)", V.gradeItem(m1.a.items[0], "623") === true && V.gradeItem(m1.a.items[0], " 623 ") === true
+      && V.gradeItem(m1.a.items[0], "624") === false && V.gradeItem(m1.a.items[0], "") === false);
+    check("주관식 채점(분수 공백 허용·영어 대소문자 무시)", V.gradeItem(V.setById("gm-m3").a.items[0], "5 / 7") === true
+      && V.gradeItem(V.setById("gm-e2").b.items[0], "Sunday") === true && V.gradeItem(V.setById("gm-h1").a.items[0], "날") === true);
+    var coachPerfect = V.coachFor({ score: 100, total: 6, corrected: 0, firstWrong: 0 }, "math");
+    var coachFixed = V.coachFor({ score: 83, total: 6, corrected: 1, firstWrong: 1 }, "math");
+    var coachHard = V.coachFor({ score: 33, total: 6, corrected: 2, firstWrong: 4 }, "math");
+    check("데일리 코치 한 마디 3종 분기", coachPerfect.key === "perfect" && coachFixed.key === "fixed" && coachHard.key === "hard"
+      && coachPerfect.line !== coachFixed.line && coachFixed.line.length > 15);
+
+    /* 말뼈사전 */
+    var words = v4.wordbook.entries;
+    check("말뼈사전 어휘 40개 이상", words.length >= 40, words.length);
+    var badW = [], subCount = {};
+    words.forEach(function (e) {
+      subCount[e.subject] = (subCount[e.subject] || 0) + 1;
+      if (!e.id || !e.word || !e.meaning || !e.example || !e.hint) badW.push(e.id + ":field");
+      if (["kor", "math", "sci", "soc", "hist"].indexOf(e.subject) < 0) badW.push(e.id + ":subject");
+      if (e.hanja && (!e.parts || !e.parts.length)) badW.push(e.id + ":parts");
+      (e.parts || []).forEach(function (p) { if (!p[0] || !p[1] || !p[2]) badW.push(e.id + ":part"); });
+    });
+    check("말뼈사전 5과목 모두·필드 완전", badW.length === 0 && ["kor", "math", "sci", "soc", "hist"].every(function (k) { return (subCount[k] || 0) >= 8; }), JSON.stringify(subCount));
+    check("말뼈사전 검색(분수·뜻·한자)", V.filterWords("all", "분수").length >= 4 && V.filterWords("all", "波動").length === 1 && V.filterWords("all", "흔들림").length >= 1);
+    check("말뼈사전 과목 필터(과학)", V.filterWords("sci", "").length === subCount.sci && V.filterWords("sci", "").every(function (e) { return e.subject === "sci"; }));
+    var hitW = V.matchWords("분모가 같은 분수의 덧셈을 해 보세요", 3);
+    check("글 속 말뼈 낱말 찾기", hitW.length >= 1 && hitW.some(function (e) { return e.word === "분수" || e.word === "분모"; }), hitW.map(function (e) { return e.word; }).join(","));
+    var poolAll = KA.pool();
+    var quizWord = V.wordQuizItems(V.entryById("wb-23"), poolAll, 5);
+    check("말뼈사전 → 관련 문제 찾기", quizWord.length >= 1 && quizWord.every(function (it) { return !!it.choices; }), quizWord.length);
+
+    /* 메타인지 핀셋 코치 통계 */
+    check("핀셋 코치 유형 2종", v4.meta.types.length === 2 && V.metaTypeOf("slip").short === "실수" && V.metaTypeOf("unknown").short === "진짜 모름");
+    var stat = V.metaStats([
+      { itemId: "a", subject: "sci", unit: "탐구:sci-u1", unitTitle: "물의 상태 변화", type: "unknown", spotId: "sci-sci-u1-c0" },
+      { itemId: "b", subject: "sci", unit: "탐구:sci-u1", unitTitle: "물의 상태 변화", type: "slip", spotId: "sci-sci-u1-c0" },
+      { itemId: "c", subject: "math", unit: "확인:math", unitTitle: "수학 확인", type: "slip", spotId: "" }
+    ]);
+    check("핀셋 통계(실수/진짜 모름·비율)", stat.total === 3 && stat.slip === 2 && stat.unknown === 1 && stat.slipRate === 67 && stat.unknownRate === 33, stat.slip + "/" + stat.unknown);
+    check("핀셋 약점 우선순위(진짜 모름 가중)", stat.priority[0].unit === "탐구:sci-u1" && stat.priority[0].score === 4 && stat.priority[0].spotId === "sci-sci-u1-c0", JSON.stringify(stat.priority[0]));
+    check("핀셋 과목별 통계", stat.bySubject.sci.total === 2 && stat.bySubject.sci.unknown === 1 && stat.bySubject.math.slip === 1);
+
+    /* ---------- 저장고 ---------- */
+    S.resetAll();
+    var xp0 = S.get().xp;
+    var r1 = S.v4LasRead("lb-01");
+    var r2 = S.v4LasRead("lb-01");
+    check("v4 원리 편지 읽음(+XP 1회)", r1.first === true && r2.first === false && S.get().xp === xp0 + 3 && S.v4LasIsRead("lb-01") === true, S.get().xp);
+    var ths = S.v4LasThoughtSave(S.dateKey(), "오늘의 한 줄 생각", "lb-01");
+    check("v4 한 줄 생각 저장 + 오늘 도장", ths && ths.first === true && S.v4LasThought(S.dateKey()).text === "오늘의 한 줄 생각" && S.v4LasStamps().indexOf(S.dateKey()) >= 0);
+    var ths2 = S.v4LasThoughtSave(S.dateKey(), "고친 한 줄 생각");
+    check("v4 한 줄 생각 같은 날 덮어쓰기", ths2.first === false && S.v4LasThought(S.dateKey()).text === "고친 한 줄 생각" && S.v4LasSummary().thoughts === 1);
+    var tlog = S.v4LasTimerAdd(7, S.dateKey(), "lb-01");
+    check("v4 7분 읽기 기록", !!tlog && S.v4LasReadMinutes(S.dateKey()) === 7 && S.v4LasSummary().weekMin >= 7 && S.v4LasSummary().todayMin === 7);
+    for (var di = 1; di <= 6; di++) S.v4LasStamp(S.addDays(S.dateKey(), -di));
+    var stx = S.v4LasStreak();
+    check("v4 7일 연속 도장·배지 달성", stx.count === 7 && stx.best === 7 && stx.achieved === true, JSON.stringify(stx));
+    check("v4 라스북 요약", S.v4LasSummary().readCount === 1 && S.v4LasSummary().stamps >= 7 && S.v4LasSummary().achieved === true);
+
+    check("v4 생각 카드 저장(+XP·별)", S.v4ThinkSave("th-01", { done: true, score: 85, obs: "관찰 메모", question: "왜?" }).done === true
+      && S.v4ThinkDoneCount() === 1 && S.v4ThinkGet("th-01").score === 85 && S.v4ThinkGet("th-01").obs === "관찰 메모");
+    check("v4 생각 카드 재저장 시 XP 중복 없음", (function () { var x = S.get().xp; S.v4ThinkSave("th-01", { done: true, score: 100 }); return S.get().xp === x; })());
+
+    var gs = S.v4GumonSave("gm-m1", { score: 83, total: 6, corrected: 1, firstWrong: 1, done: true });
+    check("v4 구몬 세트 저장·완료", gs.done === true && gs.best === 83 && S.v4GumonGet("gm-m1").corrected === 1 && S.v4GumonDoneCount() === 1);
+    S.v4GumonSave("gm-m1", { score: 60, total: 6, corrected: 2, firstWrong: 2, done: true });
+    check("v4 구몬 세트 최고점 유지", S.v4GumonGet("gm-m1").best === 83 && S.v4GumonGet("gm-m1").last === 60 && S.v4GumonGet("gm-m1").tries === 2);
+
+    S.v4WordViewed("wb-01"); S.v4WordViewed("wb-02"); S.v4WordViewed("wb-01");
+    check("v4 말뼈사전 최근 본 기록", S.v4WordViewedList()[0] === "wb-01" && S.v4WordViewedList().length === 2);
+
+    S.v4MetaAdd({ itemId: "sci-sci-u1-q0", subject: "sci", unit: "탐구:sci-u1", unitTitle: "물의 상태 변화", spotId: "sci-sci-u1-c0", type: "slip" });
+    S.v4MetaAdd({ itemId: "sci-sci-u1-q1", subject: "sci", unit: "탐구:sci-u1", unitTitle: "물의 상태 변화", spotId: "sci-sci-u1-c0", type: "unknown" });
+    check("v4 핀셋 분류 기록", S.v4MetaForItem("sci-sci-u1-q0").type === "slip" && S.v4MetaStats().total === 2 && S.v4MetaStats().unknown === 1);
+    S.v4MetaAdd({ itemId: "sci-sci-u1-q0", subject: "sci", unit: "탐구:sci-u1", unitTitle: "물의 상태 변화", spotId: "sci-sci-u1-c0", type: "unknown" });
+    check("v4 핀셋 같은 문항 재분류(중복 없이 변경)", S.v4MetaStats().total === 2 && S.v4MetaStats().unknown === 2 && S.v4MetaForItem("sci-sci-u1-q0").type === "unknown");
+    check("v4 핀셋 통계·우선순위", S.v4MetaStats().priority[0].unit === "탐구:sci-u1" && S.v4MetaStats().unknownRate === 100);
+
+    /* 깨진 v4 기록 정규화 */
+    g.localStorage.setItem(S.KEY, JSON.stringify({ version: 1, v4: {
+      lasbook: { read: { "lb-01": "2026-12-22", "": "x" }, stamps: ["2026-12-22", "bad-date"], thoughts: [{ date: "2026-12-22", text: "좋은 생각" }, { date: "bad", text: "" }], readLog: [{ date: "2026-12-22", minutes: 9999 }, { date: "nope", minutes: 5 }], lang: "fr" },
+      thinking: { done: { "th-01": { done: true, score: 500, obs: 123 } } },
+      gumon: { sets: { "gm-m1": { best: 999, last: -5, tries: "x", corrected: 99, done: true } } },
+      wordbook: { viewed: ["wb-01", 5] },
+      meta: { log: [{ itemId: "a", type: "slip", subject: "sci" }, { itemId: "b", type: "weird" }, { itemId: 3, type: "unknown" }] }
+    } }));
+    S.load();
+    var nv = S.v4Get();
+    check("v4 깨진 기록 정규화", nv.lasbook.lang === "ko" && nv.lasbook.stamps.length === 1 && nv.lasbook.thoughts.length === 1 && nv.lasbook.readLog.length === 1 && nv.lasbook.readLog[0].minutes <= 120
+      && nv.thinking.done["th-01"].score <= 100 && nv.thinking.done["th-01"].obs === "" && nv.gumon.sets["gm-m1"].best <= 100 && nv.gumon.sets["gm-m1"].tries === 0
+      && nv.wordbook.viewed.length === 1 && nv.meta.log.length === 1 && nv.meta.log[0].itemId === "a", JSON.stringify({ stamps: nv.lasbook.stamps.length, th: nv.lasbook.thoughts.length, g: nv.gumon.sets["gm-m1"].best, m: nv.meta.log.length }));
+
+    /* ---------- 화면 흐름 ---------- */
+    S.resetAll();
+    var ui = page();
+    ui.view = "home";
+    KA.render();
+    check("v4 홈 카드·진입 버튼 3종", !!byId("acV4Card") && !!byId("acV4Lasbook") && !!byId("acV4Gumon") && !!byId("acV4Ongri") && !!byId("acV4Wordbook") && !!byId("acV4Meta"));
+    click(byId("acV4Lasbook"), "라스북 진입");
+    check("라스북 허브·원리 편지 14편", ui.view === "lasbook" && countCls("cd-row") === 14 && countCls("lb-body") === 0, ui.view + " " + countCls("cd-row"));
+    click(byId("lbLetter-lb-01"), "원리 편지 열기");
+    check("원리 편지 화면(한글)", ui.view === "lasLetter" && txt(byId("lbTitle")).indexOf("잠자리") >= 0, txt(byId("lbTitle")));
+    click(byId("lbLangEn"), "English 전환");
+    check("원리 편지 영문 전환", txt(byId("lbTitle")).indexOf("dragonfly") >= 0 && !!byId("lbSpeak"), txt(byId("lbTitle")));
+    click(byId("lbReadDone"), "읽음 체크");
+    check("원리 편지 읽음 체크", S.v4LasIsRead("lb-01") === true && txt(byId("lbReadDone")).indexOf("읽음 완료") >= 0);
+    click(byId("lbToThinkCard"), "생각 카드 진입");
+    check("생각 카드 ① 관찰", ui.view === "lasThinkCard" && !!byId("thStep1") && !!byId("thObsInput"));
+    KA.v4().think.obs = "겹눈이 수만 개";
+    click(byId("thStep1Next"), "관찰 다음");
+    check("생각 카드 ② 질문 고르기·쓰기", !!byId("thQChoice1") && !!byId("thQWrite") && countCls("th-choice") === 4, countCls("th-choice"));
+    click(byId("thQChoice0"), "질문 오답");
+    click(byId("thQChoice1"), "질문 정답");
+    click(byId("thStep2Next"), "질문 다음");
+    click(byId("thPChoice0"), "원리 정답");
+    click(byId("thStep3Next"), "원리 다음");
+    click(byId("thAChoice0"), "응용 정답");
+    click(byId("thFinish"), "카드 완성");
+    check("생각 카드 4단계 완료·기록", !!byId("thDoneView") && S.v4ThinkGet("th-01").done === true && S.v4ThinkGet("th-01").obs === "겹눈이 수만 개" && S.v4ThinkDoneCount() === 1);
+
+    KA.openLas777();
+    check("777 화면(타이머·도장판·한 줄 생각)", ui.view === "las777" && !!byId("lb777Clock") && countCls("lb-stamp") === 7 && !!byId("lbThoughtInput"), countCls("lb-stamp"));
+    KA.v4().lbThoughtDraft = "낱눈이 한 조각씩 본다";
+    click(byId("lbThoughtSave"), "한 줄 생각 저장");
+    check("777 한 줄 생각 저장·도장", S.v4LasThought(S.dateKey()) && S.v4LasThought(S.dateKey()).text === "낱눈이 한 조각씩 본다" && S.v4LasStamps().indexOf(S.dateKey()) >= 0);
+    click(byId("lb777Print"), "A4 활동지");
+    check("A4 탐구 활동지 1장", ui.view === "lasPrint" && collect(byId("main") || ids.main).filter(function (n) { return n.className && n.className.indexOf("ac-paper") >= 0; }).length === 1 && !!byId("lbDoPrint") && txt(byId("main") || ids.main).indexOf("777 독서챌린지 체크") >= 0);
+
+    /* 구몬식 UI 흐름 */
+    KA.openGumon();
+    check("구몬식 허브 13세트", ui.view === "gumon" && !!byId("gmSet-gm-m1") && !!byId("gmToPrint") && !!byId("gmSub-math"));
+    click(byId("gmSub-math"), "수학 필터");
+    check("구몬식 과목 필터", !!byId("gmSet-gm-m1") && !byId("gmSet-gm-k1"));
+    click(byId("gmSub-all"), "전체");
+    click(byId("gmSet-gm-m1"), "세트 시작");
+    check("구몬식 풀이 화면(캔버스·도구·보기 없음)", ui.view === "gumonRun" && !!byId("gmCanvas") && !!byId("gmAnswer") && !!byId("gmPenThick") && !!byId("gmEraser") && !!byId("gmUndo") && !!byId("gmReplay")
+      && collect(byId("main") || ids.main).filter(function (n) { return n.className && (" " + n.className + " ").indexOf(" ac-option ") >= 0; }).length === 0);
+    var gUI = KA.gumonUI();
+    gUI.strokes = [{ w: 4, erase: false, points: [{ x: 1, y: 1, t: 1 }, { x: 5, y: 5, t: 2 }] }];
+    click(byId("gmUndo"), "되돌리기");
+    check("손글씨 되돌리기", KA.gumonUI().strokes.length === 0);
+    gUI = KA.gumonUI();
+    gUI.input = "623";
+    click(byId("gmSubmit"), "1번 정답 제출");
+    check("구몬식 1번 정답 판정", !!byId("gmVerdict") && txt(byId("gmVerdict")).indexOf("정답") >= 0 && !!byId("gmWhy"));
+    click(byId("gmNext"), "다음 문제");
+    gUI = KA.gumonUI();
+    check("구몬식 2번 진행", gUI.idx === 1 && txt(byId("gmQText")).indexOf("512 + 199") >= 0);
+    gUI.input = "000";
+    click(byId("gmSubmit"), "2번 오답 제출");
+    check("구몬식 오답 → 즉시 정정 칸", KA.gumonUI().judged === false && !!byId("gmFixInput") && !!byId("gmFixSubmit") && !!byId("gmHintText"));
+    KA.gumonUI().fixInput = "111";
+    click(byId("gmFixSubmit"), "정정 오답");
+    check("정정 오답 → 재시도 안내", !byId("gmFixSubmit") === false && KA.gumonUI().fixTries === 1 && txt(byId("gmFixMsg")).indexOf("시도 1회") >= 0);
+    KA.gumonUI().fixInput = "711";
+    click(byId("gmFixSubmit"), "정정 정답");
+    check("정정 성공 → 고쳤어요", KA.gumonUI().judged === true && KA.gumonUI().corrected === 1 && !!byId("gmFixed") && txt(byId("gmVerdict")).indexOf("고쳤어요") >= 0);
+    click(byId("gmNext"), "다음 문제");
+    for (var qi = 2; qi < 6; qi++) {
+      var gg = KA.gumonUI();
+      gg.input = gg.items[gg.idx].item.answer;
+      click(byId("gmSubmit"), "정답 제출 " + qi);
+      click(byId("gmNext"), "다음/완료 " + qi);
+    }
+    check("구몬식 세트 완료 → 데일리 코치 카드", ui.view === "gumonRun" && !!byId("gmCoach") && txt(byId("gmCoachLine")).length > 15 && S.v4GumonGet("gm-m1").done === true && S.v4GumonGet("gm-m1").best === 83, S.v4GumonGet("gm-m1").best);
+    click(byId("gmToPrint"), "A4 주관식 학습지");
+    check("A4 주관식 학습지 1장·6문항·작은 정답", ui.view === "gumonPrint" && collect(byId("main") || ids.main).filter(function (n) { return n.className && n.className.indexOf("gm-pq") >= 0; }).length === 6 && !!byId("gmFoldAns") && txt(byId("gmFoldAns")).indexOf("623") >= 0);
+
+    /* 온리원 2종 UI */
+    KA.openOngri();
+    check("온리원 신규 2종 허브", ui.view === "ongri" && !!byId("ogWordbook") && !!byId("ogMeta") && countCls("cd-feature") === 2, countCls("cd-feature"));
+    KA.openWordbook("all", "wb-11", "");
+    check("말뼈사전 상세(분수·뼈대·힌트·예문·듣기·관련 문제)", ui.view === "wordbook" && !!byId("wbDetail") && txt(byId("wbDetailWord")) === "분수"
+      && collect(byId("main") || ids.main).filter(function (n) { return n.className && n.className.indexOf("wb-part") >= 0; }).length >= 2 && !!byId("wbSpeak") && !!byId("wbQuiz"));
+    click(byId("wbQuiz"), "관련 문제 풀기");
+    check("말뼈사전 → 관련 문제 시작", ui.view === "quiz" && KA.run() && KA.run().items.length >= 1);
+    click(byId("acQuizQuit"), "퀴즈 나가기");
+
+    /* 메타인지 핀셋: 오답 → 실수/진짜 모름 분류 → 통계·처방 */
+    KA.startQuiz([KA.items("sci-sci-u1-q0"), KA.items("sci-sci-u1-q1")], "핀셋 확인", "practice");
+    var rq = KA.run();
+    click(byId("acOpt" + ((rq.items[0].answer + 1) % 4)), "1번 일부러 오답");
+    check("오답 아래 핀셋 코치 등장", !!byId("metaAskInline") && !!byId("metaSlipInline") && !!byId("metaUnknownInline"));
+    click(byId("metaSlipInline"), "실수 선택");
+    check("실수 분류 기록·처방 표시", S.v4MetaForItem("sci-sci-u1-q0").type === "slip" && !!byId("metaRxInline") && txt(byId("metaRxInline")).indexOf("처방") >= 0);
+    click(byId("acQuizNext"), "다음 문제");
+    rq = KA.run();
+    click(byId("acOpt" + ((rq.items[1].answer + 1) % 4)), "2번 일부러 오답");
+    click(byId("metaUnknownInline"), "진짜 모름 선택");
+    check("진짜 모름 분류 기록", S.v4MetaForItem("sci-sci-u1-q1").type === "unknown" && S.v4MetaStats().total === 2 && S.v4MetaStats().unknown === 1);
+    click(byId("acQuizNext"), "결과 보기");
+    check("결과 화면 오답별 핀셋 코치 상자", ui.view === "result" && !!byId("metaAsk0") && !!byId("metaAsk1") && !!byId("metaRx0") && !!byId("acToMeta"));
+    click(byId("acToMeta"), "핀셋 코치 열기");
+    check("핀셋 코치 화면(통계·처방·우선순위·기록)", ui.view === "meta" && !!byId("metaSummary") && !!byId("metaRxSlip") && !!byId("metaRxUnknown") && !!byId("metaPriority")
+      && countCls("meta-pri") >= 1 && !!byId("metaRxGaeb"), countCls("meta-pri"));
+    check("핀셋 우선순위에 약점 클리닉 버튼", !!byId("metaPriClinic-0") && !!byId("metaPriRetry-0"));
+    click(byId("metaRxGaeb"), "처방 → 개뼈노트");
+    check("핀셋 처방 → 개뼈노트 연결", ui.view === "gaeb");
+    KA.openMeta();
+    click(byId("metaRxClinic"), "처방 → 약점 클리닉");
+    check("핀셋 처방 → 약점 클리닉 연결", ui.view === "clinic");
+
+    S.resetAll();
+    ui.view = "home";
+    KA.render();
+  }
+
   function UI_SCREEN() { return g.document.body.getAttribute("data-screen"); }
 
   g.__acadRun = function () {
@@ -1015,6 +1294,7 @@
       featuresChecks();
       platoChecks();
       classdayChecks();
+      v4Checks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

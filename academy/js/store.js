@@ -52,6 +52,7 @@
       challenge: null,
       plato: {},
       classday: { blanks: {}, twinLog: [], study: [], missions: {}, report: null, reports: [] },
+      v4: { lasbook: { read: {}, stamps: [], thoughts: [], readLog: [], lang: "ko" }, thinking: { done: {} }, gumon: { sets: {} }, wordbook: { viewed: [] }, meta: { log: [] } },
       prefs: { sound: true },
       createdAt: dateKey()
     };
@@ -148,6 +149,7 @@
     if (typeof st.prefs.sound !== "boolean") st.prefs.sound = true;
     st.plato = normalizePlato(st.plato);
     st.classday = normalizeClassday(st.classday);
+    st.v4 = normalizeV4(st.v4);
     // 90일 지난 날짜 기록 정리
     var cutoff = addDays(dateKey(), -120);
     Object.keys(st.days).forEach(function (k) {
@@ -216,6 +218,66 @@
     if (isObj(raw.report) && typeof raw.summaryLine === "string") out.report = raw.report;
     if (Array.isArray(raw.reports)) {
       out.reports = raw.reports.filter(function (r) { return isObj(r) && typeof r.summaryLine === "string"; }).slice(-10);
+    }
+    return out;
+  }
+
+  function normalizeV4(raw) {
+    var out = { lasbook: { read: {}, stamps: [], thoughts: [], readLog: [], lang: "ko" }, thinking: { done: {} }, gumon: { sets: {} }, wordbook: { viewed: [] }, meta: { log: [] } };
+    if (!isObj(raw)) return out;
+    var lb = isObj(raw.lasbook) ? raw.lasbook : {};
+    if (isObj(lb.read)) {
+      Object.keys(lb.read).forEach(function (k) { if (k && typeof lb.read[k] === "string") out.lasbook.read[k] = lb.read[k]; });
+    }
+    out.lasbook.lang = lb.lang === "en" ? "en" : "ko";
+    if (Array.isArray(lb.stamps)) out.lasbook.stamps = lb.stamps.filter(function (d) { return typeof d === "string" && validDateKey(d); }).slice(-90);
+    if (Array.isArray(lb.readLog)) {
+      out.lasbook.readLog = lb.readLog.filter(function (x) { return isObj(x) && validDateKey(x.date); }).slice(-200).map(function (x) {
+        return { date: x.date, minutes: int(x.minutes, 0, 120), letterId: typeof x.letterId === "string" ? x.letterId : "" };
+      });
+    }
+    if (Array.isArray(lb.thoughts)) {
+      out.lasbook.thoughts = lb.thoughts.filter(function (x) { return isObj(x) && typeof x.text === "string" && x.text.trim(); }).slice(-60).map(function (x) {
+        return { date: validDateKey(x.date) ? x.date : dateKey(), text: x.text.slice(0, 300), letterId: typeof x.letterId === "string" ? x.letterId : "" };
+      });
+    }
+    var th = isObj(raw.thinking) ? raw.thinking : {};
+    if (isObj(th.done)) {
+      Object.keys(th.done).forEach(function (k) {
+        var r = th.done[k];
+        if (!isObj(r) || !k) return;
+        out.thinking.done[k] = {
+          at: typeof r.at === "string" ? r.at : null, score: int(r.score, 0, 100),
+          obs: typeof r.obs === "string" ? r.obs.slice(0, 300) : "",
+          question: typeof r.question === "string" ? r.question.slice(0, 300) : "",
+          done: !!r.done
+        };
+      });
+    }
+    var gm = isObj(raw.gumon) ? raw.gumon : {};
+    if (isObj(gm.sets)) {
+      Object.keys(gm.sets).forEach(function (k) {
+        var r = gm.sets[k];
+        if (!isObj(r) || !k) return;
+        out.gumon.sets[k] = {
+          best: int(r.best, 0, 100), last: int(r.last, 0, 100), tries: int(r.tries, 0),
+          corrected: int(r.corrected, 0, 60), total: int(r.total, 0, 30), firstWrong: int(r.firstWrong, 0, 30),
+          at: typeof r.at === "string" ? r.at : null, done: !!r.done
+        };
+      });
+    }
+    var wb = isObj(raw.wordbook) ? raw.wordbook : {};
+    if (Array.isArray(wb.viewed)) out.wordbook.viewed = wb.viewed.filter(function (x) { return typeof x === "string"; }).slice(0, 30);
+    var mt = isObj(raw.meta) ? raw.meta : {};
+    if (Array.isArray(mt.log)) {
+      out.meta.log = mt.log.filter(function (r) { return isObj(r) && typeof r.itemId === "string" && (r.type === "slip" || r.type === "unknown"); }).slice(-200).map(function (r) {
+        return {
+          at: typeof r.at === "string" ? r.at : null, itemId: r.itemId,
+          subject: typeof r.subject === "string" ? r.subject : "", unit: typeof r.unit === "string" ? r.unit : "",
+          unitTitle: typeof r.unitTitle === "string" ? r.unitTitle : "", spotId: typeof r.spotId === "string" ? r.spotId : "",
+          type: r.type
+        };
+      });
     }
     return out;
   }
@@ -819,6 +881,194 @@
     return report;
   }
 
+  /* ---------- v4 통합 팩 (라스북 · 구몬식 주관식 · 말뼈사전 · 메타인지 핀셋 코치) ---------- */
+  function v4Get() { return get().v4; }
+
+  /* 라스북 */
+  function v4LasIsRead(id) { return !!get().v4.lasbook.read[id]; }
+  function v4LasRead(id) {
+    if (!id) return { first: false, count: 0 };
+    var lb = get().v4.lasbook;
+    var first = !lb.read[id];
+    if (first) { lb.read[id] = dateKey(); addXp(3); } else save();
+    return { first: first, count: Object.keys(lb.read).length };
+  }
+  function v4LasLang(lang) {
+    var lb = get().v4.lasbook;
+    if (lang === "ko" || lang === "en") { lb.lang = lang; save(); }
+    return lb.lang;
+  }
+  function v4LasStamps() { return get().v4.lasbook.stamps.slice(); }
+  function v4LasStamp(date) {
+    var lb = get().v4.lasbook;
+    var d = validDateKey(date) ? date : dateKey();
+    var added = false;
+    if (lb.stamps.indexOf(d) < 0) { lb.stamps.push(d); lb.stamps.sort(); lb.stamps = lb.stamps.slice(-90); added = true; }
+    if (added) addStars(1); else save();
+    return { added: added, stamps: lb.stamps.slice() };
+  }
+  function v4LasStreak() {
+    var lb = get().v4.lasbook;
+    var set = {};
+    lb.stamps.forEach(function (d) { set[d] = true; });
+    var today = dateKey();
+    var d = set[today] ? today : addDays(today, -1);
+    var count = 0;
+    while (set[d] && count < 400) { count += 1; d = addDays(d, -1); }
+    var best = 0, run = 0, prev = null;
+    lb.stamps.slice().sort().forEach(function (x) {
+      if (prev && addDays(prev, 1) === x) run += 1; else run = 1;
+      prev = x;
+      if (run > best) best = run;
+    });
+    best = Math.max(best, count);
+    return { count: count, best: best, achieved: best >= 7 };
+  }
+  function v4LasThought(date) {
+    var d = validDateKey(date) ? date : dateKey();
+    var lb = get().v4.lasbook;
+    for (var i = lb.thoughts.length - 1; i >= 0; i--) if (lb.thoughts[i].date === d) return lb.thoughts[i];
+    return null;
+  }
+  function v4LasThoughtSave(date, text, letterId) {
+    var lb = get().v4.lasbook;
+    var d = validDateKey(date) ? date : dateKey();
+    var t = String(text || "").trim().slice(0, 300);
+    if (!t) return null;
+    var hit = null;
+    for (var i = lb.thoughts.length - 1; i >= 0; i--) if (lb.thoughts[i].date === d) { hit = lb.thoughts[i]; break; }
+    var first = !hit;
+    if (hit) { hit.text = t; if (letterId) hit.letterId = letterId; }
+    else {
+      hit = { date: d, text: t, letterId: letterId || "" };
+      lb.thoughts.push(hit);
+      if (lb.thoughts.length > 60) lb.thoughts = lb.thoughts.slice(-60);
+    }
+    var stamped = false;
+    if (lb.stamps.indexOf(d) < 0) { lb.stamps.push(d); lb.stamps.sort(); lb.stamps = lb.stamps.slice(-90); stamped = true; }
+    if (first) { addXp(4); addStars(1); } else save();
+    return { entry: hit, first: first, stamped: stamped };
+  }
+  function v4LasTimerAdd(minutes, date, letterId) {
+    var lb = get().v4.lasbook;
+    var m = int(minutes, 0, 120);
+    if (m <= 0) return null;
+    var d = validDateKey(date) ? date : dateKey();
+    var e = { date: d, minutes: m, letterId: letterId || "" };
+    lb.readLog.push(e);
+    if (lb.readLog.length > 200) lb.readLog = lb.readLog.slice(-200);
+    var stamped = false;
+    if (lb.stamps.indexOf(d) < 0) { lb.stamps.push(d); lb.stamps.sort(); lb.stamps = lb.stamps.slice(-90); stamped = true; }
+    addXp(3 + Math.min(7, Math.round(m / 2)));
+    if (stamped) addStars(1);
+    return e;
+  }
+  function v4LasReadMinutes(date) {
+    var d = validDateKey(date) ? date : dateKey();
+    var sum = 0;
+    get().v4.lasbook.readLog.forEach(function (x) { if (x.date === d) sum += x.minutes; });
+    return sum;
+  }
+  function v4LasSummary() {
+    var lb = get().v4.lasbook;
+    var st = v4LasStreak();
+    var today = dateKey();
+    var weekFrom = addDays(today, -6);
+    var weekMin = 0, totalMin = 0;
+    lb.readLog.forEach(function (x) { totalMin += x.minutes; if (x.date >= weekFrom) weekMin += x.minutes; });
+    return {
+      readCount: Object.keys(lb.read).length, stamps: lb.stamps.length,
+      streak: st.count, best: st.best, achieved: st.achieved,
+      todayMin: v4LasReadMinutes(today), weekMin: weekMin, totalMin: totalMin,
+      thoughts: lb.thoughts.length, thoughtToday: !!v4LasThought(today)
+    };
+  }
+
+  /* 생각 카드 */
+  function v4ThinkGet(id) {
+    var r = get().v4.thinking.done[id];
+    return isObj(r) ? r : { at: null, score: 0, obs: "", question: "", done: false };
+  }
+  function v4ThinkSave(id, patch) {
+    if (!id) return null;
+    var cur = v4ThinkGet(id);
+    var p = patch || {};
+    var next = {
+      at: new Date().toISOString(),
+      score: typeof p.score === "number" ? int(p.score, 0, 100) : cur.score,
+      obs: typeof p.obs === "string" ? p.obs.slice(0, 300) : cur.obs,
+      question: typeof p.question === "string" ? p.question.slice(0, 300) : cur.question,
+      done: typeof p.done === "boolean" ? p.done : cur.done
+    };
+    get().v4.thinking.done[id] = next;
+    if (next.done && !cur.done) { addXp(6); addStars(1); } else save();
+    return next;
+  }
+  function v4ThinkDoneCount() {
+    var d = get().v4.thinking.done;
+    return Object.keys(d).filter(function (k) { return d[k] && d[k].done; }).length;
+  }
+
+  /* 구몬식 스몰 스텝 */
+  function v4GumonGet(setId) {
+    var r = get().v4.gumon.sets[setId];
+    return isObj(r) ? r : { best: 0, last: 0, tries: 0, corrected: 0, total: 0, firstWrong: 0, at: null, done: false };
+  }
+  function v4GumonSave(setId, result) {
+    if (!setId || !isObj(result)) return null;
+    var sets = get().v4.gumon.sets;
+    var cur = v4GumonGet(setId);
+    var score = int(result.score, 0, 100);
+    var next = {
+      best: Math.max(cur.best, score), last: score, tries: cur.tries + 1,
+      corrected: int(result.corrected, 0, 60), total: int(result.total, 0, 30), firstWrong: int(result.firstWrong, 0, 30),
+      at: dateKey(), done: !!result.done
+    };
+    sets[setId] = next;
+    if (next.done) { addXp(8 + Math.round(score / 10)); addStars(1); } else save();
+    return next;
+  }
+  function v4GumonDoneCount() {
+    var s = get().v4.gumon.sets;
+    return Object.keys(s).filter(function (k) { return s[k] && s[k].done; }).length;
+  }
+
+  /* 말뼈사전 */
+  function v4WordViewed(id) {
+    if (!id) return;
+    var w = get().v4.wordbook;
+    w.viewed = [id].concat(w.viewed.filter(function (x) { return x !== id; })).slice(0, 30);
+    save();
+  }
+  function v4WordViewedList() { return get().v4.wordbook.viewed.slice(); }
+
+  /* 메타인지 핀셋 코치 */
+  function v4MetaLog() { return get().v4.meta.log.slice(); }
+  function v4MetaForItem(itemId) {
+    var log = get().v4.meta.log;
+    for (var i = log.length - 1; i >= 0; i--) if (log[i].itemId === itemId) return log[i];
+    return null;
+  }
+  function v4MetaAdd(rec) {
+    if (!rec || !rec.itemId || (rec.type !== "slip" && rec.type !== "unknown")) return null;
+    var entry = {
+      at: dateKey(), itemId: String(rec.itemId), subject: String(rec.subject || ""), unit: String(rec.unit || ""),
+      unitTitle: String(rec.unitTitle || ""), spotId: String(rec.spotId || ""), type: rec.type
+    };
+    var log = get().v4.meta.log;
+    var hit = -1;
+    for (var i = log.length - 1; i >= 0; i--) if (log[i].itemId === entry.itemId) { hit = i; break; }
+    if (hit >= 0) log[hit] = entry; else log.push(entry);
+    if (log.length > 200) get().v4.meta.log = log.slice(-200);
+    touchDay();
+    save();
+    return entry;
+  }
+  function v4MetaStats() {
+    if (global.KingV4 && typeof global.KingV4.metaStats === "function") return global.KingV4.metaStats(get().v4.meta.log);
+    return { total: 0, slip: 0, unknown: 0, slipRate: 0, unknownRate: 0, bySubject: {}, byUnit: {}, priority: [], recent: [] };
+  }
+
   function resetAll() {
     state = defaults();
     save();
@@ -881,6 +1131,30 @@
     classdayMissionSet: classdayMissionSet,
     classdayMissionToggle: classdayMissionToggle,
     classdaySaveReport: classdaySaveReport,
+    v4Get: v4Get,
+    v4LasIsRead: v4LasIsRead,
+    v4LasRead: v4LasRead,
+    v4LasLang: v4LasLang,
+    v4LasStamps: v4LasStamps,
+    v4LasStamp: v4LasStamp,
+    v4LasStreak: v4LasStreak,
+    v4LasThought: v4LasThought,
+    v4LasThoughtSave: v4LasThoughtSave,
+    v4LasTimerAdd: v4LasTimerAdd,
+    v4LasReadMinutes: v4LasReadMinutes,
+    v4LasSummary: v4LasSummary,
+    v4ThinkGet: v4ThinkGet,
+    v4ThinkSave: v4ThinkSave,
+    v4ThinkDoneCount: v4ThinkDoneCount,
+    v4GumonGet: v4GumonGet,
+    v4GumonSave: v4GumonSave,
+    v4GumonDoneCount: v4GumonDoneCount,
+    v4WordViewed: v4WordViewed,
+    v4WordViewedList: v4WordViewedList,
+    v4MetaLog: v4MetaLog,
+    v4MetaForItem: v4MetaForItem,
+    v4MetaAdd: v4MetaAdd,
+    v4MetaStats: v4MetaStats,
     resetAll: resetAll,
     ACAD: ACAD
   };

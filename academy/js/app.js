@@ -658,6 +658,7 @@
     wrap.appendChild(readingHomeCard());
     wrap.appendChild(platoHomeCard());
     wrap.appendChild(classdayHomeCard());
+    wrap.appendChild(v4HomeCard());
 
     /* 7과목 대시보드 */
     var head = el("div", { class: "ac-sec-head" }, [
@@ -896,6 +897,9 @@
     if (reads.length) {
       subTools.appendChild(toolCard("📖", "교과 문해력", reads.length + "편 · 3문항", function () { go("reading"); }));
     }
+    if (V4X()) {
+      subTools.appendChild(toolCard("📖", "말뼈사전", s.name + " 교과 어휘 · 한자어", function () { openWordbook(s.id, null, ""); }));
+    }
     wrap.appendChild(subTools);
 
     return wrap;
@@ -1008,6 +1012,15 @@
       wrap.appendChild(cwrap);
     }
 
+    var uWords = v4WordHits(((u.concepts || []).map(function (c) { return c.title + " " + c.body; }).join(" ")) + " " + (u.summary || ""), 4);
+    if (uWords.length) {
+      var uw = el("section", { class: "card v4-unitwords", id: "acUnitWords" }, [
+        el("div", { class: "ac-sec-head ac-tight" }, [el("h2", { text: "📖 이 단원 말뼈" }), el("span", { class: "ac-sec-right", text: "말뼈사전" })])
+      ]);
+      uw.appendChild(v4WordChips(uWords));
+      wrap.appendChild(uw);
+    }
+
     if (u.points) {
       var pw = el("section", { class: "card ac-points" }, [
         el("div", { class: "ac-sec-head ac-tight" }, [el("h2", { text: "🧭 시대의 흐름" })])
@@ -1107,6 +1120,17 @@
       card.appendChild(el("pre", { class: "ac-material", id: "acMaterial", text: it.material }));
     }
     card.appendChild(el("p", { class: "ac-q", id: "acQText", text: it.q }));
+    var qWords = v4WordHits(it.q + " " + (it.why || ""), 2);
+    if (qWords.length) {
+      var qrow = el("div", { class: "v4-wchips", id: "acQVoca" });
+      qWords.forEach(function (wd, wi) {
+        qrow.appendChild(el("button", {
+          class: "v4-wchip", type: "button", id: "acQVoca" + wi,
+          on: { click: function () { openWordbook(wd.subject, wd.id, ""); } }
+        }, ["📖 " + wd.word]));
+      });
+      card.appendChild(qrow);
+    }
     if (it.speak) {
       card.appendChild(el("button", {
         class: "ac-ghost-btn ac-listen", type: "button", id: "acQSpeak",
@@ -1138,6 +1162,7 @@
         el("b", { text: ok ? "정답이에요!" : "아쉬워요. 정답: " + it.choices[answerIdx] }),
         it.why ? el("span", { text: it.why }) : null
       ]));
+      if (!ok) card.appendChild(metaPinBox(it, "Inline", function () {}));
     }
     wrapped.appendChild(card);
 
@@ -1260,14 +1285,16 @@
         el("span", { class: "ac-sec-right", text: "해설을 읽어 보세요" })
       ]));
       var list = el("div", { class: "ac-wrong-list", id: "acWrongList" });
-      res.wrong.forEach(function (w) {
+      res.wrong.forEach(function (w, wi) {
         var it = w.item;
-        list.appendChild(el("div", { class: "ac-wrong" }, [
+        var box = el("div", { class: "ac-wrong" }, [
           el("p", { class: "ac-wrong-q", text: it.q }),
           el("p", { class: "ac-wrong-row is-bad", text: "내 답: " + (it.choices[w.picked] || "—") }),
           el("p", { class: "ac-wrong-row is-good", text: "정답: " + it.choices[it.answer] }),
           it.why ? el("p", { class: "ac-wrong-why", text: "💡 " + it.why }) : null
-        ]));
+        ]);
+        if (V4X()) box.appendChild(metaPinBox(it, String(wi), function () {}));
+        list.appendChild(box);
       });
       wrap.appendChild(list);
     } else {
@@ -1290,6 +1317,12 @@
         class: "ac-ghost-btn ac-cd-twinbtn", type: "button", id: "acToTwin",
         on: { click: function () { startCdTwinForIds(cdIds.slice(0, 5), res.wrong.length ? "틀린 문제 쌍둥이 변형" : "이번 문제 쌍둥이 변형"); } }
       }, ["👯 이 문제들 쌍둥이 변형으로 또 풀기"]));
+    }
+    if (V4X()) {
+      acts.appendChild(el("button", {
+        class: "ac-ghost-btn", type: "button", id: "acToMeta",
+        on: { click: function () { go("meta"); } }
+      }, ["🎯 실수 vs 진짜 모름 핀셋 코치"]));
     }
     acts.appendChild(el("button", {
       class: "ac-ghost-btn", type: "button", id: "acToReport",
@@ -4558,6 +4591,1342 @@
     return wrap;
   }
 
+  /* ============================================================
+   *  🌟 킹아카데미 v4 통합 팩
+   *  ① 라스북 인문·융합 탐구  ② 구몬식 100% 주관식·손글씨 풀이
+   *  ③ 온리원 라이브 2026 — 말뼈사전 & 실수/진짜 모름 핀셋 코치
+   * ============================================================ */
+  function V4X() { return global.KingV4; }
+
+  var V4UI = {
+    lbLang: null,
+    lbLetterId: null,
+    think: { id: null, step: 1, obs: "", qMode: "pick", qPick: null, qWritten: "", qDone: false, pPick: null, pDone: false, aPick: null, aDone: false, errors: 0, finished: false },
+    printLetter: null,
+    gumonSubject: "all",
+    gumon: null,
+    printSet: null,
+    wb: { subject: "all", query: "", selected: null },
+    wbFocus: false
+  };
+
+  var LasTimer = {
+    running: false, paused: false, startedAt: 0, accumulatedMs: 0,
+    goalSec: 420, intervalId: null, finished: false
+  };
+
+  function v4Now() { return (typeof Date !== "undefined" && Date.now) ? Date.now() : 0; }
+  function v4InputVal(id) {
+    if (typeof document === "undefined" || !document.getElementById) return null;
+    var n = document.getElementById(id);
+    return n && typeof n.value === "string" ? n.value : null;
+  }
+  function v4Speak(text, lang) {
+    if (!text) return false;
+    try {
+      if (typeof global.speechSynthesis === "undefined" || typeof global.SpeechSynthesisUtterance === "undefined") return false;
+      global.speechSynthesis.cancel();
+      var u = new global.SpeechSynthesisUtterance(text);
+      u.lang = lang === "en" ? "en-US" : "ko-KR";
+      u.rate = lang === "en" ? 0.92 : 0.95;
+      global.speechSynthesis.speak(u);
+      return true;
+    } catch (e) { return false; }
+  }
+  function v4WordHits(text, limit) {
+    if (!V4X() || !V4X().matchWords) return [];
+    return V4X().matchWords(text, limit || 3);
+  }
+  function v4WordChips(hits) {
+    var row = el("div", { class: "v4-wchips" });
+    (hits || []).forEach(function (wd) {
+      row.appendChild(el("button", {
+        class: "v4-wchip", type: "button", id: "v4Word-" + wd.id,
+        on: { click: function () { openWordbook(wd.subject, wd.id, ""); } }
+      }, ["📖 " + wd.word]));
+    });
+    return row;
+  }
+
+  /* ---------- v4 홈 카드 ---------- */
+  function v4HomeCard() {
+    if (!V4X()) return null;
+    var lbs = S.v4LasSummary();
+    var letters = V4X().letters();
+    var thinkN = V4X().thinking().length;
+    var thinkDone = S.v4ThinkDoneCount();
+    var gd = S.v4GumonDoneCount();
+    var setsTotal = V4X().sets().length;
+    var ws = S.v4MetaStats();
+    var wcount = V4X().entries().length;
+    var card = el("section", { class: "card v4-home", id: "acV4Card" }, [
+      el("div", { class: "ac-sec-head ac-tight" }, [
+        el("h2", { text: "🌟 v4 통합 팩" }),
+        el("span", { class: "ac-sec-right", text: "라스북 · 구몬식 주관식 · 온리원 2종" })
+      ]),
+      el("p", { class: "ac-note", text: "자연과 일상의 ‘왜?’를 따라가는 인문·융합 탐구(라스북), 보기 없이 직접 쓰고 손글씨로 푸는 100% 주관식(구몬식), 교과 핵심 어휘 말뼈사전과 실수/진짜 모름 핀셋 코치를 한데 담았어요." })
+    ]);
+    card.appendChild(el("div", { class: "cd-hubrow" }, [
+      el("button", { class: "cd-hubbtn", type: "button", id: "acV4Lasbook", on: { click: function () { go("lasbook"); } } }, [
+        el("span", { class: "cd-hubbtn-emoji", text: "📚" }), el("b", { text: "라스북 탐구" }), el("span", { text: "원리 편지 " + lbs.readCount + "/" + letters.length + " · 777 " + lbs.streak + "일" })
+      ]),
+      el("button", { class: "cd-hubbtn", type: "button", id: "acV4Gumon", on: { click: function () { go("gumon"); } } }, [
+        el("span", { class: "cd-hubbtn-emoji", text: "✍️" }), el("b", { text: "구몬식 주관식" }), el("span", { text: "완료 " + gd + "/" + setsTotal + "세트 · 손글씨" })
+      ]),
+      el("button", { class: "cd-hubbtn", type: "button", id: "acV4Ongri", on: { click: function () { go("ongri"); } } }, [
+        el("span", { class: "cd-hubbtn-emoji", text: "🧠" }), el("b", { text: "온리원 2종" }), el("span", { text: "말뼈 " + wcount + "개 · 핀셋 " + ws.total + "건" })
+      ])
+    ]));
+    card.appendChild(el("p", { class: "cd-homestat", id: "acV4Stat", text: "원리 편지 " + lbs.readCount + "/" + letters.length + "편 · 4단계 생각 카드 " + thinkDone + "/" + thinkN + "장 · 777 연속 " + lbs.streak + "일 · 구몬 " + gd + "/" + setsTotal + "세트 · 핀셋 분류 " + ws.total + "건(실수 " + ws.slip + " · 모름 " + ws.unknown + ")" }));
+    card.appendChild(el("div", { class: "cd-mini-acts" }, [
+      el("button", { class: "ac-primary-btn ac-small", type: "button", id: "acV4Wordbook", on: { click: function () { openWordbook("all", null, ""); } } }, ["📖 말뼈사전 열기"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "acV4Meta", on: { click: function () { go("meta"); } } }, ["🎯 핀셋 코치"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "acV4Today", on: { click: openTodayLetter } }, ["📚 오늘의 원리 편지"])
+    ]));
+    return card;
+  }
+
+  /* ============================================================
+   *  ① 라스북 — 하루 3분 원리 편지 · 4단계 생각 카드 · 777 독서챌린지
+   * ============================================================ */
+  function v4Lang() { return V4UI.lbLang || S.v4LasLang() || "ko"; }
+  function openTodayLetter() {
+    var l = V4X().letterOfDay(S.dateKey()) || V4X().letters()[0];
+    if (!l) return;
+    V4UI.lbLetterId = l.id;
+    go("lasLetter");
+  }
+  function openLetter(id) {
+    if (!V4X().letterById(id)) return;
+    V4UI.lbLetterId = id;
+    go("lasLetter");
+  }
+
+  function viewLasbook() {
+    var L = V4X();
+    var wrap = el("div", { class: "view ac-lasbook" });
+    wrap.appendChild(acBack("홈", "home"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "LASBOOK · 인문·융합 탐구 팩" }),
+      el("h1", { class: "ac-vtitle", text: "📚 라스북 인문·융합 탐구 팩" }),
+      el("p", { class: "ac-vsub", text: "자연·일상 속 ‘왜?’에서 출발해 수학·과학·사회·기술의 원리로 이어지는 하루 3분 원리 편지와 관찰→질문→원리→응용 4단계 생각 카드, 777 독서챌린지까지." })
+    ]));
+    var lbs = S.v4LasSummary();
+    var letters = L.letters();
+    var thinkN = L.thinking().length;
+    var thinkDone = S.v4ThinkDoneCount();
+    wrap.appendChild(el("section", { class: "card cd-summary", id: "lbSummary" }, [
+      el("div", { class: "cd-sumgrid" }, [
+        cdStat("💌", lbs.readCount + " / " + letters.length, "읽은 원리 편지"),
+        cdStat("🧩", thinkDone + " / " + thinkN, "4단계 생각 카드"),
+        cdStat("🔥", lbs.streak + "일", "777 연속 · 최고 " + lbs.best + "일")
+      ])
+    ]));
+    wrap.appendChild(el("div", { class: "cd-feature-acts" }, [
+      el("button", { class: "ac-primary-btn ac-small", type: "button", id: "lbTo777", on: { click: function () { go("las777"); } } }, ["🔥 777 독서챌린지"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "lbToThink", on: { click: function () { go("lasThink"); } } }, ["🧩 4단계 생각 카드"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "lbToPrint", on: { click: function () { go("lasPrint"); } } }, ["🖨 A4 탐구 활동지"])
+    ]));
+    wrap.appendChild(el("div", { class: "ac-sec-head" }, [
+      el("h2", { text: "💌 하루 3분 원리 편지 " + letters.length + "편" }),
+      el("span", { class: "ac-sec-right", text: "한글 · English · 듣기" })
+    ]));
+    var list = el("div", { class: "ac-list lb-list" });
+    letters.forEach(function (l) {
+      var read = S.v4LasIsRead(l.id);
+      list.appendChild(el("button", {
+        class: "cd-row" + (read ? " is-done" : ""), type: "button", id: "lbLetter-" + l.id,
+        on: { click: function () { openLetter(l.id); } }
+      }, [
+        el("span", { class: "cd-row-emoji", text: l.emoji }),
+        el("div", { class: "cd-row-copy" }, [
+          el("b", { text: l.no + ". " + l.ko.title }),
+          el("span", { text: l.category + " · " + l.minutes + "분" + (read ? " · 읽음 ✓" : "") })
+        ]),
+        el("span", { class: "cd-score-badge" + (read ? "" : " is-none"), text: read ? "읽음" : "→" })
+      ]));
+    });
+    wrap.appendChild(list);
+    return wrap;
+  }
+
+  function viewLasLetter() {
+    var L = V4X();
+    var letter = L.letterById(V4UI.lbLetterId) || L.letterOfDay(S.dateKey()) || L.letters()[0];
+    if (!letter) return viewLasbook();
+    V4UI.lbLetterId = letter.id;
+    var lang = v4Lang();
+    var T = lang === "en" ? letter.en : letter.ko;
+    var read = S.v4LasIsRead(letter.id);
+    var wrap = el("div", { class: "view ac-lasletter" });
+    wrap.appendChild(acBack("라스북", "lasbook"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "하루 3분 원리 편지 · " + letter.no + " / " + L.letters().length + " · " + letter.category + " · " + letter.minutes + "분" }),
+      el("h1", { class: "ac-vtitle", id: "lbTitle", text: letter.emoji + " " + T.title }),
+      el("p", { class: "ac-vsub", text: letter.question })
+    ]));
+    var lbBar = el("div", { class: "lb-langbar" }, [
+      el("button", { class: "lb-langbtn" + (lang === "ko" ? " is-active" : ""), type: "button", id: "lbLangKo", on: { click: function () { V4UI.lbLang = "ko"; S.v4LasLang("ko"); render(); } } }, ["한글"]),
+      el("button", { class: "lb-langbtn" + (lang === "en" ? " is-active" : ""), type: "button", id: "lbLangEn", on: { click: function () { V4UI.lbLang = "en"; S.v4LasLang("en"); render(); } } }, ["English"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "lbSpeak", on: { click: function () { var ok = v4Speak(T.title + ". " + T.hook + ". " + T.body.join(" "), lang); if (!ok) toast("이 기기에서는 소리 읽기를 지원하지 않아요."); } } }, [icon("speaker", "ac-ico"), lang === "en" ? "Listen" : "소리 듣기"])
+    ]);
+    wrap.appendChild(lbBar);
+
+    var body = el("section", { class: "card lb-body", id: "lbBody" });
+    body.appendChild(el("p", { class: "lb-hook", text: T.hook }));
+    (T.body || []).forEach(function (p) { body.appendChild(el("p", { class: "lb-para", text: p })); });
+    var kws = (T.keywords || []).map(function (k) { return k; });
+    body.appendChild(el("div", { class: "lb-kwrow" }, kws.map(function (k) { return el("span", { class: "lb-kw", text: "#" + k }); })));
+    if (lang === "ko") {
+      var hits = v4WordHits(T.title + " " + T.hook + " " + T.body.join(" ") + " " + T.keywords.join(" "), 4);
+      if (hits.length) {
+        body.appendChild(el("p", { class: "cd-label", text: "📖 말뼈사전에서 더 보기" }));
+        body.appendChild(v4WordChips(hits));
+      }
+    }
+    wrap.appendChild(body);
+
+    var pr = el("section", { class: "card lb-principle", id: "lbPrinciple" }, [
+      el("p", { class: "ac-kicker", text: lang === "en" ? "KEY PRINCIPLE" : "🔑 핵심 원리 한 줄" }),
+      el("p", { class: "lb-principle-text", text: letter.principle }),
+      el("p", { class: "cd-label", text: lang === "en" ? "Where it is used" : "🧭 생활·첨단기술 응용" })
+    ]);
+    var apps = el("div", { class: "lb-apps" });
+    (letter.applications || []).forEach(function (a) { apps.appendChild(el("span", { class: "lb-app", text: a })); });
+    pr.appendChild(apps);
+    wrap.appendChild(pr);
+
+    var acts = el("div", { class: "cd-feature-acts" }, [
+      el("button", {
+        class: "ac-primary-btn ac-small" + (read ? " is-checked" : ""), type: "button", id: "lbReadDone",
+        on: {
+          click: function () {
+            var r = S.v4LasRead(letter.id);
+            if (r.first) toast("다 읽었어요! 원리 편지 +3 XP");
+            else toast("이미 읽음 체크한 편지예요.");
+            render();
+          }
+        }
+      }, [read ? "✓ 읽음 완료 (+3 XP)" : "✓ 다 읽었어요 (+3 XP)"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "lbTo777FromLetter", on: { click: function () { go("las777"); } } }, ["🔥 7분 읽기 타이머"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "lbToPrintFromLetter", on: { click: function () { V4UI.printLetter = letter.id; go("lasPrint"); } } }, ["🖨 탐구 활동지 인쇄"])
+    ]);
+    wrap.appendChild(acts);
+    if (letter.thinkId && L.thinkById(letter.thinkId)) {
+      wrap.appendChild(el("button", { class: "ac-wide-btn", type: "button", id: "lbToThinkCard", on: { click: function () { startThink(letter.thinkId); } } }, ["🧩 이 편지로 4단계 생각 카드 풀기"]));
+    }
+    return wrap;
+  }
+
+  /* ---------- 4단계 생각 카드 ---------- */
+  function startThink(id) {
+    var card = V4X().thinkById(id);
+    if (!card) return;
+    var saved = S.v4ThinkGet(id);
+    V4UI.think = {
+      id: id, step: 1, obs: saved.obs || "", qMode: "pick", qPick: null, qWritten: saved.question || "", qDone: false,
+      pPick: null, pDone: false, aPick: null, aDone: false, errors: 0, finished: !!saved.done
+    };
+    go("lasThinkCard");
+  }
+  function viewLasThink() {
+    var L = V4X();
+    var wrap = el("div", { class: "view ac-lasthink" });
+    wrap.appendChild(acBack("라스북", "lasbook"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "관찰 → 질문 → 원리 → 응용" }),
+      el("h1", { class: "ac-vtitle", text: "🧩 4단계 생각 카드" }),
+      el("p", { class: "ac-vsub", text: "정답만 고르는 문제가 아니에요. ① 관찰하고 ② ‘왜 그럴까?’ 질문을 고르거나 직접 쓰고 ③ 핵심 원리를 찾은 뒤 ④ 생활·첨단기술 응용으로 이어 붙여요." })
+    ]));
+    var list = el("div", { class: "ac-list" });
+    L.thinking().forEach(function (c) {
+      var rec = S.v4ThinkGet(c.id);
+      list.appendChild(el("button", {
+        class: "cd-row" + (rec.done ? " is-done" : ""), type: "button", id: "thCard-" + c.id,
+        on: { click: function () { startThink(c.id); } }
+      }, [
+        el("span", { class: "cd-row-emoji", text: c.emoji }),
+        el("div", { class: "cd-row-copy" }, [el("b", { text: c.no + ". " + c.title }), el("span", { text: rec.done ? "완료 · " + rec.score + "점" : "관찰 → 질문 → 원리 → 응용" })]),
+        el("span", { class: "cd-score-badge" + (rec.done ? "" : " is-none"), text: rec.done ? "완료" : "→" })
+      ]));
+    });
+    wrap.appendChild(list);
+    return wrap;
+  }
+  function thNext() { render(); }
+  function viewLasThinkCard() {
+    var L = V4X();
+    var st = V4UI.think;
+    var c = L.thinkById(st.id) || L.thinking()[0];
+    if (!c) return viewLasThink();
+    var wrap = el("div", { class: "view ac-lasthinkcard" });
+    wrap.appendChild(acBack("생각 카드 목록", "lasThink"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "4단계 생각 카드 · " + c.no + " / " + L.thinking().length }),
+      el("h1", { class: "ac-vtitle", text: c.emoji + " " + c.title })
+    ]));
+    var steps = ["① 관찰", "② 질문", "③ 원리", "④ 응용"];
+    var stepIdx = st.finished ? 4 : st.step;
+    wrap.appendChild(el("div", { class: "th-steps", id: "thSteps" }, steps.map(function (t, i) {
+      var cls = "th-step" + (i + 1 === stepIdx ? " is-active" : (i + 1 < stepIdx || st.finished ? " is-done" : ""));
+      return el("span", { class: cls, text: t });
+    })));
+
+    if (st.finished) {
+      var doneCard = el("section", { class: "card th-done", id: "thDoneView" }, [
+        el("p", { class: "th-done-emoji", text: "🎉" }),
+        el("b", { class: "th-done-title", text: "4단계 생각 카드 완성!" }),
+        el("p", { class: "ac-note", text: "관찰한 것을 질문으로 바꾸고, 원리와 생활·첨단기술 응용까지 이어 붙였어요. 이 생각의 순서를 다른 ‘왜?’에도 써 보세요." }),
+        el("p", { class: "th-done-principle", text: "🔑 " + c.principle.explain })
+      ]);
+      doneCard.appendChild(el("div", { class: "cd-feature-acts" }, [
+        el("button", { class: "ac-primary-btn ac-small", type: "button", id: "thBackList", on: { click: function () { go("lasThink"); } } }, ["🧩 다른 생각 카드"]),
+        el("button", { class: "ac-mini-btn", type: "button", id: "thOpenLetter", on: { click: function () { openLetter(c.letterId); } } }, ["💌 원리 편지 보기"]),
+        el("button", { class: "ac-mini-btn", type: "button", id: "thNextCard", on: { click: function () { var list = L.thinking(); var i = list.indexOf(c); startThink(list[(i + 1) % list.length].id); } } }, ["다음 카드 →"])
+      ]));
+      wrap.appendChild(doneCard);
+      return wrap;
+    }
+
+    /* ① 관찰 */
+    var s1 = el("section", { class: "card th-card" + (st.step === 1 ? " is-active" : ""), id: "thStep1" }, [
+      el("p", { class: "ac-kicker", text: "① 관찰" }),
+      el("p", { class: "th-observe", id: "thObserve", text: c.observe })
+    ]);
+    if (st.step === 1) {
+      var obsIn = el("input", { class: "ac-input th-input", type: "text", id: "thObsInput", placeholder: "관찰한 것을 한 줄로 적어 보세요 (선택)", on: { input: function (ev) { st.obs = ev.target.value; } } });
+      obsIn.value = st.obs || "";
+      s1.appendChild(obsIn);
+      s1.appendChild(el("button", { class: "ac-primary-btn ac-small", type: "button", id: "thStep1Next", on: { click: function () { var v = v4InputVal("thObsInput"); if (v !== null) st.obs = v; st.step = 2; render(); } } }, ["관찰했어요 → 질문으로"]));
+    }
+    wrap.appendChild(s1);
+
+    /* ② 질문 */
+    if (st.step >= 2) {
+      var s2 = el("section", { class: "card th-card" + (st.step === 2 ? " is-active" : ""), id: "thStep2" }, [
+        el("p", { class: "ac-kicker", text: "② 왜 그럴까? — 질문 고르기 / 쓰기" }),
+        el("p", { class: "th-prompt", text: c.question.prompt })
+      ]);
+      if (st.step === 2) {
+        var qRow = el("div", { class: "th-choices", id: "thQChoices" });
+        c.question.choices.forEach(function (t, i) {
+          var cls = "th-choice" + (st.qPick === i ? (i === c.question.answer ? " is-correct" : " is-wrong") : "");
+          qRow.appendChild(el("button", { class: cls, type: "button", id: "thQChoice" + i, on: { click: function () { st.qPick = i; if (i === c.question.answer) { st.qDone = true; } else { st.errors += 1; } render(); } } }, [String(i + 1) + ". " + t]));
+        });
+        s2.appendChild(qRow);
+        if (st.qPick !== null) {
+          s2.appendChild(el("p", { class: "th-fb " + (st.qPick === c.question.answer ? "is-good" : "is-bad"), id: "thQVerdict", text: st.qPick === c.question.answer ? "✓ 좋은 질문이에요! " + c.question.why : "아쉬워요. ‘왜?’에 가장 잘 닿는 질문을 다시 골라 보세요." }));
+        }
+        if (!st.qDone) {
+          var qw = el("input", { class: "ac-input th-input", type: "text", id: "thQWrite", placeholder: "또는 ‘왜 그럴까?’ 질문을 직접 써 보세요", on: { input: function (ev) { st.qWritten = ev.target.value; } } });
+          qw.value = st.qWritten || "";
+          s2.appendChild(qw);
+          s2.appendChild(el("button", { class: "ac-mini-btn", type: "button", id: "thQWriteBtn", on: { click: function () { var v = v4InputVal("thQWrite"); if (v !== null) st.qWritten = v; if (String(st.qWritten || "").trim().length < 5) { toast("질문을 조금 더 길게 써 보세요."); return; } st.qDone = true; render(); } } }, ["✍️ 내 질문으로 쓰기"]));
+        }
+        if (st.qDone) {
+          s2.appendChild(el("button", { class: "ac-primary-btn ac-small", type: "button", id: "thStep2Next", on: { click: function () { st.step = 3; render(); } } }, ["질문 완성 → 원리 찾기"]));
+        }
+      } else {
+        s2.appendChild(el("p", { class: "th-summary", text: st.qPick !== null && st.qPick === c.question.answer ? "✓ " + c.question.choices[c.question.answer] : (st.qWritten ? "✍️ " + st.qWritten : "✓ 질문 완성") }));
+      }
+      wrap.appendChild(s2);
+    }
+
+    /* ③ 원리 */
+    if (st.step >= 3) {
+      var s3 = el("section", { class: "card th-card" + (st.step === 3 ? " is-active" : ""), id: "thStep3" }, [
+        el("p", { class: "ac-kicker", text: "③ 핵심 원리" }),
+        el("p", { class: "th-prompt", text: c.principle.prompt })
+      ]);
+      if (st.step === 3) {
+        var pRow = el("div", { class: "th-choices", id: "thPChoices" });
+        c.principle.choices.forEach(function (t, i) {
+          var cls = "th-choice" + (st.pPick === i ? (i === c.principle.answer ? " is-correct" : " is-wrong") : "");
+          pRow.appendChild(el("button", { class: cls, type: "button", id: "thPChoice" + i, on: { click: function () { st.pPick = i; if (i === c.principle.answer) { st.pDone = true; } else { st.errors += 1; } render(); } } }, [String(i + 1) + ". " + t]));
+        });
+        s3.appendChild(pRow);
+        if (st.pPick !== null) s3.appendChild(el("p", { class: "th-fb " + (st.pPick === c.principle.answer ? "is-good" : "is-bad"), id: "thPVerdict", text: st.pPick === c.principle.answer ? "✓ 맞아요! " + c.principle.explain : "다시 생각해 보세요. 관찰과 질문을 떠올리면 답이 보여요." }));
+        if (st.pDone) s3.appendChild(el("button", { class: "ac-primary-btn ac-small", type: "button", id: "thStep3Next", on: { click: function () { st.step = 4; render(); } } }, ["원리 확인 → 응용 연결"]));
+      } else {
+        s3.appendChild(el("p", { class: "th-summary", text: "✓ " + c.principle.explain }));
+      }
+      wrap.appendChild(s3);
+    }
+
+    /* ④ 응용 */
+    if (st.step >= 4) {
+      var s4 = el("section", { class: "card th-card" + (st.step === 4 ? " is-active" : ""), id: "thStep4" }, [
+        el("p", { class: "ac-kicker", text: "④ 생활·첨단기술 응용 연결" }),
+        el("p", { class: "th-prompt", text: c.apply.prompt })
+      ]);
+      var aRow = el("div", { class: "th-choices", id: "thAChoices" });
+      c.apply.choices.forEach(function (t, i) {
+        var cls = "th-choice" + (st.aPick === i ? (i === c.apply.answer ? " is-correct" : " is-wrong") : "");
+        aRow.appendChild(el("button", { class: cls, type: "button", id: "thAChoice" + i, on: { click: function () { st.aPick = i; if (i === c.apply.answer) { st.aDone = true; } else { st.errors += 1; } render(); } } }, [String(i + 1) + ". " + t]));
+      });
+      s4.appendChild(aRow);
+      if (st.aPick !== null) s4.appendChild(el("p", { class: "th-fb " + (st.aPick === c.apply.answer ? "is-good" : "is-bad"), id: "thAVerdict", text: st.aPick === c.apply.answer ? "✓ 연결 완료! " + c.apply.explain : "다시 골라 보세요. 핵심 원리가 쓰인 곳을 떠올려 보세요." }));
+      if (st.aDone) {
+        s4.appendChild(el("button", {
+          class: "ac-primary-btn ac-small", type: "button", id: "thFinish",
+          on: {
+            click: function () {
+              var score = Math.max(40, 100 - st.errors * 15);
+              S.v4ThinkSave(c.id, { done: true, score: score, obs: st.obs, question: st.qWritten || (st.qPick !== null ? c.question.choices[st.qPick] : "") });
+              st.finished = true;
+              toast("4단계 생각 카드 완성! +6 XP");
+              render();
+            }
+          }
+        }, ["🎉 카드 완성 (+6 XP)"]));
+      }
+      wrap.appendChild(s4);
+    }
+    return wrap;
+  }
+
+  /* ---------- 777 독서챌린지 ---------- */
+  function fmtMinSec(sec) {
+    var s = Math.max(0, Math.floor(sec));
+    var m = Math.floor(s / 60), r = s % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+  }
+  function lbElapsedMs() {
+    var t = LasTimer;
+    return t.accumulatedMs + (t.running && !t.paused ? Math.max(0, v4Now() - t.startedAt) : 0);
+  }
+  function lbRemainingSec() { return Math.max(0, LasTimer.goalSec - Math.floor(lbElapsedMs() / 1000)); }
+  function lbTimerPaint() {
+    if (typeof document === "undefined" || !document.getElementById) return;
+    var clock = document.getElementById("lb777Clock");
+    var fill = document.getElementById("lb777Fill");
+    var status = document.getElementById("lb777Status");
+    var t = LasTimer;
+    var elapsed = Math.floor(lbElapsedMs() / 1000);
+    var rem = lbRemainingSec();
+    if (clock) clock.textContent = fmtMinSec(t.running ? rem : (t.accumulatedMs > 0 ? rem : t.goalSec));
+    if (fill) fill.style.width = Math.min(100, Math.round((elapsed / t.goalSec) * 100)) + "%";
+    if (status) status.textContent = t.running ? (t.paused ? "잠시 멈춤 — 계속을 누르면 이어서 읽어요." : "7분 읽는 중… 원리 편지 한 편을 소리 내어 읽어 보세요.") : (t.finished ? "오늘의 7분 읽기 완료!" : "시작을 누르면 7분 타이머가 돌아가요.");
+  }
+  function lbTimerStart() {
+    var t = LasTimer;
+    if (t.running) return;
+    t.startedAt = v4Now();
+    t.accumulatedMs = 0;
+    t.running = true; t.paused = false; t.finished = false;
+    lbTimerPaint();
+    if (typeof setInterval === "function") {
+      if (t.intervalId && typeof clearInterval === "function") clearInterval(t.intervalId);
+      t.intervalId = setInterval(function () {
+        if (lbRemainingSec() <= 0) { lbTimerFinish(true); return; }
+        lbTimerPaint();
+      }, 500);
+    }
+  }
+  function lbTimerPauseToggle() {
+    var t = LasTimer;
+    if (!t.running) return;
+    if (t.paused) { t.startedAt = v4Now(); t.paused = false; }
+    else { t.accumulatedMs = lbElapsedMs(); t.paused = true; }
+    lbTimerPaint();
+  }
+  function lbTimerStop() { lbTimerFinish(false); }
+  function lbTimerFinish(auto, silent) {
+    var t = LasTimer;
+    if (!t.running) return null;
+    t.accumulatedMs = lbElapsedMs();
+    t.running = false; t.paused = false;
+    if (t.intervalId && typeof clearInterval === "function") { clearInterval(t.intervalId); t.intervalId = null; }
+    var sec = Math.floor(t.accumulatedMs / 1000);
+    var saved = null;
+    if (sec >= 60) {
+      var mins = (auto && sec >= t.goalSec) ? 7 : Math.max(1, Math.round(sec / 60));
+      saved = S.v4LasTimerAdd(mins, S.dateKey(), V4UI.lbLetterId || "");
+      if (!silent) toast((auto || sec >= t.goalSec ? "7분 읽기 완료! " : mins + "분 읽기 기록! ") + "오늘 도장과 별을 받았어요.");
+    } else if (!silent) toast("1분 이상 읽어야 기록돼요.");
+    t.accumulatedMs = 0; t.finished = true;
+    if (!silent && UI.view === "las777") render();
+    return saved;
+  }
+
+  function viewLas777() {
+    var L = V4X();
+    var sum = S.v4LasSummary();
+    var st = S.v4LasStreak();
+    var board = L.stampBoard(S.dateKey(), S.addDays, S.v4LasStamps());
+    var todayThought = S.v4LasThought(S.dateKey());
+    var wrap = el("div", { class: "view ac-las777" });
+    wrap.appendChild(acBack("라스북", "lasbook"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "7분 읽기 · 7일 연속 도장 · 7개 한 줄 생각" }),
+      el("h1", { class: "ac-vtitle", text: "🔥 777 독서챌린지" }),
+      el("p", { class: "ac-vsub", text: "하루 7분 읽기 타이머로 읽고, 7일 연속 도장을 모으고, 매일 한 줄 생각을 남겨요. 7일을 채우면 777 독서 배지가 열려요." })
+    ]));
+
+    var t = LasTimer;
+    var clockText = fmtMinSec(t.running ? lbRemainingSec() : (t.accumulatedMs > 0 ? lbRemainingSec() : t.goalSec));
+    var tCard = el("section", { class: "card lb-777timer", id: "lb777Timer" }, [
+      el("div", { class: "ac-sec-head ac-tight" }, [el("h2", { text: "⏱️ 하루 7분 읽기 타이머" }), el("span", { class: "ac-sec-right", text: "오늘 " + sum.todayMin + "분 · 누적 " + sum.totalMin + "분" })]),
+      el("p", { class: "lb-777clock", id: "lb777Clock", text: clockText }),
+      el("div", { class: "lb-777bar" }, [el("span", { id: "lb777Fill", style: "width:" + Math.min(100, Math.round((lbElapsedMs() / 1000 / LasTimer.goalSec) * 100)) + "%" })]),
+      el("p", { class: "ac-note", id: "lb777Status", text: t.running ? (t.paused ? "잠시 멈춤 — 계속을 누르면 이어서 읽어요." : "7분 읽는 중… 원리 편지 한 편을 소리 내어 읽어 보세요.") : (t.finished ? "오늘의 7분 읽기 완료!" : "시작을 누르면 7분 타이머가 돌아가요.") })
+    ]);
+    var tActs = el("div", { class: "cd-feature-acts" });
+    if (t.running) {
+      tActs.appendChild(el("button", { class: "ac-primary-btn ac-small", type: "button", id: "lb777Pause", on: { click: function () { lbTimerPauseToggle(); render(); } } }, [t.paused ? "▶ 계속" : "⏸ 잠시 멈춤"]));
+      tActs.appendChild(el("button", { class: "ac-ghost-btn", type: "button", id: "lb777Stop", on: { click: function () { lbTimerStop(); } } }, ["⏹ 읽기 마치고 기록"]));
+    } else {
+      tActs.appendChild(el("button", { class: "ac-primary-btn ac-small", type: "button", id: "lb777Start", on: { click: function () { lbTimerStart(); render(); } } }, ["▶ 7분 읽기 시작"]));
+    }
+    tCard.appendChild(tActs);
+    wrap.appendChild(tCard);
+
+    var stampCard = el("section", { class: "card lb-stampcard", id: "lbStampBoard" }, [
+      el("div", { class: "ac-sec-head ac-tight" }, [el("h2", { text: "📅 7일 연속 도장판" }), el("span", { class: "ac-sec-right", id: "lb777Streak", text: (st.achieved ? "🏅 777 달성 · " : "") + "연속 " + st.count + "일 · 최고 " + st.best + "일" })])
+    ]);
+    var stamps = el("div", { class: "lb-stamps" });
+    board.forEach(function (d, i) {
+      stamps.appendChild(el("div", { class: "lb-stamp" + (d.stamped ? " is-on" : "") + (d.today ? " is-today" : ""), id: "lbStamp-" + i }, [
+        el("span", { class: "lb-stamp-mark", text: d.stamped ? "✓" : "·" }),
+        el("b", { text: d.today ? "오늘" : d.label })
+      ]));
+    });
+    stampCard.appendChild(stamps);
+    stampCard.appendChild(el("p", { class: "lb-777badge" + (st.achieved ? " is-on" : ""), id: "lb777Badge", text: st.achieved ? "🏅 777 독서챌린지 배지 달성! 7일 연속 도장을 모았어요." : "다음 목표: 7일 연속 도장 (지금 " + st.count + "일째)" }));
+    wrap.appendChild(stampCard);
+
+    var thCard = el("section", { class: "card lb-thoughtcard", id: "lbThoughtCard" }, [
+      el("div", { class: "ac-sec-head ac-tight" }, [el("h2", { text: "✍️ 오늘의 한 줄 생각" }), el("span", { class: "ac-sec-right", text: "저장 " + sum.thoughts + "개" })])
+    ]);
+    var tin = el("textarea", { class: "ac-textarea lb-thoughtin", id: "lbThoughtInput", rows: "2", placeholder: "오늘 원리 편지에서 가장 놀라웠던 점을 한 줄로 적어 보세요", on: { input: function (ev) { V4UI.lbThoughtDraft = ev.target.value; } } });
+    tin.value = V4UI.lbThoughtDraft !== undefined && V4UI.lbThoughtDraft !== null ? V4UI.lbThoughtDraft : (todayThought ? todayThought.text : "");
+    thCard.appendChild(tin);
+    thCard.appendChild(el("div", { class: "cd-feature-acts" }, [
+      el("button", {
+        class: "ac-primary-btn ac-small", type: "button", id: "lbThoughtSave",
+        on: {
+          click: function () {
+            var v = v4InputVal("lbThoughtInput");
+            var r = S.v4LasThoughtSave(S.dateKey(), v !== null ? v : (V4UI.lbThoughtDraft || ""), V4UI.lbLetterId || "");
+            if (!r) { toast("한 줄 생각을 먼저 써 보세요."); return; }
+            V4UI.lbThoughtDraft = null;
+            toast(r.first ? "한 줄 생각 저장! 오늘 도장 + 별" : "오늘의 한 줄 생각을 고쳤어요.");
+            render();
+          }
+        }
+      }, [todayThought ? "✎ 한 줄 생각 고치기" : "✍️ 한 줄 생각 저장"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "lb777ReadLetter", on: { click: openTodayLetter } }, ["💌 오늘의 원리 편지 읽기"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "lb777Print", on: { click: function () { go("lasPrint"); } } }, ["🖨 A4 탐구 활동지"])
+    ]));
+    thCard.appendChild(el("p", { class: "lb-thought-saved", id: "lbThoughtSaved", text: todayThought ? "오늘 저장: " + todayThought.text : "오늘은 아직 한 줄 생각을 쓰지 않았어요." }));
+    var slots = el("div", { class: "lb-thoughtslots", id: "lbThoughtSlots" });
+    board.forEach(function (d) {
+      var th = S.v4LasThought(d.date);
+      slots.appendChild(el("div", { class: "lb-thoughtrow" + (th ? " is-on" : "") }, [
+        el("b", { class: "lb-thoughtdate", text: d.today ? "오늘" : d.label }),
+        el("span", { text: th ? th.text : "—" })
+      ]));
+    });
+    thCard.appendChild(slots);
+    wrap.appendChild(thCard);
+    return wrap;
+  }
+
+  /* ---------- A4 탐구 활동지 (1쪽) ---------- */
+  function viewLasPrint() {
+    var L = V4X();
+    var letters = L.letters();
+    var letter = L.letterById(V4UI.printLetter) || L.letterOfDay(S.dateKey()) || letters[0];
+    if (!letter) return viewLasbook();
+    var wrap = el("div", { class: "view ac-print ac-las-print" });
+    wrap.appendChild(el("div", { class: "ac-nav ac-noprint" }, [
+      el("button", { class: "ac-back", type: "button", id: "lbPrintBack", on: { click: function () { go("lasbook"); } } }, [icon("back", "ac-ico"), el("span", { text: "라스북" })]),
+      el("button", { class: "ac-primary-btn ac-small", type: "button", id: "lbDoPrint", on: { click: function () { if (global.print) global.print(); } } }, [icon("printer", "ac-ico"), "인쇄 / PDF 저장"])
+    ]));
+    wrap.appendChild(el("p", { class: "ac-note ac-noprint", text: "A4 1쪽 탐구 활동지 — 원리 편지 요약 + 관찰/질문/원리/응용 빈칸 + 오늘의 한 줄 생각 + 777 체크박스를 담았어요. 아래에서 오늘 읽을 편지를 골라요." }));
+    var sel = el("div", { class: "ac-chips ac-noprint lb-pickchips", id: "lbPrintPick" });
+    letters.forEach(function (l) {
+      sel.appendChild(el("button", {
+        class: "ac-chip ac-chip-sm" + (l.id === letter.id ? " is-active" : ""), type: "button", id: "lbPick-" + l.id,
+        on: { click: function () { V4UI.printLetter = l.id; render(); } }
+      }, [l.emoji + " " + l.no]));
+    });
+    wrap.appendChild(sel);
+
+    var body = el("div", { class: "ac-pbody" });
+    var b1 = el("div", { class: "ac-pblock" }, [el("p", { class: "ac-pblock-title", text: "1. 오늘의 원리 편지 요약" })]);
+    b1.appendChild(el("p", { class: "lb-p-title", text: letter.emoji + " " + letter.ko.title }));
+    b1.appendChild(el("p", { class: "lb-p-hook", text: letter.ko.hook }));
+    b1.appendChild(el("p", { class: "lb-p-line", text: "주제: " + letter.category + " · 궁금증: " + letter.question }));
+    body.appendChild(b1);
+
+    var b2 = el("div", { class: "ac-pblock" }, [el("p", { class: "ac-pblock-title", text: "2. 관찰 → 질문 → 원리 → 응용 — 빈칸을 채워요" })]);
+    [
+      ["① 관찰", "눈으로 본 것, 들은 것, 궁금한 점", 2],
+      ["② 질문 (왜 그럴까?)", "내가 만든 ‘왜?’ 질문", 1],
+      ["③ 원리", "핵심 원리를 내 말로", 2],
+      ["④ 응용", "생활·첨단기술에서 쓰이는 곳", 1]
+    ].forEach(function (row) {
+      b2.appendChild(el("div", { class: "lb-p-slot" }, [
+        el("b", { class: "lb-p-slot-title", text: row[0] + " — " + row[1] }),
+        printLine(row[2])
+      ]));
+    });
+    body.appendChild(b2);
+
+    var b3 = el("div", { class: "ac-pblock" }, [el("p", { class: "ac-pblock-title", text: "3. 오늘의 한 줄 생각" })]);
+    b3.appendChild(el("p", { class: "lb-p-hint", text: "‘오늘 알게 된 가장 놀라운 점은 …’" }));
+    b3.appendChild(printLine(2));
+    body.appendChild(b3);
+
+    var b4 = el("div", { class: "ac-pblock lb-p-777" }, [el("p", { class: "ac-pblock-title", text: "4. 777 독서챌린지 체크" })]);
+    ["☐ 7분 읽기", "☐ 한 줄 생각", "☐ 원리 편지 1편", "☐ 4단계 생각 카드"].forEach(function (c) {
+      b4.appendChild(el("span", { class: "lb-p-check", text: c }));
+    });
+    body.appendChild(b4);
+
+    body.appendChild(el("div", { class: "lb-p-fold" }, [
+      el("p", { class: "lb-p-fold-cut", text: "✂ 접는 선 — 아래 작은 글씨는 접어서 가린 뒤, 다 쓴 다음 펴서 확인하세요." }),
+      el("p", { class: "lb-p-fold-ans", text: "핵심 원리: " + letter.principle + " / 응용: " + letter.applications.join(", ") })
+    ]));
+
+    wrap.appendChild(paper("탐구 활동지 — 하루 3분 원리 편지", S.dateKey() + " · " + letter.category + " · " + letter.ko.title, body));
+    return wrap;
+  }
+
+  /* ============================================================
+   *  ② 구몬식(스마트구몬N) 100% 주관식·손글씨 풀이 팩
+   * ============================================================ */
+  function openGumonPrint(setId) {
+    var id = setId || (V4UI.gumon && V4UI.gumon.setId) || (V4X().sets()[0] && V4X().sets()[0].id);
+    V4UI.printSet = id;
+    go("gumonPrint");
+  }
+  function startGumon(setId) {
+    var set = V4X().setById(setId);
+    if (!set) return;
+    V4UI.gumon = {
+      setId: set.id, items: V4X().setItems(set), idx: 0, input: "", judged: null, fixMode: false, fixedOk: false, fixInput: "",
+      firstWrong: 0, corrected: 0, fixTries: 0, fixedIds: [], hint: false, strokes: [], replay: false, replayFrame: 0,
+      penW: 4, eraser: false, done: false, score: 0, coach: null
+    };
+    go("gumonRun");
+  }
+  function viewGumon() {
+    var L = V4X();
+    var wrap = el("div", { class: "view ac-gumon" });
+    wrap.appendChild(acBack("홈", "home"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "GUMON · 100% 주관식·손글씨 풀이 팩" }),
+      el("h1", { class: "ac-vtitle", text: "✍️ 구몬식 주관식·손글씨 풀이 팩" }),
+      el("p", { class: "ac-vsub", text: "객관식 보기 없이 직접 숫자·낱말을 쓰거나 손글씨 캔버스에 풀이 과정을 남겨요. 쉬운 A면(기초)에서 B면(응용)으로 올라가고, 틀린 문제는 그 자리에서 다시 고쳐야 세트가 완료돼요." })
+    ]));
+    var sets = L.sets();
+    var totalItems = 0;
+    sets.forEach(function (s) { totalItems += s.a.items.length + s.b.items.length; });
+    var doneCount = S.v4GumonDoneCount();
+    wrap.appendChild(el("section", { class: "card cd-summary", id: "gmSummary" }, [
+      el("div", { class: "cd-sumgrid" }, [
+        cdStat("✍️", doneCount + " / " + sets.length, "완료 세트"),
+        cdStat("📝", totalItems + "문항", "100% 주관식 · 보기 없음"),
+        cdStat("⏪", "타임랩스", "손글씨 풀이 다시보기")
+      ])
+    ]));
+    var subs = [];
+    sets.forEach(function (s) { if (subs.indexOf(s.subject) < 0) subs.push(s.subject); });
+    var chips = el("div", { class: "ac-chips" });
+    chips.appendChild(el("button", { class: "ac-chip ac-chip-sm" + (V4UI.gumonSubject === "all" ? " is-active" : ""), type: "button", id: "gmSub-all", on: { click: function () { V4UI.gumonSubject = "all"; render(); } } }, ["✨ 전체"]));
+    subs.forEach(function (sid) {
+      var so = subjectOf(sid);
+      chips.appendChild(el("button", { class: "ac-chip ac-chip-sm" + (V4UI.gumonSubject === sid ? " is-active" : ""), type: "button", id: "gmSub-" + sid, on: { click: function () { V4UI.gumonSubject = sid; render(); } } }, [so.emoji + " " + so.name]));
+    });
+    wrap.appendChild(chips);
+    var list = el("div", { class: "ac-list" });
+    sets.filter(function (s) { return V4UI.gumonSubject === "all" || s.subject === V4UI.gumonSubject; }).forEach(function (s) {
+      var rec = S.v4GumonGet(s.id);
+      var so = subjectOf(s.subject);
+      list.appendChild(el("button", {
+        class: "cd-row" + (rec.done ? " is-done" : ""), type: "button", id: "gmSet-" + s.id,
+        on: { click: function () { startGumon(s.id); } }
+      }, [
+        el("span", { class: "cd-row-emoji", text: so.emoji }),
+        el("div", { class: "cd-row-copy" }, [
+          el("b", { text: so.name + " · " + s.title }),
+          el("span", { text: s.desc + " · A면 " + s.a.items.length + " + B면 " + s.b.items.length + "문항" + (rec.done ? " · 최고 " + rec.best + "점" : "") })
+        ]),
+        el("span", { class: "cd-score-badge" + (rec.done ? "" : " is-none"), text: rec.done ? rec.best + "점" : "→" })
+      ]));
+    });
+    wrap.appendChild(list);
+    wrap.appendChild(el("div", { class: "cd-feature-acts" }, [
+      el("button", { class: "ac-primary-btn ac-small", type: "button", id: "gmToPrint", on: { click: function () { openGumonPrint(); } } }, ["🖨 보기 없는 A4 주관식 학습지"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "gmTodaySet", on: { click: function () { var ss = L.sets(); if (ss.length) startGumon(ss[0].id); } } }, ["✍️ 첫 세트부터 시작"])
+    ]));
+    return wrap;
+  }
+
+  /* ---------- 손글씨 캔버스 + 타임랩스 다시보기 ---------- */
+  function gmSizeCanvas(cv) {
+    if (!cv || typeof cv.getContext !== "function") return null;
+    var rect = cv.getBoundingClientRect ? cv.getBoundingClientRect() : null;
+    var w = rect && rect.width ? Math.round(rect.width) : (cv.width || 340);
+    var h = rect && rect.height ? Math.round(rect.height) : (cv.height || 150);
+    w = Math.max(200, w); h = Math.max(90, h);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    var ctx = null;
+    try { ctx = cv.getContext("2d"); } catch (e) { return null; }
+    return ctx ? { ctx: ctx, w: w, h: h } : null;
+  }
+  function gmPaintAll(uptoMs) {
+    if (typeof document === "undefined" || !document.getElementById) return;
+    var cv = document.getElementById("gmCanvas");
+    if (!cv) return;
+    var info = gmSizeCanvas(cv);
+    if (!info) return;
+    var g = V4UI.gumon;
+    if (!g) return;
+    var ctx = info.ctx;
+    ctx.clearRect(0, 0, info.w, info.h);
+    var strokes = g.strokes || [];
+    var t0 = strokes.length && strokes[0].points.length ? strokes[0].points[0].t : 0;
+    strokes.forEach(function (s) {
+      var pts = s.points.filter(function (p) { return uptoMs === null || uptoMs === undefined || (p.t - t0) <= uptoMs; });
+      if (!pts.length) return;
+      ctx.save();
+      ctx.globalCompositeOperation = s.erase ? "destination-out" : "source-over";
+      ctx.strokeStyle = "#1d4ed8";
+      ctx.fillStyle = "#1d4ed8";
+      ctx.lineWidth = s.w || 4;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      if (pts.length === 1) {
+        ctx.beginPath();
+        ctx.arc(pts[0].x, pts[0].y, Math.max(1, (s.w || 4) / 2), 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+    var cnt = document.getElementById("gmStrokeCount");
+    if (cnt) cnt.textContent = strokes.length + "획";
+  }
+  function gmAttachCanvas(cv) {
+    if (!cv || !cv.addEventListener) return;
+    var drawing = false;
+    var cur = null;
+    function posOf(ev) {
+      var r = cv.getBoundingClientRect ? cv.getBoundingClientRect() : { left: 0, top: 0 };
+      return { x: Math.round((ev.clientX || 0) - r.left), y: Math.round((ev.clientY || 0) - r.top), t: v4Now() };
+    }
+    function down(ev) {
+      var g = V4UI.gumon;
+      if (!g || g.replay) return;
+      if (ev.preventDefault) ev.preventDefault();
+      gmSizeCanvas(cv);
+      drawing = true;
+      cur = { w: g.penW || 4, erase: !!g.eraser, points: [posOf(ev)] };
+      g.strokes.push(cur);
+      gmPaintAll(null);
+    }
+    function move(ev) {
+      var g = V4UI.gumon;
+      if (!drawing || !cur || !g || g.replay) return;
+      if (ev.preventDefault) ev.preventDefault();
+      var p = posOf(ev);
+      var last = cur.points[cur.points.length - 1];
+      if (Math.abs(p.x - last.x) + Math.abs(p.y - last.y) < 1) return;
+      cur.points.push(p);
+      var info = gmSizeCanvas(cv);
+      if (!info) return;
+      var ctx = info.ctx;
+      ctx.save();
+      ctx.globalCompositeOperation = cur.erase ? "destination-out" : "source-over";
+      ctx.strokeStyle = "#1d4ed8";
+      ctx.lineWidth = cur.w;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+    function up() { drawing = false; cur = null; }
+    cv.addEventListener("pointerdown", down);
+    cv.addEventListener("pointermove", move);
+    cv.addEventListener("pointerup", up);
+    cv.addEventListener("pointerleave", up);
+    cv.addEventListener("pointercancel", up);
+  }
+  function gmReplay() {
+    var g = V4UI.gumon;
+    if (!g || !g.strokes.length || g.replay) { if (g && !g.strokes.length) toast("먼저 캔버스에 손글씨를 써 보세요."); return; }
+    if (typeof document === "undefined" || !document.getElementById) return;
+    var cv = document.getElementById("gmCanvas");
+    if (!cv || typeof cv.getContext !== "function") return;
+    var strokes = g.strokes;
+    var t0 = strokes[0].points[0].t, tEnd = 0;
+    strokes.forEach(function (s) { s.points.forEach(function (p) { if (p.t > tEnd) tEnd = p.t; }); });
+    var span = Math.max(400, tEnd - t0);
+    var speed = 8;
+    var dur = Math.max(300, Math.min(4000, Math.round(span / speed)));
+    g.replay = true;
+    g.replaySpeed = speed;
+    var label = document.getElementById("gmReplayLabel");
+    if (label) label.textContent = "⏪ 타임랩스 다시보기 재생 중… (" + g.strokes.length + "획)";
+    var start = v4Now();
+    var raf = (typeof global.requestAnimationFrame === "function") ? global.requestAnimationFrame : function (fn) { return setTimeout(fn, 16); };
+    function step() {
+      var gg = V4UI.gumon;
+      if (!gg || !gg.replay) { gmPaintAll(null); return; }
+      var elMs = v4Now() - start;
+      var ratio = Math.min(1, elMs / dur);
+      gmPaintAll(ratio * span * speed);
+      if (ratio < 1) raf(step);
+      else {
+        gg.replay = false;
+        gg.replayFrame = (gg.replayFrame || 0) + 1;
+        gmPaintAll(null);
+        var lab = document.getElementById("gmReplayLabel");
+        if (lab) lab.textContent = "⏪ 풀이과정 타임랩스 " + gg.replayFrame + "회 다시보기 완료 (" + gg.strokes.length + "획)";
+        var cnt = document.getElementById("gmStrokeCount");
+        if (cnt) cnt.textContent = gg.strokes.length + "획";
+      }
+    }
+    raf(step);
+  }
+
+  /* ---------- 구몬식 풀이 흐름 ---------- */
+  function gmReadInput(id, fallback) {
+    var v = v4InputVal(id);
+    return v !== null ? v : (fallback || "");
+  }
+  function gmSubmit() {
+    var g = V4UI.gumon;
+    if (!g || g.judged !== null || g.done) return;
+    var entry = g.items[g.idx];
+    var raw = gmReadInput("gmAnswer", g.input);
+    g.input = raw;
+    if (!String(raw).trim()) { toast("답을 먼저 쓰세요. 손글씨 캔버스에 써도 좋아요."); return; }
+    if (V4X().gradeItem(entry.item, raw)) {
+      g.judged = true;
+      S.addXp(3);
+      toast("정답! +3 XP");
+    } else {
+      g.judged = false; g.fixMode = true; g.firstWrong += 1; g.hint = true; g.fixTries = 0; g.fixInput = "";
+      if (g.fixedIds.indexOf(g.idx) < 0) g.fixedIds.push(g.idx);
+    }
+    render();
+    gmPaintAll(null);
+  }
+  function gmFixSubmit() {
+    var g = V4UI.gumon;
+    if (!g || g.judged !== false || !g.fixMode || g.done) return;
+    var entry = g.items[g.idx];
+    var raw = gmReadInput("gmFixInput", g.fixInput);
+    g.fixInput = raw;
+    if (!String(raw).trim()) { toast("정답을 다시 써 보세요."); return; }
+    if (V4X().gradeItem(entry.item, raw)) {
+      g.judged = true; g.fixMode = false; g.fixedOk = true; g.corrected += 1;
+      S.addXp(2);
+      toast("고쳤어요! +2 XP");
+    } else {
+      g.fixTries += 1; g.hint = true;
+      toast("아직 달라요. 힌트를 다시 보고 써 보세요.");
+    }
+    render();
+    gmPaintAll(null);
+  }
+  function gmNext() {
+    var g = V4UI.gumon;
+    if (!g || g.judged === null || g.done) return;
+    if (g.idx + 1 >= g.items.length) { gmFinish(); return; }
+    g.idx += 1; g.judged = null; g.fixMode = false; g.fixedOk = false; g.input = ""; g.fixInput = "";
+    g.hint = false; g.fixTries = 0; g.strokes = []; g.replay = false;
+    render();
+  }
+  function gmFinish() {
+    var g = V4UI.gumon;
+    if (!g || g.done) return;
+    var total = g.items.length;
+    var score = total ? Math.round(((total - g.firstWrong) / total) * 100) : 0;
+    g.done = true; g.score = score;
+    var res = { score: score, total: total, corrected: g.corrected, firstWrong: g.firstWrong, done: true };
+    S.v4GumonSave(g.setId, res);
+    var set = V4X().setById(g.setId);
+    g.coach = V4X().coachFor(res, set ? set.subject : "");
+    toast("세트 완료! " + score + "점 — " + g.coach.line);
+    render();
+  }
+
+  function viewGumonRun() {
+    var L = V4X();
+    var g = V4UI.gumon;
+    if (!g) return viewGumon();
+    var set = L.setById(g.setId);
+    if (!set) return viewGumon();
+    var so = subjectOf(set.subject);
+    var wrap = el("div", { class: "view ac-gumonrun" });
+
+    if (g.done) {
+      wrap.appendChild(acBack("구몬식 주관식", "gumon"));
+      var c = g.coach || L.coachFor({ score: g.score, total: g.items.length, corrected: g.corrected, firstWrong: g.firstWrong }, set.subject);
+      var coach = el("section", { class: "card gm-coach", id: "gmCoach" }, [
+        el("p", { class: "ac-kicker", text: "🗣️ 데일리 코치 한 마디" }),
+        el("h1", { class: "ac-vtitle", text: so.emoji + " " + set.title + " 완료!" }),
+        el("p", { class: "gm-coach-line", id: "gmCoachLine", text: c.line }),
+        el("div", { class: "cd-sumgrid", id: "gmCoachStats" }, [
+          cdStat("🎯", g.score + "점", "첫 도전 정답률"),
+          cdStat("🔁", g.corrected + "문항", "즉시 정정"),
+          cdStat("✍️", String(g.strokes ? g.strokes.length : 0), "마지막 문제 획")
+        ])
+      ]);
+      if (g.fixedIds && g.fixedIds.length) {
+        var rev = el("div", { class: "gm-fixedlist", id: "gmFixedList" }, [el("p", { class: "cd-label", text: "🔁 오늘 바로 고친 문항" })]);
+        g.fixedIds.forEach(function (idx) {
+          var it = g.items[idx] && g.items[idx].item;
+          if (!it) return;
+          rev.appendChild(el("p", { class: "gm-fixedrow", text: "Q" + (idx + 1) + ". " + it.q + " → " + it.answer }));
+        });
+        coach.appendChild(rev);
+      }
+      coach.appendChild(el("div", { class: "cd-feature-acts" }, [
+        el("button", { class: "ac-primary-btn ac-small", type: "button", id: "gmToPrint", on: { click: function () { openGumonPrint(set.id); } } }, ["🖨 보기 없는 A4 주관식 학습지"]),
+        el("button", { class: "ac-mini-btn", type: "button", id: "gmAgain", on: { click: function () { startGumon(set.id); } } }, ["🔁 이 세트 다시 풀기"]),
+        el("button", { class: "ac-mini-btn", type: "button", id: "gmToList", on: { click: function () { go("gumon"); } } }, ["다른 세트 보기"])
+      ]));
+      wrap.appendChild(coach);
+      return wrap;
+    }
+
+    var entry = g.items[g.idx];
+    var item = entry.item;
+    wrap.appendChild(acBack("구몬식 주관식", "gumon"));
+    wrap.appendChild(el("div", { class: "ac-quiz-top" }, [
+      el("span", { class: "ac-quiz-count", text: so.emoji + " " + set.title + " · " + entry.sideTitle }),
+      el("span", { class: "ac-quiz-score", id: "gmProgress", text: (g.idx + 1) + " / " + g.items.length + " · 정정 " + g.corrected })
+    ]));
+    wrap.appendChild(bar(pct(g.idx, g.items.length), "ac-blue"));
+
+    var card = el("section", { class: "card gm-qcard", id: "gmQCard" }, [
+      el("div", { class: "ac-qtags" }, [
+        el("span", { class: "ac-tag ac-tag-subject", text: so.emoji + " " + so.name }),
+        el("span", { class: "ac-tag", text: entry.sideTitle }),
+        el("span", { class: "ac-tag", text: "100% 주관식 · 보기 없음" })
+      ]),
+      el("p", { class: "ac-q gm-q", id: "gmQText", text: item.q }),
+      el("div", { class: "cd-feature-acts" }, [
+        el("button", { class: "ac-mini-btn", type: "button", id: "gmHint", on: { click: function () { g.hint = !g.hint; render(); gmPaintAll(null); } } }, [g.hint ? "💡 힌트 숨기기" : "💡 힌트 보기"])
+      ])
+    ]);
+    if (g.hint) card.appendChild(el("p", { class: "cd-misshint", id: "gmHintText", text: "💡 " + item.hint }));
+    wrap.appendChild(card);
+
+    var cwrap = el("section", { class: "card gm-canvas-card", id: "gmCanvasCard" }, [
+      el("div", { class: "ac-sec-head ac-tight" }, [
+        el("h2", { text: "✍️ 손글씨 풀이 캔버스" }),
+        el("span", { class: "ac-sec-right", id: "gmStrokeCount", text: (g.strokes || []).length + "획" })
+      ]),
+      el("p", { class: "ac-note", text: "터치·마우스로 풀이 과정을 직접 써 보세요. 지우개·되돌리기·펜 굵기를 고르고, ‘풀이 과정 다시보기’로 내가 쓴 순서를 타임랩스로 볼 수 있어요." })
+    ]);
+    var canvas = el("canvas", { class: "gm-canvas", id: "gmCanvas", "aria-label": "손글씨 풀이 캔버스" });
+    cwrap.appendChild(canvas);
+    cwrap.appendChild(el("div", { class: "gm-tools" }, [
+      el("button", { class: "gm-tool" + (g.penW === 2 && !g.eraser ? " is-active" : ""), type: "button", id: "gmPenThin", on: { click: function () { g.penW = 2; g.eraser = false; render(); gmPaintAll(null); } } }, ["얇게"]),
+      el("button", { class: "gm-tool" + (g.penW === 4 && !g.eraser ? " is-active" : ""), type: "button", id: "gmPenMed", on: { click: function () { g.penW = 4; g.eraser = false; render(); gmPaintAll(null); } } }, ["보통"]),
+      el("button", { class: "gm-tool" + (g.penW === 7 && !g.eraser ? " is-active" : ""), type: "button", id: "gmPenThick", on: { click: function () { g.penW = 7; g.eraser = false; render(); gmPaintAll(null); } } }, ["굵게"]),
+      el("button", { class: "gm-tool" + (g.eraser ? " is-active" : ""), type: "button", id: "gmEraser", on: { click: function () { g.eraser = !g.eraser; render(); gmPaintAll(null); } } }, ["🧽 지우개"]),
+      el("button", { class: "gm-tool", type: "button", id: "gmUndo", on: { click: function () { if (g.strokes.length) g.strokes.pop(); render(); gmPaintAll(null); } } }, ["↶ 되돌리기"]),
+      el("button", { class: "gm-tool", type: "button", id: "gmClear", on: { click: function () { g.strokes = []; render(); gmPaintAll(null); } } }, ["🗑 전체 지우기"]),
+      el("button", { class: "gm-tool gm-tool-play", type: "button", id: "gmReplay", on: { click: gmReplay } }, ["⏪ 풀이 과정 다시보기"])
+    ]));
+    cwrap.appendChild(el("p", { class: "gm-replaylabel", id: "gmReplayLabel", text: g.replay ? "⏪ 타임랩스 다시보기 재생 중…" : (g.replayFrame ? "⏪ 풀이 과정 타임랩스 " + g.replayFrame + "회 다시보기 완료" : "손글씨를 쓴 뒤 눌러 보세요.") }));
+    wrap.appendChild(cwrap);
+    gmAttachCanvas(canvas);
+
+    var ansCard = el("section", { class: "card gm-anscard", id: "gmAnsCard" });
+    if (g.judged === null) {
+      ansCard.appendChild(el("label", { class: "cd-label", text: "✏️ 답 쓰기" }));
+      var ai = el("input", { class: "ac-input gm-input", type: "text", id: "gmAnswer", placeholder: "답을 직접 쓰세요 (보기 없음)", autocomplete: "off", on: { input: function (ev) { g.input = ev.target.value; } } });
+      ai.value = g.input || "";
+      ansCard.appendChild(ai);
+      ansCard.appendChild(el("button", { class: "ac-primary-btn ac-wide", type: "button", id: "gmSubmit", on: { click: gmSubmit } }, ["채점하기"]));
+    } else if (g.judged === false) {
+      ansCard.appendChild(el("div", { class: "ac-verdict is-bad", id: "gmVerdict" }, [
+        el("b", { text: "아쉬워요! 바로 고쳐 볼까요?" }),
+        el("span", { text: "틀린 문제는 그 자리에서 다시 고쳐야 세트가 끝나요." })
+      ]));
+      ansCard.appendChild(el("label", { class: "cd-label", text: "🔁 즉시 정정 — 정답을 다시 써 보세요" }));
+      var fi = el("input", { class: "ac-input gm-input", type: "text", id: "gmFixInput", placeholder: "정답을 다시 쓰세요", autocomplete: "off", on: { input: function (ev) { g.fixInput = ev.target.value; } } });
+      fi.value = g.fixInput || "";
+      ansCard.appendChild(fi);
+      ansCard.appendChild(el("button", { class: "ac-primary-btn ac-wide", type: "button", id: "gmFixSubmit", on: { click: gmFixSubmit } }, ["다시 도전!"]));
+      ansCard.appendChild(el("p", { class: "ac-note", id: "gmFixMsg", text: g.fixTries ? "아직 달라요. 힌트를 다시 보고 한 번 더 써 보세요. (시도 " + g.fixTries + "회)" : "힌트를 보고 다시 써 보세요." }));
+    } else {
+      ansCard.appendChild(el("div", { class: "ac-verdict is-good", id: "gmVerdict" }, [
+        el("b", { text: g.fixedOk ? "고쳤어요! 정답이에요." : "정답이에요!" }),
+        el("span", { text: "내 답: " + (g.fixedOk ? (g.input + " → " + g.fixInput) : g.input) })
+      ]));
+      if (g.fixedOk) ansCard.appendChild(el("p", { class: "gm-fixed", id: "gmFixed", text: "✓ 오답을 바로 고쳤어요 (지금까지 " + g.corrected + "문항 정정)" }));
+      ansCard.appendChild(el("p", { class: "gm-why", id: "gmWhy", text: "💡 " + item.why }));
+      ansCard.appendChild(el("button", { class: "ac-primary-btn ac-wide", type: "button", id: "gmNext", on: { click: gmNext } }, [g.idx + 1 >= g.items.length ? "세트 완료 — 코치 한 마디 보기" : "다음 문제"]));
+    }
+    wrap.appendChild(ansCard);
+    return wrap;
+  }
+
+  /* ---------- 구몬식 A4 주관식 드릴 학습지 ---------- */
+  function viewGumonPrint() {
+    var L = V4X();
+    var sets = L.sets();
+    var set = L.setById(V4UI.printSet) || (V4UI.gumon && L.setById(V4UI.gumon.setId)) || sets[0];
+    if (!set) return viewGumon();
+    V4UI.printSet = set.id;
+    var so = subjectOf(set.subject);
+    var wrap = el("div", { class: "view ac-print ac-gm-print" });
+    wrap.appendChild(el("div", { class: "ac-nav ac-noprint" }, [
+      el("button", { class: "ac-back", type: "button", id: "gmPrintBack", on: { click: function () { go("gumon"); } } }, [icon("back", "ac-ico"), el("span", { text: "구몬식 주관식" })]),
+      el("button", { class: "ac-primary-btn ac-small", type: "button", id: "gmDoPrint", on: { click: function () { if (global.print) global.print(); } } }, [icon("printer", "ac-ico"), "인쇄 / PDF 저장"])
+    ]));
+    wrap.appendChild(el("p", { class: "ac-note ac-noprint", text: "보기 없는 A4 주관식 드릴 학습지 — 한 세트(A면 기초 → B면 응용)를 한 장에 담았어요. 맨 아래 작은 정답은 접는 선을 따라 접어 가릴 수 있어요." }));
+    var sel = el("div", { class: "ac-chips ac-noprint", id: "gmPrintPick" });
+    sets.forEach(function (s) {
+      sel.appendChild(el("button", {
+        class: "ac-chip ac-chip-sm" + (s.id === set.id ? " is-active" : ""), type: "button", id: "gmPick-" + s.id,
+        on: { click: function () { V4UI.printSet = s.id; render(); } }
+      }, [subjectOf(s.subject).emoji + " " + s.title]));
+    });
+    wrap.appendChild(sel);
+
+    var body = el("div", { class: "ac-pbody" });
+    ["a", "b"].forEach(function (side) {
+      var sideObj = set[side];
+      var block = el("div", { class: "ac-pblock" }, [el("p", { class: "ac-pblock-title", text: sideObj.title + " — 보기 없이 직접 쓰기" })]);
+      var grid = el("div", { class: "ac-p2col gm-pgrid" });
+      sideObj.items.forEach(function (it, i) {
+        grid.appendChild(el("div", { class: "ac-pq gm-pq" }, [
+          el("div", { class: "ac-pq-head" }, [
+            el("span", { class: "ac-pq-no", text: (side === "a" ? "A" : "B") + (i + 1) }),
+            el("span", { class: "ac-pq-tag", text: so.name + " · " + sideObj.title })
+          ]),
+          el("p", { class: "ac-pq-text", text: it.q }),
+          printLine(1)
+        ]));
+      });
+      block.appendChild(grid);
+      body.appendChild(block);
+    });
+    var ansLines = [];
+    ["a", "b"].forEach(function (side) {
+      set[side].items.forEach(function (it, i) { ansLines.push((side === "a" ? "A" : "B") + (i + 1) + ". " + it.answer); });
+    });
+    body.appendChild(el("div", { class: "ac-pblock gm-pfold" }, [
+      el("p", { class: "ac-pblock-title", text: "✂ 작은 정답 접어보기 — 접는 선을 따라 접어 가린 뒤, 다 푼 뒤 펴서 확인" }),
+      el("p", { class: "gm-pfold-ans", id: "gmFoldAns", text: ansLines.join("   ") })
+    ]));
+    wrap.appendChild(paper("구몬식 주관식 드릴 학습지 — 보기 없음", S.dateKey() + " · " + so.name + " · " + set.title + " · A면 기초 → B면 응용", body));
+    return wrap;
+  }
+
+  /* ============================================================
+   *  ③ 온리원 라이브 2026 — 말뼈사전 & 메타인지 핀셋 코치
+   * ============================================================ */
+  function openWordbook(subject, selectedId, query) {
+    V4UI.wb = { subject: subject || "all", query: query || "", selected: selectedId || null };
+    if (selectedId) S.v4WordViewed(selectedId);
+    go("wordbook");
+  }
+  function wbFillList(host) {
+    if (!host) return;
+    clear(host);
+    var list = V4X().filterWords(V4UI.wb.subject, V4UI.wb.query);
+    if (!list.length) {
+      host.appendChild(el("p", { class: "ac-note", id: "wbEmpty", text: "검색 결과가 없어요. 다른 낱말이나 과목으로 찾아보세요." }));
+      return;
+    }
+    list.forEach(function (e) {
+      var so = subjectOf(e.subject);
+      host.appendChild(el("button", {
+        class: "cd-row wb-row" + (V4UI.wb.selected === e.id ? " is-done" : ""), type: "button", id: "wbRow-" + e.id,
+        on: { click: function () { V4UI.wb.selected = e.id; S.v4WordViewed(e.id); render(); } }
+      }, [
+        el("span", { class: "cd-row-emoji", text: so.emoji }),
+        el("div", { class: "cd-row-copy" }, [
+          el("b", { text: e.word + (e.hanja ? " (" + e.hanja + ")" : "") }),
+          el("span", { text: so.name + " · " + e.meaning })
+        ]),
+        icon("chevron", "ac-chev")
+      ]));
+    });
+  }
+  function wbRefreshList() {
+    if (typeof document === "undefined" || !document.getElementById) return;
+    var host = document.getElementById("wbList");
+    if (!host) return;
+    wbFillList(host);
+    var cnt = document.getElementById("wbCount");
+    if (cnt) cnt.textContent = V4X().filterWords(V4UI.wb.subject, V4UI.wb.query).length + " / " + V4X().entries().length + "개";
+  }
+  function wbDetailCard(e) {
+    var so = subjectOf(e.subject);
+    var card = el("section", { class: "card wb-detail", id: "wbDetail" });
+    card.appendChild(el("div", { class: "wb-detail-top" }, [
+      el("div", {}, [
+        el("p", { class: "ac-kicker", text: so.emoji + " " + so.name + " · 말뼈사전" }),
+        el("h2", { class: "wb-word", id: "wbDetailWord", text: e.word }),
+        e.hanja ? el("p", { class: "wb-hanja", text: e.hanja }) : null,
+        e.parts && e.parts.length ? el("p", { class: "wb-roots", text: e.parts.map(function (p) { return p[0] + "(" + p[1] + ")"; }).join(" + ") }) : el("p", { class: "wb-roots", text: "순우리말" })
+      ]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "wbSpeak", on: { click: function () { var ok = v4Speak(e.word + ". " + (e.hanja ? e.hanja + ". " : "") + e.meaning + " 예: " + e.example, "ko"); if (!ok) toast("이 기기에서는 소리 듣기를 지원하지 않아요."); } } }, [icon("speaker", "ac-ico"), "뜻 듣기"])
+    ]));
+    card.appendChild(el("p", { class: "wb-meaning", id: "wbMeaning", text: e.meaning }));
+    if (e.parts && e.parts.length) {
+      card.appendChild(el("p", { class: "cd-label", text: "🦴 한자 뼈대 — 글자 하나씩 풀어 보기" }));
+      var parts = el("div", { class: "wb-parts", id: "wbParts" });
+      e.parts.forEach(function (p) {
+        parts.appendChild(el("div", { class: "wb-part" }, [
+          el("b", { class: "wb-part-ch", text: p[0] }),
+          el("div", { class: "wb-part-copy" }, [el("span", { class: "wb-part-name", text: p[1] }), el("span", { class: "wb-part-hint", text: p[2] })])
+        ]));
+      });
+      card.appendChild(parts);
+    }
+    card.appendChild(el("p", { class: "wb-hint", id: "wbHint", text: "💡 부수·원리 힌트: " + e.hint }));
+    card.appendChild(el("p", { class: "wb-example", id: "wbExample", text: "예문: " + e.example }));
+    card.appendChild(el("div", { class: "cd-feature-acts" }, [
+      el("button", { class: "ac-primary-btn ac-small", type: "button", id: "wbQuiz", on: { click: function () {
+        var items = V4X().wordQuizItems(e, POOL, 5);
+        S.v4WordViewed(e.id);
+        if (!items.length) { toast("관련 문제를 찾지 못했어요."); return; }
+        startQuiz(shuffle(items), e.word + " 관련 문제", "practice");
+      } } }, ["✏️ 관련 문제 풀기"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "wbClose", on: { click: function () { V4UI.wb.selected = null; render(); } } }, ["닫기"])
+    ]));
+    return card;
+  }
+  function viewWordbook() {
+    var L = V4X();
+    var w = V4UI.wb;
+    var wrap = el("div", { class: "view ac-wordbook" });
+    wrap.appendChild(acBack("온리원 2종", "ongri"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "말뼈사전 · 교과 핵심 어휘·한자어" }),
+      el("h1", { class: "ac-vtitle", text: "📖 말뼈사전" }),
+      el("p", { class: "ac-vsub", text: "국어·수학·과학·사회·한국사 교과서에 자주 나오는 핵심 어휘와 한자어의 뼈대(뜻·한자·부수·원리·예문)를 찾아보고, 뜻을 듣고, 관련 문제로 바로 이어 가요." })
+    ]));
+    var sel = w.selected ? L.entryById(w.selected) : null;
+    if (sel) wrap.appendChild(wbDetailCard(sel));
+    var sbox = el("div", { class: "wb-searchrow" }, [
+      el("input", { class: "ac-input wb-search", type: "search", id: "wbSearch", placeholder: "낱말·한자·뜻으로 검색 (예: 분수, 分數, 원리)", on: { input: function (ev) { V4UI.wb.query = ev.target.value; wbRefreshList(); } } })
+    ]);
+    sbox.firstChild.value = w.query || "";
+    wrap.appendChild(sbox);
+    var chips = el("div", { class: "ac-chips", id: "wbChips" });
+    [{ id: "all", name: "전체", emoji: "✨" }].concat(mainSubjects()).forEach(function (s) {
+      chips.appendChild(el("button", {
+        class: "ac-chip ac-chip-sm" + (w.subject === s.id ? " is-active" : ""), type: "button", id: "wbSub-" + s.id,
+        on: { click: function () { V4UI.wb.subject = s.id; V4UI.wb.selected = null; render(); } }
+      }, [(s.emoji || "✨") + " " + s.name]));
+    });
+    wrap.appendChild(chips);
+    var listNow = L.filterWords(w.subject, w.query);
+    wrap.appendChild(el("p", { class: "wb-count", id: "wbCount", text: listNow.length + " / " + L.entries().length + "개" }));
+    var host = el("div", { class: "ac-list wb-list", id: "wbList" });
+    wbFillList(host);
+    wrap.appendChild(host);
+    return wrap;
+  }
+
+  function viewOngri() {
+    var L = V4X();
+    var wrap = el("div", { class: "view ac-ongri" });
+    wrap.appendChild(acBack("홈", "home"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "ONLYONE LIVE 2026 개편 · 신규 2종" }),
+      el("h1", { class: "ac-vtitle", text: "🧠 온리원 라이브 2026 신규 2종" }),
+      el("p", { class: "ac-vsub", text: "교과 핵심 어휘를 뼈대까지 풀어 보는 말뼈사전과, 오답이 나오면 ‘실수’와 ‘진짜 모름’을 갈라 맞춤 복습 처방을 주는 메타인지 핀셋 코치." })
+    ]));
+    var ws = S.v4MetaStats();
+    wrap.appendChild(el("section", { class: "card cd-summary", id: "ogSummary" }, [
+      el("div", { class: "cd-sumgrid" }, [
+        cdStat("📖", L.entries().length + "개", "말뼈사전 어휘·한자어"),
+        cdStat("🎯", ws.total + "건", "핀셋 분류한 오답"),
+        cdStat("❓", ws.unknownRate + "%", "진짜 모름 비율")
+      ])
+    ]));
+    var c1 = el("section", { class: "card cd-feature", id: "ogWordCard" }, [
+      el("div", { class: "cd-feature-head" }, [
+        el("span", { class: "cd-feature-emoji", text: "📖" }),
+        el("div", { class: "cd-feature-copy" }, [el("b", { class: "cd-feature-title", text: "말뼈사전 — 교과 핵심 어휘·한자어" }), el("span", { class: "cd-feature-stat", text: "국어·수학·과학·사회·한국사 " + L.entries().length + "개 · 검색·과목 필터·뜻 듣기·부수 힌트" })])
+      ]),
+      el("p", { class: "ac-note", text: "‘분수(分數)’, ‘겹눈’, ‘훈민정음(訓民正音)’처럼 교과서에 나오는 낱말을 한자 뼈대와 부수·원리 힌트, 예문까지 한 화면에서 확인해요. 퀴즈·단원 화면의 어휘 칩을 누르면 바로 이 사전으로 이어집니다." }),
+      el("div", { class: "cd-feature-acts" }, [
+        el("button", { class: "ac-primary-btn ac-small", type: "button", id: "ogWordbook", on: { click: function () { openWordbook("all", null, ""); } } }, ["📖 말뼈사전 열기"]),
+        el("button", { class: "ac-mini-btn", type: "button", id: "ogWordKor", on: { click: function () { openWordbook("kor", null, ""); } } }, ["📖 국어 어휘"]),
+        el("button", { class: "ac-mini-btn", type: "button", id: "ogWordMath", on: { click: function () { openWordbook("math", null, ""); } } }, ["📖 수학 어휘"])
+      ])
+    ]);
+    wrap.appendChild(c1);
+    var c2 = el("section", { class: "card cd-feature", id: "ogMetaCard" }, [
+      el("div", { class: "cd-feature-head" }, [
+        el("span", { class: "cd-feature-emoji", text: "🎯" }),
+        el("div", { class: "cd-feature-copy" }, [el("b", { class: "cd-feature-title", text: "메타인지 ‘실수 vs 진짜 모름’ 핀셋 코치" }), el("span", { class: "cd-feature-stat", text: "분류 " + ws.total + "건 · 실수 " + ws.slip + " · 진짜 모름 " + ws.unknown + " · 약점 우선순위" })])
+      ]),
+      el("p", { class: "ac-note", text: "오답이 나오면 오답노트로 보내기 전에 [계산·읽기 실수였어요] / [개념을 진짜 몰랐어요] 중 하나를 고르게 해요. 실수는 집중력·체크리스트 팁으로, 진짜 모름은 개념 카드·개뼈노트·약점 클리닉으로 이어 주지요." }),
+      el("div", { class: "cd-feature-acts" }, [
+        el("button", { class: "ac-primary-btn ac-small", type: "button", id: "ogMeta", on: { click: function () { go("meta"); } } }, ["🎯 핀셋 코치 열기"])
+      ])
+    ]);
+    wrap.appendChild(c2);
+    return wrap;
+  }
+
+  /* ---------- 메타인지 핀셋 코치 ---------- */
+  function recordMeta(it, type) {
+    if (!it) return;
+    var sp = null;
+    SPOTS.forEach(function (s) { if (!sp && s.items && s.items.indexOf(it.id) >= 0) sp = s; });
+    S.v4MetaAdd({ itemId: it.id, subject: it.subject, unit: it.unit, unitTitle: it.unitTitle || it.unit, spotId: sp ? sp.id : "", type: type });
+    toast(type === "slip" ? "✏️ 계산·읽기 실수로 기록했어요." : "❓ 진짜 모름으로 기록했어요. 개념·약점 클리닉으로 이어 갈게요.");
+    render();
+  }
+  function metaPinBox(it, suffix, cb) {
+    var cur = S.v4MetaForItem(it.id);
+    var box = el("div", { class: "meta-ask" + (cur ? " is-done" : ""), id: "metaAsk" + suffix });
+    box.appendChild(el("b", { class: "meta-ask-title", text: "🎯 핀셋 코치 — 왜 틀렸을까요?" }));
+    if (!cur) box.appendChild(el("p", { class: "meta-ask-sub", text: "하나를 골라 주면 맞춤 복습 처방을 바로 보여 드려요. 오답노트로만 보내지 않아요." }));
+    var row = el("div", { class: "meta-ask-btns" });
+    [
+      { id: "slip", emoji: "✏️", label: "계산·읽기 실수였어요" },
+      { id: "unknown", emoji: "❓", label: "개념을 진짜 몰랐어요" }
+    ].forEach(function (t) {
+      var on = cur && cur.type === t.id;
+      row.appendChild(el("button", {
+        class: "meta-btn is-" + t.id + (on ? " is-on" : ""), type: "button", id: "meta" + (t.id === "slip" ? "Slip" : "Unknown") + suffix,
+        on: { click: function () { recordMeta(it, t.id); if (cb) cb(); } }
+      }, [t.emoji + " " + t.label]));
+    });
+    box.appendChild(row);
+    if (cur) {
+      var type = V4X().metaTypeOf(cur.type);
+      var M = (ACAD.v4 && ACAD.v4.meta) || {};
+      var tipList = cur.type === "slip" ? (M.slipTips || []) : (M.unknownTips || []);
+      box.appendChild(el("p", { class: "meta-rx", id: "metaRx" + suffix, text: (type ? type.emoji + " " + type.short + " 처방: " : "") + (tipList[0] || "") }));
+      box.appendChild(el("button", { class: "ac-mini-btn", type: "button", id: "metaCoachBtn" + suffix, on: { click: function () { go("meta"); } } }, ["🎯 핀셋 코치에서 자세히 보기"]));
+    } else {
+      box.appendChild(el("p", { class: "meta-ask-sub", text: "처방 미리보기 — 실수는 집중력·체크리스트 팁, 진짜 모름은 개념·개뼈노트·약점 클리닉으로 이어져요." }));
+    }
+    return box;
+  }
+  function viewMeta() {
+    var L = V4X();
+    var wrap = el("div", { class: "view ac-meta" });
+    wrap.appendChild(acBack("홈", "home"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "메타인지 · 실수 vs 진짜 모름" }),
+      el("h1", { class: "ac-vtitle", text: "🎯 실수 vs 진짜 모름 핀셋 코치" }),
+      el("p", { class: "ac-vsub", text: "틀린 이유를 ‘계산·읽기 실수’와 ‘개념을 진짜 몰랐음’으로 나누어 기록하고, 분류별 통계·약점 우선순위·맞춤 복습 처방을 받아요." })
+    ]));
+    var st = S.v4MetaStats();
+    var M = (ACAD.v4 && ACAD.v4.meta) || {};
+    wrap.appendChild(el("section", { class: "card cd-summary", id: "metaSummary" }, [
+      el("div", { class: "cd-sumgrid" }, [
+        cdStat("🎯", st.total + "건", "분류한 오답"),
+        cdStat("✏️", st.slip + "건 · " + st.slipRate + "%", "계산·읽기 실수"),
+        cdStat("❓", st.unknown + "건 · " + st.unknownRate + "%", "개념을 진짜 모름")
+      ])
+    ]));
+    if (!st.total) {
+      wrap.appendChild(el("p", { class: "ac-note", id: "metaEmpty", text: "아직 분류한 오답이 없어요. 문제를 틀리면 결과 화면이나 문제 바로 아래에서 [계산·읽기 실수] / [개념을 진짜 몰랐어요]를 골라 보세요." }));
+    }
+    var rx = el("section", { class: "card meta-rxcard", id: "metaRx" });
+    rx.appendChild(el("div", { class: "ac-sec-head ac-tight" }, [el("h2", { text: "💊 맞춤 복습 처방" })]));
+    var rxSlip = el("div", { class: "meta-rxblock is-slip", id: "metaRxSlip" }, [
+      el("p", { class: "meta-rxhead", text: "✏️ 계산·읽기 실수 처방 — 집중력·체크리스트 팁" }),
+      el("p", { class: "ac-note", text: (L.metaTypeOf("slip") || {}).desc || "개념은 알지만 계산·조건·단위에서 놓쳤어요." })
+    ]);
+    var ul1 = el("ul", { class: "meta-tips" });
+    (M.slipTips || []).forEach(function (t) { ul1.appendChild(el("li", { text: t })); });
+    rxSlip.appendChild(ul1);
+    rx.appendChild(rxSlip);
+    var rxUnk = el("div", { class: "meta-rxblock is-unknown", id: "metaRxUnknown" }, [
+      el("p", { class: "meta-rxhead", text: "❓ 진짜 모름 처방 — 개념·개뼈노트·약점 클리닉" }),
+      el("p", { class: "ac-note", text: (L.metaTypeOf("unknown") || {}).desc || "이 개념·원리를 처음부터 다시 익혀야 해요." })
+    ]);
+    var ul2 = el("ul", { class: "meta-tips" });
+    (M.unknownTips || []).forEach(function (t) { ul2.appendChild(el("li", { text: t })); });
+    rxUnk.appendChild(ul2);
+    var top = st.priority[0] || null;
+    rxUnk.appendChild(el("div", { class: "cd-feature-acts" }, [
+      el("button", { class: "ac-primary-btn ac-small", type: "button", id: "metaRxGaeb", on: { click: function () {
+        UI.gaeb = { subject: top ? top.subject : "kor", step: "recall", recall: "", explain: "", picked: {}, checked: false, checklist: [false, false, false] };
+        go("gaeb");
+      } } }, ["🧠 개뼈노트로 정리"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "metaRxClinic", on: { click: function () {
+        if (top && top.spotId) openClinic(top.spotId); else go("clinic");
+      } } }, ["🏥 약점 클리닉"])
+    ]));
+    rx.appendChild(rxUnk);
+    wrap.appendChild(rx);
+
+    wrap.appendChild(el("div", { class: "ac-sec-head" }, [
+      el("h2", { text: "📊 약점 우선순위" }),
+      el("span", { class: "ac-sec-right", text: "진짜 모름 ×3 + 실수 ×1" })
+    ]));
+    var pri = el("div", { class: "ac-list meta-priority", id: "metaPriority" });
+    if (!st.priority.length) {
+      pri.appendChild(el("p", { class: "ac-note", text: "오답을 분류하면 여기에 먼저 손댈 단원이 나타나요." }));
+    }
+    st.priority.slice(0, 5).forEach(function (u, i) {
+      var so = subjectOf(u.subject);
+      var row = el("div", { class: "meta-pri" + (i === 0 ? " is-top" : ""), id: "metaPri-" + i }, [
+        el("div", { class: "meta-pri-head" }, [
+          el("span", { class: "ac-weak-rank" + (i === 0 ? " is-top" : ""), text: i + 1 + "순위" }),
+          el("div", { class: "meta-pri-copy" }, [el("b", { text: so.emoji + " " + (u.unitTitle || u.unit) }), el("span", { text: "진짜 모름 " + u.unknown + " · 실수 " + u.slip + " · 우선순위 점수 " + u.score })])
+        ])
+      ]);
+      var acts = el("div", { class: "cd-feature-acts" });
+      if (u.spotId) {
+        acts.appendChild(el("button", { class: "ac-primary-btn ac-small", type: "button", id: "metaPriClinic-" + i, on: { click: function () { openClinic(u.spotId); } } }, ["🏥 약점 클리닉 처방"]));
+      }
+      acts.appendChild(el("button", { class: "ac-mini-btn", type: "button", id: "metaPriRetry-" + i, on: { click: function () {
+        var items = byUnit(u.subject, u.unit);
+        if (!items.length) items = bySubject(u.subject);
+        if (!items.length) { toast("이 단원 문제를 찾지 못했어요."); return; }
+        startQuiz(shuffle(items).slice(0, 5), (u.unitTitle || u.unit) + " 다시 풀기", "practice");
+      } } }, ["🔁 같은 단원 다시 풀기"]));
+      row.appendChild(acts);
+      pri.appendChild(row);
+    });
+    wrap.appendChild(pri);
+
+    wrap.appendChild(el("div", { class: "ac-sec-head" }, [
+      el("h2", { text: "🗂 최근 분류 기록" }),
+      el("span", { class: "ac-sec-right", text: st.total + "건" })
+    ]));
+    var logHost = el("div", { class: "ac-list meta-log", id: "metaLog" });
+    if (!st.recent.length) {
+      logHost.appendChild(el("p", { class: "ac-note", text: "아직 기록이 없어요." }));
+    }
+    st.recent.slice(0, 12).forEach(function (r) {
+      var it = itemById(r.itemId);
+      var t = L.metaTypeOf(r.type);
+      logHost.appendChild(el("div", { class: "meta-logrow" }, [
+        el("span", { class: "meta-logbadge is-" + r.type, text: t ? t.emoji + " " + t.short : r.type }),
+        el("div", { class: "meta-logcopy" }, [
+          el("b", { text: it ? it.q : r.itemId }),
+          el("span", { text: subjectOf(r.subject).name + " · " + (r.unitTitle || r.unit) + (r.at ? " · " + r.at : "") })
+        ])
+      ]));
+    });
+    wrap.appendChild(logHost);
+    return wrap;
+  }
+
   function activeTab() {
     if (UI.view === "quiz" || UI.view === "result" || UI.view === "print") return "exam";
     if (UI.view === "gaeb") return "gaeb";
@@ -4566,6 +5935,8 @@
     if (UI.view === "reading" || UI.view === "readingDetail") return "subjects";
     if (UI.view.indexOf("plato") === 0) return "subjects";
     if (UI.view.indexOf("classday") === 0) return "home";
+    if (UI.view.indexOf("las") === 0 || UI.view.indexOf("gumon") === 0 || UI.view === "ongri" || UI.view === "meta") return "home";
+    if (UI.view === "wordbook") return "subjects";
     return "home";
   }
 
@@ -4626,6 +5997,18 @@
     else if (UI.view === "classdayReport") node = viewCdReport();
     else if (UI.view === "classdayStudy") node = viewCdStudy();
     else if (UI.view === "classdayPrint") node = viewCdPrint();
+    else if (UI.view === "lasbook") node = viewLasbook();
+    else if (UI.view === "lasLetter") node = viewLasLetter();
+    else if (UI.view === "lasThink") node = viewLasThink();
+    else if (UI.view === "lasThinkCard") node = viewLasThinkCard();
+    else if (UI.view === "las777") node = viewLas777();
+    else if (UI.view === "lasPrint") node = viewLasPrint();
+    else if (UI.view === "gumon") node = viewGumon();
+    else if (UI.view === "gumonRun") node = viewGumonRun();
+    else if (UI.view === "gumonPrint") node = viewGumonPrint();
+    else if (UI.view === "ongri") node = viewOngri();
+    else if (UI.view === "wordbook") node = viewWordbook();
+    else if (UI.view === "meta") node = viewMeta();
     else node = viewHome();
     if (node) roots.main.appendChild(node);
     renderTabs();
@@ -4644,7 +6027,8 @@
       var hash = global.location && global.location.hash ? String(global.location.hash).replace("#", "") : "";
       if (hash === "subjects" || hash === "exam" || hash === "report" || hash === "gaeb" ||
         hash === "mission" || hash === "dday" || hash === "clinic" || hash === "reading" || hash === "plato" ||
-        hash === "classday" || hash === "classdayTwin" || hash === "classdayBlank" || hash === "classdayReport" || hash === "classdayStudy") UI.view = hash;
+        hash === "classday" || hash === "classdayTwin" || hash === "classdayBlank" || hash === "classdayReport" || hash === "classdayStudy" ||
+        hash === "lasbook" || hash === "lasThink" || hash === "las777" || hash === "gumon" || hash === "ongri" || hash === "wordbook" || hash === "meta") UI.view = hash;
     } catch (e) { /* 해시 없어도 괜찮아요 */ }
     render();
     registerSw();
@@ -4744,6 +6128,36 @@
     cdStudyPauseToggle: cdStudyPauseToggle,
     cdStudyStop: cdStudyStop,
     cdMissionToggle: function (k) { return S.classdayMissionToggle(k); },
+    /* v4 통합 팩 — 라스북 · 구몬식 주관식 · 말뼈사전 · 핀셋 코치 */
+    v4: function () { return V4UI; },
+    v4Timer: function () { return LasTimer; },
+    openLasbook: function () { go("lasbook"); },
+    openLetter: openLetter,
+    openTodayLetter: openTodayLetter,
+    openLas777: function () { go("las777"); },
+    openLasThink: function () { go("lasThink"); },
+    startThink: startThink,
+    lbTimerStart: lbTimerStart,
+    lbTimerPauseToggle: lbTimerPauseToggle,
+    lbTimerStop: lbTimerStop,
+    lbSpeech: function () {
+      var letter = V4X().letterById(V4UI.lbLetterId) || V4X().letterOfDay(S.dateKey());
+      if (!letter) return "";
+      return V4X().letterText(letter, v4Lang());
+    },
+    openGumon: function () { go("gumon"); },
+    startGumon: startGumon,
+    gumonUI: function () { return V4UI.gumon; },
+    gumonSubmit: gmSubmit,
+    gumonFixSubmit: gmFixSubmit,
+    gumonNext: gmNext,
+    gumonReplay: gmReplay,
+    gumonPaint: gmPaintAll,
+    openGumonPrint: openGumonPrint,
+    openOngri: function () { go("ongri"); },
+    openWordbook: openWordbook,
+    openMeta: function () { go("meta"); },
+    recordMeta: recordMeta,
     __ui: UI
   };
 
