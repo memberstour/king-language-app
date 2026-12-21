@@ -5614,7 +5614,7 @@
             el("span", { class: "ac-pq-tag", text: so.name + " · " + sideObj.title })
           ]),
           el("p", { class: "ac-pq-text", text: it.q }),
-          printLine(1)
+          printLine(2)
         ]));
       });
       block.appendChild(grid);
