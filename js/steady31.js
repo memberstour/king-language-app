@@ -1693,7 +1693,8 @@
     var fold = el("div", { class: "st-p-fold", id: "stPaperKeyBox" }, [
       el("div", { class: "st-p-foldline", text: "✂ 접는 선 — 아래 정답은 접어서 가려요" }),
       el("div", { class: "st-p-key", id: "stPaperKey" }, [el("b", { text: "정답 " })].concat(p.qs.map(function (q, i) {
-        return el("span", { class: "st-p-key-item", text: (i + 1) + ". " + q.answerText + " (" + q.exprKo + ")" });
+        var extra = q.answerText === q.exprKo ? "" : " (" + q.exprKo + ")";
+        return el("span", { class: "st-p-key-item", text: (i + 1) + ". " + q.answerText + extra });
       })))
     ]);
     paper.appendChild(fold);
