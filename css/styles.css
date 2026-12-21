@@ -5878,6 +5878,12 @@ button.sori-block:active { transform: translateY(2px); box-shadow: 0 1px 0 #e9de
 .cr-banner .sk-banner-chev { color: #c2410c; }
 .cr-banner.is-done { border-color: #86efac; background: linear-gradient(140deg, #f0fdf4, #bbf7d0); box-shadow: 0 2px 0 #9fe3b1; }
 .cr-banner.is-done .sk-banner-title { color: #166534; }
+/* 🏫 클래스데이 전과목 팩 진입 배너·타일 */
+.cd-banner { border-color: #bfdbfe; background: linear-gradient(140deg, #eff6ff, #dbeafe); box-shadow: 0 2px 0 #c3d8f6; }
+.cd-banner .sk-banner-title { color: #1d4ed8; }
+.cd-banner .sk-banner-sub { color: #2563eb; }
+.cd-banner .sk-banner-chev { color: #2563eb; }
+
 .cr-banner.is-done .sk-banner-sub { color: #15803d; }
 .view-crew29, .view-crew29-print { padding-bottom: 24px; }
 .cr-view { padding-bottom: 8px; }

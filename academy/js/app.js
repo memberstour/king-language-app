@@ -657,6 +657,7 @@
     wrap.appendChild(clinicHomeCard());
     wrap.appendChild(readingHomeCard());
     wrap.appendChild(platoHomeCard());
+    wrap.appendChild(classdayHomeCard());
 
     /* 7과목 대시보드 */
     var head = el("div", { class: "ac-sec-head" }, [
@@ -1188,7 +1189,7 @@
 
     UI.result = {
       title: run.title, total: total, correct: correct, score: score, mode: run.mode,
-      subjects: subs, wrong: wrong
+      subjects: subs, wrong: wrong, itemIds: run.items.map(function (it) { return it.id; })
     };
     if (run.mode === "exam") {
       S.saveExam({ count: total, score: correct, total: total, subjects: subs });
@@ -1207,6 +1208,12 @@
       if (firstMaster) toast("단원 마스터 완료! D-Day 챌린지에 기록했어요.");
     }
     if (run.readingId && score >= 67) S.addStars(1);
+    /* 클래스데이: 오늘의 전과목 미션 자동 체크 */
+    if (KD() && run.mode !== "cdtwin") {
+      if (subs.indexOf("kor") >= 0) S.classdayMissionSet("kor", true);
+      if (subs.indexOf("sci") >= 0) S.classdayMissionSet("sci", true);
+      if (subs.indexOf("soc") >= 0 || subs.indexOf("hist") >= 0) S.classdayMissionSet("sochist", true);
+    }
     S.addXp(5 + Math.round(score / 10));
     UI.run = null;
     UI.view = "result";
@@ -1276,6 +1283,13 @@
         class: "ac-primary-btn", type: "button", id: "acRetryWrong",
         on: { click: function () { startQuiz(res.wrong.map(function (w) { return w.item; }), "오답 다시 풀기", "wrong"); } }
       }, ["🔁 틀린 문제 다시 풀기"]));
+    }
+    if (KD()) {
+      var cdIds = res.wrong.length ? res.wrong.map(function (w) { return w.item.id; }) : (res.itemIds || []);
+      acts.appendChild(el("button", {
+        class: "ac-ghost-btn ac-cd-twinbtn", type: "button", id: "acToTwin",
+        on: { click: function () { startCdTwinForIds(cdIds.slice(0, 5), res.wrong.length ? "틀린 문제 쌍둥이 변형" : "이번 문제 쌍둥이 변형"); } }
+      }, ["👯 이 문제들 쌍둥이 변형으로 또 풀기"]));
     }
     acts.appendChild(el("button", {
       class: "ac-ghost-btn", type: "button", id: "acToReport",
@@ -3521,6 +3535,1029 @@
     top.appendChild(el("p", { class: "ac-top-sub", text: "국어·영어·수학·과학·사회·한자·한국사" }));
   }
 
+  /* ============================================================
+   *  🏫 클래스데이(Classday) 전과목 팩
+   *  ① 쌍둥이 문항 & 유사문제 엔진  ② 백지테스트 & 1:1 밀착 코칭 리포트
+   *  ③ 온라인 관리형 독서실 타이머 & A4 쌍둥이 오답 학습지
+   * ============================================================ */
+  function KD() { return global.KingClassday; }
+
+  var CDUI = {
+    subject: "all",
+    twin: null,
+    blank: { sheetId: null, text: "", picked: [], blocks: [], mode: "write", result: null, subject: "all" },
+    study: { subject: "kor", goalMin: 25 },
+    report: null,
+    print: { pairs: [], todayCount: 0, recentCount: 0, total: 0, fallback: false }
+  };
+
+  var StudyTimer = {
+    running: false, paused: false, subject: "kor", goalMin: 25,
+    startedAt: 0, accumulatedMs: 0, intervalId: null, finished: false
+  };
+
+  function cdSeedOf(str) {
+    var n = 7, s = String(str || "");
+    for (var i = 0; i < s.length; i++) n = (n * 31 + s.charCodeAt(i)) % 2147483647;
+    return n + 1;
+  }
+  function cdNow() { return (typeof Date !== "undefined" && Date.now) ? Date.now() : 0; }
+  function fmtClock(sec) {
+    var s = Math.max(0, Math.floor(sec));
+    var m = Math.floor(s / 60), r = s % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+  }
+
+  /* ---------- 독서실 타이머 ---------- */
+  function studyElapsedMs() {
+    var t = StudyTimer;
+    return t.accumulatedMs + (t.running && !t.paused ? Math.max(0, cdNow() - t.startedAt) : 0);
+  }
+  function studyRemainingSec() {
+    var t = StudyTimer;
+    return Math.max(0, t.goalMin * 60 - Math.floor(studyElapsedMs() / 1000));
+  }
+  function cdTimerPaint() {
+    if (typeof document === "undefined" || !document.getElementById) return;
+    var clock = document.getElementById("cdTimerClock");
+    var fill = document.getElementById("cdTimerFill");
+    var status = document.getElementById("cdTimerStatus");
+    var t = StudyTimer;
+    var rem = studyRemainingSec();
+    var el = Math.floor(studyElapsedMs() / 1000);
+    if (clock) clock.textContent = fmtClock(t.running ? rem : (t.accumulatedMs > 0 ? rem : t.goalMin * 60));
+    if (fill && t.goalMin) fill.style.width = Math.min(100, Math.round((el / (t.goalMin * 60)) * 100)) + "%";
+    if (status) status.textContent = t.paused ? "잠시 휴식 중 — 계속을 누르면 이어서 집중해요." : "집중하는 중 — 목표 " + t.goalMin + "분";
+  }
+  function studyIntervalStart() {
+    if (typeof setInterval !== "function") return;
+    if (StudyTimer.intervalId && typeof clearInterval === "function") clearInterval(StudyTimer.intervalId);
+    StudyTimer.intervalId = setInterval(function () {
+      if (studyRemainingSec() <= 0) { cdStudyFinish(true); return; }
+      cdTimerPaint();
+    }, 500);
+  }
+  function cdStudyStart(subject, goalMin) {
+    var t = StudyTimer;
+    if (t.running) return;
+    t.subject = subject || CDUI.study.subject || "kor";
+    t.goalMin = Math.max(1, Number(goalMin || CDUI.study.goalMin || 25));
+    t.startedAt = cdNow();
+    t.accumulatedMs = 0;
+    t.running = true; t.paused = false; t.finished = false;
+    cdTimerPaint();
+    studyIntervalStart();
+  }
+  function cdStudyPauseToggle() {
+    var t = StudyTimer;
+    if (!t.running) return;
+    if (t.paused) { t.startedAt = cdNow(); t.paused = false; }
+    else { t.accumulatedMs = studyElapsedMs(); t.paused = true; }
+    cdTimerPaint();
+  }
+  function cdStudyStop() { cdStudyFinish(false); }
+  function cdStudyFinish(auto, silent) {
+    var t = StudyTimer;
+    if (!t.running) return null;
+    t.accumulatedMs = studyElapsedMs();
+    t.running = false; t.paused = false;
+    if (t.intervalId && typeof clearInterval === "function") { clearInterval(t.intervalId); t.intervalId = null; }
+    var sec = Math.floor(t.accumulatedMs / 1000);
+    var res = KD().studySessionMinutes(sec, t.goalMin);
+    var saved = null;
+    if (!res.short) {
+      saved = S.classdayStudyAdd({
+        date: S.dateKey(), subject: t.subject, goalMin: t.goalMin, minutes: res.minutes,
+        completed: !!auto || res.completed, startedAt: cdNow() - t.accumulatedMs, endedAt: cdNow()
+      });
+      S.classdayMissionSet("study", true);
+      S.addStars(1);
+      S.addXp(3 + Math.min(10, Math.round(res.minutes / 5)));
+    }
+    t.accumulatedMs = 0; t.finished = true;
+    if (!silent) {
+      if (res.short) toast("30초 미만은 기록하지 않았어요. 조금 더 집중해 봐요.");
+      else if (auto || res.completed) toast("목표 " + t.goalMin + "분 달성! 오늘 공부 " + res.minutes + "분 기록 🎉");
+      else toast(res.minutes + "분 집중 기록 완료!");
+      if (UI.view === "classdayStudy") render();
+    }
+    return saved;
+  }
+
+  /* ---------- 쌍둥이 문항 훈련 ---------- */
+  function startCdTwinRun(list, label) {
+    if (!list || !list.length) { toast("쌍둥이 문항을 만들 수 없어요."); return; }
+    CDUI.twin = { label: label || "쌍둥이 문항 훈련", list: list.slice(), idx: 0, picked: null, correct: 0, wrong: [], done: false, answered: 0, stamp: 1 };
+    go("classdayRun");
+  }
+  function cdWrongItems(subject) {
+    var st = S.get();
+    var out = [];
+    S.wrongIds().forEach(function (id) {
+      var it = itemById(id);
+      if (!it) return;
+      if (subject && subject !== "all" && it.subject !== subject) return;
+      var w = st.wrong[id] || {};
+      out.push({ item: it, count: w.count || 1, at: w.at || "" });
+    });
+    out.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)) || (b.count - a.count); });
+    return out;
+  }
+  function cdUnitGroups(subject) {
+    var map = {}, order = [];
+    POOL.forEach(function (it) {
+      if (subject && subject !== "all" && it.subject !== subject) return;
+      var key = it.subject + "|" + it.unitTitle;
+      if (!map[key]) { map[key] = { key: key, subject: it.subject, unitTitle: it.unitTitle, count: 0 }; order.push(key); }
+      map[key].count += 1;
+    });
+    return order.map(function (k) { return map[k]; });
+  }
+  function startCdTwinForWrong(itemId) {
+    var src = itemById(itemId);
+    if (!src) { toast("원본 문제를 찾지 못했어요."); return; }
+    var g = KD().generateForItem(src, { seed: cdSeedOf(src.id) + 11, stamp: "w" });
+    var list = g.twins.slice(0, 2).concat(g.similars.slice(0, 1));
+    startCdTwinRun(list, subjectOf(src.subject).name + " · " + src.unitTitle + " 쌍둥이");
+  }
+  function startCdTwinForUnit(subject, unitTitle) {
+    var list = KD().generateSet({ subject: subject, unitTitle: unitTitle || null }, { count: 5, seed: cdSeedOf(subject + (unitTitle || "")) + 5 });
+    if (!list.length) { toast("이 단원에는 쌍둥이를 만들 문제가 없어요."); return; }
+    startCdTwinRun(list, subjectOf(subject).name + " · " + (unitTitle || "전체") + " 쌍둥이 세트");
+  }
+  function startCdTwinForSubject(subject) {
+    var list = KD().generateSet({ subject: subject && subject !== "all" ? subject : null }, { count: 5, seed: Math.floor(Math.random() * 100000) + 3, mix: true });
+    if (!list.length) { toast("쌍둥이를 만들 문제가 없어요."); return; }
+    startCdTwinRun(list, (subject && subject !== "all" ? subjectOf(subject).name : "7과목") + " 랜덤 쌍둥이 세트");
+  }
+  function startCdTwinForIds(ids, label) {
+    var list = KD().generateForWrongs(ids, { count: 5 });
+    if (!list.length) { toast("쌍둥이를 만들 원본 문제가 없어요."); return; }
+    startCdTwinRun(list, label || "쌍둥이 문항 훈련");
+  }
+  function cdStartWrongSet() {
+    var wrongs = cdWrongItems(CDUI.subject);
+    if (!wrongs.length) { toast("틀린 문제가 없어요. 단원을 골라 쌍둥이를 만들어 보세요."); return; }
+    var ids = wrongs.slice(0, 5).map(function (w) { return w.item.id; });
+    startCdTwinForIds(ids, "오늘 틀린 문제 쌍둥이 세트");
+  }
+  function cdTwinPick(i) {
+    var run = CDUI.twin;
+    if (!run || run.done) return;
+    var q = run.list[run.idx];
+    if (!q || run.picked !== null) return;
+    run.picked = i; run.answered += 1;
+    var ok = i === q.answer;
+    if (ok) run.correct += 1; else run.wrong.push(run.idx);
+    S.classdayTwinAdd({ sourceId: q.sourceId, subject: q.subject, kind: q.cdKind, tag: q.cdTag, ok: ok });
+    S.addXp(ok ? 3 : 1);
+    render();
+  }
+  function cdTwinNext() {
+    var run = CDUI.twin;
+    if (!run) return;
+    if (run.idx + 1 >= run.list.length) { finishCdRun(); return; }
+    run.idx += 1; run.picked = null;
+    render();
+  }
+  function finishCdRun() {
+    var run = CDUI.twin;
+    if (!run || run.done) return;
+    run.done = true;
+    S.classdayMissionSet("twin", true);
+    S.addStars(1);
+    render();
+  }
+  function cdTwinRegen() {
+    var run = CDUI.twin;
+    if (!run || run.done) return;
+    var cur = run.list[run.idx];
+    if (!cur) return;
+    var src = itemById(cur.sourceId);
+    if (!src) return;
+    run.stamp = (run.stamp || 1) + 1;
+    var g = KD().generateForItem(src, { seed: cdSeedOf(src.id + run.stamp), stamp: "r" + run.stamp });
+    var poolQ = cur.cdKind === "similar" && g.similars.length ? g.similars : g.twins;
+    if (!poolQ.length) return;
+    run.list[run.idx] = poolQ[0];
+    run.picked = null;
+    toast("같은 원본으로 새 변형을 만들었어요.");
+    render();
+  }
+
+  /* ---------- 백지테스트 ---------- */
+  function cdResetBlank(sheetId) {
+    var sheet = KD().sheetById(sheetId);
+    var b = CDUI.blank;
+    b.sheetId = sheetId;
+    b.text = ""; b.picked = []; b.mode = "write"; b.result = null;
+    b.blocks = sheet ? KD().blockPool(sheet, { seed: cdSeedOf(sheet.id) }) : [];
+  }
+  function cdOpenBlank(sheetId) {
+    cdResetBlank(sheetId);
+    go("classdayBlankRun");
+  }
+  function cdBlankToggleBlock(key) {
+    var b = CDUI.blank;
+    var i = b.picked.indexOf(key);
+    if (i >= 0) b.picked.splice(i, 1); else b.picked.push(key);
+    render();
+  }
+  function cdBlankSubmit() {
+    var b = CDUI.blank;
+    var sheet = KD().sheetById(b.sheetId);
+    if (!sheet) return;
+    var res = KD().gradeBlank(sheet, { text: b.text, picked: b.picked, blocks: b.blocks });
+    b.result = res;
+    S.classdayBlankSave(sheet.id, res);
+    S.classdayMissionSet("blank", true);
+    S.addStars(1); S.addXp(5 + Math.round(res.score / 10));
+    toast(res.level.emoji + " 백지테스트 " + res.score + "점 — " + res.matchedCount + " / " + res.total + " 키워드");
+    render();
+  }
+  function cdBlankAgain() {
+    cdResetBlank(CDUI.blank.sheetId);
+    render();
+  }
+
+  /* ---------- 1:1 밀착 코칭 리포트 ---------- */
+  function cdBuildReport(save) {
+    var rep = KD().buildReport(S, POOL);
+    CDUI.report = rep;
+    if (save !== false) S.classdaySaveReport(rep);
+    return rep;
+  }
+  function cdOpenReport() {
+    var stored = S.classdayGet().report;
+    if (stored && typeof stored.summaryLine === "string") CDUI.report = stored;
+    else CDUI.report = cdBuildReport(true);
+    go("classdayReport");
+  }
+
+  /* ---------- A4 쌍둥이 오답 학습지 ---------- */
+  function cdOpenPrint(useRandom) {
+    var st = S.get();
+    var today = S.dateKey();
+    var wrongList = S.wrongIds().map(function (id) { var w = st.wrong[id] || {}; return { id: id, at: w.at || null }; });
+    var res = KD().buildWrongPairs(wrongList, { today: today, limit: 5, pool: POOL });
+    if (useRandom && !res.pairs.length) {
+      var list = KD().generateSet({ subject: null }, { count: 4, seed: 99, pool: POOL });
+      var pairs = list.map(function (q) {
+        var src = itemById(q.sourceId);
+        return src ? { item: src, twin: q, isToday: false, at: null } : null;
+      }).filter(Boolean);
+      CDUI.print = { pairs: pairs, todayCount: 0, recentCount: 0, total: 0, fallback: true };
+    } else {
+      CDUI.print = { pairs: res.pairs, todayCount: res.todayCount, recentCount: res.recentCount, total: res.total, fallback: false };
+    }
+    go("classdayPrint");
+  }
+
+  /* ---------- 공통 조각 ---------- */
+  function cdStat(emoji, big, small) {
+    return el("div", { class: "cd-stat" }, [
+      el("span", { class: "cd-stat-emoji", text: emoji }),
+      el("b", { class: "cd-stat-big", text: big }),
+      el("span", { class: "cd-stat-sub", text: small })
+    ]);
+  }
+  function cdAreaBar(a) {
+    var v = a.score !== null ? a.score : 0;
+    return bar(v, "ac-" + (a.tone || "blue"));
+  }
+
+  /* ---------- 홈 카드 ---------- */
+  function classdayHomeCard() {
+    if (!KD()) return null;
+    var cd = S.classdayGet();
+    var sheets = KD().blankSheets();
+    var blankDone = Object.keys(cd.blanks || {}).length;
+    var sum = S.classdayStudySummary();
+    var ts = S.classdayTwinStats();
+    var card = el("section", { class: "card cd-home", id: "acClassdayCard" }, [
+      el("div", { class: "ac-sec-head ac-tight" }, [
+        el("h2", { text: "🏫 클래스데이 전과목 팩" }),
+        el("span", { class: "ac-sec-right", text: "7과목 · 쌍둥이·백지·독서실" })
+      ]),
+      el("p", { class: "ac-note", text: "틀린 문제의 쌍둥이 변형으로 반복 훈련하고, 백지테스트로 이해도를 채점하고, 온라인 독서실 타이머로 공부 시간을 쌓아요." })
+    ]);
+    card.appendChild(el("div", { class: "cd-hubrow" }, [
+      el("button", { class: "cd-hubbtn", type: "button", id: "acCdTwin", on: { click: function () { go("classdayTwin"); } } }, [
+        el("span", { class: "cd-hubbtn-emoji", text: "👯" }), el("b", { text: "쌍둥이 문항" }), el("span", { text: "틀린 문제 변형 훈련" })
+      ]),
+      el("button", { class: "cd-hubbtn", type: "button", id: "acCdBlank", on: { click: function () { go("classdayBlank"); } } }, [
+        el("span", { class: "cd-hubbtn-emoji", text: "📝" }), el("b", { text: "백지테스트" }), el("span", { text: blankDone + " / " + sheets.length + " 단원 완료" })
+      ]),
+      el("button", { class: "cd-hubbtn", type: "button", id: "acCdStudy", on: { click: function () { go("classdayStudy"); } } }, [
+        el("span", { class: "cd-hubbtn-emoji", text: "⏱️" }), el("b", { text: "독서실 타이머" }), el("span", { text: "오늘 " + sum.todayMin + "분 · 누적 " + sum.totalMin + "분" })
+      ])
+    ]));
+    card.appendChild(el("p", { class: "cd-homestat", id: "acCdStat", text: "쌍둥이 " + ts.tries + "문항(정답률 " + ts.acc + "%) · 백지 " + blankDone + "/" + sheets.length + " · 오늘 공부 " + sum.todayMin + "분" }));
+    card.appendChild(el("div", { class: "cd-mini-acts" }, [
+      el("button", { class: "ac-primary-btn ac-small", type: "button", id: "acClassdayOpen", on: { click: function () { go("classday"); } } }, ["클래스데이 팩 열기"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "acCdReport", on: { click: cdOpenReport } }, ["📊 코칭 리포트"])
+    ]));
+    return card;
+  }
+
+  /* ---------- 클래스데이 허브 ---------- */
+  function cdFeatureCard(emoji, title, desc, stat, actions) {
+    var card = el("section", { class: "card cd-feature" }, [
+      el("div", { class: "cd-feature-head" }, [
+        el("span", { class: "cd-feature-emoji", text: emoji }),
+        el("div", { class: "cd-feature-copy" }, [ el("b", { class: "cd-feature-title", text: title }), el("span", { class: "cd-feature-stat", text: stat }) ])
+      ]),
+      el("p", { class: "ac-note", text: desc })
+    ]);
+    var acts = el("div", { class: "cd-feature-acts" });
+    (actions || []).forEach(function (a) {
+      acts.appendChild(el("button", { class: a.primary ? "ac-primary-btn ac-small" : "ac-mini-btn", type: "button", id: a.id, on: { click: a.fn } }, [a.label]));
+    });
+    card.appendChild(acts);
+    return card;
+  }
+
+  function viewClassday() {
+    var cd = S.classdayGet();
+    var sheets = KD().blankSheets();
+    var blankDone = Object.keys(cd.blanks || {}).length;
+    var sum = S.classdayStudySummary();
+    var ts = S.classdayTwinStats();
+    var wrongN = S.wrongIds().length;
+    var wrap = el("div", { class: "view ac-classday" });
+    wrap.appendChild(acBack("홈", "home"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "CLASSDAY · 전과목 확장 팩" }),
+      el("h1", { class: "ac-vtitle", text: "🏫 클래스데이 전과목 팩" }),
+      el("p", { class: "ac-vsub", text: "대치동 문제은행·관리형 독서실에서 가져온 3가지 — 쌍둥이 문항 엔진, 백지테스트 & 1:1 밀착 코칭 리포트, 온라인 독서실 & A4 쌍둥이 오답 학습지. 국어·영어·수학·과학·사회·한자·한국사 7과목 전체가 대상이에요." })
+    ]));
+    wrap.appendChild(el("section", { class: "card cd-summary", id: "cdSummary" }, [
+      el("div", { class: "cd-sumgrid" }, [
+        cdStat("👯", ts.tries + "문항", "쌍둥이 정답률 " + ts.acc + "%"),
+        cdStat("📝", blankDone + " / " + sheets.length, "백지테스트 완료"),
+        cdStat("⏱️", sum.totalMin + "분", "독서실 누적 · 오늘 " + sum.todayMin + "분")
+      ])
+    ]));
+    wrap.appendChild(cdFeatureCard("👯", "전과목 쌍둥이 문항 & 유사문제",
+      "국어·영어·수학·과학·사회·한자·한국사 전 과목에서 틀린 문제나 고른 단원의 핵심 개념·풀이 구조는 그대로 두고 숫자·지문·보기·상황만 바꾼 쌍둥이 문항과 유사 문항을 즉시 만들어 반복 훈련해요. 개념·원리·응용 유형 태그와 정답 해설이 붙어요.",
+      "틀린 문제 " + wrongN + "개 · 쌍둥이 " + ts.tries + "문항 · 정답률 " + ts.acc + "%",
+      [
+        { id: "cdHubTwinWrong", label: "👯 틀린 문제 쌍둥이", fn: cdStartWrongSet, primary: true },
+        { id: "cdHubTwinPick", label: "단원 골라 쌍둥이", fn: function () { go("classdayTwin"); } }
+      ]));
+    wrap.appendChild(cdFeatureCard("📝", "백지테스트 이해도 진단",
+      "단원마다 빈 백지에 기억나는 개념·공식·키워드를 직접 쓰거나 핵심 키워드 블록을 꺼내 정리하세요. 제출하면 모범 백지 노트와 대조해 맞힌 키워드와 빠진 핵심 개념을 자동 채점하고, 1:1 밀착 코칭 리포트로 정리해 드려요.",
+      "완료 " + blankDone + " / " + sheets.length + " 단원",
+      [
+        { id: "cdHubBlank", label: "📝 백지테스트 시작", fn: function () { go("classdayBlank"); }, primary: true },
+        { id: "cdHubReport", label: "📊 밀착 코칭 리포트", fn: cdOpenReport }
+      ]));
+    wrap.appendChild(cdFeatureCard("⏱️", "온라인 관리형 독서실 & A4 쌍둥이 학습지",
+      "과목과 목표 시간을 정해 입실하면 집중 타이머가 돌아가고, 오늘의 전과목 미션 체크리스트와 누적 공부 시간이 기록돼요. 오늘 틀린 문제와 그 쌍둥이 변형을 묶어 A4 1~2장 약점 보완 학습지로 바로 인쇄할 수 있어요.",
+      "오늘 " + sum.todayMin + "분 · 최근 7일 " + sum.weekMin + "분 · 누적 " + sum.totalMin + "분",
+      [
+        { id: "cdHubStudy", label: "⏱️ 독서실 입실", fn: function () { go("classdayStudy"); }, primary: true },
+        { id: "cdHubPrint", label: "🖨 A4 쌍둥이 오답 학습지", fn: function () { cdOpenPrint(); } }
+      ]));
+    wrap.appendChild(el("p", { class: "ac-note", text: "쌍둥이 엔진 적용: 국어 지문·어휘·속담·받아쓰기·문해력 · 영어 확인 20 · 수학 연산·도형·분수·소수 24 · 과학 4단원 · 사회 3단원 · 한국사 6시대 · 한자 20 · 교과 문해력 8편." }));
+    return wrap;
+  }
+
+  /* ---------- 쌍둥이 문항 선택 화면 ---------- */
+  function viewCdTwinSetup() {
+    var wrap = el("div", { class: "view ac-cd-twin" });
+    wrap.appendChild(acBack("클래스데이", "classday"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "전과목 쌍둥이 문항 & 유사문제" }),
+      el("h1", { class: "ac-vtitle", text: "👯 쌍둥이 문항 훈련" }),
+      el("p", { class: "ac-vsub", text: "틀린 문제를 고르거나 과목·단원을 고르면, 핵심 개념·풀이 구조는 그대로 두고 숫자·지문·보기·상황만 바꾼 쌍둥이 문항과 유사 문항을 즉시 만들어 드려요." })
+    ]));
+    var chips = el("div", { class: "ac-chips" });
+    [{ id: "all", name: "전체", emoji: "✨" }].concat(mainSubjects()).forEach(function (s) {
+      chips.appendChild(el("button", {
+        class: "ac-chip ac-chip-sm" + (CDUI.subject === s.id ? " is-active" : ""), type: "button", id: "cdSub-" + s.id,
+        on: { click: function () { CDUI.subject = s.id; render(); } }
+      }, [(s.emoji || "✨") + " " + s.name]));
+    });
+    wrap.appendChild(chips);
+
+    var todayKey = S.dateKey();
+    var wrongs = cdWrongItems(CDUI.subject);
+    wrap.appendChild(el("div", { class: "ac-sec-head" }, [
+      el("h2", { text: "오늘 틀린 문제의 쌍둥이" }),
+      el("span", { class: "ac-sec-right", text: "틀린 문제 " + wrongs.length + "개" })
+    ]));
+    if (wrongs.length) {
+      var list = el("div", { class: "ac-list cd-wronglist" });
+      wrongs.slice(0, 5).forEach(function (w) {
+        var s = subjectOf(w.item.subject);
+        list.appendChild(el("button", {
+          class: "cd-row", type: "button", id: "cdTwinWrong-" + w.item.id,
+          on: { click: function () { startCdTwinForWrong(w.item.id); } }
+        }, [
+          el("span", { class: "cd-row-emoji", text: s.emoji }),
+          el("div", { class: "cd-row-copy" }, [
+            el("b", { text: w.item.q }),
+            el("span", { text: s.name + " · " + w.item.unitTitle + " · " + (w.at === todayKey ? "오늘 틀림" : (w.at || "")) + " · " + w.count + "회" })
+          ]),
+          icon("chevron", "ac-chev")
+        ]));
+      });
+      wrap.appendChild(list);
+      wrap.appendChild(el("button", { class: "ac-primary-btn ac-wide", type: "button", id: "cdTwinWrongSet", on: { click: cdStartWrongSet } }, ["👯 틀린 문제 쌍둥이 세트 풀기 (최대 5문항)"]));
+    } else {
+      wrap.appendChild(el("p", { class: "ac-note", text: "아직 틀린 문제가 없어요. 아래에서 과목·단원을 골라 쌍둥이를 만들어 보세요." }));
+    }
+
+    wrap.appendChild(el("div", { class: "ac-sec-head" }, [
+      el("h2", { text: "원하는 단원 고르기" }),
+      el("span", { class: "ac-sec-right", text: CDUI.subject === "all" ? "과목을 고르면 단원이 보여요" : "5문항 세트" })
+    ]));
+    if (CDUI.subject === "all") {
+      wrap.appendChild(el("button", { class: "cd-row", type: "button", id: "cdTwinRandomAll", on: { click: function () { startCdTwinForSubject("all"); } } }, [
+        el("span", { class: "cd-row-emoji", text: "✨" }),
+        el("div", { class: "cd-row-copy" }, [ el("b", { text: "7과목 랜덤 쌍둥이 5문항" }), el("span", { text: "국어·영어·수학·과학·사회·한자·한국사에서 골고루" }) ]),
+        icon("chevron", "ac-chev")
+      ]));
+    } else {
+      var groups = cdUnitGroups(CDUI.subject);
+      var glist = el("div", { class: "ac-list cd-unitlist" });
+      groups.forEach(function (g, i) {
+        glist.appendChild(el("button", { class: "cd-row", type: "button", id: "cdUnitPick-" + i, on: { click: function () { startCdTwinForUnit(g.subject, g.unitTitle); } } }, [
+          el("span", { class: "cd-row-emoji", text: subjectOf(g.subject).emoji }),
+          el("div", { class: "cd-row-copy" }, [ el("b", { text: g.unitTitle }), el("span", { text: subjectOf(g.subject).name + " · 문항 " + g.count + "개 · 쌍둥이+유사" }) ]),
+          icon("chevron", "ac-chev")
+        ]));
+      });
+      wrap.appendChild(glist);
+    }
+    return wrap;
+  }
+
+  /* ---------- 쌍둥이 문항 풀이 ---------- */
+  function viewCdRun() {
+    var run = CDUI.twin;
+    var wrap = el("div", { class: "view ac-cd-run" });
+    wrap.appendChild(acBack("쌍둥이 선택", "classdayTwin"));
+    if (!run) {
+      wrap.appendChild(el("p", { class: "ac-note", text: "쌍둥이 세트를 먼저 만들어 주세요." }));
+      return wrap;
+    }
+    if (run.done) {
+      viewCdRunSummary(wrap, run);
+      return wrap;
+    }
+    var q = run.list[run.idx];
+    var total = run.list.length;
+    var s = subjectOf(q.subject);
+    wrap.appendChild(el("div", { class: "ac-vhead cd-runhead" }, [
+      el("p", { class: "ac-kicker", text: run.label }),
+      el("h1", { class: "ac-vtitle", text: "👯 " + (q.cdKind === "twin" ? "쌍둥이 문항" : "유사 문항") + " " + (run.idx + 1) + " / " + total }),
+      el("p", { class: "ac-vsub", text: s.emoji + " " + s.name + " · " + q.unitTitle + " · 맞힌 문항 " + run.correct })
+    ]));
+    var qcard = el("section", { class: "card ac-qcard cd-qcard", id: "cdRunCard" });
+    var tags = el("div", { class: "ac-qtags" });
+    tags.appendChild(el("span", { class: "cd-tag cd-kind-" + q.cdKind, id: "cdRunKind", text: q.cdKind === "twin" ? "👯 쌍둥이 문항" : "🔎 유사 문항" }));
+    tags.appendChild(el("span", { class: "cd-tag cd-tag-" + q.cdTag, id: "cdRunTag", text: "🏷 " + q.cdTag }));
+    tags.appendChild(el("span", { class: "ac-tag ac-tag-subject", text: s.name }));
+    qcard.appendChild(tags);
+    qcard.appendChild(el("p", { class: "cd-source", id: "cdRunSource", text: "원본: " + String(q.sourceQ || "").slice(0, 70) }));
+    if (q.material) qcard.appendChild(el("p", { class: "ac-material", text: q.material }));
+    qcard.appendChild(el("p", { class: "ac-q", id: "cdRunQ", text: q.q }));
+    var opts = el("div", { class: "ac-options" });
+    q.choices.forEach(function (text, i) {
+      var cls = "ac-option";
+      if (run.picked !== null) {
+        if (i === q.answer) cls += " is-correct";
+        else if (i === run.picked) cls += " is-wrong";
+      }
+      opts.appendChild(el("button", {
+        class: cls, type: "button", id: "cdRunOpt" + i,
+        on: { click: function () { if (run.picked === null) cdTwinPick(i); } }
+      }, [
+        el("span", { class: "ac-option-key", text: String(i + 1) }),
+        el("span", { class: "ac-option-text", text: text })
+      ]));
+    });
+    qcard.appendChild(opts);
+    if (run.picked !== null) {
+      var ok = run.picked === q.answer;
+      qcard.appendChild(el("div", { class: "ac-verdict " + (ok ? "is-good" : "is-bad"), id: "cdRunVerdict" }, [
+        el("b", { text: ok ? "정답이에요! 👏" : "아쉬워요. 정답은 ‘" + q.choices[q.answer] + "’" }),
+        el("span", { text: "💡 " + q.why }),
+        el("span", { class: "cd-note", id: "cdRunNote", text: "🔁 변형 포인트: " + (q.cdNote || "같은 개념으로 변형") + " · 유형 " + q.cdTag })
+      ]));
+    }
+    wrap.appendChild(qcard);
+    var acts = el("div", { class: "ac-result-acts" });
+    if (run.picked !== null) {
+      acts.appendChild(el("button", { class: "ac-ghost-btn", type: "button", id: "cdRunRegen", on: { click: cdTwinRegen } }, ["🔄 이 문제 다른 쌍둥이로 또 풀기"]));
+      acts.appendChild(el("button", { class: "ac-primary-btn", type: "button", id: "cdRunNext", on: { click: cdTwinNext } }, [run.idx + 1 >= total ? "결과 보기" : "다음 문항 →"]));
+    } else {
+      wrap.appendChild(el("p", { class: "ac-note", text: "① 보기를 고르면 즉시 정답·해설·변형 포인트가 나와요. ② 같은 원본으로 다른 변형을 계속 만들 수 있어요." }));
+    }
+    wrap.appendChild(acts);
+    return wrap;
+  }
+
+  function viewCdRunSummary(wrap, run) {
+    var total = run.list.length;
+    var correct = run.correct;
+    var score = total ? Math.round((correct / total) * 100) : 0;
+    var tone = score >= 80 ? "great" : score >= 60 ? "good" : "again";
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: run.label }),
+      el("h1", { class: "ac-vtitle", text: "👯 쌍둥이 문항 결과" })
+    ]));
+    wrap.appendChild(el("section", { class: "ac-rhero is-" + tone, id: "cdRunSummary" }, [
+      el("p", { class: "ac-rhero-label", text: run.label }),
+      el("p", { class: "ac-rhero-score", text: correct + " / " + total }),
+      el("p", { class: "ac-rhero-pct", text: score + "점 · 쌍둥이 정답률" }),
+      el("p", { class: "ac-rhero-msg", text: score >= 80 ? "쌍둥이 변형까지 척척! 원리가 잡혔어요." : "틀린 쌍둥이는 다른 변형으로 한 번 더 풀어 봐요." })
+    ]));
+    if (run.wrong.length) {
+      wrap.appendChild(el("div", { class: "ac-sec-head" }, [ el("h2", { text: "틀린 쌍둥이 " + run.wrong.length + "개" }), el("span", { class: "ac-sec-right", text: "해설을 읽어 보세요" }) ]));
+      var list = el("div", { class: "ac-wrong-list", id: "cdRunWrongList" });
+      run.wrong.forEach(function (idx) {
+        var q = run.list[idx];
+        if (!q) return;
+        list.appendChild(el("div", { class: "ac-wrong" }, [
+          el("p", { class: "ac-wrong-q", text: q.q }),
+          el("p", { class: "ac-wrong-row is-good", text: "정답: " + q.choices[q.answer] }),
+          el("p", { class: "ac-wrong-why", text: "💡 " + q.why + " · 변형 포인트: " + (q.cdNote || "") })
+        ]));
+      });
+      wrap.appendChild(list);
+    }
+    var acts = el("div", { class: "ac-result-acts" });
+    if (run.wrong.length) {
+      acts.appendChild(el("button", { class: "ac-ghost-btn", type: "button", id: "cdRunRetryWrong", on: { click: function () {
+        var ids = [];
+        run.wrong.forEach(function (idx) { var q = run.list[idx]; if (q && ids.indexOf(q.sourceId) < 0) ids.push(q.sourceId); });
+        startCdTwinForIds(ids, "틀린 쌍둥이 다른 변형으로 다시 도전");
+      } } }, ["🔁 틀린 쌍둥이 다른 변형으로 다시 풀기"]));
+    }
+    acts.appendChild(el("button", { class: "ac-primary-btn", type: "button", id: "cdRunAgain", on: { click: function () { go("classdayTwin"); } } }, ["👯 다른 쌍둥이 세트 만들기"]));
+    acts.appendChild(el("button", { class: "ac-ghost-btn", type: "button", id: "cdRunPrint", on: { click: function () { cdOpenPrint(); } } }, ["🖨 쌍둥이 오답 A4 학습지"]));
+    acts.appendChild(el("button", { class: "ac-ghost-btn", type: "button", id: "cdRunReport", on: { click: cdOpenReport } }, ["📊 1:1 밀착 코칭 리포트"]));
+    wrap.appendChild(acts);
+  }
+
+  /* ---------- 백지테스트 목록 ---------- */
+  function viewCdBlankList() {
+    var wrap = el("div", { class: "view ac-cd-blank" });
+    wrap.appendChild(acBack("클래스데이", "classday"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "백지테스트 · 이해도 정밀 진단" }),
+      el("h1", { class: "ac-vtitle", text: "📝 백지테스트" }),
+      el("p", { class: "ac-vsub", text: "빈 백지에 기억나는 개념·공식·키워드를 직접 쓰거나 핵심 키워드 블록을 꺼내 정리하세요. 제출하면 모범 백지 노트와 대조해 맞힌 키워드와 빠진 핵심 개념을 자동 채점해요." })
+    ]));
+    var chips = el("div", { class: "ac-chips" });
+    [{ id: "all", name: "전체", emoji: "✨" }].concat(mainSubjects()).forEach(function (s) {
+      chips.appendChild(el("button", {
+        class: "ac-chip ac-chip-sm" + (CDUI.blank.subject === s.id ? " is-active" : ""), type: "button", id: "cdBSub-" + s.id,
+        on: { click: function () { CDUI.blank.subject = s.id; render(); } }
+      }, [(s.emoji || "✨") + " " + s.name]));
+    });
+    wrap.appendChild(chips);
+
+    var cd = S.classdayGet();
+    var all = KD().blankSheets();
+    var doneN = 0, sum = 0, best = 0;
+    all.forEach(function (sh) {
+      var rec = cd.blanks[sh.id];
+      if (rec) { doneN++; sum += rec.best || 0; best = Math.max(best, rec.best || 0); }
+    });
+    wrap.appendChild(el("section", { class: "card cd-summary", id: "cdBlankSummary" }, [
+      el("div", { class: "cd-sumgrid" }, [
+        cdStat("📝", doneN + " / " + all.length, "완료한 단원"),
+        cdStat("📊", (doneN ? Math.round(sum / doneN) : 0) + "점", "평균 백지 점수"),
+        cdStat("🏆", best ? best + "점" : "—", "최고 점수")
+      ])
+    ]));
+    var list = KD().sheetsBySubject(CDUI.blank.subject);
+    var rows = el("div", { class: "ac-list cd-sheetlist" });
+    list.forEach(function (sh) {
+      var rec = cd.blanks[sh.id];
+      rows.appendChild(el("button", {
+        class: "cd-row" + (rec ? " is-done" : ""), type: "button", id: "cdBlank-" + sh.id,
+        on: { click: function () { cdOpenBlank(sh.id); } }
+      }, [
+        el("span", { class: "cd-row-emoji", text: sh.emoji || "📝" }),
+        el("div", { class: "cd-row-copy" }, [
+          el("b", { text: sh.title }),
+          el("span", { text: subjectOf(sh.subject).name + " · 키워드 " + KD().sheetKeywords(sh).length + "개" + (rec ? " · 최고 " + rec.best + "점 · " + rec.tries + "회" : " · 아직 안 봄") })
+        ]),
+        el("span", { class: "cd-score-badge" + (rec ? "" : " is-none"), text: rec ? rec.best + "점" : "—" })
+      ]));
+    });
+    wrap.appendChild(rows);
+    return wrap;
+  }
+
+  /* ---------- 백지테스트 풀이 ---------- */
+  function viewCdBlankRun() {
+    var b = CDUI.blank;
+    var sheet = KD().sheetById(b.sheetId) || KD().blankSheets()[0];
+    if (!sheet) return viewCdBlankList();
+    b.sheetId = sheet.id;
+    if (!b.blocks || !b.blocks.length) b.blocks = KD().blockPool(sheet, { seed: cdSeedOf(sheet.id) });
+    var wrap = el("div", { class: "view ac-cd-blankrun" });
+    wrap.appendChild(acBack("백지테스트 목록", "classdayBlank"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: subjectOf(sheet.subject).name + " · " + sheet.unitTitle + " · 키워드 " + KD().sheetKeywords(sheet).length + "개" }),
+      el("h1", { class: "ac-vtitle", text: "📝 " + sheet.title }),
+      el("p", { class: "ac-vsub", text: sheet.goal || "책을 덮고 기억나는 대로 적어 보세요." })
+    ]));
+    wrap.appendChild(el("p", { class: "ac-note", text: "책을 덮고, 기억나는 대로 백지에 적어 보세요. 직접 쓰거나 아래 ‘키워드 블록’을 눌러 붙일 수 있어요." }));
+
+    var ta = el("textarea", {
+      class: "ac-textarea cd-blankta", id: "cdBlankInput", rows: "5",
+      placeholder: "기억나는 개념·공식·키워드를 자유롭게 적어 보세요",
+      on: { input: function (ev) { CDUI.blank.text = ev.target.value; } }
+    });
+    ta.value = b.text || "";
+    wrap.appendChild(el("section", { class: "card cd-blankcard", id: "cdBlankCard" }, [
+      el("p", { class: "cd-label", text: "✏️ 내 백지에 직접 쓰기" }), ta
+    ]));
+
+    var blockCard = el("section", { class: "card cd-blockcard", id: "cdBlockCard" });
+    blockCard.appendChild(el("div", { class: "ac-sec-head ac-tight" }, [
+      el("h2", { text: "🧩 핵심 키워드 블록" }),
+      el("button", { class: "ac-mini-btn", type: "button", id: "cdBlockToggle", on: { click: function () { b.mode = b.mode === "blocks" ? "write" : "blocks"; render(); } } }, [b.mode === "blocks" ? "블록 숨기기" : "블록 꺼내기"])
+    ]));
+    if (b.mode === "blocks") {
+      blockCard.appendChild(el("p", { class: "ac-note", text: "이 단원에 나온 키워드와 다른 단원의 낱말(방해 블록)이 섞여 있어요. 맞는 것만 골라 내 백지에 붙이세요." }));
+      var poolEl = el("div", { class: "cd-blocks", id: "cdBlockPool" });
+      b.blocks.forEach(function (blk, i) {
+        var on = b.picked.indexOf(blk.key) >= 0;
+        poolEl.appendChild(el("button", {
+          class: "cd-block" + (on ? " is-picked" : ""), type: "button", id: "cdBlock-" + i,
+          on: { click: function () { cdBlankToggleBlock(blk.key); } }
+        }, [blk.label]));
+      });
+      blockCard.appendChild(poolEl);
+    }
+    var pickedLabels = b.blocks.filter(function (x) { return b.picked.indexOf(x.key) >= 0; }).map(function (x) { return x.label; });
+    blockCard.appendChild(el("p", { class: "cd-label", text: "📌 내 백지에 붙인 키워드 (" + pickedLabels.length + ")" }));
+    if (pickedLabels.length) {
+      var pl = el("div", { class: "cd-picked", id: "cdPicked" });
+      pickedLabels.forEach(function (lb) { pl.appendChild(el("span", { class: "cd-picked-chip", text: lb })); });
+      blockCard.appendChild(pl);
+    } else {
+      blockCard.appendChild(el("p", { class: "ac-note", text: "아직 붙인 키워드가 없어요." }));
+    }
+    wrap.appendChild(blockCard);
+    wrap.appendChild(el("button", { class: "ac-primary-btn ac-wide", type: "button", id: "cdBlankSubmit", on: { click: cdBlankSubmit } }, ["✅ 제출하고 자동 채점"]));
+
+    if (b.result) {
+      var r = b.result;
+      var resCard = el("section", { class: "card cd-blankresult", id: "cdBlankResult" });
+      resCard.appendChild(el("div", { class: "cd-resulttop" }, [
+        el("span", { class: "cd-resultemoji", text: r.level.emoji }),
+        el("div", { class: "cd-resultcopy" }, [
+          el("b", { class: "cd-resultnum", id: "cdBlankScore", text: r.score + "점 · " + r.level.label }),
+          el("span", { class: "cd-resultlevel", text: "맞힌 키워드 " + r.matchedCount + " / " + r.total })
+        ])
+      ]));
+      resCard.appendChild(bar(r.score, "ac-" + r.level.tone));
+      resCard.appendChild(el("p", { class: "cd-label", text: "✅ 맞힌 핵심 키워드" }));
+      if (r.matched.length) {
+        resCard.appendChild(el("div", { class: "cd-kws", id: "cdBlankMatched" }, r.matched.map(function (k) { return el("span", { class: "cd-kw is-hit", text: k }); })));
+      } else {
+        resCard.appendChild(el("p", { class: "ac-note", text: "맞힌 키워드가 아직 없어요. 모범 백지 노트를 보고 다시 도전해 봐요." }));
+      }
+      resCard.appendChild(el("p", { class: "cd-label", text: "❌ 빠진 핵심 개념" }));
+      if (r.missedDetails.length) {
+        resCard.appendChild(el("div", { class: "cd-kws", id: "cdBlankMissed" }, r.missedDetails.map(function (m) { return el("span", { class: "cd-kw is-miss", text: m.label }); })));
+        var hints = el("div", { class: "cd-misshints", id: "cdBlankHints" });
+        r.missedDetails.slice(0, 6).forEach(function (m) {
+          hints.appendChild(el("p", { class: "cd-misshint" }, [el("b", { text: m.label }), el("span", { text: " — " + m.hint })]));
+        });
+        resCard.appendChild(hints);
+      } else {
+        resCard.appendChild(el("p", { class: "ac-note", text: "빠진 핵심 개념이 없어요. 100점!" }));
+      }
+      if (r.wrongPicked.length) {
+        resCard.appendChild(el("p", { class: "cd-wrongpick", id: "cdBlankWrongPick", text: "⚠️ 이 단원에 없는 방해 키워드를 골랐어요: " + r.wrongPicked.join(", ") }));
+      }
+      resCard.appendChild(el("p", { class: "cd-label", text: "📖 모범 백지 노트" }));
+      resCard.appendChild(el("div", { class: "cd-model", id: "cdModelNote" }, (sheet.model || []).map(function (ln) {
+        return el("p", { class: "cd-modelline" }, [el("b", { text: ln.head }), el("span", { text: " — " + ln.body })]);
+      })));
+      wrap.appendChild(resCard);
+
+      var acts = el("div", { class: "ac-result-acts" });
+      acts.appendChild(el("button", { class: "ac-primary-btn", type: "button", id: "cdBlankAgain", on: { click: cdBlankAgain } }, ["🔁 백지테스트 다시 도전"]));
+      acts.appendChild(el("button", { class: "ac-ghost-btn", type: "button", id: "cdBlankTwin", on: { click: function () { startCdTwinForUnit(sheet.subject, sheet.unitTitle || null); } } }, ["👯 이 단원 쌍둥이 문항 풀기"]));
+      acts.appendChild(el("button", { class: "ac-ghost-btn", type: "button", id: "cdBlankReport", on: { click: cdOpenReport } }, ["📊 1:1 밀착 코칭 리포트"]));
+      wrap.appendChild(acts);
+    }
+    return wrap;
+  }
+
+  /* ---------- 1:1 밀착 코칭 리포트 ---------- */
+  function viewCdReport() {
+    var rep = CDUI.report || S.classdayGet().report;
+    if (!rep) rep = cdBuildReport(true);
+    CDUI.report = rep;
+    var wrap = el("div", { class: "view ac-cd-report" });
+    wrap.appendChild(acBack("클래스데이", "classday"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "1:1 밀착 코칭 리포트 · " + rep.date }),
+      el("h1", { class: "ac-vtitle", text: "📊 이번 주 밀착 코칭 리포트" }),
+      el("p", { class: "ac-vsub", text: "이번 주 한 줄 요약 · 7과목 영역별 성취도 · 백지 이해도를 한 장에 정리했어요." })
+    ]));
+    wrap.appendChild(el("section", { class: "card cd-coachhero", id: "cdReportSummary" }, [
+      el("p", { class: "cd-coachkicker", text: "💬 이번 주 한 줄 요약" }),
+      el("p", { class: "cd-coachline", text: rep.summaryLine }),
+      el("p", { class: "cd-coachmeta", text: rep.weekRange.from + " ~ " + rep.weekRange.to })
+    ]));
+    wrap.appendChild(el("section", { class: "card cd-summary", id: "cdReportWeek" }, [
+      el("div", { class: "cd-sumgrid" }, [
+        cdStat("👯", rep.week.twinTries + "문항", "쌍둥이 정답률 " + rep.week.twinAcc + "%"),
+        cdStat("📝", rep.totals.blankDone + " / " + rep.totals.blankTotal, "백지 완료 · 평균 " + rep.totals.blankAvg + "점"),
+        cdStat("⏱️", rep.totals.studyMin + "분", "독서실 누적 · 이번 주 " + rep.week.studyMin + "분")
+      ])
+    ]));
+
+    wrap.appendChild(el("div", { class: "ac-sec-head" }, [ el("h2", { text: "영역별 성취도" }), el("span", { class: "ac-sec-right", text: "7과목" }) ]));
+    var areaCard = el("section", { class: "card cd-areas", id: "cdReportAreas" });
+    (rep.areas || []).forEach(function (a) {
+      var line2 = "진도 " + a.progress + "% · 문항 " + a.seen + "/" + a.total +
+        " · 쌍둥이 " + (a.twinTries ? a.twinAcc + "%" : "—") +
+        " · 백지 " + (a.blankDone ? a.blankAvg + "점" : "—");
+      var comment = a.score !== null ? (a.score >= 80 ? "자신 있는 영역이에요." : a.score >= 60 ? "조금만 더 다지면 좋아요." : "쌍둥이로 보완해 봐요.") : "아직 기록이 없어요.";
+      areaCard.appendChild(el("div", { class: "cd-area", id: "cdAreaRow-" + a.id }, [
+        el("div", { class: "cd-area-top" }, [
+          el("b", { text: a.emoji + " " + a.name }),
+          el("span", { text: a.score !== null ? a.score + "점" : "—" })
+        ]),
+        cdAreaBar(a),
+        el("p", { class: "cd-area-line", text: line2 }),
+        el("p", { class: "cd-area-comment", text: comment })
+      ]));
+    });
+    wrap.appendChild(areaCard);
+
+    wrap.appendChild(el("div", { class: "ac-sec-head" }, [ el("h2", { text: "백지 이해도" }), el("span", { class: "ac-sec-right", text: (rep.blanks || []).length + " / " + rep.totals.blankTotal + " 단원" }) ]));
+    var blankCard = el("section", { class: "card cd-reportblanks", id: "cdReportBlank" });
+    if ((rep.blanks || []).length) {
+      rep.blanks.forEach(function (b) {
+        blankCard.appendChild(el("div", { class: "cd-rb-row" }, [
+          el("div", { class: "cd-rb-top" }, [
+            el("b", { text: b.title }),
+            el("span", { class: "cd-rb-score" + (b.best >= 80 ? " is-good" : b.best >= 50 ? " is-mid" : " is-low"), text: b.best + "점" })
+          ]),
+          b.missed && b.missed.length ? el("p", { class: "cd-rb-missed", text: "빠진 키워드: " + b.missed.slice(0, 5).join(", ") }) : el("p", { class: "cd-rb-missed", text: "모든 핵심 키워드를 채웠어요!" })
+        ]));
+      });
+    } else {
+      blankCard.appendChild(el("p", { class: "ac-note", text: "아직 백지테스트 기록이 없어요. 단원 하나를 골라 백지에 떠올려 보면 여기에 이해도가 쌓여요." }));
+    }
+    wrap.appendChild(blankCard);
+
+    wrap.appendChild(el("div", { class: "ac-sec-head" }, [ el("h2", { text: "1:1 밀착 코칭" }), el("span", { class: "ac-sec-right", text: "강점 · 보완" }) ]));
+    var coach = el("section", { class: "card cd-coach", id: "cdReportCoach" });
+    coach.appendChild(el("p", { class: "cd-label", text: "💪 강점" }));
+    var sl = el("ul", { class: "cd-coachlist is-good", id: "cdReportStrengths" });
+    (rep.strengths || []).forEach(function (s) { sl.appendChild(el("li", { text: s })); });
+    coach.appendChild(sl);
+    coach.appendChild(el("p", { class: "cd-label", text: "🎯 보완 포인트" }));
+    var fl = el("ul", { class: "cd-coachlist is-focus", id: "cdReportFocus" });
+    (rep.focus || []).forEach(function (s) { fl.appendChild(el("li", { text: s })); });
+    coach.appendChild(fl);
+    wrap.appendChild(coach);
+
+    var acts = el("div", { class: "ac-result-acts" });
+    acts.appendChild(el("button", { class: "ac-primary-btn", type: "button", id: "cdReportRefresh", on: { click: function () { cdBuildReport(true); toast("코칭 리포트를 새로 만들었어요."); render(); } } }, ["🔄 리포트 새로 생성"]));
+    acts.appendChild(el("button", { class: "ac-ghost-btn", type: "button", id: "cdReportPrint", on: { click: function () { cdOpenPrint(); } } }, ["🖨 오늘의 쌍둥이 오답 학습지"]));
+    acts.appendChild(el("button", { class: "ac-ghost-btn", type: "button", id: "cdReportStudy", on: { click: function () { go("classdayStudy"); } } }, ["⏱️ 독서실 가기"]));
+    wrap.appendChild(acts);
+    return wrap;
+  }
+
+  /* ---------- 온라인 관리형 독서실 ---------- */
+  function viewCdStudy() {
+    var st = CDUI.study;
+    var sum = S.classdayStudySummary();
+    var missions = KD().studyMissions();
+    var mDone = S.classdayMissionGet();
+    var t = StudyTimer;
+    var running = t.running;
+    var subj = running ? t.subject : st.subject;
+    var goalMin = running ? t.goalMin : st.goalMin;
+
+    var wrap = el("div", { class: "view ac-cd-study" });
+    wrap.appendChild(acBack("클래스데이", "classday"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "온라인 관리형 독서실" }),
+      el("h1", { class: "ac-vtitle", text: "⏱️ 독서실 집중 타이머" }),
+      el("p", { class: "ac-vsub", text: "과목과 목표 시간을 정해 입실하면 타이머가 돌아가요. 오늘의 전과목 미션 체크리스트와 누적 공부 시간이 함께 기록됩니다." })
+    ]));
+
+    var card = el("section", { class: "card cd-timer", id: "cdTimerCard" });
+    card.appendChild(el("p", { class: "cd-label", text: "① 공부할 과목" }));
+    var subChips = el("div", { class: "ac-chips" });
+    mainSubjects().forEach(function (s) {
+      var on = subj === s.id;
+      subChips.appendChild(el("button", {
+        class: "ac-chip ac-chip-sm" + (on ? " is-active" : ""), type: "button", id: "cdStudySub-" + s.id,
+        on: { click: function () { if (!StudyTimer.running) { CDUI.study.subject = s.id; render(); } } }
+      }, [s.emoji + " " + s.name]));
+    });
+    card.appendChild(subChips);
+    card.appendChild(el("p", { class: "cd-label", text: "② 목표 시간" }));
+    var goalChips = el("div", { class: "ac-chips" });
+    KD().studyGoals().forEach(function (g) {
+      goalChips.appendChild(el("button", {
+        class: "ac-chip ac-chip-sm" + (goalMin === g ? " is-active" : ""), type: "button", id: "cdGoal-" + g,
+        on: { click: function () { if (!StudyTimer.running) { CDUI.study.goalMin = g; render(); } } }
+      }, [g + "분"]));
+    });
+    card.appendChild(goalChips);
+    var elapsedSec = Math.floor(studyElapsedMs() / 1000);
+    var remSec = running ? studyRemainingSec() : goalMin * 60;
+    var pctDone = running && goalMin ? Math.min(100, Math.round((elapsedSec / (goalMin * 60)) * 100)) : 0;
+    card.appendChild(el("div", { class: "cd-clockwrap" }, [
+      el("p", { class: "cd-clock", id: "cdTimerClock", text: fmtClock(remSec) }),
+      el("div", { class: "bar cd-timerbar" }, [el("span", { id: "cdTimerFill", style: "width:" + pctDone + "%" })]),
+      el("p", { class: "cd-timerstatus", id: "cdTimerStatus", text: running ? (t.paused ? "잠시 휴식 중 — 계속을 누르면 이어서 집중해요." : "집중하는 중 — 목표 " + goalMin + "분") : subjectOf(subj).name + " · 목표 " + goalMin + "분 · 입실을 누르면 시작해요." })
+    ]));
+    var acts = el("div", { class: "cd-timer-acts" });
+    if (!running) {
+      acts.appendChild(el("button", { class: "ac-primary-btn", type: "button", id: "cdTimerStart", on: { click: function () {
+        cdStudyStart(CDUI.study.subject, CDUI.study.goalMin);
+        toast("입실! " + subjectOf(StudyTimer.subject).name + " " + StudyTimer.goalMin + "분 집중을 시작해요.");
+        render();
+      } } }, ["🚪 입실 · 집중 시작"]));
+    } else {
+      acts.appendChild(el("button", { class: "ac-ghost-btn", type: "button", id: "cdTimerPause", on: { click: function () { cdStudyPauseToggle(); render(); } } }, [t.paused ? "▶ 계속 집중" : "⏸ 일시정지"]));
+      acts.appendChild(el("button", { class: "ac-primary-btn", type: "button", id: "cdTimerStop", on: { click: function () { cdStudyStop(); } } }, ["🚪 퇴실하고 기록"]));
+    }
+    card.appendChild(acts);
+    wrap.appendChild(card);
+
+    wrap.appendChild(el("section", { class: "card cd-summary", id: "cdStudyTotals" }, [
+      el("div", { class: "cd-sumgrid" }, [
+        cdStat("☀️", sum.todayMin + "분", "오늘 공부"),
+        cdStat("📅", sum.weekMin + "분", "최근 7일"),
+        cdStat("📚", sum.totalMin + "분", "누적 · 연속 " + sum.streakDays + "일")
+      ])
+    ]));
+
+    var doneN = missions.filter(function (m) { return mDone[m.key]; }).length;
+    var mCard = el("section", { class: "card cd-missions", id: "cdMissionCard" }, [
+      el("div", { class: "ac-sec-head ac-tight" }, [
+        el("h2", { text: "✅ 오늘의 전과목 미션" }),
+        el("span", { class: "ac-sec-right", id: "cdMissionCount", text: doneN + " / " + missions.length })
+      ])
+    ]);
+    missions.forEach(function (m) {
+      var on = !!mDone[m.key];
+      mCard.appendChild(el("button", {
+        class: "cd-mission" + (on ? " is-done" : ""), type: "button", id: "cdMission-" + m.key,
+        on: { click: function () { S.classdayMissionToggle(m.key); render(); } }
+      }, [
+        el("span", { class: "cd-mission-check", text: on ? "✓" : "" }),
+        el("span", { class: "cd-mission-emoji", text: m.emoji }),
+        el("span", { class: "cd-mission-copy" }, [el("b", { text: m.title }), el("span", { text: m.desc })]),
+        el("span", { class: "cd-mission-state", text: on ? "완료" : "하기" })
+      ]));
+    });
+    wrap.appendChild(mCard);
+
+    /* 최근 7일 막대 */
+    var week = KD().last7Days(S);
+    var maxMin = 1;
+    week.forEach(function (d) { maxMin = Math.max(maxMin, sum.days[d.key] || 0); });
+    var bars = el("div", { class: "cd-weekbars", id: "cdStudyWeek" });
+    week.forEach(function (d) {
+      var v = sum.days[d.key] || 0;
+      bars.appendChild(el("div", { class: "cd-weekbar" }, [
+        el("span", { class: "cd-weekbar-num", text: v ? v + "분" : "" }),
+        el("span", { class: "cd-weekbar-fill", text: v ? String(v) : "" }),
+        el("b", { text: d.key === S.dateKey() ? "오늘" : d.label }),
+        el("div", { class: "cd-weekbar-track" }, [el("span", { style: "height:" + Math.round((v / maxMin) * 100) + "%" })])
+      ]));
+    });
+    wrap.appendChild(el("section", { class: "card cd-weekcard", id: "cdStudyWeekCard" }, [
+      el("div", { class: "ac-sec-head ac-tight" }, [el("h2", { text: "📊 최근 7일 공부 시간" }), el("span", { class: "ac-sec-right", text: "최고 " + maxMin + "분" })]),
+      bars
+    ]));
+
+    var todaySessions = (S.classdayGet().study || []).filter(function (x) { return x.date === S.dateKey(); }).slice().reverse();
+    var sCard = el("section", { class: "card cd-sessions", id: "cdSessionList" }, [
+      el("div", { class: "ac-sec-head ac-tight" }, [el("h2", { text: "🗂 오늘의 입실 기록" }), el("span", { class: "ac-sec-right", text: todaySessions.length + "회" })])
+    ]);
+    if (todaySessions.length) {
+      todaySessions.forEach(function (ss) {
+        var so = subjectOf(ss.subject);
+        sCard.appendChild(el("p", { class: "cd-session" }, [
+          el("b", { text: so.emoji + " " + so.name }),
+          el("span", { text: " · " + ss.minutes + "분 집중" + (ss.completed ? " · 목표 " + ss.goalMin + "분 달성 ✓" : "") })
+        ]));
+      });
+    } else {
+      sCard.appendChild(el("p", { class: "ac-note", text: "아직 오늘 입실 기록이 없어요. 첫 25분을 시작해 볼까요?" }));
+    }
+    wrap.appendChild(sCard);
+
+    var endActs = el("div", { class: "ac-result-acts" });
+    endActs.appendChild(el("button", { class: "ac-primary-btn", type: "button", id: "cdStudyPrint", on: { click: function () { cdOpenPrint(); } } }, ["🖨 오늘의 쌍둥이 오답 A4 학습지"]));
+    endActs.appendChild(el("button", { class: "ac-ghost-btn", type: "button", id: "cdStudyReport", on: { click: cdOpenReport } }, ["📊 1:1 밀착 코칭 리포트"]));
+    wrap.appendChild(endActs);
+    return wrap;
+  }
+
+  /* ---------- A4 쌍둥이 오답 학습지 ---------- */
+  function viewCdPrint() {
+    var p = CDUI.print || { pairs: [], todayCount: 0, recentCount: 0, total: 0 };
+    var wrap = el("div", { class: "view ac-print ac-cd-print" });
+    wrap.appendChild(el("div", { class: "ac-nav ac-noprint" }, [
+      el("button", { class: "ac-back", type: "button", id: "cdPrintBack", on: { click: function () { go("classday"); } } }, [icon("back", "ac-ico"), el("span", { text: "클래스데이" })]),
+      el("button", { class: "ac-primary-btn ac-small", type: "button", id: "cdDoPrint", on: { click: function () { if (global.print) global.print(); } } }, [icon("printer", "ac-ico"), "인쇄 / PDF 저장"])
+    ]));
+    wrap.appendChild(el("p", { class: "ac-note ac-noprint", text: "오늘 틀린 문제와 그 문제의 쌍둥이 변형을 A4 1~2장 약점 보완 학습지로 묶었어요. 인쇄하거나 PDF로 저장해 사무실 프린터에서 뽑아 쓰세요." }));
+
+    if (!p.pairs.length) {
+      var empty = el("section", { class: "card cd-empty", id: "cdPrintEmpty" }, [
+        el("b", { text: "🖨 오늘 틀린 문제가 없어요." }),
+        el("p", { class: "ac-note", text: "문제를 풀다 틀린 문항이 생기면 그 문제와 쌍둥이 변형이 여기에 자동으로 모여요. 지금은 7과목 랜덤 쌍둥이 4문항으로 예방 학습지를 만들 수 있어요." }),
+        el("button", { class: "ac-primary-btn ac-small", type: "button", id: "cdPrintRandom", on: { click: function () { cdOpenPrint(true); } } }, ["✨ 랜덤 쌍둥이 4문항 학습지 만들기"])
+      ]);
+      wrap.appendChild(empty);
+      return wrap;
+    }
+
+    var today = S.dateKey();
+    var dateText = today + " · " + p.pairs.length + "쌍" + (p.fallback ? " · 예방 랜덤 세트" : (p.todayCount ? " · 오늘 틀린 문제 " + Math.min(p.todayCount, p.pairs.length) + "쌍" : " · 최근 오답 기준"));
+
+    var qbody = el("div", { class: "ac-pbody" });
+    var partA = el("div", { class: "ac-pblock" }, [el("p", { class: "ac-pblock-title", text: "PART A. 틀린 문제 다시 풀기" })]);
+    var gridA = el("div", { class: "ac-p2col cd-pgrid" });
+    p.pairs.forEach(function (pair, i) {
+      var it = pair.item;
+      gridA.appendChild(el("div", { class: "ac-pq" }, [
+        el("div", { class: "ac-pq-head" }, [
+          el("span", { class: "ac-pq-no", text: String(i + 1) }),
+          el("span", { class: "ac-pq-tag", text: subjectOf(it.subject).name + " · " + it.unitTitle })
+        ]),
+        it.material ? el("p", { class: "ac-pq-mat", text: it.material }) : null,
+        el("p", { class: "ac-pq-text", text: it.q }),
+        el("p", { class: "ac-pq-choices", text: it.choices.map(function (c, ci) { return (ci + 1) + ") " + c; }).join("   ") }),
+        printLine(1)
+      ]));
+    });
+    partA.appendChild(gridA);
+    qbody.appendChild(partA);
+
+    var partB = el("div", { class: "ac-pblock" }, [el("p", { class: "ac-pblock-title", text: "PART B. 쌍둥이 변형 문항 — 같은 개념, 바뀐 숫자·지문·보기" })]);
+    var gridB = el("div", { class: "ac-p2col cd-pgrid" });
+    p.pairs.forEach(function (pair, i) {
+      var q = pair.twin;
+      if (!q) return;
+      gridB.appendChild(el("div", { class: "ac-pq" }, [
+        el("div", { class: "ac-pq-head" }, [
+          el("span", { class: "ac-pq-no", text: String(i + 1) }),
+          el("span", { class: "ac-pq-tag", text: subjectOf(q.subject).name + " · " + (q.cdKind === "twin" ? "쌍둥이 문항" : "유사 문항") + " · " + q.cdTag }),
+        ]),
+        q.material ? el("p", { class: "ac-pq-mat", text: q.material }) : null,
+        el("p", { class: "ac-pq-text", text: q.q }),
+        el("p", { class: "ac-pq-choices", text: q.choices.map(function (c, ci) { return (ci + 1) + ") " + c; }).join("   ") }),
+        printLine(1)
+      ]));
+    });
+    partB.appendChild(gridB);
+    qbody.appendChild(partB);
+
+    wrap.appendChild(paper("쌍둥이 오답 보완 학습지", dateText, qbody));
+
+    /* 두 번째 장: 정답과 해설 */
+    var kbody = el("div", { class: "ac-pbody" });
+    var kA = el("div", { class: "ac-pblock" }, [el("p", { class: "ac-pblock-title", text: "PART A. 틀린 문제 정답과 해설" })]);
+    p.pairs.forEach(function (pair, i) {
+      var it = pair.item;
+      kA.appendChild(el("div", { class: "ac-pq ac-pq-key" }, [
+        el("p", { class: "ac-pq-text", text: (i + 1) + ". " + (it.choices[it.answer] || "") }),
+        el("p", { class: "ac-pq-answer", text: "해설: " + (it.why || "") })
+      ]));
+    });
+    kbody.appendChild(kA);
+    var kB = el("div", { class: "ac-pblock" }, [el("p", { class: "ac-pblock-title", text: "PART B. 쌍둥이 변형 문항 정답과 해설" })]);
+    p.pairs.forEach(function (pair, i) {
+      var q = pair.twin;
+      if (!q) return;
+      kB.appendChild(el("div", { class: "ac-pq ac-pq-key" }, [
+        el("p", { class: "ac-pq-text", text: (i + 1) + ". " + (q.choices[q.answer] || "") + "  [" + q.cdTag + " · " + (q.cdKind === "twin" ? "쌍둥이" : "유사") + "]" }),
+        el("p", { class: "ac-pq-answer", text: "해설: " + (q.why || "") + " · 변형 포인트: " + (q.cdNote || "") })
+      ]));
+    });
+    kbody.appendChild(kB);
+    wrap.appendChild(paper("정답과 해설", "쌍둥이 오답 보완 학습지 · 같은 문제의 답과 변형 포인트", kbody));
+    return wrap;
+  }
+
   function activeTab() {
     if (UI.view === "quiz" || UI.view === "result" || UI.view === "print") return "exam";
     if (UI.view === "gaeb") return "gaeb";
@@ -3528,6 +4565,7 @@
     if (UI.view === "subjects" || UI.view === "subject" || UI.view === "unit" || UI.view === "passage") return "subjects";
     if (UI.view === "reading" || UI.view === "readingDetail") return "subjects";
     if (UI.view.indexOf("plato") === 0) return "subjects";
+    if (UI.view.indexOf("classday") === 0) return "home";
     return "home";
   }
 
@@ -3580,6 +4618,14 @@
     else if (UI.view === "platoWrite") node = viewPlatoWrite();
     else if (UI.view === "platoReport") node = viewPlatoReport();
     else if (UI.view === "platoPrint") node = viewPlatoPrint();
+    else if (UI.view === "classday") node = viewClassday();
+    else if (UI.view === "classdayTwin") node = viewCdTwinSetup();
+    else if (UI.view === "classdayRun") node = viewCdRun();
+    else if (UI.view === "classdayBlank") node = viewCdBlankList();
+    else if (UI.view === "classdayBlankRun") node = viewCdBlankRun();
+    else if (UI.view === "classdayReport") node = viewCdReport();
+    else if (UI.view === "classdayStudy") node = viewCdStudy();
+    else if (UI.view === "classdayPrint") node = viewCdPrint();
     else node = viewHome();
     if (node) roots.main.appendChild(node);
     renderTabs();
@@ -3597,7 +4643,8 @@
     try {
       var hash = global.location && global.location.hash ? String(global.location.hash).replace("#", "") : "";
       if (hash === "subjects" || hash === "exam" || hash === "report" || hash === "gaeb" ||
-        hash === "mission" || hash === "dday" || hash === "clinic" || hash === "reading" || hash === "plato") UI.view = hash;
+        hash === "mission" || hash === "dday" || hash === "clinic" || hash === "reading" || hash === "plato" ||
+        hash === "classday" || hash === "classdayTwin" || hash === "classdayBlank" || hash === "classdayReport" || hash === "classdayStudy") UI.view = hash;
     } catch (e) { /* 해시 없어도 괜찮아요 */ }
     render();
     registerSw();
@@ -3668,6 +4715,35 @@
     platoWrite3Go: platoWrite3Go,
     platoOpenReport: platoOpenReport,
     platoUI: function () { return platoUI(); },
+    /* 클래스데이 전과목 팩 */
+    classday: function () { return KD(); },
+    classdayUI: function () { return CDUI; },
+    classdayTimer: function () { return StudyTimer; },
+    openClassday: function () { go("classday"); },
+    openClassdayTwin: function () { go("classdayTwin"); },
+    openClassdayBlank: function () { go("classdayBlank"); },
+    openClassdayStudy: function () { go("classdayStudy"); },
+    openClassdayReport: cdOpenReport,
+    openClassdayPrint: function (useRandom) { cdOpenPrint(useRandom); },
+    startCdTwinForWrong: startCdTwinForWrong,
+    startCdTwinForUnit: startCdTwinForUnit,
+    startCdTwinForSubject: startCdTwinForSubject,
+    startCdTwinForIds: startCdTwinForIds,
+    startCdWrongSet: cdStartWrongSet,
+    cdTwinPick: cdTwinPick,
+    cdTwinNext: cdTwinNext,
+    cdTwinRegen: cdTwinRegen,
+    cdOpenBlank: cdOpenBlank,
+    cdBlankToggleBlock: cdBlankToggleBlock,
+    cdBlankSubmit: cdBlankSubmit,
+    cdBlankAgain: cdBlankAgain,
+    cdWrongItems: cdWrongItems,
+    cdUnitGroups: cdUnitGroups,
+    cdBuildReport: cdBuildReport,
+    cdStudyStart: cdStudyStart,
+    cdStudyPauseToggle: cdStudyPauseToggle,
+    cdStudyStop: cdStudyStop,
+    cdMissionToggle: function (k) { return S.classdayMissionToggle(k); },
     __ui: UI
   };
 

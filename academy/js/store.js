@@ -51,6 +51,7 @@
       missionStreak: { count: 0, best: 0, last: null },
       challenge: null,
       plato: {},
+      classday: { blanks: {}, twinLog: [], study: [], missions: {}, report: null, reports: [] },
       prefs: { sound: true },
       createdAt: dateKey()
     };
@@ -146,6 +147,7 @@
     if (!isObj(st.prefs)) st.prefs = d.prefs;
     if (typeof st.prefs.sound !== "boolean") st.prefs.sound = true;
     st.plato = normalizePlato(st.plato);
+    st.classday = normalizeClassday(st.classday);
     // 90일 지난 날짜 기록 정리
     var cutoff = addDays(dateKey(), -120);
     Object.keys(st.days).forEach(function (k) {
@@ -153,6 +155,69 @@
       else st.days[k] = int(st.days[k], 0);
     });
     return st;
+  }
+
+  function validDateKey(k) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return false;
+    var p = k.split("-");
+    var y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+    var dt = new Date(y, m - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+  }
+
+  function normalizeClassday(raw) {
+    var out = { blanks: {}, twinLog: [], study: [], missions: {}, report: null, reports: [] };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.blanks)) {
+      Object.keys(raw.blanks).forEach(function (k) {
+        var r = raw.blanks[k];
+        if (!isObj(r) || !k) return;
+        out.blanks[k] = {
+          best: int(r.best, 0, 100), last: int(r.last, 0, 100), tries: int(r.tries, 0),
+          matched: int(r.matched, 0, 50), total: int(r.total, 0, 50),
+          missed: Array.isArray(r.missed) ? r.missed.filter(function (x) { return typeof x === "string"; }).slice(0, 30) : [],
+          at: typeof r.at === "string" ? r.at : null
+        };
+      });
+    }
+    if (Array.isArray(raw.twinLog)) {
+      out.twinLog = raw.twinLog.filter(function (t) { return isObj(t) && typeof t.at === "string"; }).slice(-300).map(function (t) {
+        return {
+          at: t.at, sourceId: typeof t.sourceId === "string" ? t.sourceId : "",
+          subject: typeof t.subject === "string" ? t.subject : "",
+          kind: t.kind === "similar" ? "similar" : "twin",
+          tag: typeof t.tag === "string" ? t.tag : "개념",
+          ok: !!t.ok
+        };
+      });
+    }
+    if (Array.isArray(raw.study)) {
+      out.study = raw.study.filter(function (x) { return isObj(x) && typeof x.date === "string" && validDateKey(x.date); }).slice(-200).map(function (x) {
+        return {
+          date: x.date, subject: typeof x.subject === "string" ? x.subject : "kor",
+          goalMin: int(x.goalMin, 0, 600), minutes: int(x.minutes, 0, 600),
+          completed: !!x.completed,
+          startedAt: typeof x.startedAt === "number" ? x.startedAt : null,
+          endedAt: typeof x.endedAt === "number" ? x.endedAt : null
+        };
+      });
+    }
+    if (isObj(raw.missions)) {
+      var keepFrom = addDays(dateKey(), -30);
+      Object.keys(raw.missions).forEach(function (k) {
+        if (!validDateKey(k) || k < keepFrom) return;
+        var m = raw.missions[k];
+        if (!isObj(m)) return;
+        var o = {};
+        Object.keys(m).forEach(function (key) { if (m[key] === true) o[key] = true; });
+        out.missions[k] = o;
+      });
+    }
+    if (isObj(raw.report) && typeof raw.summaryLine === "string") out.report = raw.report;
+    if (Array.isArray(raw.reports)) {
+      out.reports = raw.reports.filter(function (r) { return isObj(r) && typeof r.summaryLine === "string"; }).slice(-10);
+    }
+    return out;
   }
 
   function load() {
@@ -622,6 +687,138 @@
     return out;
   }
 
+  /* ---------- 클래스데이 전과목 팩 (쌍둥이·백지·독서실) ---------- */
+  function classdayGet() { return get().classday; }
+
+  function classdayBlankGet(sheetId) {
+    var b = get().classday.blanks[sheetId];
+    return isObj(b) ? b : null;
+  }
+
+  function classdayBlankSave(sheetId, result) {
+    if (!sheetId || !result) return null;
+    var st = get();
+    var cd = st.classday;
+    var cur = isObj(cd.blanks[sheetId]) ? cd.blanks[sheetId] : { best: 0, last: 0, tries: 0 };
+    var score = int(result.score, 0, 100);
+    var next = {
+      best: Math.max(int(cur.best, 0, 100), score), last: score, tries: int(cur.tries, 0) + 1,
+      matched: int(result.matchedCount, 0, 50), total: int(result.total, 0, 50),
+      missed: Array.isArray(result.missed) ? result.missed.filter(function (x) { return typeof x === "string"; }).slice(0, 30) : [],
+      at: dateKey()
+    };
+    cd.blanks[sheetId] = next;
+    touchDay();
+    save();
+    return next;
+  }
+
+  function classdayTwinAdd(rec) {
+    if (!rec) return null;
+    var cd = get().classday;
+    var e = {
+      at: dateKey(), sourceId: String(rec.sourceId || ""), subject: String(rec.subject || ""),
+      kind: rec.kind === "similar" ? "similar" : "twin", tag: String(rec.tag || "개념"), ok: !!rec.ok
+    };
+    cd.twinLog.push(e);
+    if (cd.twinLog.length > 300) cd.twinLog = cd.twinLog.slice(-300);
+    touchDay();
+    save();
+    return e;
+  }
+
+  function classdayTwinStats() {
+    var cd = get().classday;
+    var out = { tries: 0, right: 0, acc: 0, bySubject: {} };
+    (cd.twinLog || []).forEach(function (t) {
+      out.tries += 1;
+      if (t.ok) out.right += 1;
+      var s = out.bySubject[t.subject] || (out.bySubject[t.subject] = { tries: 0, right: 0, acc: 0 });
+      s.tries += 1;
+      if (t.ok) s.right += 1;
+    });
+    out.acc = out.tries ? Math.round((out.right / out.tries) * 100) : 0;
+    Object.keys(out.bySubject).forEach(function (k) {
+      var s = out.bySubject[k];
+      s.acc = s.tries ? Math.round((s.right / s.tries) * 100) : 0;
+    });
+    return out;
+  }
+
+  function classdayStudyAdd(session) {
+    if (!session) return null;
+    var cd = get().classday;
+    var e = {
+      date: typeof session.date === "string" ? session.date : dateKey(),
+      subject: String(session.subject || "kor"),
+      goalMin: int(session.goalMin, 0, 600), minutes: int(session.minutes, 0, 600),
+      completed: !!session.completed,
+      startedAt: typeof session.startedAt === "number" ? session.startedAt : null,
+      endedAt: typeof session.endedAt === "number" ? session.endedAt : null
+    };
+    cd.study.push(e);
+    if (cd.study.length > 200) cd.study = cd.study.slice(-200);
+    touchDay();
+    save();
+    return e;
+  }
+
+  function classdayStudySummary() {
+    var cd = get().classday;
+    var today = dateKey();
+    var weekStart = addDays(today, -6);
+    var out = { todayMin: 0, weekMin: 0, totalMin: 0, count: 0, bySubject: {}, days: {}, streakDays: 0 };
+    (cd.study || []).forEach(function (x) {
+      var m = x.minutes || 0;
+      out.totalMin += m;
+      out.count += 1;
+      out.bySubject[x.subject] = (out.bySubject[x.subject] || 0) + m;
+      out.days[x.date] = (out.days[x.date] || 0) + m;
+      if (x.date === today) out.todayMin += m;
+      if (x.date >= weekStart && x.date <= today) out.weekMin += m;
+    });
+    var streak = 0;
+    var d = today;
+    for (var i = 0; i < 400; i++) {
+      if (out.days[d]) { streak += 1; d = addDays(d, -1); } else break;
+    }
+    out.streakDays = streak;
+    return out;
+  }
+
+  function classdayMissionGet(date) {
+    var k = date || dateKey();
+    var m = get().classday.missions[k];
+    return isObj(m) ? m : {};
+  }
+
+  function classdayMissionSet(key, on, date) {
+    if (!key) return null;
+    var cd = get().classday;
+    var k = date || dateKey();
+    if (!isObj(cd.missions[k])) cd.missions[k] = {};
+    if (on === false) delete cd.missions[k][key];
+    else cd.missions[k][key] = true;
+    save();
+    return cd.missions[k];
+  }
+
+  function classdayMissionToggle(key, date) {
+    return classdayMissionSet(key, !classdayMissionGet(date)[key], date);
+  }
+
+  function classdaySaveReport(report) {
+    if (!report || typeof report.summaryLine !== "string") return null;
+    var cd = get().classday;
+    cd.report = report;
+    cd.reports = (cd.reports || []).concat([{
+      date: report.date, generatedAt: report.generatedAt, summaryLine: report.summaryLine,
+      totals: report.totals || {}, week: report.week || {}
+    }]).slice(-10);
+    save();
+    return report;
+  }
+
   function resetAll() {
     state = defaults();
     save();
@@ -673,6 +870,17 @@
     platoSaveReport: platoSaveReport,
     platoDoneCount: platoDoneCount,
     platoReports: platoReports,
+    classdayGet: classdayGet,
+    classdayBlankGet: classdayBlankGet,
+    classdayBlankSave: classdayBlankSave,
+    classdayTwinAdd: classdayTwinAdd,
+    classdayTwinStats: classdayTwinStats,
+    classdayStudyAdd: classdayStudyAdd,
+    classdayStudySummary: classdayStudySummary,
+    classdayMissionGet: classdayMissionGet,
+    classdayMissionSet: classdayMissionSet,
+    classdayMissionToggle: classdayMissionToggle,
+    classdaySaveReport: classdaySaveReport,
     resetAll: resetAll,
     ACAD: ACAD
   };

@@ -733,6 +733,280 @@
     g.KingAcademy.render();
   }
 
+
+  /* ---------- 🏫 클래스데이 전과목 팩 (쌍둥이·백지·독서실·A4) ---------- */
+  function classdayChecks() {
+    var S = store();
+    var ui = page();
+    var KA = g.KingAcademy;
+    var KD = g.KingClassday;
+    var A = acad();
+
+    S.resetAll();
+    ui.view = "home";
+    g.KingAcademy.render();
+
+    /* --- 자료 --- */
+    var sheets = KD.blankSheets();
+    check("클래스데이 백지테스트 25단원", sheets.length === 25, sheets.length);
+    var bySub = {};
+    sheets.forEach(function (sh) { bySub[sh.subject] = (bySub[sh.subject] || 0) + 1; });
+    check("백지테스트 7과목 모두 보유", ["kor", "eng", "math", "sci", "soc", "hanja", "hist"].every(function (k) { return bySub[k] >= 2; }), JSON.stringify(bySub));
+    var badSheet = [];
+    sheets.forEach(function (sh) {
+      if (!sh.id || !sh.title || !sh.keywords || sh.keywords.length < 4) badSheet.push(sh.id + ":kw");
+      if (!sh.model || sh.model.length < 4) badSheet.push(sh.id + ":model");
+      (sh.model || []).forEach(function (ln) { if (!ln.head || !ln.body) badSheet.push(sh.id + ":line"); });
+    });
+    check("백지 25단원 키워드·모범 노트", badSheet.length === 0, badSheet.slice(0, 3).join(","));
+    check("유형 태그 3종(개념·원리·응용)", KD.typeTags().map(function (t) { return t.ko; }).join(",") === "개념,원리,응용");
+    check("독서실 목표 시간 4종", KD.studyGoals().join(",") === "15,25,50,90", KD.studyGoals().join(","));
+    check("오늘의 전과목 미션 6개", KD.studyMissions().length === 6, KD.studyMissions().length);
+
+    /* --- 쌍둥이 문항 엔진: 247문항 전수 --- */
+    var pool = KA.pool();
+    var badTwin = [], noTwin = [], noSim = [];
+    pool.forEach(function (it) {
+      var gen;
+      try { gen = KD.generateForItem(it, { seed: 42, stamp: "selftest" }); }
+      catch (e) { badTwin.push(it.id + ":ERR"); return; }
+      if (!gen.twins.length) noTwin.push(it.id);
+      if (!gen.similars.length) noSim.push(it.id);
+      gen.all.forEach(function (q) {
+        if (!q.q || !q.choices || q.choices.length !== 4) badTwin.push(it.id + ":shape");
+        if (q.answer < 0 || q.answer > 3) badTwin.push(it.id + ":ans");
+        if (!q.why) badTwin.push(it.id + ":why");
+        if (["개념", "원리", "응용"].indexOf(q.cdTag) < 0) badTwin.push(it.id + ":tag");
+        if (q.cdKind !== "twin" && q.cdKind !== "similar") badTwin.push(it.id + ":kind");
+        if (q.sourceId !== it.id) badTwin.push(it.id + ":src");
+        if (new Set(q.choices).size !== 4) badTwin.push(it.id + ":dup");
+      });
+    });
+    check("7과목 247문항 모두 쌍둥이 생성", badTwin.length === 0, badTwin.slice(0, 4).join(","));
+    check("247문항 모두 쌍둥이 문항 보유", noTwin.length === 0, noTwin.slice(0, 4).join(","));
+    check("247문항 모두 유사 문항 보유", noSim.length === 0, noSim.slice(0, 4).join(","));
+
+    var sampleIds = ["kor-word-0", "kor-prov-0", "kor-dict-0", "kor-kor-p1-q0", "read-rd-sci-1-q0", "eng-0", "math-0", "math-11", "math-16", "sci-sci-u1-q0", "soc-soc-u1-q0", "hist-hist-e1-q0", "hanja-0"];
+    var sampleBad = [];
+    sampleIds.forEach(function (id) {
+      var it = KA.items(id);
+      if (!it) { sampleBad.push(id + ":missing"); return; }
+      var gen = KD.generateForItem(it, { seed: 7 });
+      if (gen.twins[0].q === it.q && id.indexOf("math-") === 0) sampleBad.push(id + ":same-q");
+      if (gen.twins[0].choices[gen.twins[0].answer] === undefined) sampleBad.push(id + ":no-answer");
+    });
+    check("과목별 대표 문항 쌍둥이 변형", sampleBad.length === 0, sampleBad.join(","));
+
+    var m0 = KA.items("math-0");
+    var mt = KD.generateForItem(m0, { seed: 11 }).twins[0];
+    check("수학 쌍둥이 숫자 변형", mt.q !== m0.q && /\d+\s*\+\s*\d+/.test(mt.q), mt.q);
+    var sumMatch = /^(\d+) \+ (\d+) = \?$/.exec(mt.q);
+    check("수학 쌍둥이 정답 일치", sumMatch && String(Number(sumMatch[1]) + Number(sumMatch[2])) === mt.choices[mt.answer], mt.choices[mt.answer]);
+    var gA = KD.generateForItem(m0, { seed: 99 });
+    var gB = KD.generateForItem(m0, { seed: 99 });
+    check("같은 시드 → 같은 쌍둥이", gA.twins[0].q === gB.twins[0].q && gA.twins[0].choices.join(",") === gB.twins[0].choices.join(","));
+
+    var setKor = KD.generateSet({ subject: "kor" }, { count: 5, seed: 5 });
+    check("국어 쌍둥이 세트 5문항", setKor.length === 5 && setKor.every(function (q) { return q.subject === "kor"; }), setKor.length);
+    var setSci = KD.generateSet({ subject: "sci", unitTitle: "물의 상태 변화" }, { count: 5, seed: 6 });
+    check("단원 지정 쌍둥이 세트", setSci.length > 0 && setSci.every(function (q) { return q.sourceUnitTitle === "물의 상태 변화"; }), setSci.length);
+    var wrongGen = KD.generateForWrongs(["math-0", "eng-0", "hist-hist-e1-q0"], { seed: 8, count: 5 });
+    check("틀린 문제 쌍둥이 세트", wrongGen.length >= 3 && wrongGen.length <= 5, wrongGen.length);
+
+    /* --- 백지테스트 채점 --- */
+    var sheet = KD.sheetById("cd-b-sci-u1");
+    check("과학 물의 상태 변화 백지시트", !!sheet && sheet.subject === "sci");
+    var kws = KD.sheetKeywords(sheet);
+    var blocks = KD.blockPool(sheet, { seed: 3 });
+    var targetBlocks = blocks.filter(function (b) { return b.target; });
+    var wrongBlocks = blocks.filter(function (b) { return !b.target; });
+    check("키워드 블록: 정답+방해 섞임", targetBlocks.length === kws.length && wrongBlocks.length >= 3, targetBlocks.length + "/" + wrongBlocks.length);
+    var allText = "물은 고체, 액체, 기체로 상태가 바뀐다. 얼음이 물이 되는 건 녹음이고 물이 얼면 응고. 부피가 커진다. 물 표면에서 증발이 일어나고 끓음은 물 안쪽에서도 일어난다. 수증기가 식으면 응결, 김은 물방울이고 수증기는 눈에 안 보인다.";
+    var gr = KD.gradeBlank(sheet, { text: allText, picked: [], blocks: blocks });
+    check("백지 채점: 글쓰기로 10개 키워드", gr.matchedCount === gr.total && gr.score === 100, gr.matchedCount + "/" + gr.total);
+    var gr2 = KD.gradeBlank(sheet, { text: "고체 액체 기체 녹음 응고 증발 응결", picked: [], blocks: blocks });
+    check("백지 채점: 부분 일치·빠진 개념", gr2.matchedCount >= 6 && gr2.missed.length >= 1 && gr2.missedDetails.length === gr2.missed.length && gr2.score < 100, gr2.matchedCount + "/" + gr2.total + " " + gr2.score);
+    check("빠진 개념 힌트 제공", gr2.missedDetails[0] && gr2.missedDetails[0].hint.length > 4, gr2.missedDetails[0] && gr2.missedDetails[0].hint.slice(0, 20));
+    var pickTarget = [targetBlocks[0].key];
+    var pickWrong = [targetBlocks[0].key, wrongBlocks[0].key];
+    var gr3 = KD.gradeBlank(sheet, { text: "", picked: pickTarget, blocks: blocks });
+    check("백지 채점: 키워드 블록 1개", gr3.matchedCount === 1 && gr3.score === Math.round(100 / gr3.total), gr3.matchedCount);
+    var gr4 = KD.gradeBlank(sheet, { text: "", picked: pickWrong, blocks: blocks });
+    check("백지 채점: 방해 블록 감지", gr4.wrongPicked.length === 1 && gr4.matchedCount === 1, gr4.wrongPicked.join(","));
+    var gr5 = KD.gradeBlank(sheet, { text: "   ", picked: [], blocks: blocks });
+    check("백지 채점: 빈 백지 0점", gr5.score === 0 && gr5.matchedCount === 0);
+
+    /* --- 저장고 --- */
+    var rec1 = S.classdayBlankSave(sheet.id, gr2);
+    var rec2 = S.classdayBlankSave(sheet.id, gr);
+    check("백지 기록: 최고 점수 유지", rec2.best === 100 && rec2.last === 100 && rec2.tries === 2, rec2.best + " " + rec2.tries);
+    S.classdayBlankSave(sheet.id, gr2);
+    check("백지 기록: 낮은 점수는 last만", S.classdayBlankGet(sheet.id).best === 100 && S.classdayBlankGet(sheet.id).last === gr2.score);
+    S.classdayTwinAdd({ sourceId: "math-0", subject: "math", kind: "twin", tag: "원리", ok: true });
+    S.classdayTwinAdd({ sourceId: "eng-0", subject: "eng", kind: "twin", tag: "개념", ok: false });
+    var tstats = S.classdayTwinStats();
+    check("쌍둥이 기록·정답률", tstats.tries === 2 && tstats.right === 1 && tstats.acc === 50 && tstats.bySubject.math.acc === 100, JSON.stringify(tstats));
+    var todayK = S.dateKey();
+    S.classdayStudyAdd({ date: todayK, subject: "math", goalMin: 25, minutes: 25, completed: true });
+    S.classdayStudyAdd({ date: S.addDays(todayK, -1), subject: "kor", goalMin: 15, minutes: 10, completed: false });
+    var ss = S.classdayStudySummary();
+    check("독서실 누적 시간 계산", ss.todayMin === 25 && ss.weekMin === 35 && ss.totalMin === 35 && ss.streakDays === 2 && ss.bySubject.math === 25, JSON.stringify({ t: ss.todayMin, w: ss.weekMin, tot: ss.totalMin, st: ss.streakDays }));
+    check("독서실 세션 기록 2건", S.classdayGet().study.length === 2);
+    var sm0 = S.classdayMissionGet();
+    S.classdayMissionToggle("study");
+    check("오늘의 미션 체크", S.classdayMissionGet().study === true && !sm0.study);
+    S.classdayMissionToggle("study");
+    check("오늘의 미션 해제", !S.classdayMissionGet().study);
+    check("독서실 30초 미만 기록 안 함", KD.studySessionMinutes(10, 25).short === true && KD.studySessionMinutes(10, 25).minutes === 0);
+    check("독서실 목표 달성 판정", KD.studySessionMinutes(25 * 60, 25).completed === true && KD.studySessionMinutes(10 * 60, 25).completed === false);
+
+    /* --- 리포트 --- */
+    var rep = KD.buildReport(S, pool);
+    check("코칭 리포트: 한 줄 요약", !!rep.summaryLine && rep.summaryLine.length > 12, rep.summaryLine.slice(0, 40));
+    check("코칭 리포트: 영역별 성취도 7과목", rep.areas.length === 7 && rep.areas.every(function (a) { return a.name && typeof a.progress === "number"; }));
+    check("코칭 리포트: 백지 이해도 반영", rep.totals.blankDone === 1 && rep.totals.blankAvg === 100 && rep.blanks[0].id === sheet.id, rep.totals.blankDone);
+    check("코칭 리포트: 강점·보완 코칭", rep.strengths.length >= 1 && rep.focus.length >= 1, rep.strengths.length + "/" + rep.focus.length);
+    check("코칭 리포트: 주간 활동", rep.week.twinTries === 2 && rep.week.twinAcc === 50 && rep.week.studyMin === 35, JSON.stringify(rep.week));
+    S.classdaySaveReport(rep);
+    check("리포트 저장", S.classdayGet().report && S.classdayGet().report.summaryLine === rep.summaryLine && S.classdayGet().reports.length === 1);
+
+    /* --- 화면 흐름: 홈 카드 → 쌍둥이 --- */
+    ui.view = "home";
+    g.KingAcademy.render();
+    check("홈 클래스데이 카드", !!byId("acClassdayCard") && txt(byId("acClassdayCard")).indexOf("클래스데이 전과목 팩") >= 0);
+    check("홈 카드 진입 버튼 3종", !!byId("acCdTwin") && !!byId("acCdBlank") && !!byId("acCdStudy") && !!byId("acClassdayOpen"));
+    click(byId("acClassdayOpen"), "클래스데이 팩 열기");
+    check("클래스데이 허브 화면", ui.view === "classday" && !!byId("cdSummary"), ui.view);
+    check("허브 기능 카드 3종", txt(ids.main).indexOf("전과목 쌍둥이 문항 & 유사문제") >= 0 && txt(ids.main).indexOf("백지테스트 이해도 진단") >= 0 && txt(ids.main).indexOf("온라인 관리형 독서실") >= 0);
+    click(byId("cdHubTwinPick"), "단원 골라 쌍둥이");
+    check("쌍둥이 선택 화면", ui.view === "classdayTwin", ui.view);
+    check("과목 필터 8개(전체+7)", byClass("ac-chip").length === 8, byClass("ac-chip").length);
+    check("틀린 문제 목록 표시", byClass("cd-row").length >= 1, byClass("cd-row").length);
+    click(byId("cdSub-math"), "수학 필터");
+    check("수학 단원 목록", byId("cdUnitPick-0") && txt(ids.main).indexOf("수학") >= 0);
+    click(byId("cdUnitPick-0"), "수학 단원 쌍둥이");
+    check("쌍둥이 풀이 화면", ui.view === "classdayRun" && !!byId("cdRunQ"), ui.view);
+    check("쌍둥이 태그 표시", !!byId("cdRunKind") && !!byId("cdRunTag") && ["개념", "원리", "응용"].some(function (t) { return txt(byId("cdRunTag")).indexOf(t) >= 0; }), txt(byId("cdRunTag")));
+    check("원본 문항 표시", txt(byId("cdRunSource")).indexOf("원본:") >= 0, txt(byId("cdRunSource")).slice(0, 24));
+    var run = KA.classdayUI().twin;
+    var q0 = run.list[0];
+    click(byId("cdRunOpt" + q0.answer), "쌍둥이 정답");
+    check("쌍둥이 정답 판정·해설", !!byId("cdRunVerdict") && txt(byId("cdRunVerdict")).indexOf("정답") >= 0 && !!byId("cdRunNote"), txt(byId("cdRunVerdict")).slice(0, 30));
+    check("쌍둥이 기록 저장", S.classdayTwinStats().tries === 3, S.classdayTwinStats().tries);
+    var qBefore = run.list[0];
+    click(byId("cdRunRegen"), "다른 쌍둥이로 또 풀기");
+    check("다른 쌍둥이 재생성", run.picked === null && run.list[0].sourceId === qBefore.sourceId && run.list[0].id !== qBefore.id, run.list[0].id);
+    /* 끝까지 풀기 */
+    for (var ci = 0; ci < 12 && ui.view === "classdayRun" && !run.done; ci++) {
+      var cur = run.list[run.idx];
+      if (run.picked === null) click(byId("cdRunOpt" + ((cur.answer + 1) % 4)), "쌍둥이 일부러 오답");
+      click(byId("cdRunNext"), "다음 쌍둥이");
+    }
+    check("쌍둥이 결과 요약", ui.view === "classdayRun" && run.done && !!byId("cdRunSummary"), ui.view);
+    check("쌍둥이 오답 목록", !!byId("cdRunWrongList") && byClass("ac-wrong").length >= 1, byClass("ac-wrong").length);
+    check("쌍둥이 세트 완료 미션 자동 체크", S.classdayMissionGet().twin === true);
+    S.classdayMissionToggle("twin");
+
+    /* --- 백지테스트 화면 --- */
+    ui.view = "classdayBlank";
+    g.KingAcademy.render();
+    check("백지테스트 목록 25단원", byClass("cd-row").length === 25 && !!byId("cdBlankSummary"), byClass("cd-row").length);
+    click(byId("cdBSub-sci"), "과학 필터");
+    check("과학 백지 4단원", byClass("cd-row").length === 4, byClass("cd-row").length);
+    click(byId("cdBlank-cd-b-sci-u1"), "물의 상태 변화 백지");
+    check("백지테스트 화면", ui.view === "classdayBlankRun" && !!byId("cdBlankInput") && !!byId("cdBlankSubmit"), ui.view);
+    var ta = byId("cdBlankInput");
+    ta.value = "물은 고체 액체 기체. 얼음이 되는 건 응고, 얼음이 녹으면 녹음이고 부피가 커진다. 증발과 끓음, 응결, 수증기.";
+    ta.dispatch("input");
+    click(byId("cdBlockToggle"), "키워드 블록 꺼내기");
+    check("키워드 블록 트레이", byClass("cd-block").length >= 10, byClass("cd-block").length);
+    var uiBlocks = KA.classdayUI().blank.blocks;
+    var tIdx = -1;
+    for (var bi = 0; bi < uiBlocks.length; bi++) if (uiBlocks[bi].target) { tIdx = bi; break; }
+    click(byId("cdBlock-" + tIdx), "키워드 블록 붙이기");
+    check("붙인 키워드 표시", !!byId("cdPicked") && txt(byId("cdPicked")).length > 0, txt(byId("cdPicked")));
+    click(byId("cdBlankSubmit"), "백지 제출");
+    check("백지 자동 채점 결과", !!byId("cdBlankResult") && /\d+점/.test(txt(byId("cdBlankScore"))), txt(byId("cdBlankScore")));
+    check("빠진 핵심 개념 목록", !!byId("cdBlankMissed") || txt(ids.main).indexOf("빠진 핵심 개념이 없어요") >= 0);
+    check("모범 백지 노트 대조", !!byId("cdModelNote") && txt(byId("cdModelNote")).indexOf("세 가지 상태") >= 0, txt(byId("cdModelNote")).slice(0, 20));
+    check("백지 기록 저장·미션 체크", !!S.classdayBlankGet("cd-b-sci-u1") && S.classdayBlankGet("cd-b-sci-u1").tries === 4 && S.classdayMissionGet().blank === true, S.classdayBlankGet("cd-b-sci-u1").tries);
+    S.classdayMissionToggle("blank");
+    click(byId("cdBlankAgain"), "백지 다시 도전");
+    check("백지 초기화", ui.view === "classdayBlankRun" && !byId("cdBlankResult") && KA.classdayUI().blank.text === "");
+    click(byId("acBack"), "백지 목록 복귀");
+    check("백지 목록 복귀", ui.view === "classdayBlank");
+
+    /* --- 코칭 리포트 화면 --- */
+    KA.openClassdayReport();
+    check("코칭 리포트 화면", ui.view === "classdayReport" && !!byId("cdReportSummary"), ui.view);
+    check("한 줄 요약 표시", txt(byId("cdReportSummary")).indexOf("이번 주 한 줄 요약") >= 0 && txt(byId("cdReportSummary")).indexOf("이번 주") >= 0);
+    check("영역별 성취도 7과목", byClass("cd-area").length === 7, byClass("cd-area").length);
+    check("백지 이해도 카드", !!byId("cdReportBlank") && txt(byId("cdReportBlank")).indexOf("물의 상태 변화") >= 0);
+    check("강점·보완 리스트", byId("cdReportStrengths") && byId("cdReportStrengths").children.length >= 1 && byId("cdReportFocus") && byId("cdReportFocus").children.length >= 1);
+    click(byId("cdReportRefresh"), "리포트 새로 생성");
+    check("리포트 재생성", ui.view === "classdayReport" && S.classdayGet().reports.length >= 2, S.classdayGet().reports.length);
+
+    /* --- 독서실 타이머 --- */
+    click(byId("cdBack") || byClass("ac-back")[0], "클래스데이로");
+    ui.view = "classdayStudy";
+    g.KingAcademy.render();
+    check("독서실 화면", !!byId("cdTimerCard") && !!byId("cdTimerClock"), ui.view);
+    click(byId("cdStudySub-math"), "수학 선택");
+    click(byId("cdGoal-25"), "25분 목표");
+    click(byId("cdTimerStart"), "입실");
+    check("타이머 시작", KA.classdayTimer().running === true && !byId("cdTimerStart") && !!byId("cdTimerStop"));
+    var tm = KA.classdayTimer();
+    tm.startedAt = Date.now() - 25 * 60 * 1000 - 2000;
+    click(byId("cdTimerStop"), "퇴실하고 기록");
+    check("타이머 종료·세션 기록", tm.running === false && S.classdayGet().study.length === 3, S.classdayGet().study.length);
+    var lastSession = S.classdayGet().study[S.classdayGet().study.length - 1];
+    check("독서실 세션 내용(수학·25분·목표 달성)", lastSession.subject === "math" && lastSession.minutes === 25 && lastSession.completed === true && lastSession.goalMin === 25, JSON.stringify(lastSession));
+    check("오늘 누적 시간 갱신", txt(byId("cdStudyTotals")).indexOf("50분") >= 0, txt(byId("cdStudyTotals")).slice(0, 40));
+    check("입실 기록 목록", txt(byId("cdSessionList")).indexOf("수학") >= 0 && txt(byId("cdSessionList")).indexOf("목표 25분 달성") >= 0);
+    check("독서실 미션 자동 체크", S.classdayMissionGet().study === true);
+    check("오늘의 미션 6줄", byClass("cd-mission").length === 6, byClass("cd-mission").length);
+    click(byId("cdMission-kor"), "국어 미션 체크");
+    check("미션 수동 체크", S.classdayMissionGet().kor === true);
+    click(byId("cdMission-kor"), "국어 미션 해제");
+    check("미션 수동 해제", !S.classdayMissionGet().kor);
+    check("최근 7일 막대 7개", byClass("cd-weekbar").length === 7, byClass("cd-weekbar").length);
+
+    /* --- A4 쌍둥이 오답 학습지 --- */
+    /* 오늘 틀린 문제 2개 만들기 */
+    var w1 = KA.items("kor-word-0"), w2 = KA.items("sci-sci-u2-q1");
+    S.recordItem(w1, false); S.recordItem(w2, false);
+    KA.openClassdayPrint();
+    check("A4 쌍둥이 학습지 화면", ui.view === "classdayPrint" && UI_SCREEN() === "classdayPrint", ui.view + " " + UI_SCREEN());
+    check("A4 학습지 두 장", byClass("ac-paper").length === 2, byClass("ac-paper").length);
+    check("PART A·B 쌍둥이 구성", txt(ids.main).indexOf("PART A. 틀린 문제 다시 풀기") >= 0 && txt(ids.main).indexOf("PART B. 쌍둥이 변형 문항") >= 0);
+    check("정답과 해설 장", txt(ids.main).indexOf("정답과 해설") >= 0 && txt(ids.main).indexOf("변형 포인트") >= 0);
+    check("학습지 문항 수(쌍×2)", byClass("ac-pq").length >= 8, byClass("ac-pq").length);
+    click(byId("cdPrintBack"), "학습지 → 클래스데이");
+    check("학습지 뒤 클래스데이 복귀", ui.view === "classday");
+
+    /* --- 결과 화면의 ‘쌍둥이로 또 풀기’ 연결 --- */
+    KA.startQuiz([w1], "연결 확인", "practice");
+    var run1 = KA.run();
+    click(byId("acOpt" + ((run1.items[0].answer + 1) % 4)), "일부러 오답");
+    click(byId("acQuizNext"), "결과로");
+    check("결과 화면 쌍둥이 버튼", ui.view === "result" && !!byId("acToTwin"), ui.view);
+    click(byId("acToTwin"), "이 문제 쌍둥이로 또 풀기");
+    check("결과 → 쌍둥이 풀이 연결", ui.view === "classdayRun" && KA.classdayUI().twin.list.length >= 1 && KA.classdayUI().twin.list[0].cdKind === "twin", ui.view);
+
+    /* --- 기록 정규화(깨진 기록) --- */
+    g.localStorage.setItem(S.KEY, JSON.stringify({ version: 1, classday: { blanks: { "cd-b-sci-u1": { best: 999, last: -5, tries: "x", missed: "bad" } }, twinLog: "bad", study: [{ date: "2026-13-40", minutes: 9999 }, { date: S.dateKey(), subject: "math", minutes: 30 }], missions: { "2026-01-01": { study: true }, "bad-key": {} } } }));
+    S.load();
+    var cdN = S.classdayGet();
+    check("깨진 클래스데이 기록 정규화", cdN.blanks["cd-b-sci-u1"].best <= 100 && cdN.blanks["cd-b-sci-u1"].tries === 0 && Array.isArray(cdN.blanks["cd-b-sci-u1"].missed)
+      && cdN.twinLog.length === 0 && cdN.study.length === 1 && cdN.study[0].minutes === 30 && !cdN.missions["bad-key"] && !cdN.missions["2026-01-01"],
+      JSON.stringify({ b: cdN.blanks["cd-b-sci-u1"].best, s: cdN.study.length, m: Object.keys(cdN.missions).join(",") }));
+
+    S.resetAll();
+    ui.view = "home";
+    g.KingAcademy.render();
+  }
+  function UI_SCREEN() { return g.document.body.getAttribute("data-screen"); }
+
   g.__acadRun = function () {
     try {
       dataChecks();
@@ -740,6 +1014,7 @@
       uiChecks();
       featuresChecks();
       platoChecks();
+      classdayChecks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

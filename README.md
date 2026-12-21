@@ -8,7 +8,7 @@
 | **킹링고** | <https://memberstour.github.io/king-language-app/> | 영어 · 중국어 · 일본어 14일 코스 + 사슬훈련 · 비즈니스 사슬영어 · 영어성경 암송·쉐도잉 · 발음특강 · 단어집 · 실전미션 · 쉐도잉 · 딕테이션 · 원어민 표현 · 평일 과제/챌린지 · 단원평가 · 문제은행/오답노트 · 영어원서 도서관 |
 | **킹링고 입문** | <https://memberstour.github.io/king-language-app/beginner/> | 러시아어 · 스페인어 · 베트남어 **완전 처음** 과정 · 읽기·쓰기(문자/성조) + 손글씨 연습장 |
 | **킹한자** | <https://memberstour.github.io/king-language-app/hanja/> | 한국어문회 7급~3급 배정한자 1,817자 · 훈과 음 · 부수/획수 · 격자 연습장 · 실전 모의고사 · A4 학습지 |
-| **킹아카데미** | <https://memberstour.github.io/king-language-app/academy/> | 7과목 통합 학습 허브 · 국어/과학/사회/한국사 학습관 · 개뼈노트 · 약점 클리닉 · 오늘의 미션 · D-Day · 교과 문해력 · 전 영역 평가와 리포트 |
+| **킹아카데미** | <https://memberstour.github.io/king-language-app/academy/> | 7과목 통합 학습 허브 · 국어/과학/사회/한국사 학습관 · 개뼈노트 · 약점 클리닉 · 오늘의 미션 · D-Day · 교과 문해력 · 전 영역 평가와 리포트 · 🏫 클래스데이 전과목 팩(쌍둥이 문항·백지테스트·관리형 독서실) |
 
 세 앱은 각각 독립된 PWA입니다. `manifest.json`, `sw.js`, 아이콘, `localStorage` 키가
 서로 다르므로 한 홈 화면에 나란히 설치해도 기록이 섞이지 않습니다.
@@ -28,7 +28,8 @@ hanja/                                      ← 앱 3 (한자)
 academy/                                    ← 앱 4 (킹아카데미)
   index.html  manifest.json  sw.js  css/academy.css
   js/data.js  js/data-science.js  js/data-social.js  js/data-history.js
-  js/data-linked.js  js/data-spots.js  js/data-reading.js  js/store.js  js/app.js
+  js/data-linked.js  js/data-spots.js  js/data-reading.js  js/data-plato.js  js/data-classday.js
+  js/plato.js  js/classday.js  js/store.js  js/app.js
 tools/                                      ← 아이콘 생성, 헤드리스 점검, 배포
 dist/kinglingo-standalone.html              ← 앱 1 단일 파일 빌드
 ```
@@ -283,6 +284,12 @@ GitHub Pages의 `/<저장소>/` 하위 경로에서도 그대로 실행됩니다
 | 🖨️ A4 영어 홈트북 인쇄 | **오늘의 패턴 10개**와 단계별 확장 예문 60줄(1장, 2단) + **빈칸 복습 테스트 10문항**·정답·Self-check(2장, 다음 장)를 A4로 인쇄/PDF 저장합니다. 오늘 완주·진행한 패턴이 맨 앞에 옵니다. |
 | 🧾 기록 | 저장 | `kinglingo.state.v1`의 `crew29`에 시작일, 날짜별 세트·종류, 패턴별 단계 진도(완료·따라 말하기·시도), 감정 테마별 상황 점수, 스몰톡 기록, 연속 기록, 이력, 통계를 저장합니다. |
 
+### 🏫 클래스데이 전과목 팩 진입 (v30)
+
+킹링고 **오늘 화면**의 「🏫 클래스데이 전과목 팩」 배너(`#cdTodayBanner`)와 **더 배우기**의 「🏫 클래스데이 전과목 팩」 타일로
+킹아카데미의 클래스데이 팩(`/academy/#classday`)을 바로 엽니다(캐시 `kinglingo-v30`, 새 파일 없이 `js/app.js`만 변경).
+배너에는 아카데미 기록(`kingacademy.state.v1`)의 오늘 공부 시간·백지 완료 단원·쌍둥이 문항 수가 요약됩니다.
+
 ## 앱 2 — 킹링고 입문 (러시아어 · 스페인어 · 베트남어)
 
 | 탭 | 내용 |
@@ -396,6 +403,18 @@ GitHub Pages의 `/<저장소>/` 하위 경로에서도 그대로 실행됩니다
 | ③ 3단계 전략적 글쓰기 | **① 생각 쓰기**(키워드 칩 + 근거 메모) → **② 형식 쓰기**(서론-본론-결론 틀, 틀을 논술로 불러오기) → **③ 자기 관점 논술** 작성 + 즉각 **루브릭 피드백**. |
 | 📊 문해력 리포트 | **이해도 · 논리력 · 표현력 · 비판적 사고**(각 25점, 총 100점) 점수·레이더·영역별 코멘트·강점·보완점과 등급을 기록하고, 지문별 리포트 이력을 봅니다. **A4 인쇄**(PDF 저장)를 지원합니다. |
 
+
+### 🏫 클래스데이(Classday) 전과목 팩 (캐시 `kinglingo-academy-v3`)
+
+대치동 수학 문제은행·관리형 독서실에서 가져온 3가지를 **국어·영어·수학·과학·사회·한자·한국사 7과목 전체**로 넓혔습니다(`js/data-classday.js` · `js/classday.js` · 홈 카드 · 시험 결과 화면 「이 문제들 쌍둥이 변형으로 또 풀기」).
+
+| 기능 | 내용 |
+| --- | --- |
+| 👯 전과목 쌍둥이 문항 & 유사문제 엔진 | 틀린 문제나 고른 단원의 핵심 개념·풀이 구조는 두고 **숫자·지문·보기·상황만 바꾼 쌍둥이 문항**과 **유사 문항**을 즉시 만듭니다. 수학은 숫자 변형(덧셈·뺄셈·곱셈·나눗셈·분수·소수·도형·시계 등), 국어는 어휘·속담 방향 뒤집기·받아쓰기 빈칸·지문 핵심 낱말, 과학·사회·한국사는 개념 카드·시대 요약 대조, 영어·한자는 보정 문항으로 **247문항 전수**를 지원합니다. 모든 문항에 **유형 태그(개념·원리·응용)·원본·변형 포인트·정답 해설**이 붙고, **「다른 쌍둥이로 또 풀기」**로 같은 원본의 새 변형을 무제한 생성합니다. |
+| 📝 백지테스트 & 1:1 밀착 코칭 리포트 | 7과목 **25단원**마다 빈 백지에 직접 쓰거나 **핵심 키워드 블록**(방해 블록 포함)을 골라 붙이면 모범 백지 노트와 대조해 **맞힌 키워드·빠진 핵심 개념·방해 키워드를 자동 채점**합니다. 학습 후 **이번 주 한 줄 요약 · 7과목 영역별 성취도 · 백지 이해도 · 강점·보완 코칭**이 담긴 리포트를 만들고 저장합니다. |
+| ⏱️ 온라인 관리형 독서실 & A4 쌍둥이 오답 학습지 | 과목과 목표 시간(15·25·50·90분)을 정해 **집중 타이머**를 돌리고, **오늘의 전과목 미션 6개** 체크리스트와 **누적·최근 7일 공부 시간**(localStorage)을 기록합니다. 오늘 틀린 문제와 그 쌍둥이 변형을 묶어 **A4 1~2장 약점 보완 학습지**(문제지 PART A·B + 정답과 해설, 두 단 인쇄)로 바로 뽑습니다. |
+
+
 ## 개발
 
 ```bash
@@ -418,6 +437,7 @@ python3 tools/test_apps.py
 # + v27 🍇 포도스피킹 더블팩(일본어↔영어 전환·예습 게이지·한국어 튜터 화이트보드·AI 리포트·자막 다시보기·복습 퀴즈·A4 카드)
 # + v28 🌟 엘리아 팩(AI 디지털 휴먼 튜터·CEFR 8단계·Mapping 독해·Guided Writing·A4 학습지·6대 영역 성장 리포트·맞춤 보충 과제)
 # + v29 🏋️ 크루잉글리쉬 영어 PT(6단계 패턴 살 붙이기·감정 표현 & 스몰톡 PT·일상 스몰톡·12주 84일 세트 트래커·A4 영어 홈트북)
+# + v30 🏫 클래스데이 전과목 팩 진입 배너·타일 (킹링고 오늘 화면 → /academy/#classday)
 python3 tools/lingo_browser_test.py --shots
 
 # 라이브(깃허브 페이지) 메아리 코칭·한국어 힌트·메이트 리포트 스크린샷
@@ -477,6 +497,9 @@ python3 tools/academy_browser_test.py --shots
 # 라이브 킹아카데미 스크린샷
 python3 tools/academy_live_shots.py
 
+# 킹아카데미 🏫 클래스데이 전과목 팩 로컬/라이브 점검 (390×844 + 1440×900, --live --shots → downloads/kingacademy-classday/)
+python3 tools/classday_live_check.py
+python3 tools/classday_live_check.py --live --shots
 # 라이브 킹아카데미 플라토 독서토론논술(토론·문해력 리포트 → downloads/kinglingo-v25/)
 python3 tools/academy_plato_shots.py
 
@@ -504,7 +527,7 @@ python3 tools/make_app_icons.py  # 앱 2·3
 python3 tools/build_standalone.py
 
 # 배포 전에 각 sw.js의 CACHE_NAME을 올려 주세요
-# (현재 앱 1은 kinglingo-v29, 앱 2는 v12, 앱 3은 v14, 아카데미는 kinglingo-academy-v2).
+# (현재 앱 1은 kinglingo-v30, 앱 2는 v12, 앱 3은 v14, 아카데미는 kinglingo-academy-v3).
 # 올리지 않으면 이미 설치한 홈 화면 앱이 예전 파일을 계속 씁니다.
 sw.js, beginner/sw.js, hanja/sw.js, academy/sw.js
 
@@ -529,11 +552,11 @@ bash tools/deploy.sh
 - 앱 1: `kinglingo.state.v1`
 - 앱 2: `kinglingo.beginner.v1`
 - 앱 3: `kinglingo.hanja.v1`
-- 아카데미: `kingacademy.state.v1` (진도·점수·오답·평가·개뼈노트·클리닉·미션·D-Day·별)
+- 아카데미: `kingacademy.state.v1` (진도·점수·오답·평가·개뼈노트·클리닉·미션·D-Day·별·플라토·클래스데이(백지·쌍둥이 기록·독서실·미션·리포트))
 
 ## PWA
 
 - 각 앱이 자체 `manifest.json`(standalone, 테마 색)과 `sw.js`(앱 껍데기 프리캐시)를 가집니다
 - 앱 1 서비스 워커는 `/beginner/`, `/hanja/`, `/academy/` 요청을 건드리지 않습니다
-- 아카데미는 자체 `manifest.json`·`sw.js`(`kinglingo-academy-v1`)·localStorage 키를 씁니다
+- 아카데미는 자체 `manifest.json`·`sw.js`(`kinglingo-academy-v3`)·localStorage 키를 씁니다
 - 아이폰: Safari → 공유 → **홈 화면에 추가** → 전체 화면 앱처럼 실행

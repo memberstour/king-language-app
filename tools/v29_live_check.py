@@ -190,8 +190,8 @@ def run_mobile(browser, base, shots):
     check("[iPhone] HTTP 200", resp.status == 200, resp.status)
     page.wait_for_function("window.KingApp && document.querySelector('#main .view')")
     page.wait_for_timeout(600)
-    check("[iPhone] sw.js 캐시 kinglingo-v29",
-          page.evaluate("() => fetch('./sw.js', {cache:'no-store'}).then(r => r.text()).then(t => t.indexOf('kinglingo-v29') >= 0)"))
+    check("[iPhone] sw.js 캐시 kinglingo-v29 이상(v30)",
+          page.evaluate("() => fetch('./sw.js', {cache:'no-store'}).then(r => r.text()).then(t => /kinglingo-v(29|30)/.test(t))"))
     check("[iPhone] js/crew29.js HTTP 200",
           page.evaluate("() => fetch('./js/crew29.js', {cache:'no-store'}).then(r => r.status + ':' + r.ok)"))
     check("[iPhone] index.html crew29 스크립트",

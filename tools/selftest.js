@@ -4806,6 +4806,39 @@
     check("v29 초기화 후 트래커 0으로", store.crew29.tracker().todaySets === 0 && store.crew29.tracker().pct === 0 && P.debug().view === "hub");
   }
 
+
+  /* ---------- 🏫 클래스데이 전과목 팩 진입(오늘 배너 · 더 배우기 타일) ---------- */
+  function classdayEntryChecks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    store.resetAll();
+    ui.view = "today";
+    g.KingApp.render();
+    var bn = byId("cdTodayBanner");
+    check("클래스데이 오늘 화면 배너", !!bn && txt(bn).indexOf("클래스데이 전과목 팩") >= 0 && txt(bn).indexOf("킹아카데미") >= 0, txt(bn));
+    check("클래스데이 더 배우기 타일", collect(ids.main).filter(function (n) { return n.className && n.className.indexOf("feature-tile") >= 0 && txt(n).indexOf("클래스데이 전과목 팩") >= 0; }).length === 1);
+    var st = g.KingApp.classdayPackStats();
+    check("클래스데이 진입 통계 기본값", st.todayMin === 0 && st.twin === 0 && st.blanks === 0, JSON.stringify(st));
+    var d = new Date();
+    var key = d.getFullYear() + "-" + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1) + "-" + (d.getDate() < 10 ? "0" : "") + d.getDate();
+    g.localStorage.setItem("kingacademy.state.v1", JSON.stringify({ version: 1, classday: {
+      blanks: { "cd-b-sci-u1": { best: 80 }, "cd-b-kor-p1": { best: 60 } },
+      twinLog: [{ at: key, ok: true }, { at: key, ok: false }],
+      study: [{ date: key, minutes: 25 }, { date: "2026-01-01", minutes: 50 }]
+    } }));
+    var st2 = g.KingApp.classdayPackStats();
+    check("클래스데이 진입 통계(오늘·백지·쌍둥이)", st2.todayMin === 25 && st2.blanks === 2 && st2.twin === 2 && st2.acc === 50, JSON.stringify(st2));
+    g.KingApp.render();
+    check("배너에 오늘 시간 반영", txt(byId("cdTodayBanner")).indexOf("오늘 25분") >= 0 && txt(byId("cdTodayBanner")).indexOf("백지 2") >= 0 && txt(byId("cdTodayBanner")).indexOf("쌍둥이 2문항") >= 0, txt(byId("cdTodayBanner")));
+    var okClick = true;
+    try { clickNode(byId("cdTodayBanner"), "클래스데이 배너"); } catch (e) { okClick = false; }
+    check("클래스데이 배너 클릭 예외 없음", okClick);
+    g.localStorage.removeItem("kingacademy.state.v1");
+    store.resetAll();
+    ui.view = "today";
+    g.KingApp.render();
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -4863,6 +4896,7 @@
       v27Checks();
       v28Checks();
       v29Checks();
+      classdayEntryChecks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

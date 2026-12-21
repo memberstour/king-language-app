@@ -1,7 +1,7 @@
 /* 킹아카데미 서비스 워커 — 앱 껍데기를 캐시해 오프라인에서도 실행
  * GitHub Pages의 /킹-language-app/academy/ 하위 경로에서도 동작하도록 상대 경로를 씁니다.
  */
-var CACHE_NAME = "kinglingo-academy-v2";
+var CACHE_NAME = "kinglingo-academy-v3";
 var ASSETS = [
   "./",
   "./index.html",
@@ -14,7 +14,9 @@ var ASSETS = [
   "./js/data-spots.js",
   "./js/data-reading.js",
   "./js/data-plato.js",
+  "./js/data-classday.js",
   "./js/plato.js",
+  "./js/classday.js",
   "./js/store.js",
   "./js/app.js",
   "./manifest.json",
