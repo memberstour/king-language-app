@@ -120,6 +120,23 @@
           es: { startDate: null, done: {}, sentences: {}, shadow: {}, reviews: {}, history: [] }
         }
       },
+      ewa32: {
+        reader: { last: null, read: {} },
+        wordbook: { list: {}, order: [] },
+        wordcraft: { best: 0, plays: 0, solved: 0 },
+        memento: {
+          easy: { bestMoves: 0, bestSeconds: 0, plays: 0 },
+          hard: { bestMoves: 0, bestSeconds: 0, plays: 0 }
+        },
+        cinema: { sets: {} },
+        taps: {}
+      },
+      april32: {
+        ctp: { last: null, topics: {} },
+        phonics: { heard: {}, blended: {}, quiz: { tries: 0, right: 0, best: 0 }, done: {} },
+        chunks: { level: "spring", done: {} },
+        notes: { docs: {}, done: {} }
+      },
       createdAt: C.dateKey()
     };
   }
@@ -185,6 +202,8 @@
     st.elea28 = normalizeElea28(st.elea28);
     st.crew29 = normalizeCrew29(st.crew29);
     st.steady31 = normalizeSteady31(st.steady31);
+    st.ewa32 = normalizeEwa32(st.ewa32);
+    st.april32 = normalizeApril32(st.april32);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -3944,6 +3963,153 @@
     return out;
   }
 
+  /* ---------- v32 EWA 팩 · April α 팩 상태 ---------- */
+  function normalizeEwa32(raw) {
+    var out = {
+      reader: { last: null, read: {} }, wordbook: { list: {}, order: [] },
+      wordcraft: { best: 0, plays: 0, solved: 0 },
+      memento: { easy: { bestMoves: 0, bestSeconds: 0, plays: 0 }, hard: { bestMoves: 0, bestSeconds: 0, plays: 0 } },
+      cinema: { sets: {} }, taps: {}
+    };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.reader)) {
+      if (typeof raw.reader.last === "string" && raw.reader.last) out.reader.last = raw.reader.last.slice(0, 60);
+      if (isObj(raw.reader.read)) {
+        Object.keys(raw.reader.read).forEach(function (k) {
+          var r = raw.reader.read[k];
+          if (!isObj(r)) return;
+          out.reader.read[str(k).slice(0, 60)] = {
+            at: /^\d{4}-\d{2}-\d{2}$/.test(str(r.at)) ? r.at : null,
+            words: Math.max(0, Math.floor(Number(r.words) || 0))
+          };
+        });
+      }
+    }
+    if (isObj(raw.taps)) {
+      Object.keys(raw.taps).forEach(function (k) { out.taps[str(k).slice(0, 40)] = Math.max(0, Math.floor(Number(raw.taps[k]) || 0)); });
+    }
+    if (isObj(raw.wordbook) && isObj(raw.wordbook.list)) {
+      var list = raw.wordbook.list;
+      Object.keys(list).forEach(function (k) {
+        var w = list[k];
+        if (!isObj(w)) return;
+        var key = str(w.key || k).toLowerCase().slice(0, 60);
+        var word = str(w.word || k).toLowerCase().slice(0, 60);
+        if (!key || !word) return;
+        out.wordbook.list[key] = {
+          key: key, word: word, pos: str(w.pos).slice(0, 30), ko: str(w.ko).slice(0, 160), ipa: str(w.ipa).slice(0, 60),
+          sentence: str(w.sentence).slice(0, 300), storyId: str(w.storyId).slice(0, 60),
+          at: /^\d{4}-\d{2}-\d{2}$/.test(str(w.at)) ? w.at : null,
+          box: C.clamp(Math.floor(Number(w.box) || 0), 0, 3),
+          reviews: Math.max(0, Math.floor(Number(w.reviews) || 0)),
+          right: Math.max(0, Math.floor(Number(w.right) || 0)),
+          last: /^\d{4}-\d{2}-\d{2}$/.test(str(w.last)) ? w.last : null
+        };
+      });
+      var order = [];
+      if (Array.isArray(raw.wordbook.order)) raw.wordbook.order.forEach(function (k) { if (out.wordbook.list[k] && order.indexOf(k) < 0) order.push(k); });
+      Object.keys(out.wordbook.list).forEach(function (k) { if (order.indexOf(k) < 0) order.push(k); });
+      out.wordbook.order = order;
+    }
+    if (isObj(raw.wordcraft)) {
+      out.wordcraft.best = Math.max(0, Math.floor(Number(raw.wordcraft.best) || 0));
+      out.wordcraft.plays = Math.max(0, Math.floor(Number(raw.wordcraft.plays) || 0));
+      out.wordcraft.solved = Math.max(0, Math.floor(Number(raw.wordcraft.solved) || 0));
+    }
+    ["easy", "hard"].forEach(function (lv) {
+      var m = isObj(raw.memento) && isObj(raw.memento[lv]) ? raw.memento[lv] : null;
+      if (!m) return;
+      out.memento[lv] = {
+        bestMoves: Math.max(0, Math.floor(Number(m.bestMoves) || 0)),
+        bestSeconds: Math.max(0, Math.floor(Number(m.bestSeconds) || 0)),
+        plays: Math.max(0, Math.floor(Number(m.plays) || 0))
+      };
+    });
+    if (isObj(raw.cinema) && isObj(raw.cinema.sets)) {
+      Object.keys(raw.cinema.sets).forEach(function (k) {
+        var s = raw.cinema.sets[k];
+        if (!isObj(s)) return;
+        var rec = { answers: {}, shadow: {}, done: !!s.done, at: /^\d{4}-\d{2}-\d{2}$/.test(str(s.at)) ? s.at : null };
+        if (isObj(s.answers)) Object.keys(s.answers).forEach(function (q) { rec.answers[str(q)] = s.answers[q] === true; });
+        if (isObj(s.shadow)) Object.keys(s.shadow).forEach(function (q) { if (s.shadow[q]) rec.shadow[str(q)] = true; });
+        out.cinema.sets[str(k).slice(0, 60)] = rec;
+      });
+    }
+    return out;
+  }
+
+  function normalizeApril32(raw) {
+    var out = {
+      ctp: { last: null, topics: {} },
+      phonics: { heard: {}, blended: {}, quiz: { tries: 0, right: 0, best: 0 }, done: {} },
+      chunks: { level: "spring", done: {} }, notes: { docs: {}, done: {} }
+    };
+    if (!isObj(raw)) return out;
+    var CH_LEVELS = ["spring", "summer", "fall", "winter", "junior", "junior-master"];
+    if (isObj(raw.ctp)) {
+      if (typeof raw.ctp.last === "string") out.ctp.last = raw.ctp.last.slice(0, 60);
+      var topics = isObj(raw.ctp.topics) ? raw.ctp.topics : {};
+      Object.keys(topics).forEach(function (tid) {
+        var t = topics[tid];
+        if (!isObj(t)) return;
+        var ideas = [];
+        (Array.isArray(t.ideas) ? t.ideas : []).slice(0, 8).forEach(function (it) {
+          ideas.push({
+            text: str(isObj(it) ? it.text : it).slice(0, 200),
+            c: C.clamp(Math.floor(Number(isObj(it) && it.c) || 3), 1, 5),
+            f: C.clamp(Math.floor(Number(isObj(it) && it.f) || 3), 1, 5),
+            e: C.clamp(Math.floor(Number(isObj(it) && it.e) || 3), 1, 5)
+          });
+        });
+        var branches = (Array.isArray(t.branches) ? t.branches : []).slice(0, 10).map(function (b) { return str(b).slice(0, 200); });
+        var checklist = (Array.isArray(t.checklist) ? t.checklist : []).slice(0, 6).map(function (v) { return !!v; });
+        out.ctp.topics[str(tid).slice(0, 60)] = {
+          tool: t.tool === "map" ? "map" : "choice",
+          ideas: ideas, branches: branches,
+          format: ["script", "news", "poster", "cf"].indexOf(t.format) >= 0 ? t.format : "script",
+          title: str(t.title).slice(0, 200), body: str(t.body).slice(0, 3000),
+          checklist: checklist,
+          updatedAt: /^\d{4}-\d{2}-\d{2}$/.test(str(t.updatedAt)) ? t.updatedAt : null
+        };
+      });
+    }
+    if (isObj(raw.phonics)) {
+      ["heard", "blended", "done"].forEach(function (k) {
+        if (isObj(raw.phonics[k])) Object.keys(raw.phonics[k]).forEach(function (x) { out.phonics[k][str(x).slice(0, 60)] = true; });
+      });
+      if (isObj(raw.phonics.quiz)) {
+        out.phonics.quiz = {
+          tries: Math.max(0, Math.floor(Number(raw.phonics.quiz.tries) || 0)),
+          right: Math.max(0, Math.floor(Number(raw.phonics.quiz.right) || 0)),
+          best: Math.max(0, Math.floor(Number(raw.phonics.quiz.best) || 0))
+        };
+      }
+    }
+    if (isObj(raw.chunks)) {
+      if (CH_LEVELS.indexOf(raw.chunks.level) >= 0) out.chunks.level = raw.chunks.level;
+      if (isObj(raw.chunks.done)) Object.keys(raw.chunks.done).forEach(function (k) {
+        out.chunks.done[str(k).slice(0, 40)] = /^\d{4}-\d{2}-\d{2}$/.test(str(raw.chunks.done[k])) ? raw.chunks.done[k] : C.dateKey();
+      });
+    }
+    if (isObj(raw.notes)) {
+      var docs = isObj(raw.notes.docs) ? raw.notes.docs : {};
+      Object.keys(docs).forEach(function (nid) {
+        var d = docs[nid];
+        if (!isObj(d)) return;
+        var lines = Array.isArray(d.lines) ? d.lines.slice(0, 3).map(function (l) { return str(l).slice(0, 300); }) : ["", "", ""];
+        while (lines.length < 3) lines.push("");
+        out.notes.docs[str(nid).slice(0, 60)] = {
+          keywords: str(d.keywords).slice(0, 300), lines: lines, compared: !!d.compared,
+          at: /^\d{4}-\d{2}-\d{2}$/.test(str(d.at)) ? d.at : null
+        };
+      });
+      if (isObj(raw.notes.done)) Object.keys(raw.notes.done).forEach(function (k) {
+        out.notes.done[str(k).slice(0, 60)] = /^\d{4}-\d{2}-\d{2}$/.test(str(raw.notes.done[k])) ? raw.notes.done[k] : C.dateKey();
+      });
+    }
+    return out;
+  }
+
   function cr() { return get().crew29; }
 
   function crTracker() {
@@ -4237,6 +4403,144 @@
     return t.history.slice(0, Math.max(1, Math.floor(Number(limit) || 8)));
   }
 
+  /* ---------- v32 EWA 팩 저장고 API ---------- */
+  function ew() { return get().ewa32; }
+  function ewWordList() {
+    var wb = ew().wordbook;
+    return wb.order.map(function (k) { return wb.list[k]; }).filter(Boolean);
+  }
+  function ewWordCount() { return ewWordList().length; }
+  function ewHasWord(key) { return !!(key && ew().wordbook.list[str(key).toLowerCase()]); }
+  function ewWord(key) { return ew().wordbook.list[str(key).toLowerCase()] || null; }
+  function ewAddWord(item) {
+    if (!isObj(item)) return { added: false, count: ewWordCount() };
+    var key = str(item.key || item.word).toLowerCase().trim().slice(0, 60);
+    if (!key) return { added: false, count: ewWordCount() };
+    var wb = ew().wordbook;
+    if (wb.list[key]) return { added: false, count: ewWordCount() };
+    wb.list[key] = {
+      key: key, word: str(item.word || key).toLowerCase().slice(0, 60), pos: str(item.pos).slice(0, 30),
+      ko: str(item.ko).slice(0, 160), ipa: str(item.ipa).slice(0, 60), sentence: str(item.sentence).slice(0, 300),
+      storyId: str(item.storyId).slice(0, 60), at: C.dateKey(), box: 0, reviews: 0, right: 0, last: null
+    };
+    wb.order.push(key);
+    save();
+    return { added: true, count: ewWordCount() };
+  }
+  function ewRemoveWord(key) {
+    var wb = ew().wordbook;
+    var k = str(key).toLowerCase();
+    if (!wb.list[k]) return false;
+    delete wb.list[k];
+    wb.order = wb.order.filter(function (x) { return x !== k; });
+    save();
+    return true;
+  }
+  function ewReviewWord(key, ok) {
+    var w = ew().wordbook.list[str(key).toLowerCase()];
+    if (!w) return null;
+    w.reviews = Math.max(0, Math.floor(Number(w.reviews) || 0)) + 1;
+    if (ok) {
+      w.right = Math.max(0, Math.floor(Number(w.right) || 0)) + 1;
+      w.box = C.clamp(Math.floor(Number(w.box) || 0) + 1, 0, 3);
+    } else {
+      w.box = 0;
+    }
+    w.last = C.dateKey();
+    save();
+    return w;
+  }
+  function ewDueCount() {
+    var today = C.dateKey();
+    return ewWordList().filter(function (w) { return w.last !== today; }).length;
+  }
+  function ewMarkTap(key, storyId) {
+    var k = str(key).toLowerCase().slice(0, 40);
+    if (!k) return;
+    ew().taps[k] = Math.max(0, Math.floor(Number(ew().taps[k]) || 0)) + 1;
+    if (storyId) ew().reader.last = str(storyId).slice(0, 60);
+    save();
+  }
+  function ewMarkRead(storyId) {
+    var id = str(storyId).slice(0, 60);
+    if (!id) return { first: false, readCount: ewReadCount() };
+    var rd = ew().reader;
+    var first = !isObj(rd.read[id]);
+    rd.read[id] = { at: C.dateKey(), words: Math.max(0, Math.floor(Number(first ? 0 : rd.read[id].words) || 0)) };
+    rd.last = id;
+    save();
+    return { first: first, readCount: Object.keys(rd.read).length };
+  }
+  function ewIsRead(id) { return isObj(ew().reader.read[str(id)]); }
+  function ewReadCount() { return Object.keys(ew().reader.read).length; }
+  function ewStoryWordCount(storyId) {
+    var id = str(storyId);
+    return ewWordList().filter(function (w) { return w.storyId === id; }).length;
+  }
+  function ewWordcraftBest() { return ew().wordcraft.best; }
+  function ewWordcraftRecord(score) {
+    var wc = ew().wordcraft;
+    wc.plays = Math.max(0, Math.floor(Number(wc.plays) || 0)) + 1;
+    if (score > 0 && wc.solved !== undefined) wc.solved = Math.max(0, Math.floor(Number(wc.solved) || 0)) + 1;
+    var s = Math.max(0, Math.floor(Number(score) || 0));
+    var newBest = s > wc.best;
+    if (newBest) wc.best = s;
+    save();
+    return { best: wc.best, newBest: newBest, plays: wc.plays };
+  }
+  function ewMementoBest(level) {
+    var lv = level === "hard" ? "hard" : "easy";
+    var m = ew().memento[lv];
+    return { moves: m.bestMoves, seconds: m.bestSeconds, plays: m.plays };
+  }
+  function ewMementoRecord(level, moves, seconds) {
+    var lv = level === "hard" ? "hard" : "easy";
+    var m = ew().memento[lv];
+    var mv = Math.max(1, Math.floor(Number(moves) || 1));
+    var sec = Math.max(1, Math.floor(Number(seconds) || 1));
+    m.plays = Math.max(0, Math.floor(Number(m.plays) || 0)) + 1;
+    var newBest = !m.bestMoves || mv < m.bestMoves || (mv === m.bestMoves && (!m.bestSeconds || sec < m.bestSeconds));
+    if (newBest) { m.bestMoves = mv; m.bestSeconds = sec; }
+    save();
+    return { bestMoves: m.bestMoves, bestSeconds: m.bestSeconds, newBest: newBest, plays: m.plays };
+  }
+  function ewCinema(setId) {
+    var s = ew().cinema.sets[str(setId)];
+    if (!isObj(s)) s = { answers: {}, shadow: {}, done: false, at: null };
+    return s;
+  }
+  function ewCinemaAnswer(setId, qi, ok, total) {
+    var sets = ew().cinema.sets;
+    var id = str(setId);
+    if (!isObj(sets[id])) sets[id] = { answers: {}, shadow: {}, done: false, at: null };
+    var s = sets[id];
+    s.answers[String(qi)] = !!ok;
+    var right = 0;
+    Object.keys(s.answers).forEach(function (k) { if (s.answers[k] === true) right += 1; });
+    var t = Math.max(1, Math.floor(Number(total) || 1));
+    var was = s.done;
+    s.done = right >= t;
+    if (s.done) s.at = C.dateKey();
+    save();
+    return { done: s.done, firstDone: s.done && !was, right: right, total: t };
+  }
+  function ewCinemaShadow(setId, i) {
+    var sets = ew().cinema.sets;
+    var id = str(setId);
+    if (!isObj(sets[id])) sets[id] = { answers: {}, shadow: {}, done: false, at: null };
+    sets[id].shadow[String(i)] = true;
+    save();
+    return sets[id].shadow;
+  }
+  function ewCinemaDoneCount() {
+    var sets = ew().cinema.sets, n = 0;
+    Object.keys(sets).forEach(function (k) { if (sets[k] && sets[k].done) n += 1; });
+    return n;
+  }
+
+  /* ---------- v32 April α 팩 저장고 API ---------- */
+  function ap32() { return get().april32; }
+
   function resetAll() {
     var track = get().prefs.track;
     state = defaults();
@@ -4488,6 +4792,36 @@
       tracker: s31Tracker,
       stats: s31Stats,
       history: s31History
+    },
+    ewa32: {
+      get: ew,
+      words: ewWordList,
+      wordList: ewWordList,
+      wordCount: ewWordCount,
+      wordbookCount: ewWordCount,
+      hasWord: ewHasWord,
+      word: ewWord,
+      addWord: ewAddWord,
+      removeWord: ewRemoveWord,
+      reviewWord: ewReviewWord,
+      dueCount: ewDueCount,
+      markTap: ewMarkTap,
+      markRead: ewMarkRead,
+      isRead: ewIsRead,
+      readCount: ewReadCount,
+      storyWordCount: ewStoryWordCount,
+      wordcraftBest: ewWordcraftBest,
+      wordcraftRecord: ewWordcraftRecord,
+      mementoBest: ewMementoBest,
+      mementoRecord: ewMementoRecord,
+      cinema: ewCinema,
+      cinemaAnswer: ewCinemaAnswer,
+      cinemaShadow: ewCinemaShadow,
+      cinemaDoneCount: ewCinemaDoneCount
+    },
+    april32: {
+      get: ap32,
+      save: save
     },
     elea28: {
       level: elLevel,

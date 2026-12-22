@@ -5048,6 +5048,301 @@
     g.KingApp.render();
   }
 
+  /* ---------- v32 EWA 팩 + April α 팩 ---------- */
+  function v32Checks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var EW = g.KING_EWA32;
+    var AP = g.KING_APRIL32;
+    var PE = g.KingEwa32;
+    var PA = g.KingApril32;
+
+    // --- 1) EWA 데이터 ---
+    check("v32 EWA 스토리 9편 · 3수준 × 3편", EW.STORIES.length === 9 && EW.LEVEL_IDS.join(",") === "Rookie,Skilled,Advanced" && EW.LEVEL_IDS.every(function (lv) { return EW.storiesForLevel(lv).length === 3; }));
+    var storyTokens = {};
+    EW.STORIES.forEach(function (s) { (s.paragraphs || []).forEach(function (p) { (String(p).match(/[A-Za-z']+/g) || []).forEach(function (w) { storyTokens[EW.normWord(w)] = 1; }); }); });
+    var missDict = Object.keys(storyTokens).filter(function (w) { return !EW.DICT[w]; });
+    check("v32 EWA 사전 — 스토리 모든 단어 포함(커버리지 100%)", missDict.length === 0 && Object.keys(EW.DICT).length >= 400 && Object.keys(storyTokens).length >= 300 && EW.STORIES.every(function (s) { return s.id && s.title && s.ko && s.blurb && s.emoji && s.minutes > 0 && s.paragraphs.length >= 3; }), missDict.slice(0, 5).join(","));
+    var dictOK = Object.keys(EW.DICT).every(function (k) { var r = EW.DICT[k]; return r && r[0] && r[1] && r[2]; });
+    check("v32 EWA 사전 — 품사·뜻·IPA 457개 모두 채움", dictOK && EW.lookupWord("Market").ko === "시장" && EW.lookupWord("market").pos === "명사" && EW.lookupWord("MARKET").ipa === "/ˈmɑːrkɪt/");
+    check("v32 EWA Wordcraft 12단어 · 타일은 철자 재배열", EW.WORDCRAFT_WORDS.length === 12 && EW.WORDCRAFT_WORDS.every(function (w) { var t = EW.wordcraftTiles(w.w, 0); return w.w.length >= 5 && t.length === w.w.length && t.slice().sort().join("") === w.w.split("").sort().join("") && t.join("") !== w.w; }) && EW.WORDCRAFT_WORDS[0].w === "journey");
+    var mdE = EW.mementoDeck("easy"), mdH = EW.mementoDeck("hard");
+    var pairsE = {}, pairsH = {};
+    mdE.forEach(function (c) { pairsE[c.pair] = (pairsE[c.pair] || 0) + 1; });
+    mdH.forEach(function (c) { pairsH[c.pair] = (pairsH[c.pair] || 0) + 1; });
+    check("v32 EWA Memento — 쉬움 4쌍(8장)·어려움 6쌍(12장) · en/ko 짝", mdE.length === 8 && mdH.length === 12 && Object.keys(pairsE).length === 4 && Object.keys(pairsH).length === 6 && Object.keys(pairsE).every(function (k) { return pairsE[k] === 2; }) && Object.keys(pairsH).every(function (k) { return pairsH[k] === 2; }) && mdE.every(function (c) { return c.kind === "en" || c.kind === "ko"; }));
+    var cinOK = EW.CINEMA_SETS.length === 8 && EW.CINEMA_SETS.every(function (s) {
+      var hasA = s.lines.some(function (l) { return l.who === "A"; }), hasB = s.lines.some(function (l) { return l.who === "B"; });
+      var qOK = s.quiz.length >= 2 && s.quiz.every(function (q) { return q.prompt.indexOf("____") >= 0 && q.options.length === 4 && q.answer >= 0 && q.answer < 4 && q.expr; });
+      return s.id && s.title && s.ko && s.emoji && s.lines.length >= 6 && hasA && hasB && qOK && s.expressions.length >= 2 && s.lines.every(function (l) { return l.en && l.ko; });
+    });
+    check("v32 EWA 시네마 — 8세트 · A/B 대화 6줄+ · 빈칸 퀴즈 2+ · 핵심 표현", cinOK);
+
+    // --- 2) EWA 저장고 ---
+    store.resetAll();
+    var a1 = store.ewa32.addWord({ key: "market", word: "market", pos: "명사", ko: "시장", ipa: "/ˈmɑːrkɪt/", sentence: "She walks to the small market.", storyId: "morning-market" });
+    var a2 = store.ewa32.addWord({ key: "market", word: "market", pos: "명사", ko: "시장" });
+    check("v32 EWA 단어장 담기 — 중복 0 · 개수", a1.added === true && a1.count === 1 && a2.added === false && store.ewa32.wordbookCount() === 1 && store.ewa32.hasWord("market") && store.ewa32.dueCount() === 1 && store.ewa32.storyWordCount("morning-market") === 1);
+    var rw1 = store.ewa32.reviewWord("market", true); var b1 = rw1.box;
+    var rw2 = store.ewa32.reviewWord("market", true); var b2 = rw2.box;
+    var rw3 = store.ewa32.reviewWord("market", false);
+    check("v32 EWA SRS — 알았어요 박스↑(0→1→2)·몰랐어요 박스 0", b1 === 1 && b2 === 2 && rw3.box === 0 && rw3.reviews === 3 && rw3.right === 2 && rw3.last === g.KingCore.dateKey() && store.ewa32.dueCount() === 0, JSON.stringify([b1, b2, rw3.box]));
+    var rd1 = store.ewa32.markRead("morning-market");
+    var rd2 = store.ewa32.markRead("morning-market");
+    check("v32 EWA 읽음 기록 — 첫 읽음 1편·중복 0", rd1.first === true && rd1.readCount === 1 && rd2.first === false && store.ewa32.readCount() === 1 && store.ewa32.isRead("morning-market") && !store.ewa32.isRead("lost-kitten"));
+    var wcr1 = store.ewa32.wordcraftRecord(100), wcr2 = store.ewa32.wordcraftRecord(80);
+    check("v32 EWA Wordcraft 최고점 유지", wcr1.best === 100 && wcr1.newBest === true && wcr2.best === 100 && wcr2.newBest === false && store.ewa32.wordcraftBest() === 100 && wcr2.plays === 2);
+    var mr1 = store.ewa32.mementoRecord("easy", 10, 30), mr2 = store.ewa32.mementoRecord("easy", 8, 25), mr3 = store.ewa32.mementoRecord("hard", 12, 40);
+    check("v32 EWA Memento 기록 — 난이도별 최고 시도·시간", mr1.newBest === true && mr2.newBest === true && mr2.bestMoves === 8 && mr2.bestSeconds === 25 && mr3.bestMoves === 12 && store.ewa32.mementoBest("easy").moves === 8 && store.ewa32.mementoBest("easy").seconds === 25 && store.ewa32.mementoBest("hard").moves === 12);
+    var ca1 = store.ewa32.cinemaAnswer("coffee", 0, true, 2);
+    var ca2 = store.ewa32.cinemaAnswer("coffee", 1, true, 2);
+    store.ewa32.cinemaShadow("coffee", 0);
+    store.ewa32.cinemaShadow("coffee", 2);
+    check("v32 EWA 시네마 — 빈칸 2문항 정답 → 완료 · 따라 말하기 체크", ca1.done === false && ca2.done === true && ca2.firstDone === true && store.ewa32.cinemaDoneCount() === 1 && store.ewa32.cinema("coffee").shadow["0"] === true && store.ewa32.cinema("coffee").shadow["2"] === true && store.ewa32.cinema("coffee").done === true);
+
+    // --- 3) April α 데이터 ---
+    check("v32 April CTP — 융합 주제 6개 · 형식 4종 · 체크리스트 6", AP.CTP_TOPICS.length === 6 && AP.CTP_TOPICS.every(function (t) { return t.id && t.title && t.question && t.keywords.length >= 4 && t.emoji; }) && AP.CTP_TOPICS.map(function (t) { return t.id; }).join(",") === "climate,energy,digitalpet,invention,space,classroom" && AP.CTP_FORMATS.length === 4 && AP.CTP_FORMATS.map(function (f) { return f.id; }).join(",") === "script,news,poster,cf" && AP.CTP_FORMATS.every(function (f) { return f.tpl.indexOf("{topic}") >= 0 && f.label; }) && AP.CTP_CHECKLIST.length === 6);
+    var phOK = AP.PHONEMES.length === 44 && AP.PHONEMES.every(function (p) { return p.id && p.g && p.ipa && p.ex && p.kind && p.emoji; });
+    var kinds = {};
+    AP.PHONEMES.forEach(function (p) { kinds[p.kind] = (kinds[p.kind] || 0) + 1; });
+    check("v32 April 합성 파닉스 — 44음소(자음 21·단모음 5·장모음 5·이중자음 8·이중자모 5)", phOK && kinds["자음"] === 21 && kinds["단모음"] === 5 && kinds["장모음"] === 5 && kinds["이중자음"] === 8 && kinds["이중자모"] === 5, JSON.stringify(kinds));
+    var pwOK = AP.PHONICS_WORDS.length >= 12 && AP.PHONICS_WORDS.every(function (w) {
+      var parts = AP.phonicsWordParts(w);
+      return w.word && w.ko && w.emoji && w.parts.length >= 2 && parts.every(function (p) { return p && p.g && p.ipa; }) && AP.phonicsFormula(w).indexOf("→ " + w.word) >= 0;
+    });
+    var catWord = AP.PHONICS_WORDS[0];
+    check("v32 April 블렌딩 — c + a + t → cat · 모든 단어 음소 존재", pwOK && AP.phonicsFormula(catWord) === "c + a + t → cat" && AP.phonicsWordParts(catWord).length === 3);
+    var qz = AP.phonicsQuizOptions(0);
+    check("v32 April 단어 퀴즈 — 보기 4개 · 정답 포함", qz.options.length === 4 && qz.options[qz.answer] === qz.word.word && new Set(qz.options).size === 4);
+    check("v32 April 청크 — 6단계 배지 × 3문장 = 18문장", AP.CHUNK_LEVELS.length === 6 && AP.CHUNK_LEVELS.map(function (l) { return l.label; }).join(",") === "Spring,Summer,Fall,Winter,Junior,Junior Master" && AP.CHUNK_DRILLS.length === 18 && AP.CHUNK_LEVELS.every(function (lv) { var ds = AP.chunkDrillsFor(lv.id); return ds.length === 3 && ds.every(function (d) { return d.ko && d.chunks.length >= 3 && AP.chunkSentence(d) && AP.chunkShuffle(d).length === d.chunks.length; }); }));
+    check("v32 April 노트테이킹 — 미니 강의 7편(과학·사회·역사) · 키워드·3줄 모범 요약", AP.NOTE_DOCS.length === 7 && AP.NOTE_DOCS.every(function (d) { return d.id && d.subject && d.emoji && d.title && d.script.length >= 3 && d.keywords.length >= 4 && d.model.length === 3 && d.model.every(function (l) { return l.length > 5; }); }) && ["과학", "사회", "역사"].every(function (s) { return AP.NOTE_DOCS.some(function (d) { return d.subject === s; }); }));
+
+    // --- 4) 깨진 상태 정규화 ---
+    var snap32 = g.localStorage.getItem(store.KEY);
+    var raw32 = JSON.parse(snap32);
+    raw32.ewa32 = {
+      reader: { last: 5, read: { "x": 1, "morning-market": { at: "bad", words: -3 } } },
+      wordbook: { list: { " Market ": { key: "MARKET", word: "Market", pos: 3, ko: "시장", box: 99, reviews: -2, right: "x", at: "bad", last: "bad", sentence: 5 }, bad: null }, order: ["missing", "MARKET"] },
+      wordcraft: { best: -50, plays: "x" }, memento: { easy: { bestMoves: -2, bestSeconds: 5 }, hard: 7 },
+      cinema: { sets: { coffee: { answers: { "0": true, "1": "yes" }, shadow: { "0": 1 }, done: 1, at: "bad" }, x: null } }, taps: { market: -1 }
+    };
+    raw32.april32 = {
+      ctp: { last: "climate", topics: { climate: { tool: "hack", ideas: [{ text: "아이디어", c: 99, f: -1, e: "x" }, 5], branches: ["a", 3], format: "hack", title: "제목", body: 5, checklist: [true, 1, "x"], updatedAt: "bad" }, bad: null } },
+      phonics: { heard: { sh: 1 }, blended: { cat: 1 }, quiz: { tries: -5, right: "x", best: 80 }, done: { cat: true } },
+      chunks: { level: "hack", done: { sp1: "bad" } },
+      notes: { docs: { sky: { keywords: 5, lines: ["a"], compared: 1, at: "bad" } }, done: { sky: "bad" } }
+    };
+    g.localStorage.setItem(store.KEY, JSON.stringify(raw32));
+    store.load();
+    var ne = store.get().ewa32, na = store.get().april32;
+    check("v32 깨진 EWA 상태 정규화 — 단어장·박스·기록·시네마", Object.keys(ne.wordbook.list).length === 1 && ne.wordbook.list.market && ne.wordbook.list.market.key === "market" && ne.wordbook.list.market.box === 3 && ne.wordbook.list.market.reviews === 0 && ne.wordbook.list.market.at === null && ne.wordbook.list.market.last === null && ne.wordbook.order.join(",") === "market" && ne.reader.read["morning-market"].at === null && ne.reader.read["morning-market"].words === 0 && ne.wordcraft.best === 0 && ne.memento.easy.bestMoves === 0 && ne.memento.easy.bestSeconds === 5 && ne.cinema.sets.coffee.answers["0"] === true && ne.cinema.sets.coffee.answers["1"] === false && ne.cinema.sets.coffee.shadow["0"] === true && ne.cinema.sets.coffee.done === true && ne.cinema.sets.coffee.at === null, JSON.stringify(ne.wordbook.list.market));
+    check("v32 깨진 April 상태 정규화 — CTP·파닉스·청크·노트", na.ctp.topics.climate.tool === "choice" && na.ctp.topics.climate.format === "script" && na.ctp.topics.climate.ideas.length === 2 && na.ctp.topics.climate.ideas[0].c === 5 && na.ctp.topics.climate.ideas[0].f === 1 && na.ctp.topics.climate.ideas[0].e === 3 && na.ctp.topics.climate.ideas[1].text === "" && na.ctp.topics.climate.branches.join(",") === "a," && na.ctp.topics.climate.checklist.join(",") === "true,true,true" && na.ctp.topics.climate.updatedAt === null && na.ctp.topics.climate.title === "제목" && na.ctp.topics.climate.body === "" && na.phonics.heard.sh === true && na.phonics.quiz.tries === 0 && na.phonics.quiz.right === 0 && na.phonics.quiz.best === 80 && na.chunks.level === "spring" && !!na.chunks.done.sp1 && na.notes.docs.sky.keywords === "" && na.notes.docs.sky.lines.length === 3 && na.notes.docs.sky.compared === true && na.notes.docs.sky.at === null, JSON.stringify(na.ctp.topics.climate.checklist));
+    g.localStorage.setItem(store.KEY, snap32);
+    store.load();
+
+    // --- 5) EWA 화면 흐름 ---
+    store.resetAll(); PE.reset();
+    ui.view = "today"; g.KingApp.render();
+    check("v32 오늘 화면 — EWA 배너 · April α 배너", !!byId("ewTodayBanner") && txt(byId("ewTodayBanner")).indexOf("EWA 팩") >= 0 && txt(byId("ewTodayBanner")).indexOf("단어장 0개") >= 0 && !!byId("apTodayBanner") && txt(byId("apTodayBanner")).indexOf("April α 팩") >= 0 && txt(byId("apTodayBanner")).indexOf("CTP 0/6") >= 0, txt(byId("ewTodayBanner")) + " | " + txt(byId("apTodayBanner")));
+    check("v32 더 배우기 — EWA·April α 타일 각 1개", collect(ids.main).filter(function (n) { return n.className && n.className.indexOf("feature-tile") >= 0 && txt(n).indexOf("EWA 탭 번역 리더") >= 0; }).length === 1 && collect(ids.main).filter(function (n) { return n.className && n.className.indexOf("feature-tile") >= 0 && txt(n).indexOf("April α 창의·파닉스") >= 0; }).length === 1);
+
+    clickNode(byId("ewTodayBanner"), "EWA 배너");
+    check("v32 EWA 허브 열림 — 히어로·카드 4개", ui.view === "ewa32" && !!byId("ewHero") && byClass("ew-hub-card").length === 4 && txt(byId("ewHeroWords")).indexOf("0개") >= 0);
+    clickNode(byId("ewOpenReader"), "번역 리더 열기");
+    check("v32 EWA 리더 — Rookie 3편 · 수준 탭 3개", PE.debug().view === "reader" && byClass("ew-story-card").length === 3 && byClass("ew-level").length === 3 && byId("ewLevel-Rookie").className.indexOf("is-active") >= 0);
+    clickNode(byId("ewLevel-Skilled"), "Skilled 수준");
+    check("v32 EWA 리더 — Skilled 3편", PE.debug().level === "Skilled" && byClass("ew-story-card").length === 3 && byId("ewLevel-Skilled").className.indexOf("is-active") >= 0 && txt(byClass("ew-story-card")[0]).indexOf("Robot Chef") >= 0);
+    clickNode(byId("ewLevel-Advanced"), "Advanced 수준");
+    check("v32 EWA 리더 — Advanced 3편", PE.debug().level === "Advanced" && byClass("ew-story-card").length === 3 && txt(byClass("ew-story-card")[0]).indexOf("Breathes") >= 0);
+    clickNode(byId("ewLevel-Rookie"), "Rookie 수준 복귀");
+    clickNode(byId("ewStory-morning-market"), "아침 시장 열기");
+    check("v32 EWA 스토리 — 본문 단어 탭 버튼 · 단어 수 80+", PE.debug().view === "reader" && PE.debug().storyId === "morning-market" && byClass("ew-word").length >= 80 && !!byId("ewWord-0-0") && txt(byId("ewStoryTitle")) === "The Morning Market");
+    clickNode(byId("ewWord-0-0"), "단어 탭 (Mina)");
+    check("v32 EWA 탭 번역 팝오버 — 뜻·품사·IPA·TTS 버튼", !!byId("ewPopover") && txt(byId("ewPopWord")) === "mina" && txt(byId("ewPopPos")) === "고유명사" && txt(byId("ewPopKo")).indexOf("미나") >= 0 && !!byId("ewPopSpeak") && !!byId("ewPopAdd") && PE.debug().selected.key === "mina");
+    clickNode(byId("ewPopAdd"), "내 단어장 담기");
+    check("v32 EWA 단어장 담기 — 1개 저장 · 버튼 상태 변경", store.ewa32.wordbookCount() === 1 && store.ewa32.hasWord("mina") && byId("ewPopAdd").className.indexOf("is-saved") >= 0 && txt(byId("ewPopAdd")).indexOf("있음") >= 0 && txt(byId("ewMsg")).indexOf("mina") >= 0);
+    clickNode(byId("ewPopClose"), "팝오버 닫기");
+    check("v32 EWA 팝오버 닫힘", !byId("ewPopover"));
+    // 다른 단어(시장) 탭 → 담기
+    var marketNode = collect(ids.main).filter(function (n) { return n.tagName === "BUTTON" && n.getAttribute && n.getAttribute("data-word") === "market"; })[0];
+    clickNode(marketNode, "시장 단어 탭");
+    check("v32 EWA 시장 단어 팝오버 — 명사 · 시장", PE.debug().selected.key === "market" && txt(byId("ewPopPos")) === "명사" && txt(byId("ewPopKo")) === "시장" && txt(byId("ewPopIpa")) === "/ˈmɑːrkɪt/" && txt(byId("ewPopSentence")).indexOf("market") >= 0, txt(byId("ewPopKo")));
+    clickNode(byId("ewPopAdd"), "시장 담기");
+    var xpBefore32 = store.get().xp;
+    clickNode(byId("ewReadDone"), "다 읽었어요");
+    check("v32 EWA 다 읽었어요 — +10 XP · 읽음 1편", store.ewa32.readCount() === 1 && store.ewa32.isRead("morning-market") && store.get().xp === xpBefore32 + 10 && txt(byId("ewMsg")).indexOf("+10 XP") >= 0 && byId("ewReadDone").className.indexOf("is-done") >= 0, txt(byId("ewMsg")));
+
+    // 단어장 SRS 복습
+    clickNode(byId("ewStoryWordbook"), "내 단어장 열기");
+    check("v32 EWA 단어장 — 담은 단어 2개", PE.debug().view === "wordbook" && byClass("ew-wb-item").length === 2 && !!byId("ewWbStart") && txt(byId("ewWbStart")).indexOf("2") >= 0);
+    clickNode(byId("ewWbStart"), "SRS 복습 시작");
+    check("v32 EWA SRS 복습 카드 — 단어·뜻 보기", !byId("ewWbAnswer") && (txt(byId("ewWbWord")) === "mina" || txt(byId("ewWbWord")) === "market") && !!byId("ewWbReveal"));
+    clickNode(byId("ewWbReveal"), "뜻 보기");
+    check("v32 EWA SRS 답 공개 — 뜻·평가 버튼", !!byId("ewWbAnswer") && !!byId("ewWbKnow") && !!byId("ewWbAgain"));
+    var firstKey = PE.debug().wb.key;
+    clickNode(byId("ewWbKnow"), "알았어요");
+    check("v32 EWA SRS 알았어요 — 박스 1 · 다음 카드", store.ewa32.word(firstKey).box === 1 && store.ewa32.word(firstKey).reviews === 1 && PE.debug().wb.key !== firstKey);
+    clickNode(byId("ewWbReveal"), "뜻 보기 2");
+    clickNode(byId("ewWbAgain"), "몰랐어요");
+    check("v32 EWA SRS 몰랐어요 — 박스 0 유지 · 안내", store.ewa32.word(PE.debug().wb.key).box === 0 && txt(byId("ewWbMsg")).indexOf("박스 0") >= 0);
+    clickNode(byId("ewWbReveal"), "뜻 보기 3");
+    clickNode(byId("ewWbKnow"), "알았어요 2");
+    check("v32 EWA SRS 복습 완료 — 문구 표시", txt(byId("ewWbMsg")).indexOf("복습") >= 0 || txt(byId("ewWbMsg")).indexOf("완료") >= 0 || !byId("ewWbCard"), txt(byId("ewWbMsg")));
+
+    // Wordcraft
+    PE.openGames();
+    check("v32 EWA 게임 허브 — Wordcraft·Memento 2단계", PE.debug().view === "games" && !!byId("ewGoWordcraft") && !!byId("ewGoMementoEasy") && !!byId("ewGoMementoHard"));
+    clickNode(byId("ewGoWordcraft"), "Wordcraft 열기");
+    var wcTarget = PE.debug().wc.target;
+    check("v32 EWA Wordcraft — 타일·슬롯·힌트·듣기", PE.debug().view === "wordcraft" && wcTarget === "journey" && byClass("ew-wc-tile").length === 7 && byClass("ew-wc-slot").length === 7 && !!byId("ewWcHint") && !!byId("ewWcListen") && txt(byId("ewWcClue")) === "여행, 여정");
+    var wcTiles = collect(byId("ewWcTiles")).filter(function (n) { return n.tagName === "BUTTON"; });
+    var used = {};
+    wcTarget.split("").forEach(function (ch) {
+      for (var ti = 0; ti < wcTiles.length; ti++) {
+        if (!used[ti] && wcTiles[ti].getAttribute("data-letter") === ch) { used[ti] = 1; wcTiles[ti].click(); break; }
+      }
+      wcTiles = collect(byId("ewWcTiles")).filter(function (n) { return n.tagName === "BUTTON"; });
+    });
+    check("v32 EWA Wordcraft 정답 — +100점·최고 기록·다음 버튼", PE.debug().wc.solved === true && store.ewa32.wordcraftBest() === 100 && txt(byId("ewWcScore")) === "100" && txt(byId("ewWcBest")) === "100" && !!byId("ewWcNext") && txt(byId("ewWcMsg")).indexOf("정답") >= 0, txt(byId("ewWcMsg")));
+    clickNode(byId("ewWcNext"), "다음 단어");
+    check("v32 EWA Wordcraft 다음 문제 — library", PE.debug().wc.target === "library" && PE.debug().wc.solved === false && byClass("ew-wc-tile").length === 7);
+
+    // Memento
+    PE.openMemento("easy");
+    var memDeck = PE.debug().mem.deck;
+    var memPairs = {};
+    memDeck.forEach(function (c, i) { (memPairs[c.pair] = memPairs[c.pair] || []).push(i); });
+    check("v32 EWA Memento 쉬움 — 카드 8장", PE.debug().view === "memento" && byClass("ew-mem-card").length === 8 && PE.debug().mem.level === "easy");
+    Object.keys(memPairs).forEach(function (p) {
+      memPairs[p].forEach(function (i) { var n = byId("ewMemCard-" + i); if (n && !n.disabled) n.click(); });
+    });
+    check("v32 EWA Memento 완료 — 시도 4번·최고 기록 저장", PE.debug().mem.done === true && PE.debug().mem.moves === 4 && store.ewa32.mementoBest("easy").moves === 4 && !!byId("ewMemDone") && txt(byId("ewMemDoneSub")).indexOf("시도 4번") >= 0, txt(byId("ewMemDoneSub")));
+    PE.openMemento("hard");
+    check("v32 EWA Memento 어려움 — 카드 12장", byClass("ew-mem-card").length === 12 && PE.debug().mem.level === "hard");
+    var hardDeck = PE.debug().mem.deck;
+    check("v32 EWA Memento 두 난이도 — 어려움 6쌍", Object.keys(hardDeck.reduce(function (a, c) { a[c.pair] = 1; return a; }, {})).length === 6);
+
+    // 시네마
+    PE.openCinema();
+    check("v32 EWA 시네마 목록 — 8세트", PE.debug().view === "cinema" && byClass("ew-cin-card").length === 8 && !!byId("ewCinSet-coffee"));
+    clickNode(byId("ewCinSet-coffee"), "카페 세트");
+    check("v32 EWA 시네마 상세 — 대사 6줄·자막·표현 2", PE.debug().view === "cinemaSet" && byClass("ew-cin-line").length === 6 && !!byId("ewCinKo-0") && byClass("ew-cin-expr").length === 2 && PE.debug().cin.subs === true);
+    clickNode(byId("ewCinSubToggle"), "자막 숨기기");
+    check("v32 EWA 시네마 자막 토글 — 한글 자막 숨김", !byId("ewCinKo-0") && PE.debug().cin.subs === false);
+    clickNode(byId("ewCinSubToggle"), "자막 보기");
+    check("v32 EWA 시네마 자막 복귀", !!byId("ewCinKo-0") && PE.debug().cin.subs === true);
+    clickNode(byId("ewCinShadow-0"), "따라 말하기 1");
+    clickNode(byId("ewCinShadow-1"), "따라 말하기 2");
+    check("v32 EWA 시네마 따라 말하기 체크", store.ewa32.cinema("coffee").shadow["0"] === true && store.ewa32.cinema("coffee").shadow["1"] === true && byId("ewCinShadow-0").getAttribute("aria-pressed") === "true");
+    clickNode(byId("ewCinOpt-0-0"), "빈칸 1 정답");
+    check("v32 EWA 시네마 빈칸 피드백 — 정답 표시", !!byId("ewCinFb-0") && txt(byId("ewCinFb-0")).indexOf("정답") >= 0 && byId("ewCinOpt-0-0").className.indexOf("is-right") >= 0);
+    clickNode(byId("ewCinOpt-1-1"), "빈칸 2 정답");
+    check("v32 EWA 시네마 세트 완료 — 완료 배지", PE.debug().cin.msg.indexOf("마쳤") >= 0 && !!byId("ewCinDone") && store.ewa32.cinemaDoneCount() === 1, PE.debug().cin.msg);
+
+    // 오늘 배너 갱신
+    ui.view = "today"; g.KingApp.render();
+    check("v32 오늘 EWA 배너 갱신 — 읽음 1 · 단어장 2 · 시네마 1/8", txt(byId("ewTodayBanner")).indexOf("읽음 1") >= 0 && txt(byId("ewTodayBanner")).indexOf("단어장 2개") >= 0 && txt(byId("ewTodayBanner")).indexOf("시네마 1/8") >= 0, txt(byId("ewTodayBanner")));
+
+    // --- 6) April α 화면 흐름 ---
+    PA.reset();
+    clickNode(byId("apTodayBanner"), "April α 배너");
+    check("v32 April α 허브 열림 — 히어로·카드 4개", ui.view === "april32" && !!byId("apHero") && byClass("ap-hub-card").length === 4);
+    clickNode(byId("apOpenCtp"), "CTP 열기");
+    check("v32 CTP 주제 목록 — 6주제", PA.debug().view === "ctp" && byClass("ap-ctp-topic").length === 6 && !!byId("apCtpTopic-climate") && PA.debug().ctp.topicId === null);
+    clickNode(byId("apCtpTopic-climate"), "기후변화 주제");
+    check("v32 CTP 스튜디오 — 3단계 워크플로 · 사고도구 탭 2개", PA.debug().ctp.topicId === "climate" && !!byId("apCtpStepBox-1") && !!byId("apCtpStepBox-2") && !!byId("apCtpStepBox-3") && byClass("ap-step").length === 3 && !!byId("apCtpTool-choice") && !!byId("apCtpTool-map") && byClass("ap-idea-row").length === 4 && byClass("ap-score-select").length === 12, byClass("ap-step").length);
+    var idea0 = byId("apCtpIdea-0"); idea0.value = "나무 그늘을 늘려요"; idea0.dispatch("input", { target: idea0 });
+    var idea1 = byId("apCtpIdea-1"); idea1.value = "쿨링 로드를 깔아요"; idea1.dispatch("input", { target: idea1 });
+    var sc0 = byId("apCtpScore-0-c"); sc0.value = "5"; sc0.dispatch("change", { target: sc0 });
+    var sc0f = byId("apCtpScore-0-f"); sc0f.value = "5"; sc0f.dispatch("change", { target: sc0f });
+    var sc0e = byId("apCtpScore-0-e"); sc0e.value = "5"; sc0e.dispatch("change", { target: sc0e });
+    check("v32 CTP 베스트 초이스 — 점수 합계·베스트 표시", !!byId("apCtpBest") && byClass("ap-idea-row").filter(function (n) { return n.className.indexOf("is-best") >= 0; }).length === 1 && txt(byId("apCtpIdeaTotal-0")) === "합계 15" && txt(byId("apCtpBestNote")).indexOf("나무 그늘") >= 0, txt(byId("apCtpBestNote")));
+    clickNode(byId("apCtpTool-map"), "마인드맵 도구");
+    check("v32 CTP 마인드맵 — 가지 4개·주제 중심", !!byId("apCtpMindmap") && byClass("ap-mm-input").length === 4 && txt(byId("apCtpMindmap")).indexOf("기후변화") >= 0);
+    var br0 = byId("apCtpBranch-0"); br0.value = "나무 심기 캠페인"; br0.dispatch("input", { target: br0 });
+    clickNode(byId("apCtpAddBranch"), "가지 추가");
+    check("v32 CTP 마인드맵 — 가지 추가 5개", byClass("ap-mm-input").length === 5);
+    clickNode(byId("apCtpTool-choice"), "베스트 초이스 복귀");
+    clickNode(byId("apCtpFmt-news"), "뉴스 형식");
+    check("v32 CTP 형식 — 뉴스 선택", PA.debug().view === "ctp" && !!byId("apCtpBody") && !!byId("apCtpTpl") && byId("apCtpFmt-news").className.indexOf("is-active") >= 0);
+    clickNode(byId("apCtpTpl"), "예시 템플릿 불러오기");
+    var tplBody = txt(byId("apCtpBody"));
+    check("v32 CTP 예시 템플릿 — 뉴스 골격·주제 제목 반영", tplBody.indexOf("[뉴스 제목]") >= 0 && tplBody.indexOf("기후변화") >= 0 && String(byId("apCtpTitle").getAttribute("value")).indexOf("기후변화") >= 0 && txt(byId("apCtpMsg")).indexOf("템플릿") >= 0, tplBody.slice(0, 30));
+    var bodyEl = byId("apCtpBody"); bodyEl.value = "최근 기후변화가 큰 화제입니다. 우리는 나무를 심습니다."; bodyEl.dispatch("input", { target: bodyEl });
+    clickNode(byId("apCtpChk-0"), "체크리스트 1");
+    clickNode(byId("apCtpChk-1"), "체크리스트 2");
+    check("v32 CTP 1분 발표 체크리스트 — 6항목·2개 체크", byClass("ap-check").length === 6 && byClass("ap-check").filter(function (n) { return n.className.indexOf("is-on") >= 0; }).length === 2 && txt(byId("apCtpChkCount")).indexOf("체크 2 / 6") >= 0, txt(byId("apCtpChkCount")));
+    clickNode(byId("apCtpPrint"), "A4 프로젝트 시트 인쇄");
+    check("v32 CTP A4 인쇄 뷰 — 프로젝트 시트·체크 6·본문", ui.view === "april32Print" && !!byId("apPaperCtp") && txt(byId("apPaperTitle")).indexOf("기후변화") >= 0 && byClass("ap-p-idea-row").length >= 2 && byClass("ap-p-check").length === 6 && byClass("ap-p-draft-line").length >= 1 && !!byId("apPrintMode-ctp") && !!byId("apPrintMode-notes") && !!byId("apPrintDo") && !!byId("apPrintBack") && !!byId("apPrintMode-ctp").className.match(/is-on/));
+    clickNode(byId("apPrintMode-notes"), "노트 학습지 모드");
+    check("v32 A4 인쇄 뷰 — 노트테이킹 학습지 전환", !!byId("apPaperNotes") && byClass("ap-p-model-line").length === 3 && !!byId("apPaperNotesTitle"));
+    clickNode(byId("apPrintMode-ctp"), "CTP 시트로 복귀");
+    clickNode(byId("apPrintBack"), "인쇄에서 돌아가기");
+    check("v32 A4 인쇄 뷰 → CTP 스튜디오 복귀", ui.view === "april32" && PA.debug().view === "ctp" && PA.debug().ctp.topicId === "climate" && !!byId("apCtpStepBox-3"));
+
+    // 파닉스
+    clickNode(byId("apBack") || byId("apCtpBack"), "CTP 뒤로");
+    PA.openHub();
+    clickNode(byId("apOpenPhonics"), "합성 파닉스 열기");
+    check("v32 합성 파닉스 — 블렌딩 카드·음소 3개(c+a+t)", PA.debug().view === "phonics" && PA.debug().pho.tab === "blend" && !!byId("apPhoBlendCard") && byClass("ap-pho-part").length === 3 && txt(byId("apPhoFormula")) === "cat" && txt(byId("apPhoFormulaNote")) === "c + a + t → cat" && txt(byId("apPhoWord")) === "cat" && txt(byId("apPhoWordCount")) === "1 / " + AP.PHONICS_WORDS.length);
+    clickNode(byId("apPhoNext"), "다음 단어");
+    check("v32 파닉스 블렌딩 — 다음 단어 map (m+a+p)", txt(byId("apPhoWord")) === "map" && txt(byId("apPhoFormulaNote")) === "m + a + p → map" && byClass("ap-pho-part").length === 3);
+    clickNode(byId("apPhoPrev"), "이전 단어");
+    check("v32 파닉스 블렌딩 — 이전 단어 cat", txt(byId("apPhoWord")) === "cat");
+    clickNode(byId("apPhonicsTab-board"), "음소 44 보드");
+    check("v32 파닉스 음소 보드 — 44타일", byClass("ap-pho-tile").length === 44 && !!byId("apPhoTile-sh") && !!byId("apPhoTile-a_e") && !!byId("apPhoTile-st"));
+    clickNode(byId("apPhoTile-sh"), "sh 음소 탭");
+    check("v32 파닉스 음소 상세 — sh · ship · 들은 음소 1", !!byId("apPhoDetail") && txt(byId("apPhoDetail")).indexOf("ship") >= 0 && txt(byId("apPhoHeardCount")).indexOf("1 / 44") >= 0 && store.april32.get().phonics.heard.sh === true);
+    clickNode(byId("apPhonicsTab-quiz"), "단어 퀴즈 탭");
+    var q0 = AP.phonicsQuizOptions(PA.debug().pho.quizIdx);
+    check("v32 파닉스 단어 퀴즈 — 보기 4개·듣기 버튼", !!byId("apPhoQuizCard") && byClass("ap-pho-quiz-opt").length === 4 && !!byId("apPhoQuizPlay"));
+    clickNode(byId("apPhoQuizOpt-" + q0.answer), "퀴즈 정답 선택");
+    check("v32 파닉스 퀴즈 정답 — 피드백·기록", !!byId("apPhoQuizFb") && txt(byId("apPhoQuizFb")).indexOf("정답") >= 0 && txt(byId("apPhoQuizFb")).indexOf(q0.word.word) >= 0 && store.april32.get().phonics.quiz.right === 1 && store.april32.get().phonics.quiz.best === 1);
+
+    // 청크
+    PA.openHub();
+    clickNode(byId("apOpenChunks"), "청크 문장 쓰기 열기");
+    check("v32 청크 — 6단계 배지·6단계 탭·현재 Spring", PA.debug().view === "chunks" && byClass("ap-ch-badge").length === 6 && byClass("ap-ch-level").length === 6 && byId("apChLevel-spring").className.indexOf("is-active") >= 0 && byClass("ap-ch-chip").length === 3 && txt(byId("apChKo")) === AP.chunkDrillsFor("spring")[0].ko);
+    var drill = AP.chunkDrillById(PA.debug().ch.drillId);
+    var cOrder = AP.chunkShuffle(drill);
+    drill.chunks.forEach(function (_chunk, origIdx) {
+      for (var ci = 0; ci < cOrder.length; ci++) { if (cOrder[ci] === origIdx) { var chip = byId("apChChip-" + ci); if (chip && !chip.disabled) chip.click(); } }
+    });
+    check("v32 청크 조립 정답 — 완성·저장·다음 문장", PA.debug().ch.solved === true && store.april32.get().chunks.done[drill.id] === g.KingCore.dateKey() && !!byId("apChDone") && txt(byId("apChMsg")).indexOf("정답") >= 0 && txt(byId("apChDone")).indexOf(AP.chunkSentence(drill)) >= 0, txt(byId("apChMsg")));
+    clickNode(byId("apChNext"), "다음 문장");
+    check("v32 청크 다음 문장 — Spring 2번째", PA.debug().ch.idx === 1 && PA.debug().ch.solved === false && txt(byId("apChKo")) === AP.chunkDrillsFor("spring")[1].ko);
+    clickNode(byId("apChLevel-junior-master"), "Junior Master 단계");
+    check("v32 청크 단계 전환 — Junior Master", PA.debug().ch.level === "junior-master" && byId("apChLevel-junior-master").className.indexOf("is-active") >= 0 && txt(byId("apChKo")) === AP.chunkDrillsFor("junior-master")[0].ko && byClass("ap-ch-chip").length === 3);
+
+    // 노트테이킹
+    PA.openHub();
+    clickNode(byId("apOpenNotes"), "노트테이킹 열기");
+    check("v32 노트테이킹 — 강의 7편", PA.debug().view === "notes" && byClass("ap-note-card").length === 7 && !!byId("apNote-sky") && !!byId("apNote-moon"));
+    clickNode(byId("apNote-sky"), "하늘이 파란 이유");
+    check("v32 노트 강의 화면 — 듣기·키워드·3줄 요약", PA.debug().view === "noteDoc" && PA.debug().note.id === "sky" && !!byId("apNotePlay") && !!byId("apNoteKeywords") && byClass("ap-note-line").length === 3 && !!byId("apNoteCompare") && !!byId("apNotePrint") && !byId("apNoteModel"));
+    var kwInput = byId("apNoteKeywords"); kwInput.value = "햇빛, 공기 입자"; kwInput.dispatch("input", { target: kwInput });
+    var kwChips = collect(ids.main).filter(function (n) { return n.tagName === "BUTTON" && n.className && n.className.indexOf("ap-kw-chip") >= 0 && txt(n).indexOf("산란") >= 0; });
+    clickNode(kwChips[0], "키워드 칩 산란");
+    check("v32 노트 키워드 메모 — 입력 + 칩 추가", store.april32.get().notes.docs.sky.keywords === "햇빛, 공기 입자, 산란" && String(byId("apNoteKeywords").getAttribute("value")).indexOf("산란") >= 0);
+    clickNode(byId("apNoteCompare"), "빈 요약 비교 시도");
+    check("v32 노트 빈 요약 → 안내만", !byId("apNoteModel") && txt(byId("apNoteMsg")).indexOf("3줄 요약") >= 0);
+    var s0 = byId("apNoteSum-0"); s0.value = "햇빛은 여러 색이 섞여 있다."; s0.dispatch("input", { target: s0 });
+    var s1 = byId("apNoteSum-1"); s1.value = "공기 입자가 파란 빛을 흩뿌린다."; s1.dispatch("input", { target: s1 });
+    clickNode(byId("apNoteCompare"), "모범 요약과 비교");
+    check("v32 노트 모범 요약 비교 — 3줄 표시·완료 저장", !!byId("apNoteModel") && byClass("ap-note-model-line").length === 3 && txt(byId("apNoteModelLine-0")).indexOf("햇빛") >= 0 && store.april32.get().notes.done.sky === g.KingCore.dateKey() && store.april32.get().notes.docs.sky.compared === true, txt(byId("apNoteMsg")));
+    clickNode(byId("apNotePrint"), "노트 A4 학습지 인쇄");
+    check("v32 노트 A4 학습지 인쇄 뷰 — 키워드·3줄·모범", ui.view === "april32Print" && !!byId("apPaperNotes") && byClass("ap-p-model-line").length === 3 && byClass("ap-p-sum-line").length === 3 && txt(byId("apPaperNotes")).indexOf("공기 입자") >= 0 && !!byId("apPrintBack"));
+    clickNode(byId("apPrintBack"), "인쇄에서 노트로 복귀");
+    check("v32 인쇄 뷰 → 노트 강의 복귀", ui.view === "april32" && PA.debug().view === "noteDoc" && PA.debug().note.id === "sky");
+
+    // 오늘 배너 갱신 + 초기화
+    ui.view = "today"; g.KingApp.render();
+    check("v32 오늘 April α 배너 갱신 — 청크 1/18 · 노트 1/7", txt(byId("apTodayBanner")).indexOf("청크 1/18") >= 0 && txt(byId("apTodayBanner")).indexOf("노트 1/7") >= 0 && txt(byId("apTodayBanner")).indexOf("블렌딩 0/18") >= 0, txt(byId("apTodayBanner")));
+    store.resetAll(); PE.reset(); PA.reset();
+    ui.view = "today"; g.KingApp.render();
+    check("v32 초기화 후 배너 0으로", txt(byId("ewTodayBanner")).indexOf("단어장 0개") >= 0 && txt(byId("apTodayBanner")).indexOf("CTP 0/6") >= 0 && txt(byId("apTodayBanner")).indexOf("청크 0/18") >= 0);
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -5107,6 +5402,7 @@
       v29Checks();
       classdayEntryChecks();
       v31Checks();
+      v32Checks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

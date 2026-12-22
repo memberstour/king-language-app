@@ -19,7 +19,7 @@
 index.html  manifest.json  sw.js            ← 앱 1 (영어·중국어·일본어)
 css/styles.css  js/data.js  js/core.js  js/chain.js  js/words.js  js/real.js  js/plan.js
 js/baegot.js  js/grammar.js  js/tutor.js  js/praktika.js  js/kessam.js  js/twomentor.js  js/nodetour.js  js/egg.js
-js/ringle.js  js/speakup.js  js/podo27.js  js/elea28.js  js/crew29.js  js/steady31.js
+js/ringle.js  js/speakup.js  js/podo27.js  js/elea28.js  js/crew29.js  js/steady31.js  js/ewa32.js  js/april32.js
 js/store.js  js/bank.js  js/readers.js  js/soritune.js  js/roleplay.js  js/biz.js  js/bible.js  js/output.js  js/app.js
 beginner/                                   ← 앱 2 (러시아어·스페인어·베트남어 입문)
   index.html  manifest.json  sw.js  css/  js/  icon-*.png
@@ -305,6 +305,28 @@ GitHub Pages의 `/<저장소>/` 하위 경로에서도 그대로 실행됩니다
 | 🖨️ A4 데일리 드롭 & 주말 복습 학습지 | **오늘의 드롭**(핵심 표현 3개) 또는 **선택 주차**(1~4주차, 하루 대표 표현 7개)를 골라 ① 핵심 표현 정리 → ② 따라 쓰기(2줄) → ③ 빈칸 복습 테스트(오늘 3문항 / 주차 5문항, 4지선다) → ④ **접는 정답**(점선 접기)을 **A4 1쪽**으로 인쇄/PDF 저장합니다. |
 | 🧾 기록 | 저장 | `kinglingo.state.v1`의 `steady31`에 트랙, 트랙별 시작일·완료 도장(1~28일)·내 문장·따라 말하기 체크·주간 복습 기록(응시·최고점)·이력을 저장하고, 깨진 저장값은 정규화합니다. |
 
+### 📖 EWA 팩 + 🎨 April α 팩 — 탭 번역 리더 · 어휘 게임 · 시네마 · CTP · 합성 파닉스 · 청크/노트테이킹 (v32)
+
+오늘 화면의 **📖 EWA 팩** 배너(`#ewTodayBanner`)·**🎨 April α 팩** 배너(`#apTodayBanner`)와 **더 배우기**의
+「📖 EWA 탭 번역 리더」·「🎨 April α 창의·파닉스」 타일에서 두 팩이 열립니다(캐시 `kinglingo-v32`, `js/ewa32.js`·`js/april32.js`).
+
+**A. EWA 팩 (3종)**
+
+| 코너 | 내용 |
+| --- | --- |
+| 📖 원서·스토리 '탭 한 번' 즉시 번역 + 단어장 | Rookie(루키)·Skilled(스킬드)·Advanced(어드밴스드) **3수준 × 3편 = 자체 제작 영어 스토리 9편**. 본문의 단어를 탭하면 **뜻·품사·IPA·발음(TTS)** 팝오버가 뜨고, **[＋ 내 단어장에 담기]** 로 SRS 단어장에 저장합니다. **내 단어장**에서 박스 0→3 단계로 「알았어요/몰랐어요」 복습, 단어 삭제·발음 듣기. 스토리·단어 **457개 사전**으로 스토리의 모든 단어를 탭할 수 있습니다. **✅ 다 읽었어요(+10 XP)** 읽음 기록. |
+| 🧩 두뇌 어휘 게임 2종 | **Wordcraft** — 흩어진 알파벳 타일을 눌러 뜻에 맞는 단어(12단어)를 조립. 💡 힌트(다음 글자, -25점)·🔊 듣기·↩ 한 글자·지우기, 점수·최고 기록 저장. **Memento** — 영어 단어 ↔ 한국어 뜻 카드 짝 맞추기(쉬움 4쌍 8장 / 어려움 6쌍 12장), 시도 횟수·시간·난이도별 최고 기록·다시 도전. |
+| 🎬 시네마 상황 대사 클립 | 영화·미드식 구어체 **2인 대화 8세트**(카페·늦어서 미안·사무실 스몰토크·길 묻기·식당·이사·병원·면접, 대사 6~7줄). **한글 자막 토글**, 문장별 TTS 듣기·전체 듣기, 핵심 표현 2개, **빈칸 퀴즈 2문항**(4지선다·즉시 피드백), **따라 말하기 체크**, 세트 완료 배지(+10 XP). |
+
+**B. April α 팩 (3종)**
+
+| 코너 | 내용 |
+| --- | --- |
+| 🎨 CTP 창의 프로젝트 스튜디오 | 융합 주제 **6개**(기후변화·재생에너지·디지털 펫·미래 발명·우주 탐사·미래 교실). **3단계 워크플로**: ① 사고도구 — **베스트 초이스**(아이디어 4개+추가, 창의성·실현성·효과 1~5점 합계·⭐ 베스트 표시) 또는 **마인드맵**(중심 주제+가지 4개+추가·키워드 칩) → ② **대본·뉴스·포스터·CF** 4형식 중 골라 제목·초안 작성, **📋 예시 템플릿 불러오기** → ③ **1분 발표 체크리스트 6항목** + **🖨️ A4 프로젝트 시트 인쇄**(1쪽). |
+| 🔤 합성 파닉스 블렌딩 드릴 | **44음소**(자음 21·단모음 5·장모음 5·이중자음 8·이중자모 5)를 하나씩 눌러 듣고, **c + a + t → cat** 처럼 음소 버튼으로 합쳐 읽는 **블렌딩 연습 18단어**(부분 듣기·▶ 합쳐서 읽기·이전/다음) + **처음 보는 단어 맞추기 퀴즈**(🔊 듣고 4보기, 최고 연속 기록). |
+| 🧩 청크 문장 쓰기 & 📝 노트테이킹 | **청크 조립 영작 18문장** — 미국 공교육 K~6 난이도 **6단계 배지(Spring·Summer·Fall·Winter·Junior·Junior Master × 3문장)**, 우리말 뜻을 보고 청크 칩을 순서대로 조립. **노트테이킹 7편**(과학 3·사회 2·역사 2 미니 강의) — TTS로 듣고 **핵심 키워드 메모**(칩)·**3줄 요약** 작성 → **모범 3줄 요약과 비교** → **A4 노트테이킹 학습지 인쇄**(1쪽). |
+| 🧾 기록 | 저장 | `kinglingo.state.v1`의 `ewa32`(읽음·단어장·Wordcraft·Memento·시네마)와 `april32`(CTP·파닉스·청크·노트)에 저장하고, 깨진 저장값은 정규화합니다. |
+
 ## 앱 2 — 킹링고 입문 (러시아어 · 스페인어 · 베트남어)
 
 | 탭 | 내용 |
@@ -478,6 +500,7 @@ python3 tools/test_apps.py
 # + v29 🏋️ 크루잉글리쉬 영어 PT(6단계 패턴 살 붙이기·감정 표현 & 스몰톡 PT·일상 스몰톡·12주 84일 세트 트래커·A4 영어 홈트북)
 # + v30 🏫 클래스데이 전과목 팩 진입 배너·타일 (킹링고 오늘 화면 → /academy/#classday)
 # + v31 💌 Steady365 데일리 드롭 (4언어×28일·TTS·내 문장·완료 도장·주말 복습 5문항·4주 챌린지 보드·A4 1쪽 학습지)
+# + v32 📖 EWA 팩 + 🎨 April α 팩 (탭 번역 리더·단어장 SRS·Wordcraft·Memento·시네마 8세트 / CTP 3단계 스튜디오·44음소 합성 파닉스·청크 18문장·노트테이킹 7편·A4 CTP 시트·노트 학습지)
 python3 tools/lingo_browser_test.py --shots
 
 # 라이브(깃허브 페이지) 메아리 코칭·한국어 힌트·메이트 리포트 스크린샷
@@ -528,6 +551,10 @@ python3 tools/v29_live_check.py --live --shots   # → downloads/kinglingo-v29/
 # 킹링고 v31 💌 Steady365 데일리 드롭 로컬/라이브 점검 (390×844 + 1440×900, --live --shots → downloads/kinglingo-v31/ 핵심 4장+PDF+원본)
 python3 tools/v31_live_check.py
 python3 tools/v31_live_check.py --live --shots   # → downloads/kinglingo-v31/
+
+# 킹링고 v32 📖 EWA 팩 + 🎨 April α 팩 로컬/라이브 점검 (390×844 + 1440×900, --live --shots → downloads/kinglingo-v32/ 핵심 4장+PDF)
+python3 tools/v32_live_check.py
+python3 tools/v32_live_check.py --live --shots   # → downloads/kinglingo-v32/
 
 # A4 인쇄 뷰 가로 넘침·지면 확인 (PDF 저장)
 python3 tools/nd_print_check.py --shots
@@ -580,7 +607,7 @@ python3 tools/make_app_icons.py  # 앱 2·3
 python3 tools/build_standalone.py
 
 # 배포 전에 각 sw.js의 CACHE_NAME을 올려 주세요
-# (현재 앱 1은 kinglingo-v31, 앱 2는 v12, 앱 3(킹한자)은 kinglingo-hanja-v15, 아카데미는 kinglingo-academy-v4).
+# (현재 앱 1은 kinglingo-v32, 앱 2는 v12, 앱 3(킹한자)은 kinglingo-hanja-v15, 아카데미는 kinglingo-academy-v4).
 # 올리지 않으면 이미 설치한 홈 화면 앱이 예전 파일을 계속 씁니다.
 sw.js, beginner/sw.js, hanja/sw.js, academy/sw.js
 
