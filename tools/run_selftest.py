@@ -37,6 +37,8 @@ FILES = [
     "js/steady31.js",
     "js/ewa32.js",
     "js/april32.js",
+    "js/realdeal33.js",
+    "js/schedule33.js",
     "js/store.js",
     "js/sheet.js",
     "js/bank.js",

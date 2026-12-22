@@ -557,6 +557,7 @@
       ])
     ]));
 
+    wrap.appendChild(scheduleEntryCard());
     wrap.appendChild(speak26Banner());
     wrap.appendChild(podo27Banner());
     wrap.appendChild(elea28Banner());
@@ -564,6 +565,7 @@
     wrap.appendChild(steady31Banner());
     wrap.appendChild(ewa32Banner());
     wrap.appendChild(april32Banner());
+    wrap.appendChild(realdeal33Banner());
     wrap.appendChild(classdayBanner());
     wrap.appendChild(plannerRxCard());
     wrap.appendChild(outputBanner());
@@ -687,6 +689,8 @@
     featureGrid.appendChild(featureTile("star", "💌 Steady365 데일리 드롭", steady31Sub(), "blue", openSteady31));
     featureGrid.appendChild(featureTile("book", "📖 EWA 탭 번역 리더", ewa32Sub(), "orange", openEwa32));
     featureGrid.appendChild(featureTile("star", "🎨 April α 창의·파닉스", april32Sub(), "purple", openApril32));
+    featureGrid.appendChild(featureTile("mic", "🗣 나를 말하는 영어 · 리얼딜", realdeal33Sub(), "blue", openRealDeal33));
+    featureGrid.appendChild(featureTile("book", "🗓️ 통합 편성표", schedule33Sub(), "green", openSchedule33));
     featureGrid.appendChild(featureTile("book", "🏫 클래스데이 전과목 팩", classdaySub(), "blue", openClassdayPack));
     if (L() === "en") {
       featureGrid.appendChild(featureTile("pencil", "케쌤 5형식 영작", "완료 " + S.kessam.doneCount() + " / " + KS().items.length + "문장", "blue", openKessam));
@@ -14389,6 +14393,197 @@
     return wrap;
   }
 
+  /* ---------- v33: 리얼딜 클라쓰 팩 + 12트랙 통합 학습 편성표 ---------- */
+  function realdeal33Stats() {
+    var out = { topics: 16, stories: 0, roadPct: 0, roadDone: 0, roadTotal: 44, lessonsDone: 0, lessonsTotal: 210 };
+    try { if (global.KING_REALDEAL33) out.topics = global.KING_REALDEAL33.TOPICS.length; } catch (e) { /* noop */ }
+    try {
+      if (global.KingRealDeal33 && global.KingRealDeal33.stats) {
+        var st = global.KingRealDeal33.stats();
+        out.stories = st.stories; out.roadPct = st.roadPct; out.roadDone = st.roadDone; out.roadTotal = st.roadTotal;
+        out.lessonsDone = st.lessonsDone; out.lessonsTotal = st.lessonsTotal;
+      }
+    } catch (e2) { /* noop */ }
+    return out;
+  }
+
+  function realdeal33Sub() {
+    var st = realdeal33Stats();
+    return "내 스토리 " + st.stories + "/" + st.topics + " · 로드맵 " + st.roadPct + "% (" + st.roadDone + "/" + st.roadTotal + "주)";
+  }
+
+  function openRealDeal33() {
+    Speech.stop();
+    VoiceRec.stop();
+    if (global.KingRealDeal33) global.KingRealDeal33.openHub();
+    UI.view = "realdeal33";
+    render();
+  }
+
+  function realdeal33Banner() {
+    var st = realdeal33Stats();
+    return el("button", {
+      class: "sk-banner rd-banner" + (st.stories > 0 || st.roadDone > 0 ? " is-done" : ""), type: "button", id: "rdTodayBanner",
+      on: { click: openRealDeal33 }
+    }, [
+      el("span", { class: "sk-banner-emoji", text: "🗣" }),
+      el("span", { class: "sk-banner-copy" }, [
+        el("b", { class: "sk-banner-title", text: "리얼딜 팩 — 나를 말하는 영어 & 12개월 로드맵" }),
+        el("span", { class: "sk-banner-sub", text: "내 스토리 " + st.stories + "/" + st.topics + " 주제 · 로드맵 " + st.roadPct + "% (" + st.roadDone + "/" + st.roadTotal + "주)" })
+      ]),
+      icon("chevron", "sk-banner-chev")
+    ]);
+  }
+
+  function realdealDeps() {
+    return {
+      speak: function (text, loc, rate) { return Speech.speak(text, loc || "en-US", rate); },
+      stopSpeak: function () { Speech.stop(); },
+      toast: toast,
+      beep: beep,
+      confetti: confetti,
+      addXp: function (n) { S.addXp(n); },
+      openPrint: function () { UI.view = "realdeal33Print"; render(); },
+      backFromPrint: function () { UI.view = "realdeal33"; render(); },
+      goHome: function () { UI.view = "today"; render(); },
+      goHub: function () {
+        UI.view = "realdeal33";
+        if (global.KingRealDeal33) global.KingRealDeal33.openHub();
+        render();
+      },
+      renderApp: render
+    };
+  }
+
+  function viewRealDeal33() {
+    var wrap = el("div", { class: "view view-realdeal33" });
+    var M = global.KingRealDeal33;
+    if (M && M.mount) M.mount(wrap, realdealDeps());
+    return wrap;
+  }
+
+  function viewRealDeal33Print() {
+    var wrap = el("div", { class: "view view-realdeal33-print" });
+    var M = global.KingRealDeal33;
+    if (M && M.mountPrint) M.mountPrint(wrap, realdealDeps());
+    return wrap;
+  }
+
+  function schedule33Stats() {
+    var out = { tracks: 12, days: 84, blocks: 415, doneDays: 0, pct: 0, lastTrack: null };
+    try {
+      if (global.KingSchedule33 && global.KingSchedule33.stats) {
+        var st = global.KingSchedule33.stats();
+        out.tracks = st.tracks; out.days = st.days; out.blocks = st.blocks;
+        out.doneDays = st.doneDays; out.pct = st.pct; out.lastTrack = st.lastTrack;
+      }
+    } catch (e) { /* noop */ }
+    return out;
+  }
+
+  function schedule33Sub() {
+    var st = schedule33Stats();
+    return "12트랙 · 84일 · " + st.blocks + "블록 · 완료 " + st.doneDays + "/" + st.days + "일 (" + st.pct + "%)";
+  }
+
+  function openSchedule33() {
+    Speech.stop();
+    VoiceRec.stop();
+    if (global.KingSchedule33) global.KingSchedule33.openOverview();
+    UI.view = "schedule33";
+    render();
+  }
+
+  function scheduleEntryCard() {
+    var st = schedule33Stats();
+    return el("button", { class: "ss-entry-card", type: "button", id: "ssTodayCard", on: { click: openSchedule33 } }, [
+      el("span", { class: "ss-entry-emoji", text: "🗓️" }),
+      el("span", { class: "ss-entry-copy" }, [
+        el("b", { class: "ss-entry-title", text: "12트랙 통합 학습 편성표" }),
+        el("span", { class: "ss-entry-sub", text: "초·중·고·성인 × 초·중·고급 · 84일 · " + st.blocks + "개 학습 블록 · 완료 " + st.doneDays + "/" + st.days + "일" })
+      ]),
+      icon("chevron", "ss-entry-chev")
+    ]);
+  }
+
+  function ssGoView(view, moduleName, opener) {
+    if (opener && global[moduleName] && global[moduleName][opener]) {
+      try { global[moduleName][opener](); } catch (e) { /* noop */ }
+    }
+    UI.view = view;
+    render();
+  }
+
+  function ssOpenSource(src, title, desc) {
+    Speech.stop();
+    VoiceRec.stop();
+    var t = String(title || "");
+    var loc = global.location;
+    if (src === "킹아카데미") { if (loc) loc.href = "./academy/"; return; }
+    if (src === "킹수학") { if (loc) loc.href = "./math/"; return; }
+    if (src === "킹한자") { if (loc) loc.href = "./hanja/"; return; }
+    if (/리얼딜|나를 말하는 영어/.test(t)) { ssGoView("realdeal33", "KingRealDeal33", "openHub"); return; }
+    if (/합성 파닉스/.test(t)) { ssGoView("april32", "KingApril32", "openPhonics"); return; }
+    if (/CTP/.test(t)) { ssGoView("april32", "KingApril32", "openCtp"); return; }
+    if (/청크/.test(t)) { ssGoView("april32", "KingApril32", "openChunks"); return; }
+    if (/노트테이킹/.test(t)) { ssGoView("april32", "KingApril32", "openNotes"); return; }
+    if (/Wordcraft|Memento/.test(t)) { ssGoView("ewa32", "KingEwa32", "openGames"); return; }
+    if (/시네마/.test(t)) { ssGoView("ewa32", "KingEwa32", "openCinema"); return; }
+    if (/원서|Rookie|Skilled|Advanced|탭 즉시/.test(t)) { ssGoView("ewa32", "KingEwa32", "openReader"); return; }
+    if (/단어장|SRS 오답노트/.test(t)) { ssGoView("ewa32", "KingEwa32", "openWordbook"); return; }
+    if (/Steady365|데일리 드롭/.test(t)) { ssGoView("steady31", "KingSteady31", "openHub"); return; }
+    UI.view = "today";
+    render();
+  }
+
+  function ssOpenFeature(src, title, desc) {
+    Speech.stop();
+    VoiceRec.stop();
+    var t = String(title || "");
+    if (/리얼딜/.test(t)) { ssGoView("realdeal33", "KingRealDeal33", "openHub"); return; }
+    if (/합성 파닉스|청크 문장|노트테이킹/.test(t)) {
+      var opener = /합성 파닉스/.test(t) ? "openPhonics" : (/청크 문장/.test(t) ? "openChunks" : "openNotes");
+      ssGoView("april32", "KingApril32", opener);
+      return;
+    }
+    if (/CTP/.test(t)) { ssGoView("april32", "KingApril32", "openCtp"); return; }
+    if (/원서 탭|Wordcraft|Memento/.test(t)) {
+      ssGoView("ewa32", "KingEwa32", /Wordcraft|Memento/.test(t) ? "openGames" : "openReader");
+      return;
+    }
+    ssOpenSource(src, title, desc);
+  }
+
+  function scheduleDeps() {
+    return {
+      toast: toast,
+      openPrint: function (trackId) {
+        if (global.KingSchedule33 && global.KingSchedule33.setPrintTrack) global.KingSchedule33.setPrintTrack(trackId);
+        UI.view = "schedule33Print";
+        render();
+      },
+      backFromPrint: function () { UI.view = "schedule33"; render(); },
+      openSource: ssOpenSource,
+      openFeature: ssOpenFeature,
+      goHome: function () { UI.view = "today"; render(); },
+      renderApp: render
+    };
+  }
+
+  function viewSchedule33() {
+    var wrap = el("div", { class: "view view-schedule33" });
+    var M = global.KingSchedule33;
+    if (M && M.mount) M.mount(wrap, scheduleDeps());
+    return wrap;
+  }
+
+  function viewSchedule33Print() {
+    var wrap = el("div", { class: "view view-schedule33-print" });
+    var M = global.KingSchedule33;
+    if (M && M.mountPrint) M.mountPrint(wrap, scheduleDeps());
+    return wrap;
+  }
+
   /* ---------- 🏫 클래스데이 전과목 팩 진입 (킹아카데미 /academy/#classday) ---------- */
   function classdayPackStats() {
     try {
@@ -15566,7 +15761,8 @@
       "sorituneListen", "sorituneBlock", "sorituneEar", "sheet", "sip", "sipResult", "roleplayTalk",
       "bizDrill", "bibleLearn", "kessamItem", "nodetourPrint", "speakupRun",
       "jeongijoReview", "jeongijoClinic", "noesegimMatch", "noesegimQuiz",
-      "speak26Drill", "speak26Custom", "speak26Quest", "speak26Refresh", "podo27Print", "elea28Print", "crew29Print", "steady31Print", "april32Print"].indexOf(UI.view) >= 0;
+      "speak26Drill", "speak26Custom", "speak26Quest", "speak26Refresh", "podo27Print", "elea28Print", "crew29Print", "steady31Print", "april32Print",
+      "realdeal33Print", "schedule33Print"].indexOf(UI.view) >= 0;
   }
 
   function goTab(id) {
@@ -15679,6 +15875,9 @@
     if (global.KingApril32 && UI.view !== "april32" && UI.view !== "april32Print" && global.KingApril32.stopAudio) {
       try { global.KingApril32.stopAudio(); } catch (e) { /* noop */ }
     }
+    if (global.KingRealDeal33 && UI.view !== "realdeal33" && UI.view !== "realdeal33Print" && global.KingRealDeal33.stopAudio) {
+      try { global.KingRealDeal33.stopAudio(); } catch (e) { /* noop */ }
+    }
     stopRecognize();
     var inLesson = UI.view === "lesson";
     if (document.body && document.body.classList) document.body.classList.toggle("in-lesson", inLesson);
@@ -15773,6 +15972,10 @@
     else if (UI.view === "ewa32") node = viewEwa32();
     else if (UI.view === "april32") node = viewApril32();
     else if (UI.view === "april32Print") node = viewApril32Print();
+    else if (UI.view === "realdeal33") node = viewRealDeal33();
+    else if (UI.view === "realdeal33Print") node = viewRealDeal33Print();
+    else if (UI.view === "schedule33") node = viewSchedule33();
+    else if (UI.view === "schedule33Print") node = viewSchedule33Print();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -15819,6 +16022,8 @@
       if (hash === "steady31") UI.view = "steady31";
       if (hash === "ewa32") UI.view = "ewa32";
       if (hash === "april32") UI.view = "april32";
+      if (hash === "realdeal33") UI.view = "realdeal33";
+      if (hash === "schedule33") UI.view = "schedule33";
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {
@@ -16025,6 +16230,10 @@
     ewa32Stats: ewa32Stats,
     openApril32: openApril32,
     april32Stats: april32Stats,
+    openRealDeal33: openRealDeal33,
+    realdeal33Stats: realdeal33Stats,
+    openSchedule33: openSchedule33,
+    schedule33Stats: schedule33Stats,
     openClassdayPack: openClassdayPack,
     classdayPackStats: classdayPackStats,
     skToggleSilent: skToggleSilent,

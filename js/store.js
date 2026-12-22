@@ -137,6 +137,17 @@
         chunks: { level: "spring", done: {} },
         notes: { docs: {}, done: {} }
       },
+      realdeal33: {
+        activeTopic: null,
+        last: null,
+        stories: {},
+        roadmap: { z1: {}, s1: {}, s2: {} }
+      },
+      schedule33: {
+        checks: {},
+        lastTrack: null,
+        lastAt: null
+      },
       createdAt: C.dateKey()
     };
   }
@@ -204,6 +215,8 @@
     st.steady31 = normalizeSteady31(st.steady31);
     st.ewa32 = normalizeEwa32(st.ewa32);
     st.april32 = normalizeApril32(st.april32);
+    st.realdeal33 = normalizeRealdeal33(st.realdeal33);
+    st.schedule33 = normalizeSchedule33(st.schedule33);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -4110,6 +4123,135 @@
     return out;
   }
 
+  /* ---------- v33 리얼딜 팩 · 12트랙 통합 편성표 상태 ---------- */
+  function normalizeRealdeal33(raw) {
+    var out = { activeTopic: null, last: null, stories: {}, roadmap: { z1: {}, s1: {}, s2: {} } };
+    if (!isObj(raw)) return out;
+    if (typeof raw.activeTopic === "string" && raw.activeTopic) out.activeTopic = raw.activeTopic.slice(0, 40);
+    if (typeof raw.last === "string" && raw.last) out.last = raw.last.slice(0, 40);
+    var stories = isObj(raw.stories) ? raw.stories : {};
+    Object.keys(stories).forEach(function (id) {
+      var s = stories[id];
+      if (!isObj(s)) return;
+      var shadow = {}, answers = {};
+      if (isObj(s.shadow)) Object.keys(s.shadow).forEach(function (k) {
+        var n = Math.floor(Number(k));
+        if (s.shadow[k] === true && isFinite(n) && n >= 0 && n <= 4) shadow[String(n)] = true;
+      });
+      if (isObj(s.answers)) Object.keys(s.answers).forEach(function (k) {
+        var n = Math.floor(Number(k));
+        if (isFinite(n) && n >= 0 && n <= 2) answers[String(n)] = str(s.answers[k]).slice(0, 1000);
+      });
+      out.stories[str(id).slice(0, 40)] = {
+        keywords: str(s.keywords).slice(0, 300),
+        draft: str(s.draft).slice(0, 4000),
+        shadow: shadow,
+        answers: answers,
+        monoDone: !!s.monoDone,
+        monoSeconds: Math.max(0, Math.floor(Number(s.monoSeconds) || 0)),
+        savedAt: /^\d{4}-\d{2}-\d{2}$/.test(str(s.savedAt)) ? s.savedAt : null,
+        at: /^\d{4}-\d{2}-\d{2}$/.test(str(s.at)) ? s.at : null
+      };
+    });
+    ["z1", "s1", "s2"].forEach(function (sid) {
+      var rm = isObj(raw.roadmap) && isObj(raw.roadmap[sid]) ? raw.roadmap[sid] : null;
+      if (!rm) return;
+      Object.keys(rm).forEach(function (wk) {
+        var n = Math.floor(Number(wk));
+        if (isFinite(n) && n >= 1 && n <= 16) out.roadmap[sid][String(n)] = /^\d{4}-\d{2}-\d{2}$/.test(str(rm[wk])) ? rm[wk] : null;
+      });
+    });
+    return out;
+  }
+
+  function normalizeSchedule33(raw) {
+    var out = { checks: {}, lastTrack: null, lastAt: null };
+    if (!isObj(raw)) return out;
+    if (typeof raw.lastTrack === "string" && raw.lastTrack) out.lastTrack = raw.lastTrack.slice(0, 30);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str(raw.lastAt))) out.lastAt = raw.lastAt;
+    if (isObj(raw.checks)) {
+      Object.keys(raw.checks).forEach(function (id) {
+        var key = str(id).slice(0, 30);
+        if (!key) return;
+        var arr = Array.isArray(raw.checks[id]) ? raw.checks[id] : [];
+        var seen = {};
+        arr.forEach(function (d) {
+          var n = Math.floor(Number(d));
+          if (isFinite(n) && n >= 0 && n <= 6) seen[n] = 1;
+        });
+        out.checks[key] = Object.keys(seen).map(Number).sort(function (a, b) { return a - b; });
+      });
+    }
+    return out;
+  }
+
+  /* ---------- v33 리얼딜 팩 저장고 API ---------- */
+  function rd33() { return get().realdeal33; }
+  function rd33ToggleWeek(stageId, week) {
+    var s = rd33();
+    var sid = ["z1", "s1", "s2"].indexOf(stageId) >= 0 ? stageId : null;
+    var w = Math.floor(Number(week));
+    if (!sid || !isFinite(w) || w < 1 || w > 16) return false;
+    if (!isObj(s.roadmap)) s.roadmap = { z1: {}, s1: {}, s2: {} };
+    if (!isObj(s.roadmap[sid])) s.roadmap[sid] = {};
+    var key = String(w);
+    var on = !s.roadmap[sid][key];
+    if (on) s.roadmap[sid][key] = C.dateKey(); else delete s.roadmap[sid][key];
+    save();
+    return on;
+  }
+  function rd33ResetStage(stageId) {
+    var s = rd33();
+    if (["z1", "s1", "s2"].indexOf(stageId) >= 0 && isObj(s.roadmap)) s.roadmap[stageId] = {};
+    save();
+  }
+
+  /* ---------- v33 통합 편성표 저장고 API ---------- */
+  function sc33() { return get().schedule33; }
+  function sc33ToggleDay(id, dayIdx, on) {
+    var s = sc33();
+    var key = str(id).slice(0, 30);
+    var d = Math.floor(Number(dayIdx));
+    if (!key || !isFinite(d) || d < 0 || d > 6) return [];
+    var arr = (s.checks[key] || []).slice();
+    var i = arr.indexOf(d);
+    var want = typeof on === "boolean" ? on : i < 0;
+    if (want && i < 0) arr.push(d); else if (!want && i >= 0) arr.splice(i, 1);
+    arr.sort(function (a, b) { return a - b; });
+    s.checks[key] = arr;
+    s.lastTrack = key;
+    s.lastAt = C.dateKey();
+    save();
+    return arr;
+  }
+  function sc33ResetTrack(id) {
+    var s = sc33();
+    s.checks[str(id).slice(0, 30)] = [];
+    save();
+  }
+  function sc33Progress(id) {
+    var arr = sc33().checks[str(id)] || [];
+    var seen = {}, done = 0;
+    arr.forEach(function (d) { if (d >= 0 && d <= 6) seen[d] = 1; });
+    done = Object.keys(seen).length;
+    return { done: done, total: 7, pct: Math.round(done / 7 * 100), complete: done >= 7 };
+  }
+  function sc33Overall() {
+    var s = sc33();
+    var done = 0;
+    Object.keys(s.checks || {}).forEach(function (k) {
+      var seen = {};
+      (s.checks[k] || []).forEach(function (d) { if (d >= 0 && d <= 6) seen[d] = 1; });
+      done += Object.keys(seen).length;
+    });
+    if (done > 84) done = 84;
+    return { done: done, total: 84, pct: Math.round(done / 84 * 100) };
+  }
+  function sc33Stats() {
+    var o = sc33Overall();
+    return { tracks: 12, days: 84, blocks: 415, doneDays: o.done, pct: o.pct, lastTrack: sc33().lastTrack || null };
+  }
+
   function cr() { return get().crew29; }
 
   function crTracker() {
@@ -4822,6 +4964,21 @@
     april32: {
       get: ap32,
       save: save
+    },
+    realdeal33: {
+      get: rd33,
+      save: save,
+      toggleWeek: rd33ToggleWeek,
+      resetStage: rd33ResetStage
+    },
+    schedule33: {
+      get: sc33,
+      save: save,
+      toggleDay: sc33ToggleDay,
+      resetTrack: sc33ResetTrack,
+      progress: sc33Progress,
+      overall: sc33Overall,
+      stats: sc33Stats
     },
     elea28: {
       level: elLevel,

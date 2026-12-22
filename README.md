@@ -19,7 +19,7 @@
 index.html  manifest.json  sw.js            ← 앱 1 (영어·중국어·일본어)
 css/styles.css  js/data.js  js/core.js  js/chain.js  js/words.js  js/real.js  js/plan.js
 js/baegot.js  js/grammar.js  js/tutor.js  js/praktika.js  js/kessam.js  js/twomentor.js  js/nodetour.js  js/egg.js
-js/ringle.js  js/speakup.js  js/podo27.js  js/elea28.js  js/crew29.js  js/steady31.js  js/ewa32.js  js/april32.js
+js/ringle.js  js/speakup.js  js/podo27.js  js/elea28.js  js/crew29.js  js/steady31.js  js/ewa32.js  js/april32.js  js/realdeal33.js  js/schedule33.js
 js/store.js  js/bank.js  js/readers.js  js/soritune.js  js/roleplay.js  js/biz.js  js/bible.js  js/output.js  js/app.js
 beginner/                                   ← 앱 2 (러시아어·스페인어·베트남어 입문)
   index.html  manifest.json  sw.js  css/  js/  icon-*.png
@@ -327,6 +327,28 @@ GitHub Pages의 `/<저장소>/` 하위 경로에서도 그대로 실행됩니다
 | 🧩 청크 문장 쓰기 & 📝 노트테이킹 | **청크 조립 영작 18문장** — 미국 공교육 K~6 난이도 **6단계 배지(Spring·Summer·Fall·Winter·Junior·Junior Master × 3문장)**, 우리말 뜻을 보고 청크 칩을 순서대로 조립. **노트테이킹 7편**(과학 3·사회 2·역사 2 미니 강의) — TTS로 듣고 **핵심 키워드 메모**(칩)·**3줄 요약** 작성 → **모범 3줄 요약과 비교** → **A4 노트테이킹 학습지 인쇄**(1쪽). |
 | 🧾 기록 | 저장 | `kinglingo.state.v1`의 `ewa32`(읽음·단어장·Wordcraft·Memento·시네마)와 `april32`(CTP·파닉스·청크·노트)에 저장하고, 깨진 저장값은 정규화합니다. |
 
+### 🗣 리얼딜 클라쓰 팩 + 🗓️ 12트랙 통합 학습 편성표 (v33)
+
+오늘 화면의 **🗓️ 12트랙 통합 학습 편성표** 메인 진입 카드(`#ssTodayCard`)·**🗣 리얼딜 팩** 배너(`#rdTodayBanner`)와
+**더 배우기**의 「🗣 나를 말하는 영어 · 리얼딜」·「🗓️ 통합 편성표」 타일에서 두 기능이 열립니다(캐시 `kinglingo-v33`, `js/realdeal33.js`·`js/schedule33.js`).
+
+**A. 🗣 리얼딜 클라쓰 팩 (Real Deal Class)**
+
+| 코너 | 내용 |
+| --- | --- |
+| 🗣 나를 말하는 영어 — 매일 프리토킹 빌더 | 내 일상·직업·가족·관심사·사업·목표·여행·음식·건강·기술·친구·추억·고민·강점·꿈의 집·10년 후의 나 — **개인화 주제 16개**. 주제마다 **① 내 키워드(최대 5개, 쉼표·예시 칩) → ② 3~5문장 초안 빌더**(키워드 3개면 3문장·5개면 5문장, **예시 템플릿 5개**·**예시 답안**·자유 수정) → **③ 1분 독백 타이머**(60초·진행 바·일시정지·다시, 완료 +10 XP) + **문장별 듣기(TTS)·따라 말하기 체크** → **④ 꼬리 질문 3개 자문자답**(질문 TTS·내 답변 자동 저장). 4단계 진행 칩과 **💾 내 스토리 저장**(+10 XP)·**🗂 내 스토리 보관함**(다시 열기·삭제). |
+| 🗺 Z1 → S1 → S2 (12개월) 올인원 진도 로드맵 | **ZERO TO ONE**(왕초보 3개월·50강·12주) → **SPEAKING 1.0**(일상 프리토킹 4개월·80강·16주) → **SPEAKING 2.0**(원어민급 시사·고급 4개월·80강·16주) = **3단계 · 44주 · 210강**. 주차 버튼으로 **완료 체크**(localStorage), **4주마다 🔁 복습 마커(11개)**, 단계·전체 **진행률 바(%)**·완료 강의 수·다음 도전 주차, 단계 초기화. **🖨️ A4 나의 학습 로드맵 인쇄**(세로 1쪽 · 44주 □ 체크칸 · 월간 목표 줄). |
+| 🧾 기록 | 저장 | `kinglingo.state.v1`의 `realdeal33`(활성 주제·주제별 키워드·초안·따라 말하기·꼬리 답변·독백 완료·저장일, 로드맵 `z1·s1·s2` 주차별 완료일)에 저장하고, 깨진 저장값은 정규화합니다. |
+
+**B. 🗓️ 12트랙 통합 학습 편성표**
+
+| 코너 | 내용 |
+| --- | --- |
+| 🗓️ 12트랙 통합 편성표 | **초등·중등·고등·성인 × 초급·중급·고급 = 12트랙 · 84일(12주) · 415개 학습 블록**을 킹링고 안 네이티브 뷰로 옮겼습니다(`downloads/kinglingo-master-schedule/index.html` 원본). **파트/레벨 탭** · **▦ 전체 한눈에 보기**(4 요약 카드 + 12트랙 비교 매트릭스: 하루 시간·핵심 목표·주중 기능 칩·주말 복습) · 트랙 히어로(권장 시간·주간 총 학습·사용 앱·핵심 목표·학습 방식 비중 바) · **오늘 요일 스트립**(오늘의 초점·오늘 완료 체크) · **주간 달성률 바**(N/7일·%)와 **요일별 완료 체크**(localStorage 저장) · 이번 주 체크 초기화. |
+| 출처 앱 바로 열기 | 415개 블록마다 **출처 앱 버튼**(킹링고 › · 킹아카데미 › · 킹수학 › · 킹한자 ›)이 붙고, 누르면 `./academy/`·`./math/`·`./hanja/`로 이동하거나 **킹링고 안의 해당 모듈**(합성 파닉스→April α, 원서/Wordcraft/Memento/시네마→EWA, Steady365→Steady365, 청크·노트테이킹·CTP→April α, 리얼딜→리얼딜 허브)로 바로 엽니다. 트랙의 **핵심 기능 카드**도 같은 방식으로 이동합니다. v32·v33이 모두 라이브가 되어 **'배포예정' 배지는 제거**했습니다. |
+| 🖨️ A4 편성표 인쇄 | 트랙 화면의 **🖨️ A4 편성표 인쇄** → 인쇄 뷰에서 트랙을 골라(12트랙) **가로 A4 1쪽 · 월~일 7칸** 편성표로 인쇄/PDF 저장합니다. |
+| 🧾 기록 | 저장 | `kinglingo.state.v1`의 `schedule33`(트랙별 완료 요일 배열·마지막 트랙)에 저장하고, 깨진 저장값은 정규화합니다. |
+
 ## 앱 2 — 킹링고 입문 (러시아어 · 스페인어 · 베트남어)
 
 | 탭 | 내용 |
@@ -501,6 +523,7 @@ python3 tools/test_apps.py
 # + v30 🏫 클래스데이 전과목 팩 진입 배너·타일 (킹링고 오늘 화면 → /academy/#classday)
 # + v31 💌 Steady365 데일리 드롭 (4언어×28일·TTS·내 문장·완료 도장·주말 복습 5문항·4주 챌린지 보드·A4 1쪽 학습지)
 # + v32 📖 EWA 팩 + 🎨 April α 팩 (탭 번역 리더·단어장 SRS·Wordcraft·Memento·시네마 8세트 / CTP 3단계 스튜디오·44음소 합성 파닉스·청크 18문장·노트테이킹 7편·A4 CTP 시트·노트 학습지)
+# + v33 🗣 리얼딜 클라쓰 팩 + 🗓️ 12트랙 통합 학습 편성표 (나를 말하는 영어 16주제·초안 빌더·1분 독백·따라 말하기·꼬리 질문·내 스토리 / Z1→S1→S2 44주 로드맵·복습 마커·A4 / 12트랙 84일 415블록·체크·출처 앱 이동·A4)
 python3 tools/lingo_browser_test.py --shots
 
 # 라이브(깃허브 페이지) 메아리 코칭·한국어 힌트·메이트 리포트 스크린샷
@@ -556,6 +579,10 @@ python3 tools/v31_live_check.py --live --shots   # → downloads/kinglingo-v31/
 python3 tools/v32_live_check.py
 python3 tools/v32_live_check.py --live --shots   # → downloads/kinglingo-v32/
 
+# 킹링고 v33 🗣 리얼딜 클라쓰 팩 + 🗓️ 12트랙 통합 학습 편성표 로컬/라이브 점검 (390×844 + 1440×900, --live --shots → downloads/kinglingo-v33/ 대표 3장 + A4 PDF)
+python3 tools/v33_live_check.py
+python3 tools/v33_live_check.py --live --shots   # → downloads/kinglingo-v33/
+
 # A4 인쇄 뷰 가로 넘침·지면 확인 (PDF 저장)
 python3 tools/nd_print_check.py --shots
 
@@ -607,7 +634,7 @@ python3 tools/make_app_icons.py  # 앱 2·3
 python3 tools/build_standalone.py
 
 # 배포 전에 각 sw.js의 CACHE_NAME을 올려 주세요
-# (현재 앱 1은 kinglingo-v32, 앱 2는 v12, 앱 3(킹한자)은 kinglingo-hanja-v15, 아카데미는 kinglingo-academy-v4).
+# (현재 앱 1은 kinglingo-v33, 앱 2는 v12, 앱 3(킹한자)은 kinglingo-hanja-v15, 아카데미는 kinglingo-academy-v4).
 # 올리지 않으면 이미 설치한 홈 화면 앱이 예전 파일을 계속 씁니다.
 sw.js, beginner/sw.js, hanja/sw.js, academy/sw.js
 

@@ -5343,6 +5343,232 @@
     check("v32 초기화 후 배너 0으로", txt(byId("ewTodayBanner")).indexOf("단어장 0개") >= 0 && txt(byId("apTodayBanner")).indexOf("CTP 0/6") >= 0 && txt(byId("apTodayBanner")).indexOf("청크 0/18") >= 0);
   }
 
+  /* ---------- v33 리얼딜 클라쓰 팩 + 12트랙 통합 학습 편성표 ---------- */
+  function v33Checks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var dt = g.KingCore;
+    var SD = g.KING_SCHED33;
+    var SC = g.KingSchedule33;
+    var RD = g.KING_REALDEAL33;
+    var PR = g.KingRealDeal33;
+    var P31 = g.KingSteady31;
+    var PA = g.KingApril32;
+
+    function setCheck(id, on) {
+      var n = byId(id);
+      if (!n) return false;
+      n.checked = !!on;
+      n.dispatch("change", { target: n });
+      return true;
+    }
+    function setInput(id, val) {
+      var n = byId(id);
+      if (!n) return false;
+      n.value = val;
+      n.dispatch("input", { target: n });
+      return true;
+    }
+
+    // --- 1) 편성표 데이터 ---
+    check("v33 편성표 데이터 — 12트랙 · 84일 · 415블록", SD.TRACKS.length === 12 && SD.counts.tracks === 12 && SD.counts.days === 84 && SD.counts.blocks === 415 && SD.TRACKS.every(function (t) { return t.days.length === 7 && t.id === t.part + "-" + t.level; }) && SD.MATRIX.length === 12 && SD.SUMMARY.length === 4);
+    var xt = SD.TRACKS.map(function (t) { return t.id; }).join(",");
+    check("v33 편성표 12트랙 ID — 초·중·고·성인 × 초·중·고급", xt === "elem-beginner,elem-intermediate,elem-advanced,middle-beginner,middle-intermediate,middle-advanced,high-beginner,high-intermediate,high-advanced,adult-beginner,adult-intermediate,adult-advanced", xt);
+    var MODES = ["listen", "speak", "read", "write", "quiz", "a4"];
+    var blockBad = 0, dayTotalBad = 0;
+    SD.TRACKS.forEach(function (t) {
+      if (!t.title || !t.sub || !t.goal || t.metrics.length !== 4 || t.mix.length !== 6 || t.features.length < 4) blockBad += 1;
+      t.days.forEach(function (d) {
+        var min = 0;
+        d.blocks.forEach(function (b) {
+          if (!b.dur || !b.title || MODES.indexOf(b.mode) < 0 || !b.src || !b.modeLabel) blockBad += 1;
+          min += parseInt(b.dur, 10) || 0;
+        });
+        if (d.total !== min + "분") dayTotalBad += 1;
+      });
+    });
+    check("v33 편성표 블록 무결성 — 제목·시간·방식·출처 · 일일 합계 일치", blockBad === 0 && dayTotalBad === 0, blockBad + " / " + dayTotalBad);
+    check("v33 편성표 — 배포예정 배지·pending 표기 없음", JSON.stringify(SD.DATA).indexOf("배포예정") < 0 && JSON.stringify(SD.DATA).indexOf("pending") < 0 && JSON.stringify(SD.HERO).indexOf("예정") < 0);
+    var srcSet = {};
+    SD.TRACKS.forEach(function (t) { t.days.forEach(function (d) { d.blocks.forEach(function (b) { srcSet[b.src] = 1; }); }); });
+    check("v33 편성표 출처 앱 — 킹링고·킹한자·킹수학·킹아카데미·통합", Object.keys(srcSet).sort().join(",") === ["킹링고", "킹한자", "킹수학", "킹아카데미", "통합"].sort().join(",") && !!srcSet["킹링고"] && !!srcSet["킹한자"] && !!srcSet["킹수학"] && !!srcSet["킹아카데미"] && !!srcSet["통합"], Object.keys(srcSet).join(","));
+
+    // --- 2) 리얼딜 데이터 ---
+    check("v33 리얼딜 주제 16개 — 개인화 주제", RD.TOPICS.length >= 14 && RD.TOPICS.length === 16 && RD.TOPICS.every(function (t) { return t.id && t.emoji && t.title && t.en && t.prompt && t.sample; }));
+    var tids = {};
+    RD.TOPICS.forEach(function (t) { tids[t.id] = 1; });
+    var topicBad = RD.TOPICS.filter(function (t) {
+      var tplOK = t.templates.length === 5 && t.templates.every(function (tpl, i) { return tpl.indexOf("{" + i + "}") >= 0; });
+      return !tplOK || t.hints.length < 5 || t.followUps.length !== 3 || !t.followUps.every(function (q) { return q.indexOf("?") >= 0; });
+    });
+    check("v33 리얼딜 주제 — 템플릿 5(빈칸)·키워드 예시 5·꼬리 질문 3(물음표)", Object.keys(tids).length === 16 && topicBad.length === 0, topicBad.map(function (t) { return t.id; }).join(","));
+    check("v33 리얼딜 초안 빌더 — 3키워드→3문장 · 5키워드→5문장 · 1키워드→3문장", RD.buildDraft("my-day", ["6시 기상", "커피", "회사"]).length === 3 && RD.buildDraft("my-day", ["하나", "둘", "셋", "넷", "다섯"]).length === 5 && RD.buildDraft("my-day", ["하나"]).length === 3 && RD.buildDraft("my-day", ["하나"])[1].indexOf("커피 한 잔") >= 0 && RD.buildDraft("my-day", []).length === 0);
+    check("v33 리얼딜 키워드 파싱 — 쉼표·줄바꿈·최대 5개", RD.parseKeywords(" 6시, 커피\n회사 , , 산책").join("|") === "6시|커피|회사|산책" && RD.parseKeywords("1,2,3,4,5,6,7").length === 5);
+    check("v33 로드맵 3단계 — Z1 50강·S1 80강·S2 80강 · 44주 · 210강", RD.ROADMAP.length === 3 && RD.ROADMAP[0].id === "z1" && RD.ROADMAP[0].weeks === 12 && RD.ROADMAP[0].lessons === 50 && RD.ROADMAP[1].weeks === 16 && RD.ROADMAP[1].lessons === 80 && RD.ROADMAP[2].weeks === 16 && RD.ROADMAP[2].lessons === 80 && RD.ROAD_WEEKS_TOTAL === 44 && RD.ROAD_LESSONS_TOTAL === 210 && RD.ROADMAP[0].weekly.reduce(function (a, b) { return a + b; }, 0) === 50 && RD.ROADMAP[1].weekly.reduce(function (a, b) { return a + b; }, 0) === 80 && RD.ROADMAP[2].weekly.reduce(function (a, b) { return a + b; }, 0) === 80);
+    check("v33 로드맵 주차별 복습 마커 — 4주마다(합 11개)", RD.ROADMAP[0].reviews.join(",") === "4,8,12" && RD.ROADMAP[1].reviews.join(",") === "4,8,12,16" && RD.ROADMAP[2].reviews.join(",") === "4,8,12,16");
+
+    // --- 3) 오늘 화면 진입 ---
+    store.resetAll(); SC.reset(); PR.reset();
+    ui.view = "today"; g.KingApp.render();
+    var entry = byId("ssTodayCard");
+    check("v33 오늘 화면 — 통합 편성표 메인 진입 카드", !!entry && txt(entry).indexOf("12트랙 통합 학습 편성표") >= 0 && txt(entry).indexOf("84일") >= 0 && txt(entry).indexOf("415개 학습 블록") >= 0 && txt(entry).indexOf("완료 0/84일") >= 0, txt(entry));
+    var rb = byId("rdTodayBanner");
+    check("v33 오늘 화면 — 리얼딜 팩 배너", !!rb && txt(rb).indexOf("리얼딜 팩") >= 0 && txt(rb).indexOf("내 스토리 0/16 주제") >= 0 && txt(rb).indexOf("로드맵 0% (0/44주)") >= 0, txt(rb));
+    check("v33 더 배우기 타일 — 리얼딜·통합 편성표", collect(ids.main).filter(function (n) { return n.className && n.className.indexOf("feature-tile") >= 0 && txt(n).indexOf("나를 말하는 영어 · 리얼딜") >= 0; }).length === 1 && collect(ids.main).filter(function (n) { return n.className && n.className.indexOf("feature-tile") >= 0 && txt(n).indexOf("통합 편성표") >= 0; }).length === 1);
+    check("v33 진입 통계 — 편성표 415블록 · 리얼딜 16주제", g.KingApp.schedule33Stats().blocks === 415 && g.KingApp.schedule33Stats().days === 84 && g.KingApp.realdeal33Stats().topics === 16 && g.KingApp.realdeal33Stats().roadTotal === 44, JSON.stringify(g.KingApp.schedule33Stats()));
+
+    // --- 4) 편성표: 전체 한눈에 보기 ---
+    clickNode(entry, "통합 편성표 카드");
+    check("v33 편성표 열림 — 전체 한눈에 보기 · 매트릭스 12행 · 요약 카드 4", ui.view === "schedule33" && SC.debug().view === "overview" && byClass("ss-matrix-row").length === 12 && byClass("ss-sum-card").length === 4 && !!byId("ssOverviewTitle") && txt(byId("ssOverallLine")).indexOf("0 / 84일") >= 0 && byId("ssOverviewBtn").className.indexOf("is-active") >= 0);
+    check("v33 편성표 — 배포예정 배지 없음 · 출처 앱 열기 버튼", byClass("badge").length === 0 && byClass("ss-matrix-go").length === 12 && !!byId("ssGo-elem-beginner") && !!byId("ssGo-adult-advanced"));
+
+    // --- 5) 편성표: 트랙 · 체크 · 전환 ---
+    clickNode(byId("ssGo-elem-beginner"), "초등 초급 편성표 보기");
+    check("v33 트랙 열림 — 제목·7일 카드·26블록·핵심 기능 5", SC.debug().view === "track" && SC.debug().trackId === "elem-beginner" && txt(byId("ssTrackTitle")) === "첫 소리와 첫 문장" && byClass("ss-day-card").length === 7 && byClass("ss-block").length === 26 && byClass("ss-feature-card").length === 5 && txt(byClass("ss-metric")[0]).indexOf("하루 35~40분") >= 0);
+    var todayIdx = SC.todayIndex();
+    check("v33 오늘 요일 강조 — 오늘 칩 1개 · is-today 1개 · 오늘 완료 체크박스", byClass("ss-today-chip").length === 1 && byClass("is-today").length === 1 && byId("ssDayCard-" + todayIdx).className.indexOf("is-today") >= 0 && !!byId("ssTodayCheck") && txt(byId("ssTodayFocus")) === SD.TRACKS[0].days[todayIdx].focus);
+    check("v33 블록마다 출처 앱 열기 버튼 — 26개", byClass("ss-block-go").length === 26 && !!byId("ssGoBlock-0-0") && txt(byId("ssGoBlock-0-0")).indexOf("킹링고") >= 0 && txt(byId("ssGoBlock-0-3")).indexOf("킹한자") >= 0);
+    setCheck("ssDayCheck-2", true);
+    check("v33 요일 완료 체크 — 1/7일 · 14% · 저장", txt(byId("ssProgressPct")) === "14%" && txt(byId("ssProgressCount")) === "1 / 7일 완료" && store.schedule33.get().checks["elem-beginner"].join(",") === "2" && byId("ssDayCard-2").className.indexOf("is-done") >= 0);
+    setCheck("ssDayCheck-2", false);
+    check("v33 요일 체크 해제 — 0/7일 · 0%", txt(byId("ssProgressPct")) === "0%" && store.schedule33.get().checks["elem-beginner"].length === 0);
+    setCheck("ssTodayCheck", true);
+    check("v33 오늘 완료 체크 — 오늘 요일 저장 · 1/7일", store.schedule33.get().checks["elem-beginner"].indexOf(todayIdx) >= 0 && txt(byId("ssProgressCount")) === "1 / 7일 완료", JSON.stringify(store.schedule33.get().checks));
+    clickNode(byId("ssResetBtn"), "이번 주 체크 초기화");
+    check("v33 체크 초기화 — 0/7일", txt(byId("ssProgressPct")) === "0%" && store.schedule33.get().checks["elem-beginner"].length === 0);
+    clickNode(byId("ssPart-adult"), "성인 파트 탭");
+    check("v33 파트 전환 — 성인 초급", SC.debug().trackId === "adult-beginner" && byId("ssPart-adult").className.indexOf("is-active") >= 0 && SC.debug().view === "track");
+    clickNode(byId("ssLevel-advanced"), "고급 레벨 탭");
+    check("v33 레벨 전환 — 성인 고급", SC.debug().trackId === "adult-advanced" && byId("ssLevel-advanced").className.indexOf("is-active") >= 0 && byClass("ss-day-card").length === 7 && txt(byId("ssTrackTitle")) === SD.trackById("adult-advanced").title);
+    clickNode(byId("ssOverviewBtn"), "전체 한눈에 보기");
+    check("v33 전체 보기 복귀 — 매트릭스 12행", SC.debug().view === "overview" && byClass("ss-matrix-row").length === 12);
+
+    // --- 6) 편성표: 블록 → 출처 모듈 이동 ---
+    clickNode(byId("ssGo-elem-beginner"), "초등 초급 다시 열기");
+    clickNode(byId("ssGoBlock-0-0"), "합성 파닉스 블록 열기");
+    check("v33 블록 이동 — 합성 파닉스 → April α 파닉스", ui.view === "april32" && PA.debug().view === "phonics");
+    g.KingApp.openSchedule33();
+    check("v33 편성표 재진입 — 전체 보기", ui.view === "schedule33" && SC.debug().view === "overview");
+    SC.openTrack("elem-beginner");
+    clickNode(byId("ssGoBlock-3-0"), "Steady365 블록 열기");
+    check("v33 블록 이동 — Steady365 → Steady365 허브", ui.view === "steady31" && P31.debug().view === "hub");
+    g.KingApp.openSchedule33();
+    SC.openTrack("elem-advanced");
+    clickNode(byId("ssGoBlock-4-1"), "리얼딜 블록 열기");
+    check("v33 블록 이동 — 리얼딜 Z1 → 리얼딜 허브", ui.view === "realdeal33" && g.KingRealDeal33.debug().view === "hub");
+    g.KingApp.openSchedule33();
+    SC.openTrack("elem-intermediate");
+    clickNode(byId("ssFeat-0"), "핵심 기능 카드 (원서 탭 즉시 번역 리더)");
+    check("v33 핵심 기능 이동 — 원서 탭 번역 리더 → EWA 리더", ui.view === "ewa32" && g.KingEwa32.debug().view === "reader");
+
+    // --- 7) 리얼딜: 허브 → 주제 → 스튜디오 ---
+    g.KingApp.render();
+    ui.view = "today"; g.KingApp.render();
+    clickNode(byId("rdTodayBanner"), "리얼딜 배너");
+    check("v33 리얼딜 허브 열림 — 히어로·카드 3", ui.view === "realdeal33" && PR.debug().view === "hub" && !!byId("rdHero") && byClass("rd-hub-card").length === 3 && txt(byId("rdHeroStories")).indexOf("0 / 16") >= 0 && txt(byId("rdHeroRoad")).indexOf("0 / 44주") >= 0);
+    clickNode(byId("rdOpenBuilder"), "프리토킹 빌더 열기");
+    check("v33 주제 목록 — 16개 카드", PR.debug().view === "topics" && byClass("rd-topic-card").length === 16 && !!byId("rdTopic-my-day") && !!byId("rdTopic-my-future"));
+    clickNode(byId("rdTopic-my-day"), "내 하루 주제");
+    check("v33 스튜디오 열림 — 4단계·템플릿 5·꼬리 질문 3", PR.debug().view === "studio" && PR.debug().topicId === "my-day" && byClass("rd-step").length === 4 && byClass("rd-template").length === 5 && byClass("rd-follow").length === 3 && !!byId("rdKeywords") && !!byId("rdDraft") && store.realdeal33.get().activeTopic === "my-day");
+    clickNode(byId("rdBuild"), "빈 키워드로 초안 시도");
+    check("v33 빈 키워드 → 안내만", txt(byId("rdBuildMsg")).indexOf("키워드") >= 0 && String(byId("rdDraft").value) === "");
+    clickNode(byId("rdExampleFill"), "예시 키워드로 채우기");
+    check("v33 예시 키워드 5개 채움", String(byId("rdKeywords").value).indexOf("6시 기상") >= 0 && store.realdeal33.get().stories["my-day"].keywords === "6시 기상, 커피 한 잔, 회사 업무, 저녁 산책, 가족과 저녁");
+    clickNode(byId("rdBuild"), "초안 만들기 (5개 키워드)");
+    var d5 = store.realdeal33.get().stories["my-day"].draft.split("\n");
+    check("v33 초안 빌더 — 5키워드 → 5문장 · 템플릿 반영", d5.length === 5 && d5[0] === "My day usually starts with 6시 기상." && d5[4] === "My favorite moment of the day is 가족과 저녁." && txt(byId("rdBuildMsg")).indexOf("5문장") >= 0 && String(byId("rdDraft").value).indexOf("My day usually starts with") >= 0 && txt(byId("rdDraftCount")).indexOf("5문장") >= 0);
+    setInput("rdKeywords", "6시 기상, 커피 한 잔, 회사 업무");
+    clickNode(byId("rdBuild"), "3키워드로 초안 만들기");
+    var d3 = store.realdeal33.get().stories["my-day"].draft.split("\n");
+    check("v33 초안 빌더 — 3키워드 → 3문장", d3.length === 3 && d3[2] === "Most of my daytime goes to 회사 업무." && txt(byId("rdDraftCount")).indexOf("3문장") >= 0 && byId("rdStep-1").className.indexOf("is-on") >= 0);
+    clickNode(byId("rdSampleBtn"), "예시 답안 보기");
+    check("v33 예시 답안 토글", !!byId("rdSample") && txt(byId("rdSample")).indexOf("6 a.m. alarm") >= 0);
+    clickNode(byId("rdSampleBtn"), "예시 답안 숨기기");
+    check("v33 예시 답안 숨김", !byId("rdSample"));
+
+    // --- 8) 1분 독백 타이머 · 따라 말하기 · 꼬리 질문 ---
+    var xpBeforeTimer = store.get().xp;
+    clickNode(byId("rdTimerStart"), "1분 타이머 시작");
+    check("v33 1분 타이머 시작 — 60초", PR.debug().timer.running === true && PR.debug().timer.remaining === 60 && txt(byId("rdTimer")) === "01:00");
+    PR.advanceTimer(20);
+    check("v33 타이머 진행 — 40초 · 남은 시간 안내", PR.debug().timer.remaining === 40 && txt(byId("rdTimer")) === "00:40" && txt(byId("rdTimerMsg")).indexOf("40초") >= 0);
+    PR.advanceTimer(40);
+    check("v33 1분 독백 완료 — 기록·+10XP·단계 완료", PR.debug().timer.finished === true && store.realdeal33.get().stories["my-day"].monoDone === true && store.realdeal33.get().stories["my-day"].monoSeconds === 60 && store.get().xp === xpBeforeTimer + 10 && !!byId("rdMonoDone") && byId("rdStep-2").className.indexOf("is-on") >= 0, JSON.stringify(PR.debug().timer));
+    clickNode(byId("rdShadow-0"), "따라 말하기 1");
+    clickNode(byId("rdShadow-1"), "따라 말하기 2");
+    check("v33 따라 말하기 2/3 — 아직 단계 전", txt(byId("rdShadowCount")) === "따라 말하기 2 / 3" && byId("rdShadow-0").getAttribute("aria-pressed") === "true" && byId("rdStep-3").className.indexOf("is-on") < 0 && store.realdeal33.get().stories["my-day"].shadow["1"] === true);
+    clickNode(byId("rdShadow-2"), "따라 말하기 3");
+    check("v33 따라 말하기 3/3 — 단계 완료", txt(byId("rdShadowCount")) === "따라 말하기 3 / 3" && byId("rdStep-3").className.indexOf("is-on") >= 0);
+    clickNode(byId("rdShadow-1"), "따라 말하기 2 해제");
+    check("v33 따라 말하기 해제 — 2/3", txt(byId("rdShadowCount")) === "따라 말하기 2 / 3" && byId("rdStep-3").className.indexOf("is-on") < 0);
+    clickNode(byId("rdShadow-1"), "따라 말하기 2 다시 체크");
+    setInput("rdAns-0", "I feel most energetic in the morning.");
+    setInput("rdAns-1", "I want more time in the evening.");
+    check("v33 꼬리 질문 답변 2/3 — 자동 저장", txt(byId("rdAnsCount")) === "꼬리 질문 답변 2 / 3" && store.realdeal33.get().stories["my-day"].answers["0"].indexOf("energetic") >= 0 && byId("rdStep-4").className.indexOf("is-on") < 0);
+    setInput("rdAns-2", "On weekends I sleep a little longer.");
+    check("v33 꼬리 질문 3/3 — 4단계 모두 완료", txt(byId("rdAnsCount")) === "꼬리 질문 답변 3 / 3" && byId("rdStep-4").className.indexOf("is-on") >= 0 && byClass("rd-step").filter(function (n) { return n.className.indexOf("is-on") >= 0; }).length === 4 && txt(byId("rdStatus")).indexOf("꼬리 답변 3/3") >= 0);
+
+    // --- 9) 내 스토리 저장 · 보관함 ---
+    var xpBeforeSave = store.get().xp;
+    clickNode(byId("rdSaveStory"), "내 스토리 저장");
+    check("v33 내 스토리 저장 — savedAt·+10XP·메시지", store.realdeal33.get().stories["my-day"].savedAt === dt.dateKey() && store.get().xp === xpBeforeSave + 10 && txt(byId("rdSaveMsg")).indexOf("내 스토리에 저장") >= 0);
+    clickNode(byId("rdStudioStories"), "내 스토리 보관함");
+    check("v33 내 스토리 보관함 — 1편", PR.debug().view === "stories" && byClass("rd-story-card").length === 1 && !!byId("rdStory-my-day") && txt(byId("rdStoriesCount")) === "1편 저장됨" && txt(byId("rdStory-my-day")).indexOf("따라 말하기 3/3") >= 0);
+    clickNode(byId("rdStoriesBack"), "허브로");
+    check("v33 허브 통계 갱신 — 내 스토리 1/16", txt(byId("rdHeroStories")) === "내 스토리 1 / 16 주제");
+    clickNode(byId("rdOpenStories"), "보관함 다시 열기");
+    clickNode(byId("rdStoryDel-my-day"), "스토리 삭제");
+    check("v33 스토리 삭제 — 빈 보관함", store.realdeal33.get().stories["my-day"] === undefined && !!byId("rdStoriesEmpty") && txt(byId("rdStoriesCount")) === "0편 저장됨");
+    clickNode(byId("rdStoriesBack"), "허브로");
+
+    // --- 10) 12개월 로드맵 ---
+    clickNode(byId("rdOpenRoadmap"), "로드맵 열기");
+    check("v33 로드맵 — 3단계·44주·복습 마커 11개", PR.debug().view === "roadmap" && byClass("rd-stage").length === 3 && byClass("rd-week").length === 44 && byClass("rd-review-mark").length === 11 && txt(byId("rdRoadPct")) === "0%" && txt(byId("rdRoadCount")).indexOf("0 / 44주") >= 0 && txt(byId("rdStageMeta-z1")).indexOf("3개월") >= 0 && txt(byId("rdStageMeta-z1")).indexOf("50강") >= 0 && txt(byId("rdStageMeta-s2")).indexOf("80강") >= 0);
+    check("v33 로드맵 단계 이름 — ZERO TO ONE · SPEAKING 1.0 · SPEAKING 2.0", txt(byId("rdStage-z1")).indexOf("ZERO TO ONE") >= 0 && txt(byId("rdStage-s1")).indexOf("SPEAKING 1.0") >= 0 && txt(byId("rdStage-s2")).indexOf("SPEAKING 2.0") >= 0 && byId("rdWeek-z1-1").className.indexOf("is-next") >= 0);
+    clickNode(byId("rdWeek-z1-1"), "Z1 1주차 체크");
+    check("v33 주차 체크 — 2%·1/44주·4/210강·저장", store.realdeal33.get().roadmap.z1["1"] === dt.dateKey() && txt(byId("rdRoadPct")) === "2%" && txt(byId("rdRoadCount")).indexOf("1 / 44주") >= 0 && txt(byId("rdRoadCount")).indexOf("4 / 210강") >= 0 && txt(byId("rdStageCount-z1")) === "1 / 12주" && byId("rdWeek-z1-1").className.indexOf("is-done") >= 0 && byId("rdWeek-z1-2").className.indexOf("is-next") >= 0);
+    clickNode(byId("rdWeek-z1-4"), "Z1 4주차(복습) 체크");
+    check("v33 복습 주차 체크 — 5%·2/12주·8강", txt(byId("rdRoadPct")) === "5%" && txt(byId("rdStageCount-z1")) === "2 / 12주" && txt(byId("rdStagePct-z1")) === "17%" && txt(byId("rdRoadCount")).indexOf("8 / 210강") >= 0 && txt(byId("rdStageLessons-z1")).indexOf("8 / 50강") >= 0 && byId("rdWeek-z1-4").className.indexOf("is-review") >= 0 && byId("rdWeek-z1-4").className.indexOf("is-done") >= 0);
+    check("v33 로드맵 통계 — 2주·8강", PR.stats().roadDone === 2 && PR.stats().lessonsDone === 8 && PR.stats().roadTotal === 44 && PR.stats().roadPct === 5);
+    clickNode(byId("rdStageReset-z1"), "Z1 단계 초기화");
+    check("v33 단계 초기화 — 0주", txt(byId("rdRoadPct")) === "0%" && Object.keys(store.realdeal33.get().roadmap.z1).length === 0);
+    clickNode(byId("rdWeek-s1-1"), "S1 1주차 체크");
+    clickNode(byId("rdWeek-s2-16"), "S2 16주차 체크");
+    check("v33 S1·S2 주차 체크 — 5%·10/210강", txt(byId("rdRoadPct")) === "5%" && txt(byId("rdRoadCount")).indexOf("10 / 210강") >= 0 && txt(byId("rdStageCount-s1")) === "1 / 16주" && txt(byId("rdStageCount-s2")) === "1 / 16주");
+
+    // --- 11) A4 나의 학습 로드맵 인쇄 ---
+    clickNode(byId("rdRoadPrint"), "A4 로드맵 인쇄");
+    check("v33 A4 로드맵 인쇄 뷰 — 3단계·44주·요약·완료 표시", ui.view === "realdeal33Print" && document.body.getAttribute("data-screen") === "realdeal33Print" && !!byId("rdPaper") && byClass("rd-p-stage").length === 3 && byClass("rd-p-week").length === 44 && txt(byId("rdPaperTitle")).indexOf("12개월 학습 로드맵") >= 0 && txt(byId("rdPaperSummary")).indexOf("5%") >= 0 && !!byId("rdPWeek-s2-16") && byId("rdPWeek-s2-16").className.indexOf("is-done") >= 0 && byClass("rd-p-week").filter(function (n) { return n.className.indexOf("is-review") >= 0; }).length === 11 && !!byId("rdPrintDo") && !!byId("rdPrintBack"));
+    clickNode(byId("rdPrintBack"), "로드맵으로 복귀");
+    check("v33 인쇄 뷰 → 로드맵 복귀", ui.view === "realdeal33" && PR.debug().view === "roadmap");
+
+    // --- 12) A4 편성표 인쇄 ---
+    g.KingApp.openSchedule33();
+    SC.openTrack("elem-beginner");
+    clickNode(byId("ssPrintBtn"), "A4 편성표 인쇄");
+    check("v33 A4 편성표 인쇄 뷰 — 7일·26블록·트랙 선택", ui.view === "schedule33Print" && document.body.getAttribute("data-screen") === "schedule33Print" && !!byId("ssPaper") && byClass("ss-p-day").length === 7 && byClass("ss-p-block").length === 26 && txt(byId("ssPaperTitle")).indexOf("초등 · 초급") >= 0 && txt(byId("ssPaperGoal")).indexOf("합성 파닉스") >= 0 && !!byId("ssPrintTrack") && !!byId("ssPrintDo") && !!byId("ssPrintBack"));
+    var sel = byId("ssPrintTrack"); sel.value = "adult-advanced"; sel.dispatch("change", { target: sel });
+    check("v33 인쇄 트랙 전환 — 성인 고급 · 37블록", SC.debug().printTrack === "adult-advanced" && txt(byId("ssPaperTitle")).indexOf("성인 · 고급") >= 0 && byClass("ss-p-day").length === 7 && byClass("ss-p-block").length === 37);
+    clickNode(byId("ssPrintBack"), "편성표로 복귀");
+    check("v33 인쇄 뷰 → 편성표 복귀", ui.view === "schedule33" && SC.debug().view === "track" && SC.debug().trackId === "elem-beginner");
+
+    // --- 13) 깨진 저장값 정규화 ---
+    g.localStorage.setItem("kinglingo.state.v1", JSON.stringify({
+      realdeal33: {
+        stories: { "my-day": { keywords: 5, draft: "hi", shadow: { "0": true, "9": true, "x": true }, answers: { "0": "ok", "5": "no" }, monoDone: 1, monoSeconds: -3, savedAt: "bad" } },
+        roadmap: { z1: { "1": "2026-01-02", "99": "2026-01-02", "x": "y" }, s2: { "16": "bad" } }
+      },
+      schedule33: { checks: { "elem-beginner": [2, 2, 9, "x", -1], "": [1] }, lastTrack: 123 }
+    }));
+    store.load();
+    var nst = store.get();
+    check("v33 깨진 리얼딜 상태 정규화 — 스토리·로드맵", nst.realdeal33.stories["my-day"].draft === "hi" && nst.realdeal33.stories["my-day"].keywords === "" && Object.keys(nst.realdeal33.stories["my-day"].shadow).join(",") === "0" && Object.keys(nst.realdeal33.stories["my-day"].answers).join(",") === "0" && nst.realdeal33.stories["my-day"].savedAt === null && nst.realdeal33.stories["my-day"].monoSeconds === 0 && nst.realdeal33.roadmap.z1["1"] === "2026-01-02" && nst.realdeal33.roadmap.z1["99"] === undefined && nst.realdeal33.roadmap.s2["16"] === null, JSON.stringify(nst.realdeal33.stories["my-day"]));
+    check("v33 깨진 편성표 상태 정규화 — 체크 정렬·중복 제거·빈 키 제외", nst.schedule33.checks["elem-beginner"].join(",") === "2" && nst.schedule33.checks[""] === undefined && nst.schedule33.lastTrack === null, JSON.stringify(nst.schedule33.checks));
+    store.resetAll(); SC.reset(); PR.reset();
+    ui.view = "today"; g.KingApp.render();
+    check("v33 초기화 후 배너·카드 0으로", txt(byId("rdTodayBanner")).indexOf("내 스토리 0/16") >= 0 && txt(byId("rdTodayBanner")).indexOf("로드맵 0%") >= 0 && txt(byId("ssTodayCard")).indexOf("완료 0/84일") >= 0);
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -5403,6 +5629,7 @@
       classdayEntryChecks();
       v31Checks();
       v32Checks();
+      v33Checks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }
