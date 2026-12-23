@@ -159,6 +159,8 @@
     },
     baegot: null,
     grammar: null,
+    grammarFocus: null,
+    gmMri: null,
     tutor: null,
     tutorCfg: { tutorId: "jade", topicId: "today" },
     tutorCustom: { memo: "", sceneId: "", photo: "", photoName: "", err: "" },
@@ -691,6 +693,7 @@
     featureGrid.appendChild(featureTile("star", "🎨 April α 창의·파닉스", april32Sub(), "purple", openApril32));
     featureGrid.appendChild(featureTile("mic", "🗣 나를 말하는 영어 · 리얼딜", realdeal33Sub(), "blue", openRealDeal33));
     featureGrid.appendChild(featureTile("book", "🗓️ 통합 편성표", schedule33Sub(), "green", openSchedule33));
+    featureGrid.appendChild(featureTile("words", "📚 말해보카 어휘·리그", malhae34Sub(), "green", openMalhae34));
     featureGrid.appendChild(featureTile("book", "🏫 클래스데이 전과목 팩", classdaySub(), "blue", openClassdayPack));
     if (L() === "en") {
       featureGrid.appendChild(featureTile("pencil", "케쌤 5형식 영작", "완료 " + S.kessam.doneCount() + " / " + KS().items.length + "문장", "blue", openKessam));
@@ -8221,10 +8224,11 @@
    * 마이티쳐식 서술형 문법 교정
    * ------------------------------------------------------------ */
 
-  function openGrammar() {
+  function openGrammar(keepFocus) {
     Speech.stop();
     OutRec.stop();
     v20StopRecog();
+    if (keepFocus !== true) UI.grammarFocus = null;
     UI.view = "grammar";
     render();
   }
@@ -8235,11 +8239,24 @@
     return { done: done, total: GR().items.length, structures: S.grammar.structures() };
   }
 
+  /** v34: 취약 영역 집중 훈련 — 선택한 영역의 구조만 골라 보여 줍니다. */
+  function grammarFocusInfo() {
+    var ids = Array.isArray(UI.grammarFocus) ? UI.grammarFocus.filter(function (id) { return !!GR().domainById(id); }) : [];
+    if (!ids.length) return null;
+    var allow = {}, count = 0;
+    ids.forEach(function (id) {
+      GR().domainItems(id).forEach(function (it) { if (!allow[it.structure]) { allow[it.structure] = true; count += 1; } });
+    });
+    return { ids: ids, allow: allow, names: ids.map(function (id) { return GR().domainName(id); }), structures: count };
+  }
+
   function viewGrammar() {
     var wrap = el("div", { class: "view view-grammar" });
     var st = grammarStats();
     wrap.appendChild(backLink());
     wrap.appendChild(viewHead("✍️ 서술형 문법 교정", "함정 칩을 피해 문장을 조립하고, 틀린 이유를 1:1로 배우는 3단계 문법"));
+    wrap.appendChild(grammarTabBar("learn"));
+    var focus = grammarFocusInfo();
 
     var summary = el("section", { class: "card gm-summary", id: "gmSummary" });
     summary.appendChild(el("div", { class: "section-head section-head-tight" }, [
@@ -8269,8 +8286,21 @@
     }
     wrap.appendChild(summary);
 
+    if (focus) {
+      wrap.appendChild(el("section", { class: "card gm-focus", id: "gmFocusBanner" }, [
+        el("p", { class: "gm-focus-title", text: "🎯 취약 영역 집중 훈련: " + focus.names.join(" · ") }),
+        el("p", { class: "gm-focus-sub", text: "이 영역의 문장 " + focus.structures + "개 구조만 골라 보여 줘요. 모두 풀면 전체 목록으로 돌아가요." }),
+        el("button", {
+          class: "btn btn-ghost btn-small", type: "button", id: "gmFocusClear",
+          on: { click: function () { UI.grammarFocus = null; render(); } }
+        }, ["전체 문장 보기"])
+      ]));
+    }
+
     GR().stages.forEach(function (stage) {
-      var items = GR().itemsOf(stage.id);
+      var all = GR().itemsOf(stage.id);
+      var items = focus ? all.filter(function (it) { return !!focus.allow[it.structure]; }) : all;
+      if (!items.length) return;
       var done = items.filter(function (it) { return S.grammar.record(it.id).done; }).length;
       wrap.appendChild(el("div", { class: "section-head" }, [
         el("h2", { text: stage.emoji + " " + stage.name }),
@@ -8315,8 +8345,18 @@
     Speech.stop();
     OutRec.stop();
     v20StopRecog();
-    UI.grammar = { itemId: it.id, slots: new Array(it.answer.length).fill(null), chips: GR().chipsFor(it), result: null, stage: it.stage };
+    S.grammar.itemOpen(it.id);
+    UI.grammar = { itemId: it.id, slots: new Array(it.answer.length).fill(null), chips: GR().chipsFor(it), result: null, stage: it.stage, hintOpen: false };
     UI.view = "grammarItem";
+    render();
+  }
+
+  /** v34: 힌트 보기 — 볼 때마다 학습 습관 리포트의 '오답 힌트 사용 횟수'에 기록됩니다. */
+  function grammarHint() {
+    var g = UI.grammar;
+    if (!g || g.hintOpen) return;
+    g.hintOpen = true;
+    S.grammar.hintUse(g.itemId);
     render();
   }
 
@@ -8338,14 +8378,23 @@
     var wrap = el("div", { class: "view view-grammar-item" });
 
     wrap.appendChild(el("div", { class: "out-nav" }, [
-      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "gmBack", on: { click: openGrammar } }, ["← 문법"]),
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "gmBack", on: { click: function () { openGrammar(true); } } }, ["← 문법"]),
       el("span", { class: "out-nav-topic", text: it.emoji + " " + GR().structureName(it.structure) + " · " + (idx + 1) + " / " + list.length })
     ]));
 
     var card = el("section", { class: "card gm-card" });
     card.appendChild(el("p", { class: "gm-stage", text: (GR().stageById(it.stage) || {}).name || "" }));
     card.appendChild(el("p", { class: "gm-ko", text: it.ko }));
-    card.appendChild(el("p", { class: "gm-hint", text: "💡 " + it.hint }));
+    var itTags = GR().tagsOf(it);
+    if (itTags.length) card.appendChild(el("div", { class: "gm-tags" }, itTags.map(function (t) { return el("span", { class: "gm-tag", text: t }); })));
+    if (g.hintOpen) {
+      card.appendChild(el("p", { class: "gm-hint", id: "gmHint", text: "💡 " + it.hint }));
+    } else {
+      card.appendChild(el("button", {
+        class: "btn btn-ghost btn-small gm-hint-btn", type: "button", id: "gmHintBtn",
+        on: { click: grammarHint }
+      }, ["💡 힌트 보기"]));
+    }
 
     var slots = el("div", { class: "gm-slots" + (res && res.ok ? " is-ok" : res ? " is-bad" : "") });
     it.answer.forEach(function (expect, i) {
@@ -8503,6 +8552,399 @@
     toast((GR().stageById(it.stage) || {}).name + " 문장을 모두 풀었어요!");
     UI.view = "grammar";
     render();
+  }
+
+  /* ------------------------------------------------------------
+   * v34 마이티쳐 심화 — MRI급 서술형 레벨 진단 · 학습 습관 데이터 코칭
+   * ------------------------------------------------------------ */
+
+  function grammarTabBar(active) {
+    var tabs = [
+      { id: "learn", label: "📚 문장 학습", go: function () { openGrammar(true); } },
+      { id: "mri", label: "🩺 MRI급 서술형 진단", go: openGrammarMri },
+      { id: "habit", label: "📈 학습 습관 코칭", go: openGrammarHabit }
+    ];
+    var bar = el("div", { class: "gm-tabs", role: "tablist", "aria-label": "서술형 문법 메뉴" });
+    tabs.forEach(function (t) {
+      var on = active === t.id;
+      bar.appendChild(el("button", {
+        class: "gm-tab" + (on ? " is-active" : ""), type: "button", role: "tab", id: "gmTab-" + t.id,
+        "aria-selected": on ? "true" : "false",
+        on: { click: t.go }
+      }, [t.label]));
+    });
+    return bar;
+  }
+
+  function openGrammarMri() {
+    Speech.stop();
+    OutRec.stop();
+    v20StopRecog();
+    UI.gmMri = { step: "intro" };
+    UI.view = "grammarMri";
+    render();
+  }
+
+  function openGrammarHabit() {
+    Speech.stop();
+    OutRec.stop();
+    v20StopRecog();
+    UI.view = "grammarHabit";
+    render();
+  }
+
+  function openGrammarFocus(focusIds) {
+    UI.grammarFocus = Array.isArray(focusIds) && focusIds.length ? focusIds.slice() : null;
+    openGrammar(true);
+  }
+
+  /* ---------- MRI급 서술형 레벨 진단 ---------- */
+  function gmMriStart() {
+    var set = GR().mriItems();
+    UI.gmMri = { step: "quiz", idx: 0, set: set, answers: [], slots: null, chips: null, result: null, hintOpen: false, summary: null };
+    gmMriSetup();
+    render();
+  }
+  function gmMriEntry() {
+    var m = UI.gmMri;
+    if (!m || m.step !== "quiz") return null;
+    return m.set[m.idx] || null;
+  }
+  function gmMriSetup() {
+    var m = UI.gmMri;
+    var entry = m.set[m.idx];
+    if (!entry) return;
+    var it = entry.item;
+    m.slots = new Array(it.answer.length).fill(null);
+    m.chips = GR().chipsFor(it);
+    m.result = null;
+    m.hintOpen = false;
+    S.grammar.itemOpen(it.id);
+  }
+  function gmMriChipMap() {
+    var map = {};
+    ((UI.gmMri && UI.gmMri.chips) || []).forEach(function (c) { map[c.uid] = c; });
+    return map;
+  }
+  function gmMriPick(uid) {
+    var m = UI.gmMri;
+    if (!m || m.result) return;
+    if (m.slots.indexOf(uid) >= 0) return;
+    var hole = m.slots.indexOf(null);
+    if (hole < 0) { toast("자리가 다 찼어요. 빈 칸을 눌러 지우고 다시 놓아 보세요."); return; }
+    m.slots[hole] = uid;
+    m.result = null;
+    render();
+  }
+  function gmMriUnpickAt(index) {
+    var m = UI.gmMri;
+    if (!m || m.result) return;
+    if (index < 0 || index >= m.slots.length) return;
+    m.slots[index] = null;
+    render();
+  }
+  function gmMriReset() {
+    var m = UI.gmMri;
+    if (!m || m.result) return;
+    m.slots = new Array(m.slots.length).fill(null);
+    render();
+  }
+  function gmMriHint() {
+    var m = UI.gmMri;
+    if (!m || m.hintOpen) return;
+    m.hintOpen = true;
+    S.grammar.hintUse("mri");
+    render();
+  }
+  function gmMriCheck() {
+    var m = UI.gmMri;
+    var entry = gmMriEntry();
+    if (!m || !entry || m.result) return;
+    var it = entry.item;
+    var map = gmMriChipMap();
+    var picked = m.slots.map(function (uid) { return uid ? map[uid] : null; });
+    var res = GR().check(it, picked);
+    S.grammar.attempt(it.id, it.structure, res.ok, res.wrongChips.map(function (w) { return w.chip; }));
+    m.result = res;
+    m.answers.push({
+      id: it.id, domain: entry.domain, domainKo: entry.domainKo, ko: it.ko, ok: res.ok,
+      built: res.slots.map(function (s) { return s.text; }).filter(Boolean).join(" "),
+      model: it.model, reasons: (res.reasons || []).slice(0, 5)
+    });
+    if (res.ok) S.addXp(2);
+    beep(res.ok ? "correct" : "wrong");
+    render();
+  }
+  function gmMriNext() {
+    var m = UI.gmMri;
+    if (!m || m.step !== "quiz" || !m.result) return;
+    if (m.idx >= m.set.length - 1) {
+      var summary = GR().mriSummary(m.answers);
+      try { S.grammar.saveMri(summary); } catch (e) { /* noop */ }
+      m.summary = summary;
+      m.step = "result";
+      render();
+      return;
+    }
+    m.idx += 1;
+    gmMriSetup();
+    render();
+  }
+  function gmMriTrain() {
+    var m = UI.gmMri;
+    var weak = m && m.summary && m.summary.weak ? m.summary.weak.slice() : [];
+    if (!weak.length) {
+      weak = GR().mriDomains.map(function (d) { return d.id; }).filter(function (id) {
+        return GR().domainItems(id).some(function (it) { return !S.grammar.record(it.id).done; });
+      }).slice(0, 2);
+    }
+    if (!weak.length) weak = ["verb", "tense"];
+    toast("취약 영역 집중 훈련: " + weak.map(function (id) { return GR().domainName(id); }).join(" · "));
+    openGrammarFocus(weak);
+  }
+
+  function viewGrammarMri() {
+    var m = UI.gmMri || { step: "intro" };
+    var wrap = el("div", { class: "view view-grammar-mri" });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("🩺 MRI급 서술형 레벨 진단", "대표 함정 10문항으로 8개 영역(be동사·일반동사·시제·관사·전치사·수동태·관계사·가정법)의 취약도를 진단해요"));
+    wrap.appendChild(grammarTabBar("mri"));
+    if (m.step === "quiz") wrap.appendChild(gmMriQuizView(m));
+    else if (m.step === "result" && m.summary) wrap.appendChild(gmMriResultView(m.summary));
+    else wrap.appendChild(gmMriIntroView());
+    return wrap;
+  }
+
+  function gmMriIntroView() {
+    var last = S.grammar.mriLast ? S.grammar.mriLast() : null;
+    var card = el("section", { class: "card gm-mri-intro", id: "gmMriIntro" });
+    card.appendChild(el("div", { class: "section-head section-head-tight" }, [
+      el("h2", { text: "🩺 MRI급 서술형 진단이란?" }),
+      el("span", { class: "section-right", text: "10문항 · 8영역" })
+    ]));
+    card.appendChild(el("p", { class: "gm-mri-desc", text: "함정 칩이 섞인 대표 서술형 10문항을 풀면 정답과 대표 오답을 나란히 비교하고, 영역별 취약도를 막대와 점수로 보여 줘요. 취약 영역만 골라 바로 집중 훈련할 수 있어요." }));
+    var doms = el("div", { class: "gm-mri-domains" });
+    GR().mriDomains.forEach(function (d) {
+      var n = GR().domainItems(d.id).length;
+      doms.appendChild(el("span", { class: "gm-mri-dom-chip", text: d.emoji + " " + d.ko + " · " + n + "문장" }));
+    });
+    card.appendChild(doms);
+    if (last) {
+      card.appendChild(el("div", { class: "gm-mri-last", id: "gmMriLast" }, [
+        el("span", { text: "최근 진단 " }),
+        el("b", { text: last.correct + " / " + last.total + " · " + last.score + "점 · " + last.levelKo })
+      ]));
+    }
+    card.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "gmMriStart", on: { click: gmMriStart } }, [last ? "MRI급 서술형 다시 진단하기" : "MRI급 서술형 진단 시작"]));
+    card.appendChild(el("p", { class: "footnote", text: "진단 결과는 저장되고, 문항마다 정답과 대표 오답, 1:1 한국어 이유를 함께 보여 줘요." }));
+    return card;
+  }
+
+  function gmMriQuizView(m) {
+    var entry = gmMriEntry();
+    if (!entry) return el("section", { class: "card" }, [el("p", { text: "진단 문항을 준비 중이에요." })]);
+    var it = entry.item;
+    var res = m.result;
+    var map = gmMriChipMap();
+    var card = el("section", { class: "card gm-card gm-mri-card" });
+    card.appendChild(el("div", { class: "out-nav" }, [
+      el("button", { class: "btn btn-ghost btn-small", type: "button", id: "gmMriBack", on: { click: openGrammarMri } }, ["← 진단 안내"]),
+      el("span", { class: "out-nav-topic", id: "gmMriCount", text: "진단 " + (m.idx + 1) + " / " + m.set.length + " · " + entry.domainKo })
+    ]));
+    card.appendChild(el("div", { class: "gm-mri-prog" }, [el("i", { style: "width:" + Math.round(m.idx / m.set.length * 100) + "%" })]));
+    card.appendChild(el("p", { class: "gm-stage", text: "영역: " + entry.domainKo + " · " + ((GR().stageById(it.stage) || {}).name || "") }));
+    card.appendChild(el("p", { class: "gm-ko", id: "gmMriKo", text: it.ko }));
+    var tags = GR().tagsOf(it);
+    if (tags.length) card.appendChild(el("div", { class: "gm-tags" }, tags.map(function (t) { return el("span", { class: "gm-tag", text: t }); })));
+    if (m.hintOpen) card.appendChild(el("p", { class: "gm-hint", id: "gmMriHintText", text: "💡 " + it.hint }));
+    else card.appendChild(el("button", { class: "btn btn-ghost btn-small gm-hint-btn", type: "button", id: "gmMriHintBtn", on: { click: gmMriHint } }, ["💡 힌트 보기"]));
+
+    var slots = el("div", { class: "gm-slots" + (res && res.ok ? " is-ok" : res ? " is-bad" : "") });
+    it.answer.forEach(function (expect, i) {
+      var uid = m.slots[i];
+      var chip = uid ? map[uid] : null;
+      var cls = grammarSlotClass(chip, expect, res, i);
+      var slot = el("button", {
+        class: cls, type: "button", id: "gmMriSlot-" + i,
+        disabled: !!res,
+        on: { click: function () { if (chip && !res) gmMriUnpickAt(i); } }
+      }, [el("span", { class: "gm-slot-text", lang: "en", text: chip ? chip.text : "＿＿" })]);
+      slots.appendChild(el("div", { class: "gm-slot-wrap" }, [
+        slot,
+        res && !res.ok && !(res.slots[i] && res.slots[i].ok) ? el("span", { class: "gm-slot-fix", text: "→ " + expect }) : null
+      ]));
+    });
+    card.appendChild(slots);
+    if (res && !res.ok) card.appendChild(el("p", { class: "gm-slot-note", text: "빨간 칸은 이번 진단에서 틀린 자리예요. 아래에 정답과 대표 오답 비교가 나와요." }));
+
+    if (!res) {
+      var tray = el("div", { class: "gm-chips" });
+      (m.chips || []).forEach(function (c) {
+        if (m.slots.indexOf(c.uid) >= 0) return;
+        tray.appendChild(el("button", {
+          class: "gm-chip gm-mri-chip", type: "button", dataset: { uid: c.uid },
+          on: { click: function () { gmMriPick(c.uid); } }
+        }, [el("span", { lang: "en", text: c.text })]));
+      });
+      if (!tray.children.length) tray.appendChild(el("p", { class: "gm-empty", text: "칩을 모두 놓았어요. 확인을 눌러 채점해 보세요." }));
+      card.appendChild(tray);
+      var acts = el("div", { class: "gm-actions" });
+      acts.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "gmMriCheck", on: { click: gmMriCheck } }, ["확인"]));
+      acts.appendChild(el("button", { class: "btn btn-ghost btn-small", type: "button", id: "gmMriReset", on: { click: gmMriReset } }, ["다시 놓기"]));
+      card.appendChild(acts);
+    }
+
+    if (res) {
+      var fb = el("div", { class: "gm-fb gm-mri-fb " + (res.ok ? "is-ok" : "is-bad"), id: "gmMriFb" });
+      fb.appendChild(el("p", { class: "gm-fb-head", text: res.ok ? "정답이에요! 🎉" : "대표 오답과 비교해 보세요." }));
+      var cmp = el("div", { class: "gm-mri-compare" });
+      var mine = res.slots.map(function (s) { return s.text; }).filter(Boolean).join(" ");
+      cmp.appendChild(el("p", { class: "gm-mri-mine", id: "gmMriMine" }, [el("b", { text: "내 답  " }), el("span", { lang: "en", text: mine || "(비어 있음)" })]));
+      cmp.appendChild(el("p", { class: "gm-mri-model", id: "gmMriModel" }, [el("b", { text: "정답  " }), el("span", { lang: "en", text: it.model })]));
+      fb.appendChild(cmp);
+      if (!res.ok) {
+        var listNode = el("ul", { class: "gm-reasons" });
+        (res.reasons || []).forEach(function (r) { listNode.appendChild(el("li", { class: "gm-reason", text: r })); });
+        if (!(res.reasons || []).length) listNode.appendChild(el("li", { class: "gm-reason", text: "어순을 다시 확인해 보세요." }));
+        fb.appendChild(listNode);
+      }
+      fb.appendChild(el("p", { class: "gm-fb-rule", text: "규칙: " + it.rule }));
+      card.appendChild(fb);
+      card.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "gmMriNext", on: { click: gmMriNext } }, [m.idx >= m.set.length - 1 ? "진단 결과 보기 →" : "다음 진단 문항 →"]));
+    }
+    return card;
+  }
+
+  function gmMriResultView(sum) {
+    var card = el("section", { class: "card gm-mri-result", id: "gmMriResult" });
+    card.appendChild(el("div", { class: "section-head section-head-tight" }, [
+      el("h2", { text: "🩺 MRI급 서술형 진단 결과" }),
+      el("span", { class: "section-right", text: "8영역 취약도" })
+    ]));
+    card.appendChild(el("div", { class: "gm-mri-score-row" }, [
+      el("div", { class: "gm-mri-score" }, [
+        el("span", { text: "진단 점수" }),
+        el("strong", { id: "gmMriScore", text: sum.correct + " / " + sum.total + " · " + sum.score + "점" })
+      ]),
+      el("div", { class: "gm-mri-level" }, [
+        el("span", { text: "진단 레벨" }),
+        el("strong", { id: "gmMriLevel", text: sum.levelKo })
+      ])
+    ]));
+    card.appendChild(el("p", { class: "gm-mri-desc", id: "gmMriLevelDesc", text: sum.levelDesc }));
+    card.appendChild(el("h3", { class: "gm-mri-sub", text: "영역별 취약도 막대" }));
+    var doms = el("div", { class: "gm-mri-domains-list", id: "gmMriDomains" });
+    sum.domains.forEach(function (d) {
+      if (d.total === 0) return;
+      var acc = d.accuracy;
+      doms.appendChild(el("div", { class: "gm-mri-domain" + (acc < 100 ? " is-weak" : " is-strong"), dataset: { domain: d.id } }, [
+        el("span", { class: "gm-mri-dom-name", text: d.emoji + " " + d.ko }),
+        el("div", { class: "gm-mri-dom-bar" }, [el("i", { style: "width:" + acc + "%" })]),
+        el("span", { class: "gm-mri-dom-score", text: d.correct + "/" + d.total + " · " + acc + "%" })
+      ]));
+    });
+    card.appendChild(doms);
+    var weakNames = sum.weak.map(function (id) { return GR().domainName(id); });
+    card.appendChild(el("p", { class: "gm-mri-weak", id: "gmMriWeak", text: weakNames.length ? "취약 영역: " + weakNames.join(" · ") : "약한 영역이 없어요. 모든 영역 만점!" }));
+    var acts = el("div", { class: "gm-actions" });
+    acts.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "gmMriTrain", on: { click: gmMriTrain } }, ["🎯 취약 영역 집중 훈련 →"]));
+    acts.appendChild(el("button", { class: "btn btn-ghost btn-small", type: "button", id: "gmMriRetry", on: { click: gmMriStart } }, ["다시 진단"]));
+    card.appendChild(acts);
+
+    var wrongs = (UI.gmMri.answers || []).filter(function (a) { return !a.ok; });
+    if (wrongs.length) {
+      card.appendChild(el("h3", { class: "gm-mri-sub", text: "틀린 문항 — 정답 vs 대표 오답 비교" }));
+      var list = el("div", { class: "gm-mri-compares", id: "gmMriCompares" });
+      wrongs.forEach(function (a) {
+        list.appendChild(el("div", { class: "gm-mri-compare-row" }, [
+          el("span", { class: "gm-mri-cmp-tag", text: a.domainKo }),
+          el("p", { class: "gm-mri-cmp-ko", text: a.ko }),
+          el("p", { class: "gm-mri-cmp-mine", text: "내 답: " + (a.built || "(비어 있음)") }),
+          el("p", { class: "gm-mri-cmp-model", text: "정답: " + a.model })
+        ]));
+      });
+      card.appendChild(list);
+    }
+    card.appendChild(el("p", { class: "footnote", text: "진단 결과는 저장됐어요. '취약 영역 집중 훈련'을 누르면 약한 영역의 문장만 골라 학습 목록이 열려요." }));
+    return card;
+  }
+
+  /* ---------- 학습 습관 데이터 코칭 리포트 ---------- */
+  function fmtSecText(sec) {
+    var s = Math.max(0, Number(sec) || 0);
+    if (s < 60) return (Math.round(s * 10) / 10) + "초";
+    var m = Math.floor(s / 60), r = Math.round(s % 60);
+    return m + "분 " + r + "초";
+  }
+  function viewGrammarHabit() {
+    var rep = S.grammar.habitReport();
+    var t = rep.today, tot = rep.totals;
+    var wrap = el("div", { class: "view view-grammar-habit" });
+    wrap.appendChild(backLink());
+    wrap.appendChild(viewHead("📈 학습 습관 데이터 코칭 리포트", "정답률·누적 학습 시간·힌트 사용·풀이/휴식 간격·오늘 세트 완주를 기록해 권장 학습 목표와 비교해요"));
+    wrap.appendChild(grammarTabBar("habit"));
+
+    var today = el("section", { class: "card gm-habit-today", id: "gmHabitToday" });
+    today.appendChild(el("div", { class: "section-head section-head-tight" }, [
+      el("h2", { text: "오늘의 기록" }),
+      el("span", { class: "section-right", id: "gmHabitSetState", text: t.setDone ? "세트 완주 ✓" : (t.setStarted ? "세트 진행 중" : "세트 시작 전") })
+    ]));
+    var grid = el("div", { class: "gm-habit-grid" });
+    grid.appendChild(el("div", { class: "gm-habit-stat" }, [el("span", { text: "오늘 학습 시간" }), el("b", { id: "gmHabitMin", text: t.minutes + "분" })]));
+    grid.appendChild(el("div", { class: "gm-habit-stat" }, [el("span", { text: "정답률" }), el("b", { id: "gmHabitAcc", text: t.accuracy == null ? "—" : t.accuracy + "%" })]));
+    grid.appendChild(el("div", { class: "gm-habit-stat" }, [el("span", { text: "시도 / 정답" }), el("b", { id: "gmHabitAttempts", text: t.attempts + " / " + t.correct })]));
+    grid.appendChild(el("div", { class: "gm-habit-stat" }, [el("span", { text: "오답 힌트 사용" }), el("b", { id: "gmHabitHints", text: t.hints + "회" })]));
+    today.appendChild(grid);
+    today.appendChild(el("div", { class: "gm-habit-set" }, [
+      el("div", { class: "gm-habit-set-head" }, [
+        el("span", { text: "오늘 시작한 " + t.setSize + "문항 세트" }),
+        el("b", { id: "gmHabitSet", text: t.setDone ? "완주!" : t.itemsDone + " / " + t.setSize + " 문항" })
+      ]),
+      el("div", { class: "gm-habit-set-bar" }, [el("i", { id: "gmHabitSetFill", style: "width:" + t.setPct + "%" })])
+    ]));
+    wrap.appendChild(today);
+
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "🎯 권장 학습 목표 대비 코칭" }),
+      el("span", { class: "section-right", text: "기준 가이드" })
+    ]));
+    var badges = el("div", { class: "gm-habit-badges", id: "gmHabitBadges" });
+    rep.badges.forEach(function (b) {
+      badges.appendChild(el("div", { class: "gm-habit-badge is-" + b.status, id: "gmHabitBadge-" + b.id }, [
+        el("div", { class: "gm-habit-badge-top" }, [
+          el("span", { class: "gm-habit-badge-label", text: b.label }),
+          el("span", { class: "gm-habit-badge-state", text: b.status === "good" ? "목표 달성 ✓" : b.status === "warn" ? "보완 필요" : "기록 전" })
+        ]),
+        el("div", { class: "gm-habit-badge-mid" }, [
+          el("strong", { class: "gm-habit-badge-value", text: b.value }),
+          el("span", { class: "gm-habit-badge-target", text: b.target })
+        ]),
+        el("p", { class: "gm-habit-badge-msg", id: "gmCoach-" + b.id, text: b.msg })
+      ]));
+    });
+    wrap.appendChild(badges);
+
+    wrap.appendChild(el("div", { class: "section-head" }, [
+      el("h2", { text: "누적 데이터" }),
+      el("span", { class: "section-right", text: "전체 기간" })
+    ]));
+    var totals = el("section", { class: "card gm-habit-totals", id: "gmHabitTotals" });
+    var rows = [
+      ["누적 학습 시간", tot.minutes + "분"],
+      ["누적 시도 / 정답", tot.attempts + " / " + tot.correct + (tot.accuracy == null ? "" : " · " + tot.accuracy + "%")],
+      ["문항당 힌트 사용", tot.attempts ? tot.hintPerItem + "회" : tot.hints + "회"],
+      ["평균 풀이 시간", tot.avgSolveSec == null ? "—" : fmtSecText(tot.avgSolveSec)],
+      ["문항 간 평균 간격", tot.avgGapSec == null ? "—" : fmtSecText(tot.avgGapSec)]
+    ];
+    rows.forEach(function (r) {
+      totals.appendChild(el("div", { class: "gm-habit-total-row" }, [
+        el("span", { text: r[0] }), el("b", { text: r[1] })
+      ]));
+    });
+    wrap.appendChild(totals);
+    wrap.appendChild(el("p", { class: "gm-honest", id: "gmHabitHonest", text: "※ 모든 비교 기준은 이 앱이 정한 '권장 학습 목표(기준 가이드)'예요. 다른 사람의 통계와 비교하지 않아요." }));
+    wrap.appendChild(el("button", { class: "btn btn-primary btn-wide", type: "button", id: "gmHabitGo", on: { click: function () { openGrammar(true); } } }, ["✍️ 문장 학습으로 돌아가기"]));
+    return wrap;
   }
 
   /* ------------------------------------------------------------
@@ -14584,6 +15026,54 @@
     return wrap;
   }
 
+  /* ---------- v34: 말해보카 어휘·리그 팩 (어휘력 측정·빈칸 퀴즈·카드 배열 문법·주간 리그) ---------- */
+  function malhae34Stats() {
+    var out = { level: 8, cefr: "A2", weekXp: 0, tier: "브론즈", tierEmoji: "🥉", charName: "알", charEmoji: "🥚", vocabDone: false, wordAsked: 0 };
+    try {
+      if (global.KingMalhae34 && global.KingMalhae34.stats) {
+        var st = global.KingMalhae34.stats();
+        out.level = st.level; out.cefr = st.cefr; out.weekXp = st.weekXp; out.tier = st.tier; out.tierEmoji = st.tierEmoji;
+        out.charName = st.charName; out.charEmoji = st.charEmoji; out.vocabDone = st.vocabDone; out.wordAsked = st.wordAsked;
+      }
+    } catch (e) { /* noop */ }
+    return out;
+  }
+
+  function malhae34Sub() {
+    var st = malhae34Stats();
+    return "Lv." + st.level + " " + st.cefr + " · 이번 주 " + st.weekXp + " XP · " + st.tierEmoji + " " + st.tier + " · " + st.charEmoji + " " + st.charName;
+  }
+
+  function openMalhae34() {
+    Speech.stop();
+    VoiceRec.stop();
+    v20StopRecog();
+    if (global.KingMalhae34) global.KingMalhae34.openHub();
+    UI.view = "malhae34";
+    render();
+  }
+
+  function malhaeDeps() {
+    return {
+      speak: function (text, loc, rate) { return Speech.speak(text, loc || "en-US", rate); },
+      stopSpeak: function () { Speech.stop(); },
+      toast: toast,
+      beep: beep,
+      confetti: confetti,
+      addXp: function (n) { S.addXp(n); },
+      openGrammar: function () { openGrammar(); },
+      goHome: function () { UI.view = "today"; render(); },
+      renderApp: render
+    };
+  }
+
+  function viewMalhae34() {
+    var wrap = el("div", { class: "view view-malhae34" });
+    var M = global.KingMalhae34;
+    if (M && M.mount) M.mount(wrap, malhaeDeps());
+    return wrap;
+  }
+
   /* ---------- 🏫 클래스데이 전과목 팩 진입 (킹아카데미 /academy/#classday) ---------- */
   function classdayPackStats() {
     try {
@@ -15976,6 +16466,9 @@
     else if (UI.view === "realdeal33Print") node = viewRealDeal33Print();
     else if (UI.view === "schedule33") node = viewSchedule33();
     else if (UI.view === "schedule33Print") node = viewSchedule33Print();
+    else if (UI.view === "malhae34") node = viewMalhae34();
+    else if (UI.view === "grammarMri") node = viewGrammarMri();
+    else if (UI.view === "grammarHabit") node = viewGrammarHabit();
     if (node) roots.main.appendChild(node);
     renderTab();
     roots.main.scrollTop = 0;
@@ -16024,6 +16517,9 @@
       if (hash === "april32") UI.view = "april32";
       if (hash === "realdeal33") UI.view = "realdeal33";
       if (hash === "schedule33") UI.view = "schedule33";
+      if (hash === "malhae34") UI.view = "malhae34";
+      if (hash === "grammarMri") UI.view = "grammarMri";
+      if (hash === "grammarHabit") UI.view = "grammarHabit";
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
     } catch (e) { /* 해시가 없어도 괜찮아요 */ }
     if (global.addEventListener) {
@@ -16234,6 +16730,12 @@
     realdeal33Stats: realdeal33Stats,
     openSchedule33: openSchedule33,
     schedule33Stats: schedule33Stats,
+    openMalhae34: openMalhae34,
+    malhae34Stats: malhae34Stats,
+    openGrammar: openGrammar,
+    openGrammarMri: openGrammarMri,
+    openGrammarHabit: openGrammarHabit,
+    openGrammarFocus: openGrammarFocus,
     openClassdayPack: openClassdayPack,
     classdayPackStats: classdayPackStats,
     skToggleSilent: skToggleSilent,

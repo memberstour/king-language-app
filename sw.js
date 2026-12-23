@@ -1,7 +1,7 @@
 /* 킹링고 서비스 워커 — 앱 껍데기를 캐시해 오프라인에서도 실행
  * GitHub Pages의 /저장소이름/ 하위 경로에서도 동작하도록 모두 상대 경로를 씁니다.
  */
-var CACHE_NAME = "kinglingo-v33";
+var CACHE_NAME = "kinglingo-v34";
 var ASSETS = [
   "./",
   "./index.html",
@@ -36,6 +36,7 @@ var ASSETS = [
   "./js/april32.js",
   "./js/realdeal33.js",
   "./js/schedule33.js",
+  "./js/malhae34.js",
   "./js/store.js",
   "./js/sheet.js",
   "./js/bank.js",

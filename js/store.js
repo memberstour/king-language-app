@@ -37,7 +37,7 @@
       bible: { verses: {}, stones: 0 },
       biz: {},
       baegot: { scenes: {} },
-      grammar: { items: {}, structures: {} },
+      grammar: { items: {}, structures: {}, mri: { last: null, history: [] }, habit: { totalMs: 0, solveMs: 0, solveCount: 0, gapMs: 0, gapCount: 0, hints: 0, attempts: 0, correct: 0, lastItemStartAt: null, lastItemEndAt: null, daily: {}, lastAt: null } },
       tutor: { turns: 0, sessions: 0, log: [], tutors: {}, prefs: { tone: "balanced", ko: true } },
       kessam: { items: {}, pairs: {} },
       two: { last: null, notes: 0 },
@@ -148,6 +148,13 @@
         lastTrack: null,
         lastAt: null
       },
+      malhae34: {
+        level: 8,
+        vocabTest: null,
+        vocabHistory: [],
+        cloze: { asked: 0, right: 0, lastAt: null },
+        wordquiz: { asked: 0, right: 0, runs: 0, tags: {}, lastAt: null }
+      },
       createdAt: C.dateKey()
     };
   }
@@ -217,6 +224,7 @@
     st.april32 = normalizeApril32(st.april32);
     st.realdeal33 = normalizeRealdeal33(st.realdeal33);
     st.schedule33 = normalizeSchedule33(st.schedule33);
+    st.malhae34 = normalizeMalhae34(st.malhae34);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -1742,8 +1750,80 @@
   }
 
   /* ---------- 서술형 문법 (함정 칩 · 구조별 진단) ---------- */
+  function normalizeGrammarMriResult(raw) {
+    if (!isObj(raw)) return null;
+    var domains = {};
+    function put(k, d) {
+      if (!isObj(d) || !str(k)) return;
+      var acc = Number(d.accuracy);
+      var hasAcc = d.accuracy !== null && d.accuracy !== undefined && isFinite(acc);
+      domains[str(k).slice(0, 20)] = {
+        correct: Math.max(0, Math.floor(Number(d.correct) || 0)),
+        total: Math.max(0, Math.floor(Number(d.total) || 0)),
+        accuracy: hasAcc ? C.clamp(Math.round(acc), 0, 100) : null
+      };
+    }
+    if (Array.isArray(raw.domains)) {
+      raw.domains.forEach(function (d) { if (isObj(d) && d.id) put(d.id, d); });
+    } else if (isObj(raw.domains)) {
+      Object.keys(raw.domains).forEach(function (k) { put(k, raw.domains[k]); });
+    }
+    return {
+      at: str(raw.at) || null,
+      total: Math.max(0, Math.floor(Number(raw.total) || 0)),
+      correct: Math.max(0, Math.floor(Number(raw.correct) || 0)),
+      score: C.clamp(Math.floor(Number(raw.score) || 0), 0, 100),
+      level: C.clamp(Math.floor(Number(raw.level) || 1), 1, 5),
+      levelKo: str(raw.levelKo).slice(0, 40),
+      domains: domains,
+      weak: Array.isArray(raw.weak) ? raw.weak.filter(function (x) { return typeof x === "string"; }).slice(0, 8) : []
+    };
+  }
+  function normalizeGrammarMri(raw) {
+    var out = { last: null, history: [] };
+    if (!isObj(raw)) return out;
+    out.last = normalizeGrammarMriResult(raw.last);
+    if (Array.isArray(raw.history)) raw.history.slice(-20).forEach(function (r) { var p = normalizeGrammarMriResult(r); if (p) out.history.push(p); });
+    return out;
+  }
+  function normalizeGrammarHabitDay(raw) {
+    if (!isObj(raw)) return { ms: 0, hints: 0, attempts: 0, correct: 0, items: {}, setStarted: false, setDone: false };
+    var items = {};
+    if (isObj(raw.items)) Object.keys(raw.items).forEach(function (k) { if (raw.items[k] && str(k)) items[str(k).slice(0, 20)] = true; });
+    return {
+      ms: Math.max(0, Math.floor(Number(raw.ms) || 0)),
+      hints: Math.max(0, Math.floor(Number(raw.hints) || 0)),
+      attempts: Math.max(0, Math.floor(Number(raw.attempts) || 0)),
+      correct: Math.max(0, Math.floor(Number(raw.correct) || 0)),
+      items: items,
+      setStarted: !!raw.setStarted,
+      setDone: !!raw.setDone
+    };
+  }
+  function normalizeGrammarHabit(raw) {
+    var out = {
+      totalMs: 0, solveMs: 0, solveCount: 0, gapMs: 0, gapCount: 0,
+      hints: 0, attempts: 0, correct: 0,
+      lastItemStartAt: null, lastItemEndAt: null, daily: {}, lastAt: null
+    };
+    if (!isObj(raw)) return out;
+    ["totalMs", "solveMs", "solveCount", "gapMs", "gapCount", "hints", "attempts", "correct"].forEach(function (k) {
+      out[k] = Math.max(0, Math.floor(Number(raw[k]) || 0));
+    });
+    var s = Number(raw.lastItemStartAt), e = Number(raw.lastItemEndAt);
+    out.lastItemStartAt = isFinite(s) && s > 0 ? Math.floor(s) : null;
+    out.lastItemEndAt = isFinite(e) && e > 0 ? Math.floor(e) : null;
+    out.lastAt = str(raw.lastAt) || null;
+    if (isObj(raw.daily)) {
+      Object.keys(raw.daily).forEach(function (k) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+        out.daily[k] = normalizeGrammarHabitDay(raw.daily[k]);
+      });
+    }
+    return out;
+  }
   function normalizeGrammar(raw) {
-    var out = { items: {}, structures: {} };
+    var out = { items: {}, structures: {}, mri: { last: null, history: [] }, habit: normalizeGrammarHabit(null) };
     if (!isObj(raw)) return out;
     if (isObj(raw.items)) {
       Object.keys(raw.items).forEach(function (k) {
@@ -1778,6 +1858,8 @@
         };
       });
     }
+    out.mri = normalizeGrammarMri(raw.mri);
+    out.habit = normalizeGrammarHabit(raw.habit);
     return out;
   }
 
@@ -1793,7 +1875,7 @@
   function grammarAttempt(id, structure, ok, wrongChips) {
     if (!id) return null;
     var st = get();
-    if (!isObj(st.grammar)) st.grammar = { items: {}, structures: {} };
+    if (!isObj(st.grammar)) st.grammar = { items: {}, structures: {}, mri: { last: null, history: [] }, habit: normalizeGrammarHabit(null) };
     if (!isObj(st.grammar.items)) st.grammar.items = {};
     if (!isObj(st.grammar.structures)) st.grammar.structures = {};
     var cur = isObj(st.grammar.items[id]) ? st.grammar.items[id] : { done: false, tries: 0, firstTry: false, wrong: [], at: null };
@@ -1828,6 +1910,31 @@
     }
     s.at = new Date().toISOString();
     st.grammar.structures[sid] = s;
+
+    /* v34 학습 습관 데이터: 시도·정답·풀이 시간·오늘 세트 완주 */
+    if (!isObj(st.grammar.habit)) st.grammar.habit = normalizeGrammarHabit(null);
+    var h = st.grammar.habit;
+    var now = nowMs();
+    var dayKey = C.dateKey();
+    if (!isObj(h.daily[dayKey])) h.daily[dayKey] = normalizeGrammarHabitDay(null);
+    var day = h.daily[dayKey];
+    h.attempts += 1;
+    day.attempts += 1;
+    if (ok) { h.correct += 1; day.correct += 1; }
+    if (ok && h.lastItemStartAt != null) {
+      var ms = now - h.lastItemStartAt;
+      if (!isFinite(ms) || ms < 0) ms = 0;
+      if (ms > HABIT_MAX_SOLVE_MS) ms = HABIT_MAX_SOLVE_MS;
+      h.totalMs += ms;
+      h.solveMs += ms;
+      h.solveCount += 1;
+      day.ms += ms;
+      day.items[str(id).slice(0, 20)] = true;
+      if (Object.keys(day.items).length >= HABIT_SET_SIZE) day.setDone = true;
+      h.lastItemStartAt = null;
+      h.lastItemEndAt = now;
+    }
+    h.lastAt = dayKey;
     save();
     return { item: cur, structure: s };
   }
@@ -1852,6 +1959,142 @@
   function grammarDoneCount() {
     var i = (get().grammar && get().grammar.items) || {};
     return Object.keys(i).filter(function (k) { return i[k] && i[k].done; }).length;
+  }
+
+  /* ---------- v34 서술형 문법 학습 습관 데이터 · MRI급 진단 ---------- */
+  var HABIT_SET_SIZE = 5;
+  var HABIT_MAX_SOLVE_MS = 30 * 60 * 1000;
+  var HABIT_MAX_GAP_MS = 30 * 60 * 1000;
+  var HABIT_GUIDE = { accuracy: 80, minutes: 10, setSize: HABIT_SET_SIZE, hintPerItem: 0.5, solveMinSec: 15, solveMaxSec: 60, gapMinSec: 10, gapMaxSec: 120 };
+
+  function grammarHabit() {
+    var g = get().grammar;
+    if (!g.habit) g.habit = normalizeGrammarHabit(null);
+    return g.habit;
+  }
+  function grammarHabitDay(create) {
+    var h = grammarHabit();
+    var key = C.dateKey();
+    if (!isObj(h.daily[key]) && create) h.daily[key] = normalizeGrammarHabitDay(null);
+    return h.daily[key] || null;
+  }
+  /** 문항을 열 때: 오늘 세트 시작 표시 + 직전 문항 종료 이후의 휴식 간격을 기록합니다. */
+  function grammarItemOpen() {
+    var h = grammarHabit();
+    var day = grammarHabitDay(true);
+    var now = nowMs();
+    if (!day.setStarted) day.setStarted = true;
+    if (h.lastItemEndAt != null && h.lastItemStartAt == null) {
+      var gap = now - h.lastItemEndAt;
+      if (isFinite(gap) && gap >= 0 && gap <= HABIT_MAX_GAP_MS) { h.gapMs += gap; h.gapCount += 1; }
+    }
+    h.lastItemStartAt = now;
+    h.lastAt = C.dateKey();
+    save();
+    return { at: now };
+  }
+  /** 힌트 보기 버튼을 누를 때마다 횟수를 기록합니다. */
+  function grammarHintUse() {
+    var h = grammarHabit();
+    var day = grammarHabitDay(true);
+    h.hints += 1;
+    day.hints += 1;
+    h.lastAt = C.dateKey();
+    save();
+    return h.hints;
+  }
+  /** 권장 학습 목표(기준 가이드) 대비 코칭 배지 — 다른 사람 통계가 아닌 권장 목표와만 비교합니다. */
+  function grammarHabitReport() {
+    var h = grammarHabit();
+    var today = grammarHabitDay(false) || normalizeGrammarHabitDay(null);
+    var itemsDone = Object.keys(today.items || {}).length;
+    var dayAcc = today.attempts ? Math.round(today.correct / today.attempts * 100) : null;
+    var acc = h.attempts ? Math.round(h.correct / h.attempts * 100) : null;
+    var avgSolveSec = h.solveCount ? Math.round(h.solveMs / h.solveCount / 100) / 10 : null;
+    var avgGapSec = h.gapCount ? Math.round(h.gapMs / h.gapCount / 100) / 10 : null;
+    var hintPerItem = h.attempts ? Math.round((h.hints / h.attempts) * 100) / 100 : h.hints;
+    var todayMin = Math.round(today.ms / 600) / 100;
+    var guide = HABIT_GUIDE;
+    var badges = [];
+
+    badges.push({
+      id: "accuracy", label: "정답률", value: acc == null ? "—" : acc + "%", target: "권장 목표 " + guide.accuracy + "% 이상",
+      ok: acc != null && acc >= guide.accuracy, status: acc == null ? "none" : (acc >= guide.accuracy ? "good" : "warn"),
+      msg: acc == null ? "아직 풀이 기록이 없어요. 문장을 하나 풀면 정답률이 쌓여요."
+        : acc >= guide.accuracy ? "권장 목표 " + guide.accuracy + "%를 넘었어요. 지금 페이스를 유지해요."
+          : "권장 목표 " + guide.accuracy + "%보다 " + (guide.accuracy - acc) + "%p 낮아요. 틀린 구조만 다시 풀어 보세요."
+    });
+    badges.push({
+      id: "minutes", label: "오늘 학습 시간", value: todayMin + "분", target: "권장 목표 " + guide.minutes + "분",
+      ok: todayMin >= guide.minutes, status: todayMin >= guide.minutes ? "good" : (todayMin > 0 ? "warn" : "none"),
+      msg: todayMin >= guide.minutes ? "오늘 " + todayMin + "분 학습 · 권장 목표 " + guide.minutes + "분을 채웠어요."
+        : todayMin > 0 ? "오늘 " + todayMin + "분 · 권장 목표 " + guide.minutes + "분까지 " + Math.max(0, Math.round((guide.minutes - todayMin) * 10) / 10) + "분 남았어요."
+          : "오늘은 아직 문법 학습 시간이 없어요. 권장 목표는 하루 " + guide.minutes + "분이에요."
+    });
+    badges.push({
+      id: "hints", label: "오답 힌트 사용", value: h.attempts ? hintPerItem + "회/시도" : h.hints + "회", target: "권장 목표 문항당 " + guide.hintPerItem + "회 이하",
+      ok: h.attempts > 0 && hintPerItem <= guide.hintPerItem, status: h.attempts ? (hintPerItem <= guide.hintPerItem ? "good" : "warn") : "none",
+      msg: !h.attempts ? "아직 기록이 없어요."
+        : hintPerItem <= guide.hintPerItem ? "힌트를 적게 봤어요(문항당 " + hintPerItem + "회). 스스로 떠올리는 힘이 붙고 있어요."
+          : "힌트를 문항당 " + hintPerItem + "회 봤어요(권장 " + guide.hintPerItem + "회 이하). 먼저 10초 생각한 뒤 보는 습관을 들여 보세요."
+    });
+    badges.push({
+      id: "pace", label: "평균 풀이 시간", value: avgSolveSec == null ? "—" : avgSolveSec + "초", target: "권장 목표 " + guide.solveMinSec + "~" + guide.solveMaxSec + "초",
+      ok: avgSolveSec != null && avgSolveSec >= guide.solveMinSec && avgSolveSec <= guide.solveMaxSec,
+      status: avgSolveSec == null ? "none" : (avgSolveSec >= guide.solveMinSec && avgSolveSec <= guide.solveMaxSec ? "good" : "warn"),
+      msg: avgSolveSec == null ? "문장을 하나 맞히면 평균 풀이 시간이 기록돼요."
+        : avgSolveSec < guide.solveMinSec ? "평균 " + avgSolveSec + "초로 빠르게 넘어가요. 힌트를 읽고 이유를 한 번 더 떠올려 봐요."
+          : avgSolveSec > guide.solveMaxSec ? "평균 " + avgSolveSec + "초로 오래 머물러요. 모르면 힌트를 보고 다음 문장으로 넘어가요."
+            : "평균 " + avgSolveSec + "초 · 권장 목표 " + guide.solveMinSec + "~" + guide.solveMaxSec + "초 안에 풀고 있어요."
+    });
+    badges.push({
+      id: "gap", label: "문항 간 평균 간격", value: avgGapSec == null ? "—" : avgGapSec + "초", target: "권장 목표 " + guide.gapMinSec + "~" + guide.gapMaxSec + "초",
+      ok: avgGapSec != null && avgGapSec >= guide.gapMinSec && avgGapSec <= guide.gapMaxSec,
+      status: avgGapSec == null ? "none" : (avgGapSec >= guide.gapMinSec && avgGapSec <= guide.gapMaxSec ? "good" : "warn"),
+      msg: avgGapSec == null ? "문항을 2개 이상 이어서 풀면 문항 사이 간격이 기록돼요."
+        : avgGapSec < guide.gapMinSec ? "문항 사이 간격이 " + avgGapSec + "초로 짧아요. 10초쯤 호흡을 고르고 풀면 기억이 오래가요."
+          : avgGapSec > guide.gapMaxSec ? "문항 사이 평균 간격이 " + avgGapSec + "초로 길어요. 짧게 자주 이어서 푸는 게 좋아요."
+            : "문항 사이 평균 " + avgGapSec + "초 · 권장 목표 " + guide.gapMinSec + "~" + guide.gapMaxSec + "초 안이에요."
+    });
+    badges.push({
+      id: "set", label: "오늘의 5문항 세트", value: today.setDone ? "완주" : itemsDone + "/" + guide.setSize + "문항", target: "권장 목표 오늘 " + guide.setSize + "문항 완주",
+      ok: !!today.setDone, status: today.setDone ? "good" : (today.setStarted ? "warn" : "none"),
+      msg: today.setDone ? "오늘의 " + guide.setSize + "문항 세트를 완주했어요!"
+        : today.setStarted ? "오늘 세트를 시작했어요. " + itemsDone + "/" + guide.setSize + "문항 · " + Math.max(0, guide.setSize - itemsDone) + "문항 더 맞히면 완주예요."
+          : "오늘은 아직 세트를 시작하지 않았어요. 문장 하나부터 시작해 보세요."
+    });
+
+    return {
+      today: {
+        ms: today.ms, minutes: todayMin, hints: today.hints, attempts: today.attempts, correct: today.correct, accuracy: dayAcc,
+        itemsDone: itemsDone, setStarted: !!today.setStarted, setDone: !!today.setDone, setSize: guide.setSize,
+        setPct: Math.min(100, Math.round(itemsDone / guide.setSize * 100))
+      },
+      totals: {
+        ms: h.totalMs, minutes: Math.round(h.totalMs / 600) / 100, attempts: h.attempts, correct: h.correct, accuracy: acc,
+        hints: h.hints, hintPerItem: hintPerItem, avgSolveSec: avgSolveSec, avgGapSec: avgGapSec,
+        solveCount: h.solveCount, gapCount: h.gapCount
+      },
+      guide: guide, badges: badges
+    };
+  }
+  /** MRI급 서술형 진단 결과를 저장합니다. */
+  function grammarSaveMri(result) {
+    if (!isObj(result)) return null;
+    var st = get();
+    if (!isObj(st.grammar)) st.grammar = { items: {}, structures: {}, mri: { last: null, history: [] }, habit: normalizeGrammarHabit(null) };
+    var rec = normalizeGrammarMriResult(result);
+    if (!rec) return null;
+    rec.at = new Date().toISOString();
+    if (!isObj(st.grammar.mri)) st.grammar.mri = { last: null, history: [] };
+    st.grammar.mri.last = rec;
+    st.grammar.mri.history = (Array.isArray(st.grammar.mri.history) ? st.grammar.mri.history : []).concat([rec]).slice(-20);
+    save();
+    return rec;
+  }
+  function grammarMriLast() {
+    var g = get().grammar;
+    return g && g.mri ? g.mri.last : null;
   }
 
   /* ---------- 3인 AI 튜터 프리토크 ---------- */
@@ -4252,6 +4495,145 @@
     return { tracks: 12, days: 84, blocks: 415, doneDays: o.done, pct: o.pct, lastTrack: sc33().lastTrack || null };
   }
 
+  /* ---------- v34 말해보카 팩 (어휘력 측정·빈칸 퀴즈·카드 배열 문법) 상태 ---------- */
+  function normalizeMalhae34(raw) {
+    var out = {
+      level: 8, vocabTest: null, vocabHistory: [],
+      cloze: { asked: 0, right: 0, lastAt: null },
+      wordquiz: { asked: 0, right: 0, runs: 0, tags: {}, lastAt: null }
+    };
+    if (!isObj(raw)) return out;
+    var lv = Math.floor(Number(raw.level));
+    if (isFinite(lv)) out.level = C.clamp(lv, 1, 30);
+    if (isObj(raw.vocabTest)) {
+      var vt = raw.vocabTest;
+      out.vocabTest = {
+        at: str(vt.at) || null,
+        asked: Math.max(0, Math.floor(Number(vt.asked) || 0)),
+        correct: Math.max(0, Math.floor(Number(vt.correct) || 0)),
+        level: C.clamp(Math.floor(Number(vt.level) || out.level), 1, 30),
+        cefr: str(vt.cefr).slice(0, 4),
+        estimate: Math.max(0, Math.floor(Number(vt.estimate) || 0)),
+        accuracy: C.clamp(Math.floor(Number(vt.accuracy) || 0), 0, 100)
+      };
+    }
+    if (Array.isArray(raw.vocabHistory)) raw.vocabHistory.slice(-10).forEach(function (x) {
+      if (!isObj(x)) return;
+      out.vocabHistory.push({
+        at: str(x.at) || null,
+        level: C.clamp(Math.floor(Number(x.level) || 1), 1, 30),
+        cefr: str(x.cefr).slice(0, 4),
+        correct: Math.max(0, Math.floor(Number(x.correct) || 0)),
+        asked: Math.max(0, Math.floor(Number(x.asked) || 0))
+      });
+    });
+    if (isObj(raw.cloze)) {
+      out.cloze = {
+        asked: Math.max(0, Math.floor(Number(raw.cloze.asked) || 0)),
+        right: Math.max(0, Math.floor(Number(raw.cloze.right) || 0)),
+        lastAt: str(raw.cloze.lastAt) || null
+      };
+      out.cloze.right = Math.min(out.cloze.right, out.cloze.asked);
+    }
+    if (isObj(raw.wordquiz)) {
+      var wq = raw.wordquiz;
+      var tags = {};
+      if (isObj(wq.tags)) Object.keys(wq.tags).forEach(function (k) {
+        var t = wq.tags[k];
+        if (!isObj(t) || !str(k)) return;
+        tags[str(k).slice(0, 20)] = {
+          wrong: Math.max(0, Math.floor(Number(t.wrong) || 0)),
+          right: Math.max(0, Math.floor(Number(t.right) || 0))
+        };
+      });
+      out.wordquiz = {
+        asked: Math.max(0, Math.floor(Number(wq.asked) || 0)),
+        right: Math.max(0, Math.floor(Number(wq.right) || 0)),
+        runs: Math.max(0, Math.floor(Number(wq.runs) || 0)),
+        tags: tags,
+        lastAt: str(wq.lastAt) || null
+      };
+      out.wordquiz.right = Math.min(out.wordquiz.right, out.wordquiz.asked);
+    }
+    return out;
+  }
+  function mh34() { return get().malhae34; }
+  function mh34SetLevel(level) {
+    var s = mh34();
+    var lv = Math.floor(Number(level));
+    if (!isFinite(lv)) return s.level;
+    s.level = C.clamp(lv, 1, 30);
+    save();
+    return s.level;
+  }
+  function mh34SaveVocab(res) {
+    if (!isObj(res)) return null;
+    var s = mh34();
+    var lv = C.clamp(Math.floor(Number(res.level) || s.level), 1, 30);
+    var rec = {
+      at: new Date().toISOString(),
+      asked: Math.max(0, Math.floor(Number(res.asked) || 0)),
+      correct: Math.max(0, Math.floor(Number(res.correct) || 0)),
+      level: lv,
+      cefr: str(res.cefr).slice(0, 4),
+      estimate: Math.max(0, Math.floor(Number(res.estimate) || 0)),
+      accuracy: C.clamp(Math.floor(Number(res.accuracy) || 0), 0, 100)
+    };
+    s.level = lv;
+    s.vocabTest = rec;
+    s.vocabHistory = (Array.isArray(s.vocabHistory) ? s.vocabHistory : []).concat([{
+      at: rec.at, level: rec.level, cefr: rec.cefr, correct: rec.correct, asked: rec.asked
+    }]).slice(-10);
+    save();
+    return rec;
+  }
+  /** 빈칸 퀴즈 한 문제 결과: 맞으면 현재 레벨 +1, 틀리면 −1 (1~30 범위) */
+  function mh34Cloze(ok) {
+    var s = mh34();
+    var before = s.level;
+    s.cloze.asked += 1;
+    if (ok) { s.cloze.right += 1; s.level = Math.min(30, s.level + 1); }
+    else { s.level = Math.max(1, s.level - 1); }
+    s.cloze.lastAt = new Date().toISOString();
+    save();
+    return { ok: !!ok, before: before, level: s.level, delta: s.level - before };
+  }
+  /** 카드 배열 문법 퀴즈 한 문제 결과: 문법 태그별 오답·정답 집계 */
+  function mh34Word(tag, ok) {
+    var s = mh34();
+    var key = str(tag).slice(0, 20) || "etc";
+    s.wordquiz.asked += 1;
+    if (ok) s.wordquiz.right += 1;
+    if (!isObj(s.wordquiz.tags)) s.wordquiz.tags = {};
+    if (!isObj(s.wordquiz.tags[key])) s.wordquiz.tags[key] = { wrong: 0, right: 0 };
+    if (ok) s.wordquiz.tags[key].right += 1; else s.wordquiz.tags[key].wrong += 1;
+    s.wordquiz.lastAt = new Date().toISOString();
+    save();
+    return s.wordquiz.tags[key];
+  }
+  function mh34WordRun() {
+    var s = mh34();
+    s.wordquiz.runs = Math.max(0, Math.floor(Number(s.wordquiz.runs) || 0)) + 1;
+    save();
+    return s.wordquiz.runs;
+  }
+  function mh34WeakTags(n) {
+    var s = mh34();
+    var tags = (s.wordquiz && s.wordquiz.tags) || {};
+    return Object.keys(tags).map(function (k) {
+      var t = tags[k], total = t.wrong + t.right;
+      return { id: k, wrong: t.wrong, right: t.right, total: total, accuracy: total ? Math.round(t.right / total * 100) : 0 };
+    }).filter(function (t) { return t.wrong > 0; })
+      .sort(function (a, b) { return b.wrong - a.wrong || a.accuracy - b.accuracy; })
+      .slice(0, n || 5);
+  }
+  function mh34Reset() {
+    var s = get();
+    s.malhae34 = normalizeMalhae34(null);
+    save();
+    return s.malhae34;
+  }
+
   function cr() { return get().crew29; }
 
   function crTracker() {
@@ -4812,7 +5194,14 @@
       record: grammarRecord,
       attempt: grammarAttempt,
       structures: grammarStructures,
-      doneCount: grammarDoneCount
+      doneCount: grammarDoneCount,
+      itemOpen: grammarItemOpen,
+      hintUse: grammarHintUse,
+      habit: grammarHabit,
+      habitReport: grammarHabitReport,
+      saveMri: grammarSaveMri,
+      mriLast: grammarMriLast,
+      mriHistory: function () { var g = get().grammar; return (g && g.mri && g.mri.history) || []; }
     },
     tutor: {
       record: tutorRecord,
@@ -4979,6 +5368,17 @@
       progress: sc33Progress,
       overall: sc33Overall,
       stats: sc33Stats
+    },
+    malhae34: {
+      get: mh34,
+      save: save,
+      setLevel: mh34SetLevel,
+      saveVocab: mh34SaveVocab,
+      cloze: mh34Cloze,
+      word: mh34Word,
+      wordRun: mh34WordRun,
+      weakTags: mh34WeakTags,
+      reset: mh34Reset
     },
     elea28: {
       level: elLevel,

@@ -304,8 +304,366 @@
       ],
       rule: "의문사 + 주어 + 동사: where he lives (where does he live ❌)",
       model: "Do you know where he lives?", modelKo: "그가 어디에 사는지 알아요?"
+    },
+
+    /* ---------- v34 확충 · 기초 Foundation (+6 → 15) ---------- */
+    {
+      id: "g-f10", stage: "foundation", structure: "be-present", emoji: "👫",
+      ko: "우리는 학생이에요.", hint: "주어 We에는 be동사 are를 써요.",
+      answer: ["We", "are", "students"],
+      traps: [
+        { chip: "is", why: "We(우리)는 복수 주어라 are를 써요. is는 단수 주어에 써요." },
+        { chip: "student", why: "학생이 여럿이니 복수형 students로 써요." }
+      ],
+      rule: "복수 주어(we·you·they)에는 are + 복수 명사.",
+      model: "We are students.", modelKo: "우리는 학생이에요."
+    },
+    {
+      id: "g-f11", stage: "foundation", structure: "verb-present", emoji: "⚽",
+      ko: "그들은 주말마다 축구를 해요.", hint: "They 뒤 일반동사는 원형 그대로예요.",
+      answer: ["They", "play", "soccer", "every", "weekend"],
+      traps: [
+        { chip: "plays", why: "They는 복수 주어라 동사원형 play를 써요. -s는 he·she·it에 붙어요." },
+        { chip: "playing", why: "매주 하는 습관은 현재형 play예요. -ing는 지금 하는 일에 써요." }
+      ],
+      rule: "복수 주어(they) 뒤 현재형은 동사원형. (They play ✅ / They plays ❌)",
+      model: "They play soccer every weekend.", modelKo: "그들은 주말마다 축구를 해요."
+    },
+    {
+      id: "g-f12", stage: "foundation", structure: "article", emoji: "👩‍⚕️",
+      ko: "그녀는 엔지니어예요.", hint: "engineer는 모음 소리로 시작해요.",
+      answer: ["She", "is", "an", "engineer"],
+      traps: [
+        { chip: "a", why: "engineer는 모음 소리(e)로 시작해 an engineer예요." },
+        { chip: "the", why: "직업을 처음 말할 때는 a/an을 써요. the는 이미 아는 대상을 말할 때 써요." }
+      ],
+      rule: "모음 소리 앞에는 an. (an engineer / a doctor)",
+      model: "She is an engineer.", modelKo: "그녀는 엔지니어예요."
+    },
+    {
+      id: "g-f13", stage: "foundation", structure: "preposition", emoji: "🏠",
+      ko: "나는 일요일에 할머니 댁에 가요.", hint: "요일에는 on, 가는 방향에는 to.",
+      answer: ["I", "go", "to", "my", "grandmother's", "house", "on", "Sunday"],
+      traps: [
+        { chip: "in", why: "요일(Sunday) 앞에는 on을 써요. in은 달·계절에 써요." },
+        { chip: "at", why: "요일 앞에는 at이 아니라 on이에요. at은 시각에 써요." }
+      ],
+      rule: "on + 요일 / at + 시각 / in + 달·계절.",
+      model: "I go to my grandmother's house on Sunday.", modelKo: "나는 일요일에 할머니 댁에 가요."
+    },
+    {
+      id: "g-f14", stage: "foundation", structure: "plural", emoji: "📦",
+      ko: "그 상자들은 무거워요.", hint: "box의 복수형은 -es를 붙여요.",
+      answer: ["The", "boxes", "are", "heavy"],
+      traps: [
+        { chip: "boxs", why: "box는 -es를 붙여 boxes가 돼요." },
+        { chip: "is", why: "boxes(복수)라 be동사는 are예요." }
+      ],
+      rule: "s·x·ch·sh로 끝나면 -es: box → boxes.",
+      model: "The boxes are heavy.", modelKo: "그 상자들은 무거워요."
+    },
+    {
+      id: "g-f15", stage: "foundation", structure: "be-negative", emoji: "😔",
+      ko: "우리는 오늘 바쁘지 않아요.", hint: "We 뒤 be동사는 are, 부정은 are not.",
+      answer: ["We", "are", "not", "busy", "today"],
+      traps: [
+        { chip: "don't", why: "be동사 문장의 부정은 don't가 아니라 are not이에요." },
+        { chip: "is", why: "주어 We에는 are를 써요. is는 단수 주어에 붙어요." }
+      ],
+      rule: "be동사 부정: are not / is not / am not.",
+      model: "We are not busy today.", modelKo: "우리는 오늘 바쁘지 않아요."
+    },
+
+    /* ---------- v34 확충 · 중급 Essence (+8 → 16) ---------- */
+    {
+      id: "g-e9", stage: "essence", structure: "future", emoji: "🤝",
+      ko: "나는 너를 도와줄 거예요.", hint: "will 뒤에는 동사원형.",
+      answer: ["I", "will", "help", "you"],
+      traps: [
+        { chip: "helps", why: "will 뒤에는 동사원형 help를 써요. -s를 붙이지 않아요." },
+        { chip: "helped", why: "미래 일이라 will help예요. helped는 과거예요." }
+      ],
+      rule: "will + 동사원형.",
+      model: "I will help you.", modelKo: "나는 너를 도와줄 거예요."
+    },
+    {
+      id: "g-e10", stage: "essence", structure: "be-going-to", emoji: "🎹",
+      ko: "그녀는 이번 주말에 피아노를 배울 거예요.", hint: "be going to 뒤에는 동사원형.",
+      answer: ["She", "is", "going", "to", "learn", "the", "piano", "this", "weekend"],
+      traps: [
+        { chip: "go", why: "be going to 뒤에는 동사원형이 와요. 목적어 the piano가 있으니 learn을 써요." },
+        { chip: "learning", why: "be going to는 to + 동사원형이에요. -ing가 아니에요." }
+      ],
+      rule: "be going to + 동사원형. be동사는 주어에 맞춰 is.",
+      model: "She is going to learn the piano this weekend.", modelKo: "그녀는 이번 주말에 피아노를 배울 거예요."
+    },
+    {
+      id: "g-e11", stage: "essence", structure: "progressive", emoji: "🍽",
+      ko: "나는 지금 저녁을 먹고 있어요.", hint: "지금 하는 일은 am + -ing.",
+      answer: ["I", "am", "eating", "dinner", "now"],
+      traps: [
+        { chip: "eat", why: "지금 하고 있는 일이라 am eating이에요." },
+        { chip: "ate", why: "ate는 과거형이에요. 지금은 be + -ing를 써요." }
+      ],
+      rule: "현재진행형: be + 동사-ing. now와 함께 자주 써요.",
+      model: "I am eating dinner now.", modelKo: "나는 지금 저녁을 먹고 있어요."
+    },
+    {
+      id: "g-e12", stage: "essence", structure: "perfect", emoji: "📝",
+      ko: "그는 그의 숙제를 끝냈어요.", hint: "He에는 has, 뒤에는 과거분사.",
+      answer: ["He", "has", "finished", "his", "homework"],
+      traps: [
+        { chip: "have", why: "3인칭 단수 He에는 has를 써요." },
+        { chip: "finish", why: "현재완료는 has + 과거분사 finished예요." }
+      ],
+      rule: "현재완료: has/have + 과거분사.",
+      model: "He has finished his homework.", modelKo: "그는 그의 숙제를 끝냈어요."
+    },
+    {
+      id: "g-e13", stage: "essence", structure: "modal", emoji: "📷",
+      ko: "너는 여기에서 사진을 찍어도 돼요.", hint: "can 뒤에는 동사원형.",
+      answer: ["You", "can", "take", "pictures", "here"],
+      traps: [
+        { chip: "to take", why: "조동사 can 뒤에는 to 없이 동사원형 take를 써요." },
+        { chip: "takes", why: "can 뒤에는 -s를 붙이지 않아요." }
+      ],
+      rule: "조동사 can + 동사원형. 허가(~해도 돼요)를 나타내요.",
+      model: "You can take pictures here.", modelKo: "너는 여기에서 사진을 찍어도 돼요."
+    },
+    {
+      id: "g-e14", stage: "essence", structure: "infinitive", emoji: "✈️",
+      ko: "그녀는 우리와 함께 가기로 결정했어요.", hint: "decide 뒤에는 to + 동사원형.",
+      answer: ["She", "decided", "to", "go", "with", "us"],
+      traps: [
+        { chip: "going", why: "decide 뒤에는 to부정사 to go를 써요." },
+        { chip: "go", why: "decide와 동사 사이에 to가 필요해요: decided to go." }
+      ],
+      rule: "decide + to + 동사원형.",
+      model: "She decided to go with us.", modelKo: "그녀는 우리와 함께 가기로 결정했어요."
+    },
+    {
+      id: "g-e15", stage: "essence", structure: "gerund", emoji: "🚭",
+      ko: "그는 담배를 끊었어요.", hint: "quit 뒤에는 -ing.",
+      answer: ["He", "quit", "smoking"],
+      traps: [
+        { chip: "smoke", why: "quit 뒤에는 동명사 smoking을 써요." },
+        { chip: "to smoke", why: "quit는 to부정사가 아니라 동명사(-ing)를 받아요." }
+      ],
+      rule: "quit/stop/finish + 동사-ing.",
+      model: "He quit smoking.", modelKo: "그는 담배를 끊었어요."
+    },
+    {
+      id: "g-e16", stage: "essence", structure: "passive", emoji: "✉️",
+      ko: "이 편지는 어제 보내졌어요.", hint: "수동태는 be + 과거분사, letter는 단수.",
+      answer: ["This", "letter", "was", "sent", "yesterday"],
+      traps: [
+        { chip: "send", why: "수동태는 be + 과거분사라 was sent예요." },
+        { chip: "were", why: "letter는 단수라 was예요. were는 복수 주어에 써요." }
+      ],
+      rule: "수동태: be + 과거분사. send → sent.",
+      model: "This letter was sent yesterday.", modelKo: "이 편지는 어제 보내졌어요."
+    },
+
+    /* ---------- v34 확충 · 고급 Master (+8 → 16) ---------- */
+    {
+      id: "g-m9", stage: "master", structure: "relative", emoji: "👩‍🦱",
+      ko: "저기 서 있는 여자가 내 이모예요.", hint: "사람을 꾸미면 who.",
+      answer: ["The", "woman", "who", "is", "standing", "there", "is", "my", "aunt"],
+      traps: [
+        { chip: "which", why: "사람(the woman)을 꾸밀 때는 who를 써요." },
+        { chip: "stand", why: "who는 the woman(단수)을 받아 is standing이에요." }
+      ],
+      rule: "사람 + who + 동사 / 사물 + which + 동사.",
+      model: "The woman who is standing there is my aunt.", modelKo: "저기 서 있는 여자가 내 이모예요."
+    },
+    {
+      id: "g-m10", stage: "master", structure: "relative", emoji: "🎧",
+      ko: "이것은 내가 가장 좋아하는 노래예요.", hint: "사물을 꾸미는 관계대명사 which.",
+      answer: ["This", "is", "the", "song", "which", "I", "like", "best"],
+      traps: [
+        { chip: "who", why: "사물(the song)에는 which를 써요." },
+        { chip: "liking", why: "관계대명사 뒤에는 완전한 문장이 와요: I like best." }
+      ],
+      rule: "사물 + which + 주어 + 동사.",
+      model: "This is the song which I like best.", modelKo: "이것은 내가 가장 좋아하는 노래예요."
+    },
+    {
+      id: "g-m11", stage: "master", structure: "subjunctive", emoji: "💰",
+      ko: "내가 부자라면 세계를 여행할 거예요.", hint: "가정법 과거에는 I were, 결과는 would.",
+      answer: ["If", "I", "were", "rich", "I", "would", "travel", "the", "world"],
+      traps: [
+        { chip: "was", why: "가정법 과거에서는 주어가 I여도 were를 써요." },
+        { chip: "will", why: "가정의 결과는 would + 동사원형으로 말해요." }
+      ],
+      rule: "If + 주어 + were, 주어 + would + 동사원형.",
+      model: "If I were rich, I would travel the world.", modelKo: "내가 부자라면 세계를 여행할 거예요."
+    },
+    {
+      id: "g-m12", stage: "master", structure: "subjunctive", emoji: "🌟",
+      ko: "나는 네가 거기 있었으면 좋겠어.", hint: "I wish 뒤에는 were.",
+      answer: ["I", "wish", "you", "were", "there"],
+      traps: [
+        { chip: "are", why: "이루어지지 않은 소망이라 I wish you were로 써요." },
+        { chip: "is", why: "가정법에서는 you 뒤에도 were를 써요." }
+      ],
+      rule: "I wish + 주어 + were: 지금과 다른 소망.",
+      model: "I wish you were there.", modelKo: "나는 네가 거기 있었으면 좋겠어."
+    },
+    {
+      id: "g-m13", stage: "master", structure: "comparative", emoji: "📚",
+      ko: "이 책은 저 책만큼 재미있어요.", hint: "「~만큼 …한」은 as + 원급 + as.",
+      answer: ["This", "book", "is", "as", "interesting", "as", "that", "one"],
+      traps: [
+        { chip: "more", why: "as ~ as 사이에는 원급 interesting을 써요." },
+        { chip: "than", why: "as ~ as 구문이에요. than은 비교급과 함께 써요." }
+      ],
+      rule: "as + 원급 + as: ~만큼 …하다.",
+      model: "This book is as interesting as that one.", modelKo: "이 책은 저 책만큼 재미있어요."
+    },
+    {
+      id: "g-m14", stage: "master", structure: "superlative", emoji: "🎬",
+      ko: "이것은 내가 본 가장 좋은 영화예요.", hint: "최상급 best + have ever seen.",
+      answer: ["This", "is", "the", "best", "movie", "I", "have", "ever", "seen"],
+      traps: [
+        { chip: "better", why: "여럿 중 가장 좋은 것은 최상급 best예요." },
+        { chip: "saw", why: "「지금까지 본」은 have ever seen(현재완료)으로 말해요." }
+      ],
+      rule: "the + 최상급 + 명사 + I have ever seen.",
+      model: "This is the best movie I have ever seen.", modelKo: "이것은 내가 본 가장 좋은 영화예요."
+    },
+    {
+      id: "g-m15", stage: "master", structure: "so-that", emoji: "🧳",
+      ko: "너무 무거워서 나는 그것을 들 수 없었어요.", hint: "so + 형용사 + that + 문장.",
+      answer: ["It", "was", "so", "heavy", "that", "I", "couldn't", "lift", "it"],
+      traps: [
+        { chip: "too", why: "「너무 ~해서 …하다」는 so ~ that 구문이에요. too는 that과 짝이 안 맞아요." },
+        { chip: "can't", why: "과거 이야기라 could를 써서 couldn't예요." }
+      ],
+      rule: "so + 형용사 + that + 주어 + 동사: 너무 ~해서 …하다.",
+      model: "It was so heavy that I couldn't lift it.", modelKo: "너무 무거워서 나는 그것을 들 수 없었어요."
+    },
+    {
+      id: "g-m16", stage: "master", structure: "indirect-question", emoji: "❓",
+      ko: "그녀가 무엇을 원하는지 말해 주세요.", hint: "간접의문문은 「의문사 + 주어 + 동사」 순서.",
+      answer: ["Please", "tell", "me", "what", "she", "wants"],
+      traps: [
+        { chip: "does", why: "간접의문문은 what she wants 어순이라 does를 쓰지 않아요." },
+        { chip: "want", why: "she는 3인칭 단수라 wants를 써요." }
+      ],
+      rule: "의문사 + 주어 + 동사: what she wants.",
+      model: "Please tell me what she wants.", modelKo: "그녀가 무엇을 원하는지 말해 주세요."
     }
   ];
+
+  /* ---------- v34: 문법 태그(시제·관사·수일치 …) — 모든 문항에 붙입니다 ---------- */
+  var STRUCTURE_TAGS = {
+    "be-present": ["be동사", "현재", "수일치"], "be-past": ["be동사", "과거"],
+    "verb-present": ["일반동사", "현재", "수일치"], "verb-past": ["일반동사", "과거"],
+    "be-negative": ["be동사", "부정"], "verb-negative": ["일반동사", "부정", "과거"],
+    plural: ["수일치", "단복수"], article: ["관사"], preposition: ["전치사"],
+    future: ["시제", "미래", "조동사"], "be-going-to": ["시제", "미래"], progressive: ["시제", "진행"],
+    perfect: ["시제", "완료"], modal: ["조동사"], infinitive: ["to부정사"], gerund: ["동명사"],
+    passive: ["수동태", "시제"], relative: ["관계사"], subjunctive: ["가정법"],
+    comparative: ["비교"], superlative: ["비교", "최상급"], "so-that": ["접속사", "구문"],
+    "indirect-question": ["의문문", "어순"]
+  };
+  ITEMS.forEach(function (it) {
+    if (!it.tags || !it.tags.length) it.tags = (STRUCTURE_TAGS[it.structure] || [STRUCTURES[it.structure] || it.structure]).slice();
+  });
+
+  /* ---------- v34: MRI급 서술형 레벨 진단(8영역 · 대표 10문항) ---------- */
+  var MRI_DOMAINS = [
+    { id: "be", ko: "be동사", emoji: "🙋" },
+    { id: "verb", ko: "일반동사", emoji: "🏃" },
+    { id: "tense", ko: "시제", emoji: "⏳" },
+    { id: "article", ko: "관사", emoji: "🍏" },
+    { id: "preposition", ko: "전치사", emoji: "⏰" },
+    { id: "passive", ko: "수동태", emoji: "🌉" },
+    { id: "relative", ko: "관계사", emoji: "🧑‍🏫" },
+    { id: "subjunctive", ko: "가정법", emoji: "🤔" }
+  ];
+  var MRI_SET = [
+    { id: "g-f1", domain: "be" },
+    { id: "g-f3", domain: "verb" },
+    { id: "g-f6", domain: "verb" },
+    { id: "g-e4", domain: "tense" },
+    { id: "g-f8", domain: "article" },
+    { id: "g-f9", domain: "preposition" },
+    { id: "g-e8", domain: "passive" },
+    { id: "g-m1", domain: "relative" },
+    { id: "g-m2", domain: "relative" },
+    { id: "g-m3", domain: "subjunctive" }
+  ];
+  var DOMAIN_STRUCTURES = {
+    be: ["be-present", "be-past", "be-negative"],
+    verb: ["verb-present", "verb-past", "verb-negative"],
+    tense: ["future", "be-going-to", "progressive", "perfect"],
+    article: ["article"],
+    preposition: ["preposition"],
+    passive: ["passive"],
+    relative: ["relative"],
+    subjunctive: ["subjunctive"]
+  };
+  var MRI_LEVELS = [
+    { min: 0, max: 3, lv: 1, ko: "Lv.1 기초 다지기", desc: "함정의 절반을 틀렸어요. 기초 9문장부터 차근차근 고쳐 보세요." },
+    { min: 4, max: 5, lv: 2, ko: "Lv.2 기초 완성", desc: "기본기는 잡혔어요. 틀린 영역만 집중 훈련하면 금방 올라가요." },
+    { min: 6, max: 7, lv: 3, ko: "Lv.3 중급 진입", desc: "함정을 잘 피하고 있어요. 취약 영역 1~2개만 다지면 중급 완성!" },
+    { min: 8, max: 9, lv: 4, ko: "Lv.4 중급 완성", desc: "거의 다 맞혔어요. 남은 함정 하나만 잡으면 고급 도전!" },
+    { min: 10, max: 10, lv: 5, ko: "Lv.5 고급 도전", desc: "10문항 만점이에요! 고급 문장과 서술형 쓰기로 넓혀 보세요." }
+  ];
+
+  function domainById(id) {
+    for (var i = 0; i < MRI_DOMAINS.length; i++) if (MRI_DOMAINS[i].id === id) return MRI_DOMAINS[i];
+    return null;
+  }
+  function domainName(id) { var d = domainById(id); return d ? d.ko : String(id || ""); }
+  function mriSet() {
+    var out = [];
+    MRI_SET.forEach(function (e) {
+      var it = byId(e.id);
+      if (!it) return;
+      out.push({ id: it.id, domain: e.domain, domainKo: domainName(e.domain), item: it });
+    });
+    return out;
+  }
+  function domainItems(id) {
+    var structs = DOMAIN_STRUCTURES[id] || [];
+    return ITEMS.filter(function (it) { return structs.indexOf(it.structure) >= 0; });
+  }
+  function tagsOf(item) { return item && item.tags ? item.tags.slice() : []; }
+  /** MRI 진단 결과 요약 — 영역별 정답/문항 수, 점수(0~100), 취약 영역 순 정렬 */
+  function mriSummary(answers) {
+    var map = {};
+    MRI_DOMAINS.forEach(function (d) { map[d.id] = { id: d.id, ko: d.ko, emoji: d.emoji, correct: 0, total: 0 }; });
+    var list = Array.isArray(answers) ? answers : [];
+    var right = 0;
+    list.forEach(function (a) {
+      if (!a || !map[a.domain]) return;
+      map[a.domain].total += 1;
+      if (a.ok) { map[a.domain].correct += 1; right += 1; }
+    });
+    var domains = MRI_DOMAINS.map(function (d) {
+      var r = map[d.id];
+      return {
+        id: r.id, ko: r.ko, emoji: r.emoji, correct: r.correct, total: r.total,
+        accuracy: r.total ? Math.round(r.correct / r.total * 100) : null
+      };
+    });
+    var graded = domains.filter(function (d) { return d.total > 0; });
+    var weak = graded.filter(function (d) { return d.accuracy < 100; })
+      .sort(function (a, b) { return a.accuracy - b.accuracy || b.total - a.total; })
+      .map(function (d) { return d.id; });
+    var total = list.length;
+    var score = total ? Math.round(right / total * 100) : 0;
+    var lv = MRI_LEVELS[0];
+    for (var i = 0; i < MRI_LEVELS.length; i++) if (right >= MRI_LEVELS[i].min && right <= MRI_LEVELS[i].max) { lv = MRI_LEVELS[i]; break; }
+    return {
+      total: total, correct: right, score: score,
+      level: lv.lv, levelKo: lv.ko, levelDesc: lv.desc,
+      domains: domains, weak: weak,
+      graded: graded.length, perfect: graded.filter(function (d) { return d.accuracy === 100; }).length
+    };
+  }
 
   function byId(id) {
     for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i];
@@ -429,6 +787,17 @@
     chipsFor: chipsFor,
     check: check,
     sipItem: sipItem,
-    weak: weak
+    weak: weak,
+    /* v34: 문법 태그 · MRI급 서술형 진단 */
+    structureTags: STRUCTURE_TAGS,
+    tagsOf: tagsOf,
+    mriDomains: MRI_DOMAINS,
+    mriSet: MRI_SET.slice(),
+    mriItems: mriSet,
+    mriSummary: mriSummary,
+    mriLevels: MRI_LEVELS,
+    domainById: domainById,
+    domainName: domainName,
+    domainItems: domainItems
   };
 })(typeof window !== "undefined" ? window : this);

@@ -5569,6 +5569,293 @@
     check("v33 초기화 후 배너·카드 0으로", txt(byId("rdTodayBanner")).indexOf("내 스토리 0/16") >= 0 && txt(byId("rdTodayBanner")).indexOf("로드맵 0%") >= 0 && txt(byId("ssTodayCard")).indexOf("완료 0/84일") >= 0);
   }
 
+
+  /* ---------- v34 말해보카 팩 + 마이티쳐 심화 (MRI급 서술형 진단 · 학습 습관 데이터 코칭) ---------- */
+  function v34Checks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var dt = g.KingCore;
+    var Gm = g.KING_GRAMMAR;
+    var MH = g.KING_MALHAE34;
+    var MA = g.KingMalhae34;
+
+    // --- 1) 서술형 문법 문항 확충 (25 → 47) ---
+    check("v34 서술형 문법 40문장 이상 — 47문장(기초 15·중급 16·고급 16)", Gm.items.length === 47 && Gm.itemsOf("foundation").length === 15 && Gm.itemsOf("essence").length === 16 && Gm.itemsOf("master").length === 16, Gm.items.length);
+    var badItems = Gm.items.filter(function (it) {
+      return !it.id || !it.ko || !it.hint || !it.rule || !it.model || !it.modelKo ||
+        !Array.isArray(it.answer) || it.answer.length < 3 ||
+        !Array.isArray(it.traps) || it.traps.length < 1 || !it.traps.every(function (t) { return t.chip && t.why; }) ||
+        !Array.isArray(it.tags) || !it.tags.length;
+    });
+    check("v34 문항마다 함정 칩·1:1 이유·문법 태그", badItems.length === 0, badItems.map(function (it) { return it.id; }).join(","));
+    var itIds = {}, dup = 0;
+    Gm.items.forEach(function (it) { if (itIds[it.id]) dup += 1; itIds[it.id] = 1; });
+    check("v34 문항 ID 중복 0 · 새 문항 22개(g-f10~15·g-e9~16·g-m9~16)", dup === 0 && ["g-f10", "g-f15", "g-e9", "g-e16", "g-m9", "g-m16"].every(function (id) { return !!Gm.byId(id); }) && Gm.byId("g-f10").stage === "foundation" && Gm.byId("g-e16").stage === "essence" && Gm.byId("g-m16").stage === "master");
+    var tagSet = {};
+    Gm.items.forEach(function (it) { it.tags.forEach(function (t) { tagSet[t] = 1; }); });
+    check("v34 문법 태그 — 시제·관사·수일치·전치사·조동사·to부정사 포함", ["시제", "관사", "수일치", "전치사", "조동사", "to부정사", "부정", "가정법", "관계사", "수동태"].every(function (t) { return !!tagSet[t]; }), Object.keys(tagSet).join(","));
+    check("v34 새 문항 함정 이유 확인 — g-e16(passive) · g-m11(subjunctive)", Gm.byId("g-e16").traps.some(function (t) { return t.chip === "were" && t.why.indexOf("단수") >= 0; }) && Gm.byId("g-m11").traps.some(function (t) { return t.chip === "was" && t.why.indexOf("were") >= 0; }));
+
+    // --- 2) MRI급 서술형 진단 데이터 ---
+    check("v34 MRI 진단 — 8영역 · 대표 10문항", Gm.mriDomains.length === 8 && Gm.mriItems().length === 10 && Gm.mriItems().every(function (e) { return !!e.item && !!e.domain && !!e.domainKo; }));
+    var domCov = {};
+    Gm.mriItems().forEach(function (e) { domCov[e.domain] = (domCov[e.domain] || 0) + 1; });
+    check("v34 MRI 진단 10문항이 8영역 모두 포함", Gm.mriDomains.every(function (d) { return domCov[d.id] >= 1; }), JSON.stringify(domCov));
+    check("v34 영역별 집중 훈련 문장 — 영역마다 2문장 이상", Gm.mriDomains.every(function (d) { return Gm.domainItems(d.id).length >= 2; }), Gm.mriDomains.map(function (d) { return d.id + ":" + Gm.domainItems(d.id).length; }).join(","));
+    var sumAll = Gm.mriSummary(Gm.mriItems().map(function (e) { return { domain: e.domain, ok: true }; }));
+    var sumBad = Gm.mriSummary(Gm.mriItems().map(function (e) { return { domain: e.domain, ok: e.id !== "g-f1" }; }));
+    check("v34 MRI 요약 — 만점 100점 Lv.5 / 1개 틀리면 90점 Lv.4 · 취약 be동사", sumAll.score === 100 && sumAll.level === 5 && sumAll.weak.length === 0 && sumBad.correct === 9 && sumBad.score === 90 && sumBad.level === 4 && sumBad.weak[0] === "be" && sumBad.domains.filter(function (d) { return d.id === "be"; })[0].accuracy === 0 && sumBad.domains.filter(function (d) { return d.id === "verb"; })[0].accuracy === 100, JSON.stringify({ score: sumBad.score, level: sumBad.level, weak: sumBad.weak }));
+
+    // --- 3) 말해보카 데이터 ---
+    check("v34 CEFR 5밴드(1~30) — A1/A2/B1/B2/C1", MH.CEFR_BANDS.length === 5 && MH.CEFR_BANDS[0].cefr === "A1" && MH.CEFR_BANDS[4].cefr === "C1" && MH.cefrOf(1) === "A1" && MH.cefrOf(4) === "A1" && MH.cefrOf(5) === "A2" && MH.cefrOf(10) === "A2" && MH.cefrOf(11) === "B1" && MH.cefrOf(18) === "B1" && MH.cefrOf(19) === "B2" && MH.cefrOf(25) === "B2" && MH.cefrOf(26) === "C1" && MH.cefrOf(30) === "C1");
+    check("v34 예상 어휘량 — 레벨 오르면 단조 증가(300~12,000)", MH.vocabEstimate(1) === 300 && MH.vocabEstimate(30) === 12000 && MH.vocabEstimate(15) > MH.vocabEstimate(10) && MH.vocabEstimate(24) > MH.vocabEstimate(18) && MH.vocabEstimate(14) === 3550, MH.vocabEstimate(14));
+    var vbBands = {};
+    MH.VOCAB_BANK.forEach(function (w) { vbBands[w.level] = (vbBands[w.level] || 0) + 1; });
+    check("v34 어휘 측정 문제 은행 — 60단어(10밴드×6) · 보기 3개", MH.VOCAB_BANK.length === 60 && Object.keys(vbBands).length === 10 && Object.keys(vbBands).every(function (k) { return vbBands[k] === 6; }) && MH.VOCAB_BANK.every(function (w) { return w.id && w.word && w.ko && w.level >= 1 && w.level <= 30 && w.cefr === MH.cefrOf(w.level) && Array.isArray(w.wrong) && w.wrong.length === 3 && w.wrong.indexOf(w.ko) < 0; }));
+    var cbLevels = {};
+    MH.CLOZE_BANK.forEach(function (c) { cbLevels[c.level] = (cbLevels[c.level] || 0) + 1; });
+    check("v34 빈칸 퀴즈 문제 은행 — 40문장 · 보기 4개 중복 0", MH.CLOZE_BANK.length === 40 && Object.keys(cbLevels).length === 10 && Object.keys(cbLevels).every(function (k) { return cbLevels[k] === 4; }) && MH.CLOZE_BANK.every(function (c) { return c.id && c.word && c.ko && c.sentence.indexOf("___") >= 0 && c.cefr === MH.cefrOf(c.level) && c.wrong.length === 3 && c.wrong.indexOf(c.word) < 0 && c.wrong.filter(function (x, i, a) { return a.indexOf(x) === i; }).length === 3; }));
+    var wqTags = {};
+    MH.WORD_QUIZ.forEach(function (q) { wqTags[q.tag] = (wqTags[q.tag] || 0) + 1; });
+    check("v34 카드 배열 문법 — 24문항 · 12태그 × 2문항", MH.WORD_QUIZ.length === 24 && Object.keys(MH.GRAMMAR_TAGS).length === 12 && Object.keys(wqTags).length === 12 && Object.keys(wqTags).every(function (k) { return wqTags[k] === 2; }) && MH.WORD_QUIZ.every(function (q) { return q.answer.length >= 3 && q.traps.length >= 1 && q.rule && q.ko && q.traps.every(function (t) { return t.chip && t.why && q.answer.indexOf(t.chip) < 0; }); }));
+    check("v34 카드 배열 12태그 — 시제·관사·수일치·전치사·조동사·to부정사 포함", ["시제", "관사", "수일치", "전치사", "조동사", "to부정사", "동명사", "수동태", "관계사", "가정법", "비교", "의문문 어순"].every(function (t) { return Object.keys(MH.GRAMMAR_TAGS).some(function (k) { return MH.GRAMMAR_TAGS[k] === t; }); }));
+    check("v34 주간 리그 티어 — 브론즈→실버→골드→다이아→마스터", MH.LEAGUES.map(function (l) { return l.name; }).join(",") === "브론즈,실버,골드,다이아,마스터" && MH.leagueOf(0).name === "브론즈" && MH.leagueOf(199).name === "브론즈" && MH.leagueOf(200).name === "실버" && MH.leagueOf(500).name === "골드" && MH.leagueOf(1000).name === "다이아" && MH.leagueOf(1800).name === "마스터" && MH.leagueOf(1800).next === null && MH.leagueOf(1800).pct === 100 && MH.leagueOf(200).toNext === 300 && MH.leagueOf(200).pct === 0 && MH.leagueOf(500).idx === 2);
+    check("v34 캐릭터 성장 — 알→병아리→탐험가→챔프→전설", MH.CHARACTERS.map(function (c) { return c.name; }).join(",") === "알,병아리,탐험가,챔프,전설" && MH.characterOf(0).name === "알" && MH.characterOf(99).name === "알" && MH.characterOf(100).name === "병아리" && MH.characterOf(300).name === "탐험가" && MH.characterOf(700).name === "챔프" && MH.characterOf(1500).name === "전설" && MH.characterOf(1500).next === null && MH.characterOf(1500).pct === 100 && MH.characterOf(200).toNext === 100 && MH.characterOf(200).pct === 50);
+    var wk = MH.weekInfo();
+    check("v34 주간 XP — 월요일 시작 7일 · 오늘 표시 1일", wk.days.length === 7 && new Date(wk.weekStart + "T00:00:00").getDay() === 1 && wk.days.filter(function (d) { return d.today; }).length === 1 && wk.days[wk.dow].today === true && wk.xp === wk.days.reduce(function (a, b) { return a + b.xp; }, 0) && wk.goal === 300);
+    var pace = MH.virtualLeague({ dow: 3, xp: 120, goal: 300, days: wk.days });
+    var meRow = pace.rows.filter(function (r) { return r.me; })[0];
+    check("v34 가상 리그 페이스메이커 — 6명(가상 5+나)·정직 표기", pace.rows.length === 6 && pace.total === 6 && !!meRow && meRow.name.indexOf("나") >= 0 && pace.rows.filter(function (r) { return r.virtual; }).length === 5 && pace.rows.filter(function (r) { return r.virtual; }).every(function (r) { return r.name.indexOf("가상") >= 0; }) && pace.virtual === true && pace.rank >= 1 && pace.rank <= 6 && pace.topPct >= 1 && pace.topPct <= 100 && meRow.goal === 300 && pace.rows[0].xp >= pace.rows[1].xp, JSON.stringify(pace.rows.map(function (r) { return r.xp; })));
+
+    // --- 4) 오늘 화면 진입 → 말해보카 허브 ---
+    store.resetAll();
+    MA.reset();
+    ui.view = "today"; g.KingApp.render();
+    var tile = collect(ids.main).filter(function (n) { return n.className && n.className.indexOf("feature-tile") >= 0 && txt(n).indexOf("말해보카 어휘·리그") >= 0; })[0];
+    check("v34 더 배우기 타일 — 말해보카 어휘·리그", !!tile && txt(tile).indexOf("Lv.8 A2") >= 0 && txt(tile).indexOf("이번 주 0 XP") >= 0 && txt(tile).indexOf("브론즈") >= 0 && txt(tile).indexOf("알") >= 0, txt(tile));
+    check("v34 진입 통계 — Lv.8 A2 · 브론즈 · 알", g.KingApp.malhae34Stats().level === 8 && g.KingApp.malhae34Stats().cefr === "A2" && g.KingApp.malhae34Stats().tier === "브론즈" && g.KingApp.malhae34Stats().charName === "알");
+    clickNode(tile, "말해보카 타일");
+    check("v34 말해보카 허브 열림 — 히어로·탭 4", ui.view === "malhae34" && !!byId("mhHero") && byClass("mh-tab").length === 4 && byId("mhTab-vocab").className.indexOf("is-active") >= 0 && txt(byId("mhHeroLevel")).indexOf("Lv.8 · A2") >= 0 && !!byId("mhVocabIntro") && byClass("mh-cefr-seg").length === 5 && byClass("mh-cefr-seg").filter(function (n) { return n.className.indexOf("is-on") >= 0; }).length === 1);
+
+    // --- 5) 20문제 어휘력 측정 (적응형) ---
+    var xp0 = store.get().xp;
+    clickNode(byId("mhVocabStart"), "20문제 측정 시작");
+    check("v34 어휘 측정 시작 — 1/20 · Lv.8 · 보기 4", MA.debug().vocab.phase === "run" && MA.debug().vocab.idx === 0 && txt(byId("mhVocabCount")) === "1 / 20" && txt(byId("mhVocabLevel")).indexOf("Lv.8") >= 0 && byClass("mh-opt").length === 4, txt(byId("mhVocabLevel")));
+    var askedIds = {}, okCount = 0, badStep = false, sawAdapt = false, lastEst = 8;
+    for (var qi = 0; qi < 20; qi++) {
+      var vd = MA.debug().vocab;
+      var cur = vd.current;
+      var okWant = cur.level <= 13;
+      var pick = -1;
+      for (var oi = 0; oi < vd.choices.length; oi++) {
+        if ((vd.choices[oi] === cur.ko) === okWant) { pick = oi; break; }
+      }
+      if (askedIds[cur.id]) badStep = true;
+      askedIds[cur.id] = 1;
+      clickNode(byId("mhVocabOpt-" + pick), "보기 " + pick);
+      if (byId("mhVocabOpt-" + pick).disabled !== true) badStep = true;
+      if (!byId("mhVocabFb")) badStep = true;
+      var estNow = MA.debug().vocab.est;
+      if (estNow !== lastEst) sawAdapt = true;
+      if (okWant && estNow !== Math.min(30, lastEst + 3)) badStep = true;
+      if (!okWant && estNow !== Math.max(1, lastEst - 3)) badStep = true;
+      lastEst = estNow;
+      if (okWant) okCount += 1;
+      clickNode(byId("mhVocabNext"), qi === 19 ? "결과 보기" : "다음 문제");
+    }
+    var vr = MA.debug().vocab.result;
+    check("v34 어휘 측정 20문제 — 중복 0 · 매 문제 피드백 · 적응형 ±3", badStep === false && sawAdapt === true && Object.keys(askedIds).length === 20 && byId("mhVocabRun") === null && byId("mhVocabResult") !== null);
+    check("v34 어휘 측정 결과 — Lv.14 · B1 · 예상 3,750단어 · 저장", !!vr && vr.asked === 20 && vr.correct === okCount && vr.level === 14 && vr.cefr === "B1" && vr.estimate === 3550 && vr.accuracy === Math.round(okCount / 20 * 100) && store.malhae34.get().level === 14 && store.malhae34.get().vocabTest.level === 14 && store.malhae34.get().vocabTest.cefr === "B1" && store.malhae34.get().vocabHistory.length === 1 && store.get().xp === xp0 + 20, JSON.stringify(vr));
+    check("v34 CEFR 게이지 — 레벨 30칸 중 14칸 · CEFR 1칸 활성 · 라벨", txt(byId("mhVocabLevelNum")) === "Lv.14" && txt(byId("mhVocabCefr")).indexOf("B1") >= 0 && txt(byId("mhVocabEstimate")).indexOf("3,550") >= 0 && txt(byId("mhVocabAcc")).indexOf(" / 20") >= 0 && byClass("mh-gauge-tick").length === 30 && byClass("mh-gauge-tick").filter(function (n) { return n.className.indexOf("is-on") >= 0; }).length === 14 && byClass("mh-cefr-seg").filter(function (n) { return n.className.indexOf("is-on") >= 0; }).length === 1 && txt(byClass("mh-cefr-seg").filter(function (n) { return n.className.indexOf("is-on") >= 0; })[0]).indexOf("B1") >= 0 && txt(byId("mhHeroLevel")).indexOf("Lv.14 · B1") >= 0, txt(byId("mhVocabLevelNum")));
+
+    // --- 6) 실시간 레벨 조절 빈칸 퀴즈 ---
+    clickNode(byId("mhVocabToCloze"), "빈칸 퀴즈로 이동");
+    var cd0 = MA.debug().cloze;
+    var lv0 = store.malhae34.get().level;
+    check("v34 빈칸 퀴즈 열림 — 현재 레벨 표시 · 보기 4", ui.view === "malhae34" && MA.debug().tab === "cloze" && !!byId("mhCloze") && !!cd0.current && byClass("mh-opt").length === 4 && txt(byId("mhClozeLevel")).indexOf("Lv." + lv0) >= 0 && txt(byId("mhClozeKo")).indexOf(cd0.current.ko) >= 0, txt(byId("mhClozeLevel")));
+    var wrongIdx = -1;
+    cd0.choices.forEach(function (c, i) { if (c !== cd0.current.word && wrongIdx < 0) wrongIdx = i; });
+    clickNode(byId("mhClozeOpt-" + wrongIdx), "빈칸 퀴즈 오답");
+    check("v34 빈칸 퀴즈 오답 — 레벨 −1 · 복습 큐 자동 등록", store.malhae34.get().level === lv0 - 1 && MA.debug().cloze.result.ok === false && txt(byId("mhClozeFb")).indexOf("복습 큐에 담았어요") >= 0 && txt(byId("mhClozeLevel")).indexOf("Lv." + (lv0 - 1)) >= 0 && store.sip.all().some(function (it) { return it.source === "malhae34" && it.id === "mh-cloze-" + cd0.current.id; }) && byId("mhClozeOpt-" + wrongIdx).className.indexOf("is-wrong") >= 0);
+    clickNode(byId("mhClozeNext"), "다음 빈칸 문제");
+    var cd1 = MA.debug().cloze;
+    var rightIdx = -1;
+    cd1.choices.forEach(function (c, i) { if (c === cd1.current.word && rightIdx < 0) rightIdx = i; });
+    var xpC = store.get().xp;
+    clickNode(byId("mhClozeOpt-" + rightIdx), "빈칸 퀴즈 정답");
+    check("v34 빈칸 퀴즈 정답 — 레벨 +1 원복 · +2 XP", store.malhae34.get().level === lv0 && MA.debug().cloze.result.ok === true && txt(byId("mhClozeFb")).indexOf("정답") >= 0 && store.get().xp === xpC + 2 && store.malhae34.get().cloze.asked === 2 && store.malhae34.get().cloze.right === 1 && txt(byId("mhClozeStat")).indexOf("2문제 · 1정답") >= 0, txt(byId("mhClozeStat")));
+    check("v34 빈칸 퀴즈 — 레벨 밴드 CEFR 표시", txt(byId("mhClozeLevel")).indexOf("Lv." + lv0 + " · " + MH.cefrOf(lv0)) >= 0, txt(byId("mhClozeLevel")));
+
+    // --- 7) 단어 카드 배열 문법 퀴즈 + 핀셋 재출제 ---
+    clickNode(byId("mhTab-word"), "카드 배열 문법 탭");
+    check("v34 카드 배열 문법 허브 — 빈 기록 안내 · 시작/핀셋/서술형 문법 버튼", MA.debug().tab === "word" && !!byId("mhWordHub") && !!byId("mhWordEmpty") && !!byId("mhWordStart") && !!byId("mhWordPin") && !!byId("mhWordToGrammar"));
+    var xpW = store.get().xp;
+    clickNode(byId("mhWordStart"), "카드 배열 5문항 시작");
+    check("v34 카드 배열 시작 — 1/5 · 태그 칩 · 카드 더미", MA.debug().word.phase === "run" && MA.debug().word.setIds.length === 5 && txt(byId("mhWqCount")) === "1 / 5" && txt(byId("mhWqTag")).indexOf("문법 태그") >= 0 && byClass("mh-wq-chip").length >= 4, txt(byId("mhWqTag")));
+
+    function tapWqChip(text) {
+      var c = byClass("mh-wq-chip").filter(function (n) { return txt(n).trim() === text; })[0];
+      if (c) c.click();
+      return !!c;
+    }
+    function placeWordAnswers(exceptLast) {
+      var w = MA.debug().word;
+      var arr = w.item.answer;
+      var n = exceptLast ? arr.length - 1 : arr.length;
+      for (var i = 0; i < n; i++) tapWqChip(arr[i]);
+    }
+    var wBad = 0;
+    for (var wi = 0; wi < 5; wi++) {
+      var wd = MA.debug().word;
+      if (wi === 0) {
+        var trap = wd.order.filter(function (c) { return !c.ok; })[0];
+        tapWqChip(trap.text);
+        placeWordAnswers(true);
+        clickNode(byId("mhWqCheck"), "카드 배열 오답 확인");
+        var tagId0 = wd.item.tag;
+        var wrongRec = store.malhae34.get().wordquiz.tags[tagId0];
+        check("v34 카드 배열 오답 — 문법 태그 오답 집계 · 이유 표시", MA.debug().word.result.ok === false && !!wrongRec && wrongRec.wrong === 1 && txt(byId("mhWqFb")).indexOf("아직 안 맞아요") >= 0 && byClass("mh-reasons").length === 1 && txt(byId("mhWqFb")).indexOf("—") >= 0 && byId("mhWqNext") === null && wrongRec.right === 0, txt(byId("mhWqFb")).slice(0, 80));
+        clickNode(byId("mhWqReset"), "다시 놓기");
+        check("v34 카드 배열 다시 놓기 — 슬롯 비움 · 카드 복귀", MA.debug().word.slots.filter(function (s) { return !!s; }).length === 0 && byClass("mh-wq-chip").length === wd.order.length);
+      }
+      placeWordAnswers(false);
+      clickNode(byId("mhWqCheck"), "카드 배열 확인");
+      if (!MA.debug().word.result || !MA.debug().word.result.ok) wBad += 1;
+      clickNode(byId("mhWqNext"), wi === 4 ? "세트 결과 보기" : "다음 문장");
+    }
+    check("v34 카드 배열 5문항 — 모두 정답 · 세트 결과", wBad === 0 && MA.debug().word.phase === "result" && !!byId("mhWqResult") && txt(byId("mhWqScore")).indexOf("4 / 5") >= 0 && MA.debug().word.sessionRight === 4 && MA.debug().word.sessionTotal === 5 && byClass("mh-wq-tag").length >= 1 && byId("mhWqPin") !== null && txt(byId("mhWqWeakNote")).indexOf("취약 문법 태그") >= 0, txt(byId("mhWqScore")));
+    check("v34 카드 배열 기록 — 시도 6 · 정답 5 · XP +15 · 세트 1회", store.malhae34.get().wordquiz.asked === 6 && store.malhae34.get().wordquiz.right === 5 && store.malhae34.get().wordquiz.runs === 1 && store.get().xp === xpW + 15 && store.malhae34.weakTags(3)[0].wrong === 1, JSON.stringify(store.malhae34.get().wordquiz));
+    var weakTag = store.malhae34.weakTags(3)[0].id;
+    clickNode(byId("mhWqPin"), "취약 문법 핀셋 재출제");
+    var pinDbg = MA.debug().word;
+    var pinTags = {};
+    pinDbg.setIds.forEach(function (id) { pinTags[MH.wordItemById(id).tag] = 1; });
+    check("v34 취약 문법 핀셋 재출제 — 약한 태그만 출제", pinDbg.phase === "run" && pinDbg.pin === true && pinTags[weakTag] === 1 && Object.keys(pinTags).every(function (t) { return store.malhae34.get().wordquiz.tags[t] && store.malhae34.get().wordquiz.tags[t].wrong > 0; }) && txt(byId("mhWqCount")) === "1 / " + pinDbg.setIds.length, JSON.stringify(pinTags) + " " + pinDbg.setIds.join(","));
+    MA.openTab("word");
+    check("v34 카드 배열 허브 — 취약 태그 목록 표시", !!byId("mhWordHub") && byClass("mh-tag-row").length >= 1 && txt(byId("mhTagList")).indexOf(MH.tagName(weakTag)) >= 0);
+    clickNode(byId("mhWordToGrammar"), "서술형 문법으로 이동");
+    check("v34 카드 배열 → 서술형 문법 연결", ui.view === "grammar" && byClass("gm-row").length === 47 && byClass("gm-tab").length === 3 && !byId("gmFocusBanner"));
+
+    // --- 8) 주간 리그 & 캐릭터 성장 보드 ---
+    g.KingApp.openMalhae34();
+    clickNode(byId("mhTab-league"), "주간 리그 탭");
+    var wk2 = MH.weekInfo();
+    var tier2 = MH.leagueOf(wk2.xp);
+    var ch2 = MH.characterOf(store.get().xp);
+    check("v34 주간 리그 보드 — 티어·이번 주 XP 37·주간 목표 300", MA.debug().tab === "league" && !!byId("mhLeague") && txt(byId("mhLeagueTier")) === tier2.name && txt(byId("mhLeagueXp")) === wk2.xp + " XP" && txt(byId("mhLeagueGoal")) === wk2.xp + " / 300 XP (" + Math.min(100, Math.round(wk2.xp / 300 * 100)) + "%)" && byClass("mh-tier").length === 5 && byClass("mh-tier").filter(function (n) { return n.className.indexOf("is-on") >= 0; }).length === 1 && byClass("mh-day-bar").length === 7 && wk2.xp === 37 && tier2.name === "브론즈", "xp=" + wk2.xp + " tier=" + tier2.name);
+    check("v34 가상 리그 — 6행(가상 5+나) · 가상 표기 · 정직 안내", byClass("mh-pace-row").length === 6 && !!byId("mhPaceMe") && txt(byId("mhPaceNote")).indexOf("실제 다른 사용자") >= 0 && txt(byId("mhPaceNote")).indexOf("가상") >= 0 && txt(byId("mhPaceRank")).indexOf("가상") >= 0 && txt(byId("mhPaceRank")).indexOf("상위") >= 0 && byClass("mh-pace-row").filter(function (n) { return txt(n).indexOf("(가상)") >= 0; }).length === 5 && txt(byId("mhPaceRank")).indexOf("가상 리그 6명 중") >= 0, txt(byId("mhPaceRank")));
+    check("v34 캐릭터 성장 보드 — 단계·진행 바·누적 XP·연속 학습", txt(byId("mhCharEmoji")) === ch2.emoji && txt(byId("mhCharName")) === ch2.name && byClass("mh-char-stage").length === 5 && byClass("mh-char-stage").filter(function (n) { return n.className.indexOf("is-on") >= 0; }).length === 1 && txt(byId("mhCharTotalXp")).indexOf("누적 학습 XP " + store.get().xp) >= 0 && txt(byId("mhCharStreak")).indexOf("연속 학습") >= 0 && byId("mhCharFill").getAttribute("style").indexOf("width:" + ch2.pct + "%") >= 0 && ch2.stage === 0 && txt(byId("mhCharNext")).indexOf("XP 남음") >= 0, JSON.stringify(ch2));
+
+    // --- 9) 서술형 문법 학습 습관 기록 (힌트·시간·간격) ---
+    ui.view = "grammar"; ui.grammarFocus = null; g.KingApp.render();
+    check("v34 서술형 문법 탭 3종", byClass("gm-tab").length === 3 && !!byId("gmTab-learn") && !!byId("gmTab-mri") && !!byId("gmTab-habit") && byId("gmTab-learn").className.indexOf("is-active") >= 0);
+    clickNode(byId("gmItem-g-f6"), "문장 g-f6 열기");
+    check("v34 힌트 버튼 — 힌트는 눌러야 보임 · 문법 태그 칩", ui.view === "grammarItem" && !!byId("gmHintBtn") && !byId("gmHint") && byClass("gm-tag").length >= 2 && byClass("gm-tag").some(function (n) { return txt(n) === "부정"; }), byClass("gm-tag").map(txt).join(","));
+    check("v34 문항 열기 기록 — 오늘 세트 시작", (function () { var r = store.grammar.habitReport(); return r.today.setStarted === true && r.today.attempts === 0; })());
+    clickNode(byId("gmHintBtn"), "힌트 보기");
+    check("v34 힌트 사용 기록 — 1회 · 힌트 표시", !!byId("gmHint") && txt(byId("gmHint")).indexOf("didn't") >= 0 && store.grammar.habit().hints === 1 && store.grammar.habit().daily[dt.dateKey()].hints === 1 && !byId("gmHintBtn"));
+    ["I", "didn't", "watched", "the", "movie", "yesterday"].forEach(function (w) {
+      var c = byClass("gm-chip").filter(function (n) { return txt(n).trim() === w; })[0];
+      if (c) c.click();
+    });
+    clickNode(byId("gmCheck"), "확인(오답)");
+    var hWrong = store.grammar.habitReport();
+    check("v34 습관 기록 — 오답 시도 1 · 정답 0", hWrong.today.attempts === 1 && hWrong.today.correct === 0 && hWrong.today.accuracy === 0 && hWrong.today.itemsDone === 0);
+    var wrongSlot = byClass("gm-slot").filter(function (n) { return txt(n).trim() === "watched"; })[0];
+    if (wrongSlot) wrongSlot.click();
+    var watch = byClass("gm-chip").filter(function (n) { return txt(n).trim() === "watch"; })[0];
+    if (watch) watch.click();
+    store.sip.shiftClock(25000);
+    clickNode(byId("gmCheck"), "확인(정답)");
+    store.sip.shiftClock(0);
+    var hOk = store.grammar.habitReport();
+    check("v34 습관 기록 — 정답 시도 2/정답 1 · 풀이 시간 기록", hOk.today.attempts === 2 && hOk.today.correct === 1 && hOk.today.accuracy === 50 && hOk.today.itemsDone === 1 && hOk.today.ms >= 24000 && hOk.totals.solveCount === 1 && hOk.totals.avgSolveSec >= 24 && hOk.totals.avgSolveSec <= 30, JSON.stringify(hOk.today));
+    store.sip.shiftClock(40000);
+    clickNode(byId("gmNext"), "다음 문장");
+    store.sip.shiftClock(0);
+    check("v34 습관 기록 — 문항 간 휴식 간격 기록", store.grammar.habit().gapCount === 1 && store.grammar.habit().gapMs >= 14000 && store.grammar.habit().gapMs <= 17000 && ui.grammar.itemId === "g-f7", JSON.stringify({ gapCount: store.grammar.habit().gapCount, gapMs: store.grammar.habit().gapMs }));
+    clickNode(byId("gmBack"), "문법 목록");
+    check("v34 문법 홈 복귀", ui.view === "grammar");
+
+    // --- 10) 학습 습관 데이터 코칭 리포트 ---
+    clickNode(byId("gmTab-habit"), "학습 습관 코칭 탭");
+    check("v34 학습 습관 리포트 — 오늘 시간·정답률·힌트·세트", ui.view === "grammarHabit" && !!byId("gmHabitToday") && txt(byId("gmHabitHints")) === "1회" && txt(byId("gmHabitAcc")) === "50%" && txt(byId("gmHabitAttempts")) === "2 / 1" && txt(byId("gmHabitSet")) === "1 / 5 문항" && txt(byId("gmHabitSetState")) === "세트 진행 중" && txt(byId("gmHabitMin")).indexOf("분") >= 0, txt(byId("gmHabitAttempts")));
+    var bIds = ["accuracy", "minutes", "hints", "pace", "gap", "set"];
+    check("v34 권장 목표 대비 배지 6종 — 기준 가이드 라벨", byClass("gm-habit-badge").length === 6 && bIds.every(function (id) { return !!byId("gmHabitBadge-" + id) && !!byId("gmCoach-" + id); }) && txt(byId("gmHabitBadge-accuracy")).indexOf("권장 목표 80% 이상") >= 0 && txt(byId("gmHabitBadge-minutes")).indexOf("권장 목표 10분") >= 0 && txt(byId("gmHabitBadge-hints")).indexOf("문항당 0.5회 이하") >= 0 && txt(byId("gmHabitBadge-set")).indexOf("오늘 5문항 완주") >= 0 && txt(byId("gmHabitBadge-gap")).indexOf("권장 목표 10~120초") >= 0);
+    check("v34 정직 표기 — 다른 사람 통계와 비교하지 않음", txt(byId("gmHabitHonest")).indexOf("권장 학습 목표") >= 0 && txt(byId("gmHabitHonest")).indexOf("다른 사람") >= 0);
+    check("v34 누적 데이터 5행 — 평균 풀이/간격 포함", byClass("gm-habit-total-row").length === 5 && txt(byId("gmHabitTotals")).indexOf("평균 풀이 시간") >= 0 && txt(byId("gmHabitTotals")).indexOf("문항 간 평균 간격") >= 0 && txt(byId("gmHabitTotals")).indexOf("초") >= 0 && txt(byId("gmHabitTotals")).indexOf("0.5회") >= 0);
+    var rep = store.grammar.habitReport();
+    var accBadge = rep.badges.filter(function (b) { return b.id === "accuracy"; })[0];
+    check("v34 코칭 메시지 — 정답률 보완 필요(50% < 80%)", accBadge.status === "warn" && txt(byId("gmCoach-accuracy")).indexOf("80%보다 30%p") >= 0 && rep.badges.filter(function (b) { return b.id === "hints"; })[0].status === "good" && rep.badges.filter(function (b) { return b.id === "set"; })[0].status === "warn", txt(byId("gmCoach-accuracy")));
+    clickNode(byId("gmHabitGo"), "문장 학습으로");
+    check("v34 습관 리포트 → 문장 학습 복귀", ui.view === "grammar" && byId("gmTab-learn").className.indexOf("is-active") >= 0);
+
+    // --- 11) MRI급 서술형 레벨 진단 ---
+    clickNode(byId("gmTab-mri"), "MRI급 서술형 진단 탭");
+    check("v34 MRI 진단 열림 — 8영역 칩 · 10문항 안내", ui.view === "grammarMri" && !!byId("gmMriIntro") && byClass("gm-mri-dom-chip").length === 8 && txt(byClass("gm-mri-dom-chip")[0]).indexOf("be동사") >= 0 && !!byId("gmMriStart") && byId("gmTab-mri").className.indexOf("is-active") >= 0);
+    clickNode(byId("gmMriStart"), "MRI 진단 시작");
+    check("v34 MRI 진단 1/10 — be동사 영역", ui.view === "grammarMri" && ui.gmMri.step === "quiz" && ui.gmMri.idx === 0 && txt(byId("gmMriCount")).indexOf("진단 1 / 10") >= 0 && txt(byId("gmMriCount")).indexOf("be동사") >= 0 && !!byId("gmMriKo") && byClass("gm-chip").length >= 5, txt(byId("gmMriCount")));
+
+    function tapMriChip(text) {
+      var c = byClass("gm-chip").filter(function (n) { return txt(n).trim() === text; })[0];
+      if (c) c.click();
+    }
+    var mriBad = 0;
+    for (var mi = 0; mi < 10; mi++) {
+      var m = ui.gmMri;
+      var it = m.set[m.idx].item;
+      if (mi === 0) {
+        var trap0 = m.chips.filter(function (c) { return !c.ok; })[0];
+        tapMriChip(trap0.text);
+        for (var k = 0; k < it.answer.length - 1; k++) tapMriChip(it.answer[k]);
+        clickNode(byId("gmMriCheck"), "MRI 1번 오답 확인");
+        check("v34 MRI 오답 — 정답 vs 대표 오답 비교", ui.gmMri.result.ok === false && !!byId("gmMriFb") && txt(byId("gmMriMine")).indexOf("내 답") >= 0 && txt(byId("gmMriModel")).indexOf("정답") >= 0 && txt(byId("gmMriModel")).indexOf(it.model) >= 0 && txt(byId("gmMriFb")).indexOf(trap0.text) >= 0 && byClass("gm-reason").length >= 1 && byClass("gm-slot").some(function (n) { return n.className.indexOf("is-wrong") >= 0; }), txt(byId("gmMriMine")));
+        clickNode(byId("gmMriNext"), "다음 MRI 문항");
+      } else {
+        for (var a = 0; a < it.answer.length; a++) tapMriChip(it.answer[a]);
+        clickNode(byId("gmMriCheck"), "MRI " + (mi + 1) + "번 확인");
+        if (!ui.gmMri.result || !ui.gmMri.result.ok) mriBad += 1;
+        clickNode(byId("gmMriNext"), mi === 9 ? "진단 결과 보기" : "다음 MRI 문항");
+      }
+    }
+    check("v34 MRI 진단 결과 — 9/10 · 90점 · Lv.4 중급 완성", ui.view === "grammarMri" && ui.gmMri.step === "result" && mriBad === 0 && !!byId("gmMriResult") && txt(byId("gmMriScore")) === "9 / 10 · 90점" && txt(byId("gmMriLevel")) === "Lv.4 중급 완성" && byClass("gm-mri-domain").length === 8 && txt(byId("gmMriWeak")) === "취약 영역: be동사" && byClass("gm-mri-compare-row").length === 1 && byClass("gm-mri-domain").filter(function (n) { return n.className.indexOf("is-weak") >= 0; }).length === 1 && txt(byId("gmMriLevelDesc")).indexOf("남은 함정 하나") >= 0, txt(byId("gmMriScore")));
+    var ml = store.grammar.mriLast();
+    check("v34 MRI 결과 저장 — 점수·레벨·영역·취약", !!ml && ml.correct === 9 && ml.total === 10 && ml.score === 90 && ml.level === 4 && ml.levelKo === "Lv.4 중급 완성" && ml.weak.join(",") === "be" && ml.domains.be.accuracy === 0 && ml.domains.verb.accuracy === 100 && ml.domains.tense.correct === 1 && store.grammar.mriHistory().length === 1, JSON.stringify(ml && ml.domains));
+    clickNode(byId("gmMriTrain"), "취약 영역 집중 훈련");
+    check("v34 취약 영역 집중 훈련 — be동사 영역 5문장만", ui.view === "grammar" && ui.grammarFocus && ui.grammarFocus.join(",") === "be" && !!byId("gmFocusBanner") && txt(byId("gmFocusBanner")).indexOf("be동사") >= 0 && byClass("gm-row").length === 5 && !!byId("gmItem-g-f1") && !!byId("gmItem-g-f2") && !!byId("gmItem-g-f5") && !!byId("gmItem-g-f10") && !!byId("gmItem-g-f15") && !byId("gmItem-g-f3"), byClass("gm-row").length);
+    clickNode(byId("gmFocusClear"), "전체 문장 보기");
+    check("v34 집중 훈련 해제 — 47문장 전체", !byId("gmFocusBanner") && byClass("gm-row").length === 47 && ui.grammarFocus === null);
+
+    // --- 12) 깨진 저장값 정규화 ---
+    g.localStorage.setItem("kinglingo.state.v1", JSON.stringify({
+      malhae34: {
+        level: 99,
+        vocabTest: { level: -4, cefr: 12, estimate: -10, accuracy: 500, asked: 20, correct: 3 },
+        vocabHistory: [{ level: 500, cefr: "B1", correct: 2, asked: 20 }, "x"],
+        cloze: { asked: 2, right: 9, lastAt: 5 },
+        wordquiz: { asked: 1, right: 5, runs: -2, tags: { tense: { wrong: -1, right: 3 }, "": { wrong: 2 } } }
+      },
+      grammar: {
+        mri: {
+          last: { total: 10, correct: 12, score: 300, level: 9, levelKo: "x", domains: [{ id: "be", correct: 1, total: 1, accuracy: 150 }, { id: "", total: 1 }], weak: ["be", 5, "verb"] },
+          history: [{ score: 50, level: 2 }, "bad"]
+        },
+        habit: {
+          totalMs: -5, hints: 3, attempts: 4, correct: 9, gapMs: 1000, gapCount: 2, lastItemStartAt: -1,
+          daily: { "2026-01-02": { ms: -3, hints: 1, attempts: 2, correct: 1, items: { "g-f1": true, "": true, "x": 0 }, setStarted: 1 }, bad: { ms: 1 } }
+        }
+      }
+    }));
+    store.load();
+    var nd = store.get();
+    check("v34 깨진 말해보카 상태 정규화 — 레벨 1~30·단어장·집계", nd.malhae34.level === 30 && nd.malhae34.vocabTest.level === 1 && nd.malhae34.vocabTest.accuracy === 100 && nd.malhae34.vocabTest.estimate === 0 && nd.malhae34.vocabTest.cefr === "" && nd.malhae34.vocabHistory.length === 1 && nd.malhae34.vocabHistory[0].level === 30 && nd.malhae34.cloze.right === 2 && nd.malhae34.wordquiz.right === 1 && nd.malhae34.wordquiz.runs === 0 && nd.malhae34.wordquiz.tags.tense.right === 3 && nd.malhae34.wordquiz.tags.tense.wrong === 0 && nd.malhae34.wordquiz.tags[""] === undefined, JSON.stringify(nd.malhae34));
+    check("v34 깨진 MRI·습관 상태 정규화", nd.grammar.mri.last.score === 100 && nd.grammar.mri.last.level === 5 && nd.grammar.mri.last.weak.join(",") === "be,verb" && nd.grammar.mri.last.domains.be.accuracy === 100 && nd.grammar.mri.last.domains[""] === undefined && nd.grammar.mri.history.length === 1 && nd.grammar.habit.totalMs === 0 && nd.grammar.habit.correct === 9 && nd.grammar.habit.daily["2026-01-02"].ms === 0 && nd.grammar.habit.daily["2026-01-02"].items["g-f1"] === true && nd.grammar.habit.daily["2026-01-02"].items[""] === undefined && nd.grammar.habit.daily["2026-01-02"].setStarted === true && nd.grammar.habit.daily.bad === undefined && nd.grammar.habit.lastItemStartAt === null, JSON.stringify(nd.grammar.mri.last));
+    store.resetAll();
+    MA.reset();
+    ui.view = "today"; ui.grammarFocus = null; ui.gmMri = null; g.KingApp.render();
+    check("v34 초기화 후 타일 0으로", txt(collect(ids.main).filter(function (n) { return n.className && n.className.indexOf("feature-tile") >= 0 && txt(n).indexOf("말해보카 어휘·리그") >= 0; })[0]).indexOf("이번 주 0 XP") >= 0);
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -5630,6 +5917,7 @@
       v31Checks();
       v32Checks();
       v33Checks();
+      v34Checks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

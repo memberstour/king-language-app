@@ -19,7 +19,7 @@
 index.html  manifest.json  sw.js            ← 앱 1 (영어·중국어·일본어)
 css/styles.css  js/data.js  js/core.js  js/chain.js  js/words.js  js/real.js  js/plan.js
 js/baegot.js  js/grammar.js  js/tutor.js  js/praktika.js  js/kessam.js  js/twomentor.js  js/nodetour.js  js/egg.js
-js/ringle.js  js/speakup.js  js/podo27.js  js/elea28.js  js/crew29.js  js/steady31.js  js/ewa32.js  js/april32.js  js/realdeal33.js  js/schedule33.js
+js/ringle.js  js/speakup.js  js/podo27.js  js/elea28.js  js/crew29.js  js/steady31.js  js/ewa32.js  js/april32.js  js/realdeal33.js  js/schedule33.js  js/malhae34.js
 js/store.js  js/bank.js  js/readers.js  js/soritune.js  js/roleplay.js  js/biz.js  js/bible.js  js/output.js  js/app.js
 beginner/                                   ← 앱 2 (러시아어·스페인어·베트남어 입문)
   index.html  manifest.json  sw.js  css/  js/  icon-*.png
@@ -349,6 +349,28 @@ GitHub Pages의 `/<저장소>/` 하위 경로에서도 그대로 실행됩니다
 | 🖨️ A4 편성표 인쇄 | 트랙 화면의 **🖨️ A4 편성표 인쇄** → 인쇄 뷰에서 트랙을 골라(12트랙) **가로 A4 1쪽 · 월~일 7칸** 편성표로 인쇄/PDF 저장합니다. |
 | 🧾 기록 | 저장 | `kinglingo.state.v1`의 `schedule33`(트랙별 완료 요일 배열·마지막 트랙)에 저장하고, 깨진 저장값은 정규화합니다. |
 
+### 📚 말해보카 어휘·리그 팩 + 🩺 마이티쳐 심화 (v34)
+
+**더 배우기**의 「📚 말해보카 어휘·리그」 타일(`#mhHero`)과 **서술형 문법**(`js/grammar.js`) 화면의 탭 3종에서 열립니다(캐시 `kinglingo-v34`, `js/malhae34.js`·`js/grammar.js` 확장).
+
+**A. 📚 말해보카(epop.ai/ko) 팩 — 신규 3종**
+
+| 코너 | 내용 |
+| --- | --- |
+| 📊 어휘력 측정 & CEFR 게이지 | 초등 기초~고급 **60단어(10밴드×6) 문제 은행**에서 **20문제 적응형 출제**(맞히면 레벨 +3, 틀리면 −3). 결과를 **레벨 1~30 게이지(30칸)**·**CEFR A1/A2/B1/B2/C1 밴드 스트립**·**예상 어휘량(300~12,000단어)**·정답률로 시각화하고 `store.js`(`malhae34`)에 저장(+20 XP). |
+| ✍️ 실시간 레벨 조절 빈칸 퀴즈 | 한국어 뜻 + 문맥 빈칸 **40문장**. 현재 레벨에 가장 가까운 문제가 나오고 **정답이면 레벨 +1 · 오답이면 −1**(1~30) 조정. **틀린 단어는 간격 반복 복습 큐(`KingStore.sip`)에 자동 등록**(source `malhae34`), 정답 +2 XP. |
+| 🧩 단어 카드 배열 문법 + 핀셋 재출제 | 한국어 문장을 보고 **섞인 단어 카드(정답 + 함정)**를 탭해 영어 문장을 완성하는 **24문항 · 12 태그(시제·관사·수일치·전치사·조동사·to부정사·동명사·수동태·관계사·가정법·비교·의문문 어순) × 2문항**. 틀린 문법 태그를 집계해 **🎯 취약 문법 핀셋 재출제**(약한 태그 문항만 5문항 세트)와 태그별 취약도 막대를 제공하고, **✍️ 서술형 문법으로** 바로 이동합니다. 정답 +3 XP. |
+| 🏆 주간 리그 & 캐릭터 성장 보드 | 학습 XP(어휘 측정·빈칸 퀴즈·카드 배열·서술형 문법·기존 코너 완료에서 쌓이는 앱 XP, 일별 `daily` 기록 합산)로 **주간 리그 티어**(🥉 브론즈 → 🥈 실버 200 → 🥇 골드 500 → 💎 다이아 1000 → 👑 마스터 1800 XP) 진행도 · **주간 목표 300 XP** · 이번 주 일별 XP 막대 7개 · **로컬 캐릭터 성장 단계**(🥚 알 → 🐣 병아리 100 → 🐥 탐험가 300 → 🦅 챔프 700 → 👑 전설 1500 XP) · 연속 학습일. **가상 리그 페이스메이커**는 가상 참가자 5명 + 나, 6명 기준 **가상** 순위·상위 %이며 *"실제 다른 사용자와 겨루는 랭킹이 아니에요"*라고 화면에 명확히 표기합니다. |
+| 🧾 기록 | 저장 | `kinglingo.state.v1`의 `malhae34`(현재 레벨·측정 결과/이력·빈칸 퀴즈 집계·카드 배열 태그별 정답/오답·세트 수)에 저장하고, 깨진 저장값은 정규화합니다. |
+
+**B. 🩺 마이티쳐코리아 심화 — 기존 서술형 문법(`js/grammar.js`) 확장 2종 + 문항 확충**
+
+| 코너 | 내용 |
+| --- | --- |
+| 🩺 MRI급 서술형 레벨 진단 | 서술형 문법 시작 화면의 **탭 3종(📚 문장 학습 · 🩺 MRI급 서술형 진단 · 📈 학습 습관 코칭)** 중 진단 탭. **8영역(be동사·일반동사·시제·관사·전치사·수동태·관계사·가정법) 대표 함정 10문항**을 풀면 문항마다 **정답 vs 대표 오답(내 답) 비교 + 1:1 한국어 이유**, 결과 화면에 **점수·진단 레벨(Lv.1~5)·영역별 취약도 막대(정답/문항·%)·취약 영역·틀린 문항 비교**를 보여 주고 **🎯 취약 영역 집중 훈련**으로 약한 영역의 문장만 골라 학습 목록을 엽니다(전체 문장 보기로 해제). 결과는 `grammar.mri`에 저장. |
+| 📈 학습 습관 데이터 코칭 리포트 | 서술형 문법을 풀 때 **정답률·누적 학습 시간·오답 힌트 사용 횟수(💡 힌트 보기 버튼)·평균 풀이 시간·문항 간 평균 간격·오늘 시작한 5문항 세트 완주 여부**를 `grammar.habit`에 기록하고 대시보드로 보여 줍니다. 모든 비교는 **권장 학습 목표(기준 가이드: 정답률 80%·하루 10분·힌트 문항당 0.5회 이하·풀이 15~60초·간격 10~120초·오늘 5문항 완주)** 대비 배지·코칭 메시지이며, *다른 사람 통계와 비교하지 않는다*고 명시합니다. |
+| ✍️ 핵심 서술형 문항 확충 | 기존 25문장 → **47문장**(기초 15 · 중급 16 · 고급 16). 새 문항 22개(g-f10~15 · g-e9~16 · g-m9~16)도 모두 **함정 칩 + 1:1 한국어 오답 이유 + 문법 태그(시제·관사·수일치·전치사·조동사·to부정사 등)** 를 갖췄고, 문항 카드에 태그 칩을 표시합니다. |
+
 ## 앱 2 — 킹링고 입문 (러시아어 · 스페인어 · 베트남어)
 
 | 탭 | 내용 |
@@ -524,6 +546,7 @@ python3 tools/test_apps.py
 # + v31 💌 Steady365 데일리 드롭 (4언어×28일·TTS·내 문장·완료 도장·주말 복습 5문항·4주 챌린지 보드·A4 1쪽 학습지)
 # + v32 📖 EWA 팩 + 🎨 April α 팩 (탭 번역 리더·단어장 SRS·Wordcraft·Memento·시네마 8세트 / CTP 3단계 스튜디오·44음소 합성 파닉스·청크 18문장·노트테이킹 7편·A4 CTP 시트·노트 학습지)
 # + v33 🗣 리얼딜 클라쓰 팩 + 🗓️ 12트랙 통합 학습 편성표 (나를 말하는 영어 16주제·초안 빌더·1분 독백·따라 말하기·꼬리 질문·내 스토리 / Z1→S1→S2 44주 로드맵·복습 마커·A4 / 12트랙 84일 415블록·체크·출처 앱 이동·A4)
+# + v34 📚 말해보카 어휘·리그(어휘력 측정 20문제·CEFR 게이지·빈칸 퀴즈 레벨 ±1·SRS / 카드 배열 문법 24문항 12태그·핀셋 재출제 / 주간 리그 5티어·캐릭터 5단계·가상 페이스메이커) + 🩺 마이티쳐 심화(MRI급 서술형 진단 10문항 8영역·정답 vs 대표 오답·집중 훈련 / 학습 습관 코칭 6배지 / 서술형 문법 47문장)
 python3 tools/lingo_browser_test.py --shots
 
 # 라이브(깃허브 페이지) 메아리 코칭·한국어 힌트·메이트 리포트 스크린샷
@@ -583,6 +606,10 @@ python3 tools/v32_live_check.py --live --shots   # → downloads/kinglingo-v32/
 python3 tools/v33_live_check.py
 python3 tools/v33_live_check.py --live --shots   # → downloads/kinglingo-v33/
 
+# 킹링고 v34 📚 말해보카 어휘·리그 팩 + 🩺 마이티쳐 심화 로컬/라이브 점검 (390×844 + 1440×900, --live --shots → downloads/kinglingo-v34/ 대표 4장)
+python3 tools/v34_live_check.py
+python3 tools/v34_live_check.py --live --shots   # → downloads/kinglingo-v34/
+
 # A4 인쇄 뷰 가로 넘침·지면 확인 (PDF 저장)
 python3 tools/nd_print_check.py --shots
 
@@ -634,7 +661,7 @@ python3 tools/make_app_icons.py  # 앱 2·3
 python3 tools/build_standalone.py
 
 # 배포 전에 각 sw.js의 CACHE_NAME을 올려 주세요
-# (현재 앱 1은 kinglingo-v33, 앱 2는 v12, 앱 3(킹한자)은 kinglingo-hanja-v15, 아카데미는 kinglingo-academy-v4).
+# (현재 앱 1은 kinglingo-v34, 앱 2는 v12, 앱 3(킹한자)은 kinglingo-hanja-v15, 아카데미는 kinglingo-academy-v4).
 # 올리지 않으면 이미 설치한 홈 화면 앱이 예전 파일을 계속 씁니다.
 sw.js, beginner/sw.js, hanja/sw.js, academy/sw.js
 

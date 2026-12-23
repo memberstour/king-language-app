@@ -822,7 +822,7 @@ def main():
         page.locator(".feature-tile", has_text="서술형 문법").click()
         page.wait_for_timeout(300)
         r.check("문법 홈", page.evaluate("() => window.KingApp.__ui.view") == "grammar")
-        r.check("문법 문항 25개", page.locator(".gm-row").count() == 25, page.locator(".gm-row").count())
+        r.check("문법 문항 47개(40문장 이상)", page.locator(".gm-row").count() == page.evaluate("() => window.KING_GRAMMAR.items.length") and page.locator(".gm-row").count() >= 40, page.locator(".gm-row").count())
         r.overflow("문법 홈")
         page.click("#gmItem-g-f6")
         page.wait_for_timeout(300)
