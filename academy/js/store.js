@@ -53,6 +53,18 @@
       plato: {},
       classday: { blanks: {}, twinLog: [], study: [], missions: {}, report: null, reports: [] },
       v4: { lasbook: { read: {}, stamps: [], thoughts: [], readLog: [], lang: "ko" }, thinking: { done: {} }, gumon: { sets: {} }, wordbook: { viewed: [] }, meta: { log: [] } },
+      livedu: {
+        so: {},
+        type: null,
+        record: {
+          stage: "elem",
+          items: {
+            elem: { done: {}, memo: {}, custom: [] },
+            mid: { done: {}, memo: {}, custom: [] },
+            high: { done: {}, memo: {}, custom: [] }
+          }
+        }
+      },
       prefs: { sound: true },
       createdAt: dateKey()
     };
@@ -150,6 +162,7 @@
     st.plato = normalizePlato(st.plato);
     st.classday = normalizeClassday(st.classday);
     st.v4 = normalizeV4(st.v4);
+    st.livedu = normalizeLivedu(st.livedu);
     // 90일 지난 날짜 기록 정리
     var cutoff = addDays(dateKey(), -120);
     Object.keys(st.days).forEach(function (k) {
@@ -278,6 +291,88 @@
           type: r.type
         };
       });
+    }
+    return out;
+  }
+
+  /* ---------- v5 라이브에듀 3종 (발문식 말하는 풀이 · 공부타입 · 셀프 점검 보드) ---------- */
+  function normalizeLivedu(raw) {
+    var out = {
+      so: {},
+      type: null,
+      record: {
+        stage: "elem",
+        items: {
+          elem: { done: {}, memo: {}, custom: [] },
+          mid: { done: {}, memo: {}, custom: [] },
+          high: { done: {}, memo: {}, custom: [] }
+        }
+      }
+    };
+    if (!isObj(raw)) return out;
+    if (isObj(raw.so)) {
+      Object.keys(raw.so).forEach(function (k) {
+        var r = raw.so[k];
+        if (!r || !k || !isObj(r)) return;
+        var draft = [0, 1, 2].map(function (i) {
+          var v = Array.isArray(r.draft) ? r.draft[i] : (Array.isArray(r.answers) ? r.answers[i] : null);
+          return typeof v === "string" ? v.slice(0, 600) : "";
+        });
+        var answers = [0, 1, 2].map(function (i) {
+          var v = Array.isArray(r.answers) ? r.answers[i] : null;
+          return typeof v === "string" ? v.slice(0, 600) : "";
+        });
+        out.so[k] = {
+          step: int(r.step, 1, 3) || 1,
+          draft: draft,
+          answers: answers,
+          done: !!r.done,
+          score: int(r.score, 0, 100),
+          hints: int(r.hints, 0, 9),
+          at: typeof r.at === "string" ? r.at : null
+        };
+      });
+    }
+    if (isObj(raw.type) && typeof raw.type.type === "string" && raw.type.type) {
+      var scores = {};
+      if (isObj(raw.type.scores)) {
+        Object.keys(raw.type.scores).forEach(function (k) { scores[k] = int(raw.type.scores[k], 0, 100); });
+      }
+      out.type = {
+        type: raw.type.type,
+        secondary: typeof raw.type.secondary === "string" ? raw.type.secondary : "",
+        scores: scores,
+        answers: Array.isArray(raw.type.answers) ? raw.type.answers.slice(0, 12).map(function (a) { return typeof a === "number" && isFinite(a) ? Math.floor(a) : null; }) : [],
+        at: typeof raw.type.at === "string" ? raw.type.at : null
+      };
+    }
+    if (isObj(raw.record)) {
+      if (raw.record.stage === "mid" || raw.record.stage === "high" || raw.record.stage === "elem") out.record.stage = raw.record.stage;
+      if (isObj(raw.record.items)) {
+        ["elem", "mid", "high"].forEach(function (sid) {
+          var src = raw.record.items[sid];
+          if (!isObj(src)) return;
+          var t = out.record.items[sid];
+          if (isObj(src.done)) {
+            Object.keys(src.done).forEach(function (k) { if (k && src.done[k] === true) t.done[k] = true; });
+          }
+          if (isObj(src.memo)) {
+            Object.keys(src.memo).forEach(function (k) {
+              if (k && typeof src.memo[k] === "string" && src.memo[k].trim()) t.memo[k] = src.memo[k].slice(0, 200);
+            });
+          }
+          if (Array.isArray(src.custom)) {
+            t.custom = src.custom.filter(function (c) { return isObj(c) && typeof c.id === "string" && c.id && typeof c.title === "string" && c.title.trim(); }).slice(-40).map(function (c) {
+              return {
+                id: c.id, title: c.title.slice(0, 120), subject: typeof c.subject === "string" ? c.subject.slice(0, 30) : "",
+                type: typeof c.type === "string" ? c.type : "활동",
+                memo: typeof c.memo === "string" ? c.memo.slice(0, 200) : "", done: !!c.done,
+                at: typeof c.at === "string" ? c.at : null
+              };
+            });
+          }
+        });
+      }
     }
     return out;
   }
@@ -1069,6 +1164,102 @@
     return { total: 0, slip: 0, unknown: 0, slipRate: 0, unknownRate: 0, bySubject: {}, byUnit: {}, priority: [], recent: [] };
   }
 
+  /* ---------- v5 라이브에듀 3종 (발문식 말하는 풀이 · 공부타입 · 셀프 점검 보드) ---------- */
+  function liveduGet() { return get().livedu; }
+  function lvSoGet(id) {
+    var r = get().livedu.so[id];
+    if (!r) return null;
+    return { step: r.step, draft: r.draft.slice(), answers: r.answers.slice(), done: r.done, score: r.score, hints: r.hints, at: r.at };
+  }
+  function lvSoSave(id, patch) {
+    if (!id || !patch) return null;
+    var map = get().livedu.so;
+    var cur = map[id] || { step: 1, draft: ["", "", ""], answers: ["", "", ""], done: false, score: 0, hints: 0, at: null };
+    if (typeof patch.step === "number") cur.step = int(patch.step, 1, 3) || 1;
+    if (Array.isArray(patch.draft)) cur.draft = [0, 1, 2].map(function (i) { return typeof patch.draft[i] === "string" ? patch.draft[i].slice(0, 600) : cur.draft[i]; });
+    if (Array.isArray(patch.answers)) cur.answers = [0, 1, 2].map(function (i) { return typeof patch.answers[i] === "string" ? patch.answers[i].slice(0, 600) : cur.answers[i]; });
+    if (typeof patch.hints === "number") cur.hints = int(patch.hints, 0, 9);
+    if (typeof patch.done === "boolean") cur.done = patch.done;
+    if (typeof patch.score === "number") cur.score = int(patch.score, 0, 100);
+    if (patch.at === null || typeof patch.at === "string") cur.at = patch.at;
+    map[id] = cur;
+    save();
+    return cur;
+  }
+  function lvSoDoneCount() {
+    var m = get().livedu.so;
+    return Object.keys(m).filter(function (k) { return m[k] && m[k].done; }).length;
+  }
+  function lvTypeGet() { return get().livedu.type; }
+  function lvTypeSave(res) {
+    if (!res || !res.type) return null;
+    get().livedu.type = {
+      type: String(res.type), secondary: String(res.secondary || ""),
+      scores: isObj(res.scores) ? res.scores : {},
+      answers: Array.isArray(res.answers) ? res.answers.slice(0, 12) : [],
+      at: dateKey()
+    };
+    touchDay();
+    save();
+    return get().livedu.type;
+  }
+  function lvTypeClear() { get().livedu.type = null; save(); return null; }
+  function lvRecordGet() { return get().livedu.record; }
+  function lvRecordStage(stage) {
+    if (stage === "elem" || stage === "mid" || stage === "high") { get().livedu.record.stage = stage; save(); }
+    return get().livedu.record.stage;
+  }
+  function lvRecordToggle(stage, itemId) {
+    var rec = get().livedu.record;
+    if (!rec.items[stage] || !itemId) return false;
+    var t = rec.items[stage];
+    var custom = (t.custom || []).filter(function (c) { return c.id === itemId; })[0];
+    if (custom) { custom.done = !custom.done; save(); return custom.done; }
+    if (t.done[itemId]) delete t.done[itemId]; else t.done[itemId] = true;
+    save();
+    return !!t.done[itemId];
+  }
+  function lvRecordMemo(stage, itemId, text) {
+    var rec = get().livedu.record;
+    if (!rec.items[stage] || !itemId) return "";
+    var t = rec.items[stage];
+    var v = String(text == null ? "" : text).slice(0, 200);
+    var custom = (t.custom || []).filter(function (c) { return c.id === itemId; })[0];
+    if (custom) custom.memo = v;
+    else if (v.trim()) t.memo[itemId] = v; else delete t.memo[itemId];
+    save();
+    return v;
+  }
+  function lvRecordAdd(stage, item) {
+    var rec = get().livedu.record;
+    if (!rec.items[stage] || !item || !String(item.title || "").trim()) return null;
+    var t = rec.items[stage];
+    var id = "rec-c-" + dateKey().replace(/-/g, "") + "-" + (t.custom.length + 1) + "-" + Math.floor(Math.random() * 900 + 100);
+    var entry = {
+      id: id, title: String(item.title).trim().slice(0, 120), subject: String(item.subject || "").trim().slice(0, 30),
+      type: String(item.type || "활동"), memo: String(item.memo || "").trim().slice(0, 200), done: false, at: dateKey()
+    };
+    t.custom.push(entry);
+    if (t.custom.length > 40) t.custom = t.custom.slice(-40);
+    save();
+    return entry;
+  }
+  function lvRecordRemove(stage, itemId) {
+    var rec = get().livedu.record;
+    if (!rec.items[stage]) return false;
+    var t = rec.items[stage];
+    var before = t.custom.length;
+    t.custom = t.custom.filter(function (c) { return c.id !== itemId; });
+    if (t.custom.length === before) return false;
+    if (t.memo && t.memo[itemId]) delete t.memo[itemId];
+    save();
+    return true;
+  }
+  function lvRecordSummary() {
+    if (global.KingLivedu && typeof global.KingLivedu.recordSummary === "function") return global.KingLivedu.recordSummary(get().livedu.record);
+    return { stages: {}, total: 0, done: 0, pct: 0, currentStage: get().livedu.record.stage };
+  }
+
   function resetAll() {
     state = defaults();
     save();
@@ -1155,6 +1346,20 @@
     v4MetaForItem: v4MetaForItem,
     v4MetaAdd: v4MetaAdd,
     v4MetaStats: v4MetaStats,
+    liveduGet: liveduGet,
+    lvSoGet: lvSoGet,
+    lvSoSave: lvSoSave,
+    lvSoDoneCount: lvSoDoneCount,
+    lvTypeGet: lvTypeGet,
+    lvTypeSave: lvTypeSave,
+    lvTypeClear: lvTypeClear,
+    lvRecordGet: lvRecordGet,
+    lvRecordStage: lvRecordStage,
+    lvRecordToggle: lvRecordToggle,
+    lvRecordMemo: lvRecordMemo,
+    lvRecordAdd: lvRecordAdd,
+    lvRecordRemove: lvRecordRemove,
+    lvRecordSummary: lvRecordSummary,
     resetAll: resetAll,
     ACAD: ACAD
   };

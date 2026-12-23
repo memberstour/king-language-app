@@ -659,6 +659,7 @@
     wrap.appendChild(platoHomeCard());
     wrap.appendChild(classdayHomeCard());
     wrap.appendChild(v4HomeCard());
+    wrap.appendChild(liveduHomeCard());
 
     /* 7과목 대시보드 */
     var head = el("div", { class: "ac-sec-head" }, [
@@ -5927,6 +5928,901 @@
     return wrap;
   }
 
+  /* ============================================================
+   *  🎓 v5 라이브에듀 3종 팩
+   *  ① 발문식 "말하는 풀이"(3단계 질문)  ② 공부타입 자가진단 & 1:1 처방
+   *  ③ 고교학점제·생기부(비교과) 셀프 점검 보드 & A4 점검표
+   * ============================================================ */
+  function LVX() { return global.KingLivedu; }
+
+  var LVUI = {
+    soSubject: "all",
+    soId: null,
+    soPhase: null,
+    soDraft: null,
+    soError: "",
+    typePhase: null,
+    typeIdx: 0,
+    typeAnswers: [],
+    typeResult: null,
+    recType: "활동",
+    recDraft: { title: "", subject: "", memo: "" },
+    recError: ""
+  };
+
+  var LV_TYPE_SHORT = { skip: "건너뛰기", rush: "실수", essay: "서술형", memo: "암기", focus: "집중", slow: "느림" };
+
+  function lvInputVal(id) {
+    if (typeof document === "undefined" || !document.getElementById) return null;
+    var n = document.getElementById(id);
+    return n && typeof n.value === "string" ? n.value : null;
+  }
+  function lvSetVal(id, val) {
+    if (typeof document === "undefined" || !document.getElementById) return;
+    var n = document.getElementById(id);
+    if (n && typeof n.value === "string") n.value = val;
+  }
+  function lvCornerGo(key) {
+    if (key === "gaeb") return go("gaeb");
+    if (key === "gumon") return go("gumon");
+    if (key === "wordbook") return openWordbook("all", null, "");
+    if (key === "study") return go("classdayStudy");
+    if (key === "socratic") return go("liveduSo");
+    if (key === "lasbook") return go("lasbook");
+    if (key === "plato") return go("plato");
+    if (key === "exam") return go("exam");
+    if (key === "clinic") return go("clinic");
+    if (key === "report") return go("report");
+    if (key === "classdayTwin") return go("classdayTwin");
+    if (key === "record") return go("liveduRecord");
+    return go("livedu");
+  }
+
+  /* ---------- v5 홈 카드 ---------- */
+  function liveduHomeCard() {
+    if (!LVX()) return null;
+    var L = LVX();
+    var soMap = S.liveduGet().so || {};
+    var soSum = L.soSummary(soMap);
+    var tp = S.lvTypeGet();
+    var tpType = tp ? L.typeById(tp.type) : null;
+    var rs = S.lvRecordSummary();
+    var curStage = L.recordStage(rs.currentStage) || L.recordStages()[0];
+    var curProg = (rs.stages && rs.stages[curStage.id]) || { done: 0, total: 0, pct: 0 };
+    var card = el("section", { class: "card lv-home", id: "acLiveduCard" }, [
+      el("div", { class: "ac-sec-head ac-tight" }, [
+        el("h2", { text: "🎓 v5 라이브에듀 3종" }),
+        el("span", { class: "ac-sec-right", text: "발문식 풀이 · 공부타입 · 생기부 점검" })
+      ]),
+      el("p", { class: "ac-note", text: "답만 찍지 않고 3단계 발문에 말로 답하는 ‘발문식 말하는 풀이’, 12문항 공부타입 자가진단과 1:1 주간 학습법 처방, 고교학점제·생기부 비교과 셀프 점검 보드(체크·메모·A4 인쇄)를 담았어요." })
+    ]);
+    card.appendChild(el("div", { class: "cd-hubrow" }, [
+      el("button", { class: "cd-hubbtn", type: "button", id: "acLvSocratic", on: { click: function () { go("liveduSo"); } } }, [
+        el("span", { class: "cd-hubbtn-emoji", text: "💬" }), el("b", { text: "말하는 풀이" }), el("span", { text: "완료 " + soSum.done + "/" + soSum.total + " · 평균 " + soSum.avg + "점" })
+      ]),
+      el("button", { class: "cd-hubbtn", type: "button", id: "acLvStudyType", on: { click: function () { go("liveduType"); } } }, [
+        el("span", { class: "cd-hubbtn-emoji", text: "🧭" }), el("b", { text: "공부타입 진단" }), el("span", { text: tpType ? tpType.name : "12문항 · 아직 진단 전" })
+      ]),
+      el("button", { class: "cd-hubbtn", type: "button", id: "acLvRecord", on: { click: function () { go("liveduRecord"); } } }, [
+        el("span", { class: "cd-hubbtn-emoji", text: "🗂️" }), el("b", { text: "생기부 점검 보드" }), el("span", { text: curStage.label + " " + curProg.done + "/" + curProg.total + " · " + curProg.pct + "%" })
+      ])
+    ]));
+    card.appendChild(el("p", { class: "cd-homestat", id: "acLvStat", text: "발문식 " + soSum.done + "/" + soSum.total + "문제(평균 " + soSum.avg + "점) · 공부타입 " + (tpType ? tpType.name : "미진단") + " · 점검 보드 완료 " + rs.done + "/" + rs.total + "(" + rs.pct + "%)" }));
+    card.appendChild(el("div", { class: "cd-mini-acts" }, [
+      el("button", { class: "ac-primary-btn ac-small", type: "button", id: "acLvOpen", on: { click: function () { go("livedu"); } } }, ["🎓 라이브에듀 허브 열기"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "acLvTypeShort", on: { click: function () { go("liveduType"); } } }, ["🧭 공부타입 진단"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "acLvRecordPrint", on: { click: function () { go("liveduPrint"); } } }, ["🖨 점검표 A4 인쇄"])
+    ]));
+    return card;
+  }
+
+  /* ---------- v5 허브 ---------- */
+  function viewLivedu() {
+    var L = LVX();
+    var soSum = L.soSummary(S.liveduGet().so || {});
+    var tp = S.lvTypeGet();
+    var tpType = tp ? L.typeById(tp.type) : null;
+    var rs = S.lvRecordSummary();
+    var curStage = L.recordStage(rs.currentStage) || L.recordStages()[0];
+    var curProg = (rs.stages && rs.stages[curStage.id]) || { done: 0, total: 0, pct: 0 };
+    var wrap = el("div", { class: "view ac-livedu" });
+    wrap.appendChild(acBack("홈", "home"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "LIVEDU · 라이브에듀 핵심 3종 팩" }),
+      el("h1", { class: "ac-vtitle", text: "🎓 v5 라이브에듀 3종 팩" }),
+      el("p", { class: "ac-vsub", text: "말로 풀이를 설명하는 발문식 3단계 훈련, 공부타입 자가진단과 1:1 주간 학습법 처방, 고교학점제·생기부 비교과 셀프 점검 보드까지 한곳에서." })
+    ]));
+    wrap.appendChild(el("section", { class: "card cd-summary", id: "lvSummary" }, [
+      el("div", { class: "cd-sumgrid" }, [
+        cdStat("💬", soSum.done + " / " + soSum.total, "발문식 말하는 풀이 · 평균 " + soSum.avg + "점"),
+        cdStat("🧭", tpType ? tpType.emoji + " " + tpType.name : "미진단", tp ? "진단일 " + (tp.at || "—") : "12문항 자가진단"),
+        cdStat("🗂️", rs.done + " / " + rs.total, "점검 보드 완료 · " + rs.pct + "%")
+      ])
+    ]));
+    wrap.appendChild(cdFeatureCard("💬", "발문식 ‘말하는 풀이’ 3단계 훈련",
+      "대표 문제 19개(수학 7 · 과학 6 · 국어 2 · 사회 2 · 영어 2)를 고르면 답만 찍는 대신 ① 조건·핵심 단서 → ② 원리·근거 → ③ 변형·함정 순서로 3단계 발문 질문이 이어져요. 직접 글로 쓰고, 막히면 예시 힌트 칩을 누르고, 내 설명을 소리로 듣고(TTS), 모범 논리와 비교한 뒤 완료 기록으로 남깁니다.",
+      "완료 " + soSum.done + " / " + soSum.total + "문제 · 평균 " + soSum.avg + "점 · 힌트 칩 · TTS · 오답노트/약점 클리닉 연결",
+      [
+        { id: "lvHubSo", label: "💬 문제 고르고 말하는 풀이", fn: function () { go("liveduSo"); }, primary: true },
+        { id: "lvHubSoLast", label: "이어서 풀기", fn: function () { openLvSo("all"); } }
+      ]));
+    wrap.appendChild(cdFeatureCard("🧭", "공부타입 자가진단 & 1:1 커리큘럼 처방",
+      "12문항 자가진단으로 6가지 학습 성향(개념 건너뛰기형 · 시간 부족·실수형 · 서술형 막힘형 · 암기 의존형 · 집중력 분산형 · 완벽주의 느림형) 중 나의 주된 타입을 찾고, 레이더·막대 게이지로 보여 줍니다. 타입별 주간 추천 루틴, 피해야 할 습관, 킹아카데미 바로가기 코너(개뼈노트·구몬식·말뼈사전·독서실 타이머·발문식 풀이 등)를 자동으로 처방해요.",
+      tpType ? "지난 진단: " + tpType.emoji + " " + tpType.name + " · " + (tp.at || "") : "아직 진단 전 · 12문항 · 약 2분",
+      [
+        { id: "lvHubType", label: tp ? "🧭 결과·처방 보기" : "🧭 진단 시작", fn: function () { LVUI.typePhase = "intro"; go("liveduType"); }, primary: true }
+      ]));
+    wrap.appendChild(cdFeatureCard("🗂️", "고교학점제·생기부(비교과) 셀프 점검 보드",
+      "초등 고학년 / 중학생 / 고등학생 단계별로 활동·수행평가·독서·주제 탐구 체크리스트를 직접 체크하고, 제목·과목·활동 유형·느낀 점 한 줄을 추가·메모하며 진행률을 확인해요. A4 활동 기록·점검표로 인쇄해 손으로 써도 좋아요.",
+      curStage.emoji + " " + curStage.label + " " + curProg.done + " / " + curProg.total + "(" + curProg.pct + "%) · 세 단계 합계 " + rs.done + "/" + rs.total,
+      [
+        { id: "lvHubRecord", label: "🗂️ 점검 보드 열기", fn: function () { go("liveduRecord"); }, primary: true },
+        { id: "lvHubRecordPrint", label: "🖨 A4 점검표 인쇄", fn: function () { go("liveduPrint"); } }
+      ]));
+    wrap.appendChild(el("p", { class: "ac-note", id: "lvHonest", text: "안내 · 공부타입 진단은 다른 학생 통계와 비교하지 않는 로컬 자가진단 가이드이고, 점검 보드는 전문가 대입 컨설팅이나 실제 생기부(학교생활기록부) 첨삭을 대신하지 않는 가정용 셀프 점검·기록 도구예요. 모든 기록은 이 기기의 브라우저에만 저장됩니다." }));
+    return wrap;
+  }
+
+  /* ---------- ① 발문식 말하는 풀이 — 목록 ---------- */
+  function openLvSo(subject) {
+    if (subject) LVUI.soSubject = subject;
+    go("liveduSo");
+  }
+  function openLvSoTalk(id) {
+    var p = LVX().soById(id);
+    if (!p) return;
+    LVUI.soId = id;
+    var rec = S.lvSoGet(id);
+    LVUI.soPhase = rec && rec.done ? "compare" : "talk";
+    LVUI.soDraft = null;
+    LVUI.soError = "";
+    go("liveduSoTalk");
+  }
+  function lvSoStep() {
+    var rec = LVUI.soId ? S.lvSoGet(LVUI.soId) : null;
+    return rec ? rec.step : 1;
+  }
+  function lvSoDraftOf(p, rec) {
+    if (LVUI.soDraft !== null && typeof LVUI.soDraft === "string") return LVUI.soDraft;
+    if (!rec) return "";
+    var i = (rec.step || 1) - 1;
+    return (rec.answers && rec.answers[i]) || (rec.draft && rec.draft[i]) || "";
+  }
+  function lvSoHint(i) {
+    var p = LVX().soById(LVUI.soId);
+    if (!p) return;
+    var stepNo = lvSoStep();
+    var st = p.steps[stepNo - 1];
+    if (!st) return;
+    var hint = (st.hints || [])[i];
+    if (!hint) return;
+    var cur = lvInputVal("soInput");
+    if (cur === null) cur = LVUI.soDraft || "";
+    if (cur.indexOf(hint) >= 0) return;
+    var next = (cur.trim() ? cur.replace(/\s+$/, "") + " " : "") + hint;
+    LVUI.soDraft = next;
+    LVUI.soError = "";
+    lvSetVal("soInput", next);
+    var rec = S.lvSoGet(p.id) || { step: 1, draft: ["", "", ""], answers: ["", "", ""], hints: 0 };
+    var draft = rec.draft.slice();
+    draft[stepNo - 1] = next;
+    S.lvSoSave(p.id, { draft: draft, hints: Math.min(9, (rec.hints || 0) + 1) });
+    render();
+  }
+  function lvSoSpeak() {
+    var raw = lvInputVal("soInput");
+    if (raw === null) raw = LVUI.soDraft || "";
+    var text = String(raw || "").trim();
+    if (!text) { toast("먼저 내 설명을 써 보세요."); return; }
+    var ok = v4Speak(text, "ko");
+    if (!ok) toast("이 기기에서는 소리 듣기를 지원하지 않아요.");
+  }
+  function lvModelSpeak() {
+    var p = LVX().soById(LVUI.soId);
+    if (!p) return;
+    var text = p.steps.map(function (st) { return st.model; }).join(" ");
+    var ok = v4Speak(text, "ko");
+    if (!ok) toast("이 기기에서는 소리 듣기를 지원하지 않아요.");
+  }
+  function lvSoCompareWith(p, answers, rec) {
+    var res = LVX().soScore(p, answers);
+    var first = !(rec && rec.done);
+    S.lvSoSave(p.id, { answers: answers, draft: answers.slice(), step: 3, done: true, score: res.score, at: S.dateKey() });
+    if (first) S.addXp(8);
+    LVUI.soDraft = null;
+    LVUI.soError = "";
+    LVUI.soPhase = "compare";
+    render();
+  }
+  function lvSoNext() {
+    var p = LVX().soById(LVUI.soId);
+    if (!p) return;
+    var stepNo = lvSoStep();
+    var raw = lvInputVal("soInput");
+    if (raw === null) raw = LVUI.soDraft || "";
+    var text = String(raw || "").trim();
+    if (text.length < LVX().soMinLength()) {
+      LVUI.soError = "한 문장 이상, 내 말로 써 보세요. 막히면 예시 힌트 칩을 눌러도 좋아요.";
+      render();
+      return;
+    }
+    LVUI.soError = "";
+    var rec = S.lvSoGet(p.id) || { step: 1, draft: ["", "", ""], answers: ["", "", ""], done: false, score: 0, hints: 0, at: null };
+    var answers = rec.answers.slice();
+    answers[stepNo - 1] = text;
+    var draft = rec.draft.slice();
+    draft[stepNo - 1] = text;
+    if (stepNo < 3) {
+      LVUI.soDraft = null;
+      S.lvSoSave(p.id, { answers: answers, draft: draft, step: stepNo + 1 });
+      render();
+      return;
+    }
+    lvSoCompareWith(p, answers, rec);
+  }
+  function lvSoRetry() {
+    var p = LVX().soById(LVUI.soId);
+    if (!p) return;
+    S.lvSoSave(p.id, { step: 1, draft: ["", "", ""], answers: ["", "", ""], done: false, score: 0, hints: 0, at: null });
+    LVUI.soPhase = "talk";
+    LVUI.soDraft = null;
+    LVUI.soError = "";
+    render();
+  }
+  function lvSoNextProblem() {
+    var list = LVX().soBySubject(LVUI.soSubject === "all" ? "all" : LVUI.soSubject);
+    if (!list.length) list = LVX().socratic();
+    var cur = LVUI.soId;
+    var at = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].id === cur) at = i;
+    var next = list[(at + 1 + list.length) % list.length];
+    if (next) openLvSoTalk(next.id);
+  }
+
+  function viewLvSo() {
+    var L = LVX();
+    var sum = L.soSummary(S.liveduGet().so || {});
+    var wrap = el("div", { class: "view ac-lv-so" });
+    wrap.appendChild(acBack("라이브에듀", "livedu"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "① 발문식 ‘말하는 풀이’ · Socratic 3단계" }),
+      el("h1", { class: "ac-vtitle", text: "💬 말하는 풀이 3단계" }),
+      el("p", { class: "ac-vsub", text: "답만 찍는 대신 ① 조건·핵심 단서 → ② 원리·공식 근거 → ③ 반대·변형 확인 순서로 말하며 풀어요. 직접 쓰고, 힌트 칩으로 막힘을 뚫고, 내 설명을 소리로 듣고, 모범 논리와 비교해요." })
+    ]));
+    wrap.appendChild(el("section", { class: "card cd-summary", id: "lvSoSummary" }, [
+      el("div", { class: "cd-sumgrid" }, [
+        cdStat("💬", sum.done + " / " + sum.total, "완료 문제"),
+        cdStat("📝", sum.avg + "점", "완료 문제 평균"),
+        cdStat("📚", L.soSubjects().length + "과목", "수학 7 · 과학 6 · 국어 2 · 사회 2 · 영어 2")
+      ])
+    ]));
+    var chips = el("div", { class: "ac-chips", id: "lvSoFilter" });
+    var subs = ["all"].concat(L.soSubjects());
+    subs.forEach(function (sid) {
+      var nm = sid === "all" ? "전체" : (subjectOf(sid).emoji + " " + subjectOf(sid).name);
+      chips.appendChild(el("button", {
+        class: "ac-chip ac-chip-sm" + (LVUI.soSubject === sid ? " is-active" : ""), type: "button", id: "lvSoSub-" + sid,
+        on: { click: function () { LVUI.soSubject = sid; render(); } }
+      }, [nm]));
+    });
+    wrap.appendChild(chips);
+    var list = L.soBySubject(LVUI.soSubject);
+    wrap.appendChild(el("div", { class: "ac-sec-head" }, [
+      el("h2", { text: "대표 문제 " + list.length + "개" }),
+      el("span", { class: "ac-sec-right", id: "lvSoCount", text: "수학·과학 비중 높음 · 서술형" })
+    ]));
+    var host = el("div", { class: "ac-list lv-so-list", id: "lvSoList" });
+    list.forEach(function (p) {
+      var rec = S.lvSoGet(p.id);
+      var done = !!(rec && rec.done);
+      var so = subjectOf(p.subject);
+      host.appendChild(el("button", {
+        class: "cd-row" + (done ? " is-done" : ""), type: "button", id: "lvSo-" + p.id,
+        on: { click: function () { openLvSoTalk(p.id); } }
+      }, [
+        el("span", { class: "cd-row-emoji", text: p.emoji }),
+        el("div", { class: "cd-row-copy" }, [
+          el("b", { text: p.title }),
+          el("span", { text: so.emoji + " " + so.name + " · " + p.grade + (done ? " · 완료 " + rec.score + "점" : " · 3단계 발문") })
+        ]),
+        el("span", { class: "cd-score-badge" + (done ? "" : " is-none"), text: done ? rec.score + "점" : "→" })
+      ]));
+    });
+    wrap.appendChild(host);
+    wrap.appendChild(el("p", { class: "ac-note", text: "3단계 질문에 내 말로 답하면 모범 논리와 대조해 핵심 낱말을 몇 개 짚었는지 보여 줘요. 정답을 맞히는 시험이 아니라 ‘설명하는 힘’을 기르는 훈련입니다." }));
+    return wrap;
+  }
+
+  function viewLvSoTalk() {
+    var L = LVX();
+    var p = L.soById(LVUI.soId);
+    if (!p) {
+      p = L.socratic()[0];
+      if (!p) return viewLvSo();
+      LVUI.soId = p.id;
+    }
+    var rec = S.lvSoGet(p.id) || { step: 1, draft: ["", "", ""], answers: ["", "", ""], done: false, score: 0, hints: 0, at: null };
+    if (!LVUI.soPhase) LVUI.soPhase = rec.done ? "compare" : "talk";
+    var phase = LVUI.soPhase;
+    var so = subjectOf(p.subject);
+    var wrap = el("div", { class: "view ac-lv-sotalk" });
+    wrap.appendChild(acBack("말하는 풀이", "liveduSo"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "① 발문식 말하는 풀이 · " + so.emoji + " " + so.name + " · " + p.grade }),
+      el("h1", { class: "ac-vtitle", id: "lvSoTitle", text: p.emoji + " " + p.title })
+    ]));
+    var probCard = el("section", { class: "card lv-prob", id: "lvSoProblem" });
+    probCard.appendChild(el("div", { class: "ac-qtags" }, [
+      el("span", { class: "ac-tag ac-tag-subject", text: so.emoji + " " + so.name }),
+      el("span", { class: "ac-tag", text: p.grade }),
+      el("span", { class: "ac-tag", text: "3단계 발문" })
+    ]));
+    probCard.appendChild(el("p", { class: "lv-prob-text", id: "lvSoProblemText", text: p.problem }));
+    if (phase === "compare") {
+      probCard.appendChild(el("p", { class: "lv-answer", id: "lvSoAnswer", text: "모범 답 · " + p.answer }));
+    } else {
+      probCard.appendChild(el("p", { class: "ac-note", text: "모범 답은 3단계 발문을 모두 마치면 모범 논리와 함께 보여 줘요." }));
+    }
+    wrap.appendChild(probCard);
+
+    if (phase === "compare") {
+      var res = L.soScore(p, rec.answers);
+      var doneCard = el("section", { class: "card lv-donecard", id: "lvSoDoneCard" }, [
+        el("p", { class: "ac-kicker", text: "말하는 풀이 완료 · " + (rec.at || S.dateKey()) }),
+        el("div", { class: "lv-done-top" }, [
+          el("b", { class: "lv-done-score", id: "lvSoScore", text: res.score + "점" }),
+          el("span", { class: "lv-done-level", id: "lvSoLevel", text: res.level })
+        ]),
+        el("div", { class: "lv-done-bar" }, [bar(res.score, "ac-violet")]),
+        el("p", { class: "ac-note", text: "모범 논리의 핵심 낱말 " + res.total + "개 중 " + res.hits + "개를 내 설명에 담았어요. 짚은 낱말은 초록, 빠진 낱말은 주황으로 표시했어요." }),
+        el("div", { class: "cd-feature-acts" }, [
+          el("button", { class: "ac-mini-btn", type: "button", id: "lvModelSpeak", on: { click: lvModelSpeak } }, [icon("speaker", "ac-ico"), "모범 논리 듣기"])
+        ])
+      ]);
+      wrap.appendChild(doneCard);
+
+      p.steps.forEach(function (st, i) {
+        var c = res.steps[i];
+        var card = el("section", { class: "card lv-cmp", id: "lvCmp-" + (i + 1) }, [
+          el("p", { class: "ac-kicker", text: st.label + " · 핵심 낱말 " + c.hits + "/" + c.total }),
+          el("p", { class: "lv-cmp-q", text: st.prompt })
+        ]);
+        card.appendChild(el("div", { class: "lv-cmp-mine" }, [
+          el("b", { text: "내 설명" }),
+          el("p", { id: "lvCmpMine-" + (i + 1), text: (rec.answers[i] || "(비어 있음)") }),
+          el("button", { class: "ac-mini-btn", type: "button", id: "lvCmpSpeak-" + (i + 1), on: { click: function () { var ok = v4Speak(rec.answers[i] || "", "ko"); if (!ok) toast("이 기기에서는 소리 듣기를 지원하지 않아요."); } } }, [icon("speaker", "ac-ico"), "내 설명 듣기"])
+        ]));
+        card.appendChild(el("div", { class: "lv-cmp-model" }, [
+          el("b", { text: "모범 논리" }),
+          el("p", { id: "lvCmpModel-" + (i + 1), text: st.model })
+        ]));
+        var kwRow = el("div", { class: "lv-kwrow", id: "lvCmpKw-" + (i + 1) });
+        (c.matched || []).forEach(function (k) { kwRow.appendChild(el("span", { class: "lv-kw is-hit", text: "✓ " + k })); });
+        (c.missed || []).forEach(function (k) { kwRow.appendChild(el("span", { class: "lv-kw is-miss", text: "· " + k })); });
+        card.appendChild(kwRow);
+        wrap.appendChild(card);
+      });
+
+      if (p.pitfall) wrap.appendChild(el("p", { class: "lv-pitfall", id: "lvSoPitfall", text: "⚠ 실수하기 쉬운 함정 · " + p.pitfall }));
+      if (p.tip) wrap.appendChild(el("p", { class: "lv-tip", id: "lvSoTip", text: "💡 " + p.tip }));
+
+      var acts = el("section", { class: "card lv-acts", id: "lvSoActs" }, [
+        el("p", { class: "cd-label", text: "이어서 하기" })
+      ]);
+      var row1 = el("div", { class: "cd-feature-acts" }, [
+        el("button", { class: "ac-primary-btn ac-small", type: "button", id: "lvSoRetry", on: { click: lvSoRetry } }, [icon("refresh", "ac-ico"), "다시 풀기"]),
+        el("button", { class: "ac-mini-btn", type: "button", id: "lvSoNextProblem", on: { click: lvSoNextProblem } }, ["다음 문제 →"]),
+        el("button", { class: "ac-mini-btn", type: "button", id: "lvSoBackList", on: { click: function () { go("liveduSo"); } } }, ["문제 목록"])
+      ]);
+      acts.appendChild(row1);
+      acts.appendChild(el("p", { class: "cd-label", text: "오답노트·약점과 연결하기" }));
+      var row2 = el("div", { class: "cd-feature-acts" }, [
+        el("button", { class: "ac-mini-btn", type: "button", id: "lvSoToReport", on: { click: function () { go("report"); } } }, ["📋 오답노트·리포트 보기"]),
+        el("button", { class: "ac-mini-btn", type: "button", id: "lvSoToClinic", on: { click: function () { if (p.spotId) openClinic(p.spotId); else go("clinic"); } } }, ["🎯 약점 클리닉으로"]),
+        el("button", { class: "ac-mini-btn", type: "button", id: "lvSoToGaeb", on: { click: function () { go("gaeb"); } } }, ["🧠 개뼈노트로 정리"])
+      ]);
+      acts.appendChild(row2);
+      wrap.appendChild(acts);
+      return wrap;
+    }
+
+    /* 3단계 발문 진행 화면 */
+    var stepNo = rec.step || 1;
+    if (stepNo < 1) stepNo = 1;
+    if (stepNo > 3) stepNo = 3;
+    var st = p.steps[stepNo - 1];
+    var stepBar = el("div", { class: "lv-stepbar", id: "lvStepBar" });
+    p.steps.forEach(function (s, i) {
+      var stNo = i + 1;
+      var isDone = stNo < stepNo || (stNo === stepNo && false);
+      var on = stNo === stepNo;
+      stepBar.appendChild(el("button", {
+        class: "lv-stepbtn" + (on ? " is-active" : "") + (isDone ? " is-done" : ""), type: "button", id: "lvStep-" + stNo,
+        on: { click: function () { if (stNo <= stepNo) { LVUI.soDraft = null; LVUI.soError = ""; S.lvSoSave(p.id, { step: stNo }); render(); } } }
+      }, [
+        el("span", { class: "lv-stepbtn-no", text: stNo }),
+        el("span", { class: "lv-stepbtn-label", text: stNo === 1 ? "조건·단서" : (stNo === 2 ? "원리·근거" : "변형·함정") })
+      ]));
+    });
+    wrap.appendChild(stepBar);
+
+    var card = el("section", { class: "card lv-stepcard", id: "lvSoStepCard" });
+    card.appendChild(el("p", { class: "ac-kicker", text: st.label + " · " + stepNo + " / 3" }));
+    card.appendChild(el("p", { class: "lv-step-q", id: "lvSoQuestion", text: st.prompt }));
+    card.appendChild(el("p", { class: "cd-label", text: "💡 막히면 예시 힌트 칩을 눌러 보세요 (누르면 내 답에 이어 붙어요)" }));
+    var draftNow = lvSoDraftOf(p, rec);
+    var hintRow = el("div", { class: "lv-hintchips", id: "lvSoHints" });
+    (st.hints || []).forEach(function (h, hi) {
+      hintRow.appendChild(el("button", {
+        class: "lv-hintchip" + (draftNow.indexOf(h) >= 0 ? " is-on" : ""), type: "button", id: "lvHint-" + hi,
+        on: { click: function () { lvSoHint(hi); } }
+      }, [h]));
+    });
+    card.appendChild(hintRow);
+    var ta = el("textarea", {
+      class: "ac-textarea lv-so-input", id: "soInput", rows: "4",
+      placeholder: stepNo === 1 ? "이 문제에서 먼저 잡아야 할 조건·단서를 내 말로 적어 보세요." : (stepNo === 2 ? "왜 그 방법·공식을 골랐는지 근거를 한 줄로 적어 보세요." : "조건이 바뀌면 어떻게 되는지, 실수하기 쉬운 함정은 무엇인지 적어 보세요."),
+      on: { input: function (ev) { LVUI.soDraft = ev.target.value; } }
+    });
+    ta.value = draftNow;
+    card.appendChild(ta);
+    if (LVUI.soError) card.appendChild(el("p", { class: "lv-so-error", id: "lvSoError", text: LVUI.soError }));
+    card.appendChild(el("div", { class: "cd-feature-acts" }, [
+      el("button", { class: "ac-mini-btn", type: "button", id: "lvSoSpeak", on: { click: lvSoSpeak } }, [icon("speaker", "ac-ico"), "내 설명 듣기"]),
+      el("button", { class: "ac-primary-btn ac-small", type: "button", id: "lvSoNext", on: { click: lvSoNext } }, [stepNo < 3 ? "다음 단계 →" : "모범 논리와 비교 →"])
+    ]));
+    card.appendChild(el("p", { class: "ac-note", text: stepNo < 3 ? "짧아도 좋아요. 내 말로 한 문장만 써도 다음 단계로 넘어갑니다." : "3단계까지 쓰면 내 설명과 모범 논리를 나란히 비교하고 완료 기록을 저장해요." }));
+    wrap.appendChild(card);
+
+    wrap.appendChild(el("div", { class: "cd-feature-acts" }, [
+      el("button", { class: "ac-mini-btn", type: "button", id: "lvSoBackList", on: { click: function () { go("liveduSo"); } } }, ["← 문제 목록"])
+    ]));
+
+    if (p.spotId) {
+      wrap.appendChild(el("div", { class: "cd-feature-acts" }, [
+        el("button", { class: "ac-mini-btn", type: "button", id: "lvSoClinicLink", on: { click: function () { openClinic(p.spotId); } } }, ["🎯 관련 약점 클리닉"]),
+        el("button", { class: "ac-mini-btn", type: "button", id: "lvSoReportLink", on: { click: function () { go("report"); } } }, ["📋 오답노트"])
+      ]));
+    }
+    return wrap;
+  }
+
+  /* ---------- ② 공부타입 자가진단 & 1:1 처방 ---------- */
+  function lvTypeStart() {
+    LVUI.typePhase = "quiz";
+    LVUI.typeIdx = 0;
+    LVUI.typeAnswers = [];
+    LVUI.typeResult = null;
+    LVUI.typeError = "";
+    render();
+  }
+  function lvTypePrev() {
+    if (LVUI.typeIdx > 0) { LVUI.typeIdx -= 1; render(); }
+  }
+  function lvTypePick(i) {
+    var qs = LVX().typeQuestions();
+    var q = qs[LVUI.typeIdx];
+    if (!q) return;
+    if (!q.choices || !q.choices[i]) return;
+    LVUI.typeAnswers[LVUI.typeIdx] = i;
+    if (LVUI.typeIdx < qs.length - 1) { LVUI.typeIdx += 1; render(); return; }
+    var res = LVX().typeScore(LVUI.typeAnswers);
+    S.lvTypeSave({ type: res.primary, secondary: res.secondary, scores: res.scores, answers: LVUI.typeAnswers });
+    S.addXp(5);
+    LVUI.typeResult = { type: res.primary, secondary: res.secondary, scores: res.scores, answers: LVUI.typeAnswers.slice() };
+    LVUI.typePhase = "result";
+    render();
+  }
+  function lvTypeRetake() { lvTypeStart(); }
+  function lvTypeShowSaved() {
+    var saved = S.lvTypeGet();
+    if (!saved) return;
+    LVUI.typeResult = { type: saved.type, secondary: saved.secondary, scores: saved.scores, answers: saved.answers };
+    LVUI.typePhase = "result";
+    render();
+  }
+  function lvTypeRadar(scores) {
+    var ts = LVX().typeList();
+    var n = ts.length || 1;
+    var cx = 50, cy = 50, r = 32;
+    function pt(i, ratio) {
+      var a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+      return [cx + Math.cos(a) * r * ratio, cy + Math.sin(a) * r * ratio];
+    }
+    function poly(ratio) {
+      return ts.map(function (t, i) { var p = pt(i, ratio); return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ");
+    }
+    var svg = '<svg viewBox="-14 -10 128 120" class="lv-radar-svg" aria-hidden="true">';
+    [0.34, 0.67, 1].forEach(function (k) { svg += '<polygon points="' + poly(k) + '" fill="none" stroke="#e3e8ee" stroke-width="1"/>'; });
+    ts.forEach(function (t, i) {
+      var e = pt(i, 1);
+      svg += '<line x1="' + cx + '" y1="' + cy + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '" stroke="#eceff3" stroke-width="1"/>';
+    });
+    var pts = ts.map(function (t, i) {
+      var v = Math.max(8, Math.min(100, Number(scores && scores[t.id]) || 0));
+      var p = pt(i, v / 100);
+      return p[0].toFixed(1) + "," + p[1].toFixed(1);
+    }).join(" ");
+    svg += '<polygon points="' + pts + '" fill="rgba(124,58,237,.18)" stroke="#7c3aed" stroke-width="2"/>';
+    ts.forEach(function (t, i) {
+      var v = Math.max(8, Math.min(100, Number(scores && scores[t.id]) || 0));
+      var p = pt(i, v / 100);
+      svg += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.2" fill="#7c3aed"/>';
+    });
+    ts.forEach(function (t, i) {
+      var p = pt(i, 1.42);
+      svg += '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 2.6).toFixed(1) + '" text-anchor="middle" font-size="8" font-weight="800" fill="#64748b">' + (LV_TYPE_SHORT[t.id] || t.name) + '</text>';
+    });
+    svg += "</svg>";
+    return el("div", { class: "lv-radar", html: svg });
+  }
+
+  function viewLvType() {
+    var L = LVX();
+    var qs = L.typeQuestions();
+    var ts = L.typeList();
+    var saved = S.lvTypeGet();
+    if (!LVUI.typePhase) LVUI.typePhase = "intro";
+    var phase = LVUI.typePhase;
+    var wrap = el("div", { class: "view ac-lv-type" });
+    wrap.appendChild(acBack("라이브에듀", "livedu"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "② 공부타입(학습 성향) 자가진단 · 1:1 커리큘럼 처방" }),
+      el("h1", { class: "ac-vtitle", text: "🧭 공부타입 진단 & 1:1 처방" }),
+      el("p", { class: "ac-vsub", text: "12문항 자가진단으로 학습 성향 6가지 중 나의 주된 타입을 찾고, 타입별 주간 학습법과 바로가기 코너를 처방해요." })
+    ]));
+    wrap.appendChild(el("p", { class: "lv-honest", id: "lvTypeHonest", text: "정직 안내 · 이 진단은 다른 학생 통계와의 비교가 아니라, 내 응답만으로 보는 로컬 자가진단 가이드예요. 정답이나 심리검사가 아닌 공부 습관 점검이며, 기록은 이 기기에만 저장됩니다." }));
+
+    if (phase === "quiz") {
+      var qi = LVUI.typeIdx;
+      if (qi < 0) qi = 0;
+      if (qi > qs.length - 1) qi = qs.length - 1;
+      LVUI.typeIdx = qi;
+      var q = qs[qi];
+      var qcard = el("section", { class: "card lv-quizcard", id: "lvTypeCard" }, [
+        el("div", { class: "lv-quiz-top" }, [
+          el("span", { class: "lv-quiz-count", id: "lvTypeCount", text: "질문 " + (qi + 1) + " / " + qs.length }),
+          bar(Math.round(((qi) / qs.length) * 100), "ac-violet")
+        ])
+      ]);
+      qcard.appendChild(el("p", { class: "lv-quiz-q", id: "lvTypeQ", text: q.q }));
+      var choices = el("div", { class: "lv-qchoices", id: "lvTypeChoices" });
+      q.choices.forEach(function (c, ci) {
+        choices.appendChild(el("button", {
+          class: "lv-qchoice" + (LVUI.typeAnswers[qi] === ci ? " is-on" : ""), type: "button", id: "lvTypeChoice-" + ci,
+          on: { click: function () { lvTypePick(ci); } }
+        }, [c.text]));
+      });
+      qcard.appendChild(choices);
+      wrap.appendChild(qcard);
+      var nav = el("div", { class: "cd-feature-acts" });
+      if (qi > 0) nav.appendChild(el("button", { class: "ac-mini-btn", type: "button", id: "lvTypePrev", on: { click: lvTypePrev } }, ["← 이전 질문"]));
+      nav.appendChild(el("button", { class: "ac-mini-btn", type: "button", id: "lvTypeQuit", on: { click: function () { LVUI.typePhase = "intro"; render(); } } }, ["진단 나가기"]));
+      wrap.appendChild(nav);
+      wrap.appendChild(el("p", { class: "ac-note", text: "문항은 12개까지예요. 한 문항을 고르면 바로 다음 질문으로 넘어가고, 마지막 문항에서는 결과와 처방 카드가 나와요." }));
+      return wrap;
+    }
+
+    if (phase === "result") {
+      var r = LVUI.typeResult;
+      if (!r && saved) r = { type: saved.type, secondary: saved.secondary, scores: saved.scores, answers: saved.answers };
+      if (!r) { LVUI.typePhase = "intro"; return viewLvType(); }
+      var pt = L.typeById(r.type) || ts[0];
+      var st2 = r.secondary ? L.typeById(r.secondary) : null;
+      var scores = r.scores || {};
+      var hero = el("section", { class: "card lv-typeres", id: "lvTypeResult" }, [
+        el("div", { class: "lv-typeres-top" }, [
+          el("div", { class: "lv-typeres-copy" }, [
+            el("p", { class: "ac-kicker", text: "나의 공부타입 진단 결과" }),
+            el("h2", { class: "lv-typeres-name", id: "lvTypeName", text: pt.emoji + " " + pt.name }),
+            el("p", { class: "lv-typeres-tag", id: "lvTypeTag", text: pt.tagline })
+          ]),
+          lvTypeRadar(scores)
+        ]),
+        el("p", { class: "lv-typeres-sum", id: "lvTypeSummary", text: pt.summary }),
+        el("p", { class: "ac-note", id: "lvTypeSecondary", text: st2 ? "두 번째 성향: " + st2.emoji + " " + st2.name + " — 주된 타입과 함께 나타날 때는 두 처방의 루틴을 번갈아 써 보세요." : "두 번째 성향은 두드러지지 않았어요." })
+      ]);
+      hero.appendChild(el("p", { class: "cd-label", text: "6타입 점수 (내 응답 기준)" }));
+      var bars = el("div", { class: "lv-typebars", id: "lvTypeBars" });
+      ts.forEach(function (t) {
+        var v = Number(scores[t.id]) || 0;
+        bars.appendChild(el("div", { class: "lv-typebar" + (t.id === pt.id ? " is-top" : ""), id: "lvBar-" + t.id }, [
+          el("div", { class: "lv-typebar-top" }, [
+            el("b", { text: t.emoji + " " + t.name }),
+            el("span", { text: v + "점" })
+          ]),
+          bar(v, t.id === pt.id ? "ac-violet" : "ac-blue")
+        ]));
+      });
+      hero.appendChild(bars);
+      wrap.appendChild(hero);
+
+      var rx = el("section", { class: "card lv-rx", id: "lvTypeRx" }, [
+        el("div", { class: "cd-feature-head" }, [
+          el("span", { class: "cd-feature-emoji", text: "🩺" }),
+          el("div", { class: "cd-feature-copy" }, [
+            el("b", { class: "cd-feature-title", text: "1:1 주간 학습법 처방 — " + pt.name }),
+            el("span", { class: "cd-feature-stat", text: "추천 루틴 " + pt.routine.length + "개 · 피해야 할 습관 " + pt.avoid.length + "개 · 바로가기 " + pt.corners.length + "곳" })
+          ])
+        ]),
+        el("p", { class: "cd-label", text: "🗓 추천 주간 공부 루틴" })
+      ]);
+      var routine = el("div", { class: "lv-routine", id: "lvTypeRoutine" });
+      (pt.routine || []).forEach(function (it) {
+        routine.appendChild(el("div", { class: "lv-routine-row" }, [
+          el("span", { class: "lv-routine-when", text: it.when }),
+          el("p", { class: "lv-routine-what", text: it.what })
+        ]));
+      });
+      rx.appendChild(routine);
+      rx.appendChild(el("p", { class: "cd-label", text: "🚫 피해야 할 습관" }));
+      var avoid = el("ul", { class: "lv-avoid", id: "lvTypeAvoid" });
+      (pt.avoid || []).forEach(function (a) { avoid.appendChild(el("li", { text: a })); });
+      rx.appendChild(avoid);
+      rx.appendChild(el("p", { class: "cd-label", text: "💪 이 타입의 강점" }));
+      var str = el("div", { class: "lv-strengths", id: "lvTypeStrengths" });
+      (pt.strengths || []).forEach(function (a) { str.appendChild(el("span", { class: "lv-strength", text: a })); });
+      rx.appendChild(str);
+      if ((pt.watch || []).length) {
+        rx.appendChild(el("p", { class: "cd-label", text: "👀 잘 나타나는 모습" }));
+        rx.appendChild(el("ul", { class: "lv-avoid", id: "lvTypeWatch" }, pt.watch.map(function (w) { return el("li", { text: w }); })));
+      }
+      rx.appendChild(el("p", { class: "cd-label", text: "🔗 킹아카데미 바로가기 코너" }));
+      var corners = el("div", { class: "cd-feature-acts lv-corners", id: "lvTypeCorners" });
+      (pt.corners || []).forEach(function (c) {
+        corners.appendChild(el("button", {
+          class: "ac-mini-btn lv-cornerbtn", type: "button", id: "lvTypeCorner-" + c.key,
+          on: { click: function () { lvCornerGo(c.key); } }
+        }, [c.emoji + " " + c.label]));
+      });
+      rx.appendChild(corners);
+      var why = el("ul", { class: "lv-cornerwhy", id: "lvTypeCornerWhy" });
+      (pt.corners || []).forEach(function (c) { why.appendChild(el("li", { text: c.emoji + " " + c.label + " — " + c.why })); });
+      rx.appendChild(why);
+      rx.appendChild(el("div", { class: "cd-feature-acts" }, [
+        el("button", { class: "ac-primary-btn ac-small", type: "button", id: "lvTypeRetake", on: { click: lvTypeRetake } }, [icon("refresh", "ac-ico"), "다시 진단"]),
+        el("button", { class: "ac-mini-btn", type: "button", id: "lvTypeToSocratic", on: { click: function () { go("liveduSo"); } } }, ["💬 발문식 말하는 풀이로 연습"]),
+        el("button", { class: "ac-mini-btn", type: "button", id: "lvTypeToRecord", on: { click: function () { go("liveduRecord"); } } }, ["🗂️ 점검 보드로"])
+      ]));
+      wrap.appendChild(rx);
+      wrap.appendChild(el("p", { class: "ac-note", id: "lvTypeHonest2", text: "정직 안내 · 다른 학생 통계와의 비교가 아닌 로컬 자가진단 가이드예요. 진단 결과는 ‘공부 습관 점검’으로만 써 주세요." }));
+      return wrap;
+    }
+
+    /* intro */
+    var intro = el("section", { class: "card lv-intro", id: "lvTypeIntro" }, [
+      el("div", { class: "cd-feature-head" }, [
+        el("span", { class: "cd-feature-emoji", text: "🧭" }),
+        el("div", { class: "cd-feature-copy" }, [
+          el("b", { class: "cd-feature-title", text: "12문항 · 약 2분 · 6가지 공부타입" }),
+          el("span", { class: "cd-feature-stat", text: "문항마다 평소 모습에 가장 가까운 보기를 하나 고르세요." })
+        ])
+      ]),
+      el("p", { class: "ac-note", text: "진단을 마치면 6타입 레이더·막대 게이지로 내 성향을 보여 주고, 타입에 맞는 1:1 주간 학습법 처방 카드(추천 루틴 · 피해야 할 습관 · 바로가기 코너)를 만들어 드려요. 언제든 다시 진단할 수 있어요." })
+    ]);
+    var typerow = el("div", { class: "lv-typechips" });
+    ts.forEach(function (t) { typerow.appendChild(el("span", { class: "lv-typechip", text: t.emoji + " " + t.name })); });
+    intro.appendChild(typerow);
+    var introActs = el("div", { class: "cd-feature-acts" });
+    if (saved) {
+      var sv = L.typeById(saved.type);
+      introActs.appendChild(el("button", { class: "ac-primary-btn ac-small", type: "button", id: "lvTypeShowSaved", on: { click: lvTypeShowSaved } }, ["🧭 결과·처방 보기 (", sv ? sv.name : saved.type, ")"]));
+      introActs.appendChild(el("button", { class: "ac-mini-btn", type: "button", id: "lvTypeStart", on: { click: lvTypeStart } }, ["다시 진단"]));
+    } else {
+      introActs.appendChild(el("button", { class: "ac-primary-btn ac-small", type: "button", id: "lvTypeStart", on: { click: lvTypeStart } }, ["🧭 진단 시작"]));
+    }
+    intro.appendChild(introActs);
+    if (saved) {
+      var svt = L.typeById(saved.type);
+      intro.appendChild(el("p", { class: "lv-saved", id: "lvTypeSaved", text: "지난 진단: " + (svt ? svt.emoji + " " + svt.name : saved.type) + " · " + (saved.at || "") + " · 이 기기에만 저장됨" }));
+    }
+    wrap.appendChild(intro);
+    return wrap;
+  }
+
+  /* ---------- ③ 고교학점제·생기부 셀프 점검 보드 ---------- */
+  function lvRecStageCtx() {
+    var rec = S.lvRecordGet();
+    var stage = LVX().recordStage(rec.stage) || LVX().recordStages()[0];
+    var userStage = rec.items[stage.id];
+    var items = LVX().recordItems(stage.id, userStage);
+    var prog = LVX().recordProgress(items);
+    return { stage: stage, items: items, prog: prog };
+  }
+  function lvRecStage(id) { S.lvRecordStage(id); render(); }
+  function lvRecToggle(id) { var st = S.lvRecordGet().stage; S.lvRecordToggle(st, id); render(); }
+  function lvRecDel(id) { var st = S.lvRecordGet().stage; S.lvRecordRemove(st, id); toast("직접 추가한 항목을 지웠어요."); render(); }
+  function lvRecAdd() {
+    var st = S.lvRecordGet().stage;
+    var title = lvInputVal("lvRecTitle"); if (title === null) title = LVUI.recDraft.title;
+    var subject = lvInputVal("lvRecSubject"); if (subject === null) subject = LVUI.recDraft.subject;
+    var memo = lvInputVal("lvRecMemoAdd"); if (memo === null) memo = LVUI.recDraft.memo;
+    if (!String(title || "").trim()) {
+      LVUI.recError = "추가할 활동·과제 제목을 먼저 적어 주세요.";
+      render();
+      return;
+    }
+    S.lvRecordAdd(st, { title: title, subject: subject, type: LVUI.recType, memo: memo });
+    LVUI.recDraft = { title: "", subject: "", memo: "" };
+    LVUI.recError = "";
+    toast("점검 항목을 추가했어요.");
+    render();
+  }
+
+  function viewLvRecord() {
+    var L = LVX();
+    var ctx = lvRecStageCtx();
+    var stage = ctx.stage, items = ctx.items, prog = ctx.prog;
+    var rs = S.lvRecordSummary();
+    var wrap = el("div", { class: "view ac-lv-record" });
+    wrap.appendChild(acBack("라이브에듀", "livedu"));
+    wrap.appendChild(el("div", { class: "ac-vhead" }, [
+      el("p", { class: "ac-kicker", text: "③ 고교학점제·생기부(비교과) 셀프 점검 보드" }),
+      el("h1", { class: "ac-vtitle", text: "🗂️ 비교과 셀프 점검 보드" }),
+      el("p", { class: "ac-vsub", text: "단계별로 활동·수행평가·독서·주제 탐구를 체크하고, 내가 한 활동을 직접 추가해 제목·과목·유형·느낀 점 한 줄을 메모하며 진행률을 봐요." })
+    ]));
+    wrap.appendChild(el("p", { class: "lv-honest", id: "lvRecHonest", text: "정직 안내 · 전문가 대입 컨설팅이나 실제 생기부(학교생활기록부) 첨삭이 아니라, 가정에서 스스로 활동을 점검·기록하는 셀프 도구예요. 실제 기재 내용과 방식은 학교·선생님 안내와 교육부 지침을 따르세요. 기록은 이 기기에만 저장됩니다." }));
+
+    var tabs = el("div", { class: "ac-chips lv-stagetabs", id: "lvRecStages" });
+    L.recordStages().forEach(function (s) {
+      var on = s.id === stage.id;
+      tabs.appendChild(el("button", {
+        class: "ac-chip" + (on ? " is-active" : ""), type: "button", id: "lvRecStage-" + s.id,
+        on: { click: function () { lvRecStage(s.id); } }
+      }, [s.emoji + " " + s.label + " " + ((rs.stages[s.id] || { done: 0 }).done || 0) + "/" + ((rs.stages[s.id] || { total: 0 }).total || 0)]));
+    });
+    wrap.appendChild(tabs);
+    wrap.appendChild(el("p", { class: "lv-stagehint", id: "lvRecStageHint", text: stage.emoji + " " + stage.label + " · " + stage.hint }));
+
+    var pc = el("section", { class: "card lv-recprog", id: "lvRecProgress" }, [
+      el("div", { class: "lv-recprog-top" }, [
+        el("div", {}, [
+          el("p", { class: "ac-kicker", text: stage.label + " 진행률" }),
+          el("b", { class: "lv-recprog-pct", id: "lvRecPct", text: prog.pct + "%" }),
+          el("span", { class: "lv-recprog-cnt", id: "lvRecCount", text: "완료 " + prog.done + " / " + prog.total + "개" })
+        ]),
+        el("button", { class: "ac-primary-btn ac-small", type: "button", id: "lvRecPrint", on: { click: function () { go("liveduPrint"); } } }, [icon("printer", "ac-ico"), "A4 점검표 인쇄"])
+      ]),
+      bar(prog.pct, "ac-violet")
+    ]);
+    var tstat = el("div", { class: "lv-rectypes", id: "lvRecTypes" });
+    L.recordTypes().forEach(function (t) {
+      var b = prog.byType[t.id] || { done: 0, total: 0 };
+      tstat.appendChild(el("div", { class: "lv-rectype" + (b.total && b.done === b.total ? " is-done" : ""), id: "lvRecTypeStat-" + t.id }, [
+        el("span", { class: "lv-rectype-emoji", text: t.emoji }),
+        el("b", { text: t.id }),
+        el("span", { text: b.done + " / " + b.total })
+      ]));
+    });
+    pc.appendChild(tstat);
+    wrap.appendChild(pc);
+
+    wrap.appendChild(el("div", { class: "ac-sec-head" }, [
+      el("h2", { text: "📋 체크리스트 " + items.length + "개" }),
+      el("span", { class: "ac-sec-right", text: "체크 · 메모는 자동 저장" })
+    ]));
+    var listHost = el("div", { class: "ac-list lv-reclist", id: "lvRecList" });
+    items.forEach(function (it) {
+      var ty = L.recordTypeOf(it.type);
+      var row = el("div", { class: "lv-rec-row" + (it.done ? " is-done" : "") + (it.custom ? " is-custom" : ""), id: "lvRecItem-" + it.id }, [
+        el("button", {
+          class: "lv-check" + (it.done ? " is-on" : ""), type: "button", id: "lvRecCheck-" + it.id,
+          "aria-label": (it.done ? "체크 해제: " : "체크: ") + it.title,
+          on: { click: function () { lvRecToggle(it.id); } }
+        }, [it.done ? "✓" : ""]),
+        el("div", { class: "lv-rec-copy" }, [
+          el("div", { class: "lv-rec-meta" }, [
+            el("span", { class: "lv-rec-type lv-ty-" + String(it.type || "활동").replace(/\s+/g, ""), text: ty.emoji + " " + it.type }),
+            it.subject ? el("span", { class: "lv-rec-subject", text: it.subject }) : null,
+            it.custom ? el("span", { class: "lv-rec-custom", text: "직접 추가" }) : null
+          ]),
+          el("div", { class: "lv-rec-title", text: it.title }),
+          (function () {
+            var mi = el("input", {
+              class: "lv-rec-memo-input", id: "lvRecMemo-" + it.id, type: "text",
+              placeholder: "느낀 점 한 줄 메모 (예: 발표 연습이 부족했다)", maxlength: "200",
+              on: { input: function (ev) { S.lvRecordMemo(stage.id, it.id, ev.target.value); } }
+            });
+            mi.value = it.memo || "";
+            return mi;
+          })()
+        ]),
+        it.custom ? el("button", { class: "lv-rec-del", type: "button", id: "lvRecDel-" + it.id, "aria-label": "항목 삭제", on: { click: function () { lvRecDel(it.id); } } }, ["✕"]) : null
+      ]);
+      listHost.appendChild(row);
+    });
+    wrap.appendChild(listHost);
+
+    var addCard = el("section", { class: "card lv-recadd", id: "lvRecAddCard" }, [
+      el("div", { class: "ac-sec-head ac-tight" }, [
+        el("h2", { text: "➕ 나만의 활동·과제 추가" }),
+        el("span", { class: "ac-sec-right", text: stage.label })
+      ])
+    ]);
+    var ti = el("input", { class: "ac-input lv-rec-input", id: "lvRecTitle", type: "text", placeholder: "제목 (예: 과학 탐구 발표하기)", maxlength: "120", on: { input: function (ev) { LVUI.recDraft.title = ev.target.value; } } });
+    ti.value = LVUI.recDraft.title || "";
+    addCard.appendChild(ti);
+    var si = el("input", { class: "ac-input lv-rec-input", id: "lvRecSubject", type: "text", placeholder: "과목 (예: 과학 · 국어 · 창체)", maxlength: "30", on: { input: function (ev) { LVUI.recDraft.subject = ev.target.value; } } });
+    si.value = LVUI.recDraft.subject || "";
+    addCard.appendChild(si);
+    addCard.appendChild(el("p", { class: "cd-label", text: "활동 유형" }));
+    var typeRow = el("div", { class: "ac-chips", id: "lvRecTypesAdd" });
+    L.recordTypes().forEach(function (t) {
+      typeRow.appendChild(el("button", {
+        class: "ac-chip ac-chip-sm" + (LVUI.recType === t.id ? " is-active" : ""), type: "button", id: "lvRecType-" + t.id.replace(/\s+/g, ""),
+        on: { click: function () { LVUI.recType = t.id; render(); } }
+      }, [t.emoji + " " + t.id]));
+    });
+    addCard.appendChild(typeRow);
+    var mi2 = el("input", { class: "ac-input lv-rec-input", id: "lvRecMemoAdd", type: "text", placeholder: "느낀 점 한 줄 (예: 조사하고 발표하며 자신감이 생겼다)", maxlength: "200", on: { input: function (ev) { LVUI.recDraft.memo = ev.target.value; } } });
+    mi2.value = LVUI.recDraft.memo || "";
+    addCard.appendChild(mi2);
+    if (LVUI.recError) addCard.appendChild(el("p", { class: "lv-so-error", id: "lvRecAddError", text: LVUI.recError }));
+    addCard.appendChild(el("div", { class: "cd-feature-acts" }, [
+      el("button", { class: "ac-primary-btn ac-small", type: "button", id: "lvRecAdd", on: { click: lvRecAdd } }, ["➕ 항목 추가"]),
+      el("button", { class: "ac-mini-btn", type: "button", id: "lvRecPrintBottom", on: { click: function () { go("liveduPrint"); } } }, [icon("printer", "ac-ico"), "A4 점검표 인쇄"])
+    ]));
+    wrap.appendChild(addCard);
+    wrap.appendChild(el("p", { class: "ac-note", text: "체크·메모·직접 추가한 항목은 이 기기의 로컬 저장소에 자동으로 저장돼요. 인쇄를 누르면 지금 단계의 점검표를 A4 한 장으로 뽑거나 PDF로 저장할 수 있어요." }));
+    return wrap;
+  }
+
+  /* ---------- ③ A4 활동 기록·점검표 ---------- */
+  function viewLvRecordPrint() {
+    var L = LVX();
+    var ctx = lvRecStageCtx();
+    var stage = ctx.stage, items = ctx.items, prog = ctx.prog;
+    var wrap = el("div", { class: "view ac-print ac-lv-print" });
+    wrap.appendChild(el("div", { class: "ac-nav ac-noprint" }, [
+      el("button", { class: "ac-back", type: "button", id: "lvRecPrintBack", on: { click: function () { go("liveduRecord"); } } }, [icon("back", "ac-ico"), el("span", { text: "점검 보드" })]),
+      el("button", { class: "ac-primary-btn ac-small", type: "button", id: "lvRecDoPrint", on: { click: function () { if (global.print) global.print(); } } }, [icon("printer", "ac-ico"), "인쇄 / PDF 저장"])
+    ]));
+    wrap.appendChild(el("p", { class: "ac-note ac-noprint", text: "A4 활동 기록·점검표 — 지금 선택한 단계의 체크리스트와 직접 추가한 항목, 빈 기록 줄을 한 장에 담았어요. 인쇄하거나 PDF로 저장해 사무실 프린터로 뽑아 쓰세요." }));
+
+    var body = el("div", { class: "ac-pbody lv-print-body" });
+    var summary = el("div", { class: "ac-pblock" }, [
+      el("p", { class: "ac-pblock-title", text: "진행률 요약 — " + stage.label + " · 완료 " + prog.done + " / " + prog.total + " (" + prog.pct + "%)" }),
+      el("p", { class: "lv-p-sumline", id: "lvPrintSummary", text: L.recordTypes().map(function (t) { var b = prog.byType[t.id] || { done: 0, total: 0 }; return t.id + " " + b.done + "/" + b.total; }).join(" · ") }),
+      el("p", { class: "lv-p-hintline", text: "이 점검표는 가정용 셀프 점검·기록 도구예요. 실제 학교생활기록부 기재는 학교·선생님 안내와 교육부 지침을 따르세요." })
+    ]);
+    body.appendChild(summary);
+
+    var listBlock = el("div", { class: "ac-pblock" }, [
+      el("p", { class: "ac-pblock-title", text: "✅ 활동·수행평가·독서·주제 탐구 점검 (완료한 것은 ☑에 ✓)" })
+    ]);
+    var printItems = items.slice(0, 9);
+    printItems.forEach(function (it, i) {
+      var ty = L.recordTypeOf(it.type);
+      var row = el("div", { class: "lv-p-item" }, [
+        el("p", { class: "lv-p-item-top" }, [
+          el("span", { class: "lv-p-check", text: it.done ? "☑" : "☐" }),
+          el("b", { class: "lv-p-item-title", text: (i + 1) + ". " + it.title }),
+          el("span", { class: "lv-p-item-meta", text: " " + ty.emoji + " " + it.type + (it.subject ? " · " + it.subject : "") + (it.custom ? " · 직접 추가" : "") })
+        ]),
+        it.memo ? el("p", { class: "lv-p-item-memo", text: "느낀 점: " + it.memo }) : el("p", { class: "lv-p-item-memo", text: "느낀 점: " }),
+        el("div", { class: "ac-plines lv-p-line" }, [el("span", { class: "ac-pline" })])
+      ]);
+      listBlock.appendChild(row);
+    });
+    if (items.length > printItems.length) {
+      listBlock.appendChild(el("p", { class: "lv-p-more", text: "그 밖에 " + (items.length - printItems.length) + "개 항목은 앱의 점검 보드에서 확인해요." }));
+    }
+    body.appendChild(listBlock);
+
+    var blankBlock = el("div", { class: "ac-pblock" }, [
+      el("p", { class: "ac-pblock-title", text: "✍ 직접 기록할 활동 (제목 · 과목 · 유형 · 느낀 점 한 줄)" })
+    ]);
+    for (var bi = 0; bi < 3; bi++) {
+      blankBlock.appendChild(el("div", { class: "lv-p-blank" }, [
+        el("p", { class: "lv-p-blank-top", text: "☐  제목: ______________________________  과목: __________  유형: 활동 · 수행평가 · 독서 · 주제 탐구" }),
+        el("div", { class: "ac-plines lv-p-line" }, [el("span", { class: "ac-pline" })])
+      ]));
+    }
+    body.appendChild(blankBlock);
+    wrap.appendChild(paper("고교학점제·생기부 비교과 셀프 점검표", S.dateKey() + " · " + stage.emoji + " " + stage.label + " · " + stage.hint, body));
+    return wrap;
+  }
+
   function activeTab() {
     if (UI.view === "quiz" || UI.view === "result" || UI.view === "print") return "exam";
     if (UI.view === "gaeb") return "gaeb";
@@ -5936,6 +6832,7 @@
     if (UI.view.indexOf("plato") === 0) return "subjects";
     if (UI.view.indexOf("classday") === 0) return "home";
     if (UI.view.indexOf("las") === 0 || UI.view.indexOf("gumon") === 0 || UI.view === "ongri" || UI.view === "meta") return "home";
+    if (UI.view.indexOf("livedu") === 0) return "home";
     if (UI.view === "wordbook") return "subjects";
     return "home";
   }
@@ -6009,6 +6906,12 @@
     else if (UI.view === "ongri") node = viewOngri();
     else if (UI.view === "wordbook") node = viewWordbook();
     else if (UI.view === "meta") node = viewMeta();
+    else if (UI.view === "livedu") node = viewLivedu();
+    else if (UI.view === "liveduSo") node = viewLvSo();
+    else if (UI.view === "liveduSoTalk") node = viewLvSoTalk();
+    else if (UI.view === "liveduType") node = viewLvType();
+    else if (UI.view === "liveduRecord") node = viewLvRecord();
+    else if (UI.view === "liveduPrint") node = viewLvRecordPrint();
     else node = viewHome();
     if (node) roots.main.appendChild(node);
     renderTabs();
@@ -6028,7 +6931,8 @@
       if (hash === "subjects" || hash === "exam" || hash === "report" || hash === "gaeb" ||
         hash === "mission" || hash === "dday" || hash === "clinic" || hash === "reading" || hash === "plato" ||
         hash === "classday" || hash === "classdayTwin" || hash === "classdayBlank" || hash === "classdayReport" || hash === "classdayStudy" ||
-        hash === "lasbook" || hash === "lasThink" || hash === "las777" || hash === "gumon" || hash === "ongri" || hash === "wordbook" || hash === "meta") UI.view = hash;
+        hash === "lasbook" || hash === "lasThink" || hash === "las777" || hash === "gumon" || hash === "ongri" || hash === "wordbook" || hash === "meta" ||
+        hash === "livedu" || hash === "liveduSo" || hash === "liveduType" || hash === "liveduRecord") UI.view = hash;
     } catch (e) { /* 해시 없어도 괜찮아요 */ }
     render();
     registerSw();
@@ -6158,6 +7062,29 @@
     openWordbook: openWordbook,
     openMeta: function () { go("meta"); },
     recordMeta: recordMeta,
+    /* v5 라이브에듀 3종 — 발문식 말하는 풀이 · 공부타입 진단 · 생기부 셀프 점검 보드 */
+    livedu: function () { return LVUI; },
+    openLivedu: function () { go("livedu"); },
+    openLvSo: openLvSo,
+    openLvSoTalk: openLvSoTalk,
+    lvSoHint: lvSoHint,
+    lvSoSpeak: lvSoSpeak,
+    lvModelSpeak: lvModelSpeak,
+    lvSoNext: lvSoNext,
+    lvSoRetry: lvSoRetry,
+    lvSoNextProblem: lvSoNextProblem,
+    lvTypeStart: lvTypeStart,
+    lvTypePick: lvTypePick,
+    lvTypePrev: lvTypePrev,
+    lvTypeRetake: lvTypeRetake,
+    lvTypeShowSaved: lvTypeShowSaved,
+    lvCornerGo: lvCornerGo,
+    lvRecStage: lvRecStage,
+    lvRecToggle: lvRecToggle,
+    lvRecDel: lvRecDel,
+    lvRecAdd: lvRecAdd,
+    openLvRecord: function () { go("liveduRecord"); },
+    openLvRecordPrint: function () { go("liveduPrint"); },
     __ui: UI
   };
 

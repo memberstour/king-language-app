@@ -1286,6 +1286,292 @@
 
   function UI_SCREEN() { return g.document.body.getAttribute("data-screen"); }
 
+  /* ---------- v5 라이브에듀 3종 ---------- */
+  function liveduChecks() {
+    function cls(n, c) { return !!n.className && (" " + n.className + " ").indexOf(" " + c + " ") >= 0; }
+    function countCls(c) { return collect(g.__ids.main).filter(function (n) { return cls(n, c); }).length; }
+    var A = acad();
+    var L = g.KingLivedu;
+    var S = store();
+    var KA = g.KingAcademy;
+    var ui = page();
+    var lvui = KA.livedu();
+    var lv = A.livedu;
+    check("v5 데이터 묶음", !!lv && !!L && typeof L.soScore === "function" && typeof L.typeScore === "function" && typeof L.recordProgress === "function");
+
+    /* --- 데이터 무결성 --- */
+    check("발문식 문제 19개", lv.socratic.problems.length === 19, lv.socratic.problems.length);
+    var subCount = {};
+    var badSo = [];
+    var spotIds = {};
+    KA.spots().forEach(function (s) { spotIds[s.id] = true; });
+    lv.socratic.problems.forEach(function (p) {
+      subCount[p.subject] = (subCount[p.subject] || 0) + 1;
+      if (!p.id || !p.title || !p.problem || !p.answer) badSo.push(p.id + ":meta");
+      if (!p.steps || p.steps.length !== 3) badSo.push(p.id + ":steps");
+      (p.steps || []).forEach(function (st, si) {
+        if (!st.label || !st.prompt || !st.model) badSo.push(p.id + ":s" + si);
+        if (!st.hints || st.hints.length < 3) badSo.push(p.id + ":h" + si);
+        if (!st.keywords || st.keywords.length < 2) badSo.push(p.id + ":k" + si);
+      });
+      if (p.spotId && !spotIds[p.spotId]) badSo.push(p.id + ":spot");
+    });
+    check("발문식 문제 구성(3단계·힌트 3·핵심 낱말·모범 논리)", badSo.length === 0, badSo.slice(0, 4).join(","));
+    check("발문식 과목 분포(수학 7·과학 6·국어 2·사회 2·영어 2)", subCount.math === 7 && subCount.sci === 6 && subCount.kor === 2 && subCount.soc === 2 && subCount.eng === 2, JSON.stringify(subCount));
+    check("발문식 spotId는 실제 약점 스팟 id", lv.socratic.problems.filter(function (p) { return p.spotId; }).length >= 12, lv.socratic.problems.filter(function (p) { return p.spotId; }).length);
+    var soIds = {};
+    check("발문식 문제 id 중복 없음", lv.socratic.problems.every(function (p) { if (soIds[p.id]) return false; soIds[p.id] = true; return true; }));
+
+    check("공부타입 문항 12개 · 6타입", lv.studyType.questions.length === 12 && lv.studyType.types.length === 6, lv.studyType.questions.length + "/" + lv.studyType.types.length);
+    var typeIds = {};
+    lv.studyType.types.forEach(function (t) { typeIds[t.id] = true; });
+    var badT = [];
+    lv.studyType.questions.forEach(function (q) {
+      if (!q.q || !q.choices || q.choices.length !== 4) badT.push(q.id + ":choices");
+      (q.choices || []).forEach(function (c) { if (!c.text || !typeIds[c.t]) badT.push(q.id + ":t"); });
+    });
+    check("공부타입 문항마다 보기 4개·타입 id 유효", badT.length === 0, badT.slice(0, 4).join(","));
+    var cornerKeys = { gaeb: 1, gumon: 1, wordbook: 1, study: 1, socratic: 1, lasbook: 1, plato: 1, exam: 1, clinic: 1, report: 1, classdayTwin: 1, record: 1 };
+    var badRx = [];
+    var usedTypes = {};
+    lv.studyType.questions.forEach(function (q) { q.choices.forEach(function (c) { usedTypes[c.t] = true; }); });
+    lv.studyType.types.forEach(function (t) {
+      if (!t.name || !t.tagline || !t.summary || !t.emoji) badRx.push(t.id + ":meta");
+      if (!t.routine || t.routine.length < 3) badRx.push(t.id + ":routine");
+      if (!t.avoid || t.avoid.length < 2) badRx.push(t.id + ":avoid");
+      if (!t.corners || t.corners.length < 2) badRx.push(t.id + ":corners");
+      (t.corners || []).forEach(function (c) { if (!cornerKeys[c.key]) badRx.push(t.id + ":corner:" + c.key); });
+      if (!usedTypes[t.id]) badRx.push(t.id + ":unused");
+    });
+    check("6타입 모두 처방(루틴·피할 습관·바로가기 코너)·문항에 등장", badRx.length === 0, badRx.slice(0, 4).join(","));
+
+    check("점검 보드 3단계(초등 고학년·중학생·고등학생)", lv.record.stages.length === 3 && lv.record.stages.map(function (s) { return s.id; }).join(",") === "elem,mid,high");
+    check("점검 보드 활동 유형 4개", lv.record.types.length === 4 && lv.record.types.map(function (t) { return t.id; }).join(",") === "활동,수행평가,독서,주제 탐구");
+    var recTypeIds = {};
+    lv.record.types.forEach(function (t) { recTypeIds[t.id] = true; });
+    var badRec = [];
+    var recItemIds = {};
+    lv.record.stages.forEach(function (s) {
+      if (!s.items || s.items.length < 6) badRec.push(s.id + ":items");
+      (s.items || []).forEach(function (it) {
+        if (!it.id || !it.title) badRec.push(s.id + ":title");
+        if (!recTypeIds[it.type]) badRec.push(s.id + ":type");
+        if (recItemIds[it.id]) badRec.push("dup:" + it.id);
+        recItemIds[it.id] = true;
+      });
+    });
+    check("단계별 기본 항목 6개 이상·유형 유효·id 중복 없음", badRec.length === 0, badRec.slice(0, 4).join(","));
+
+    /* --- 로직 --- */
+    var p1 = L.soById("lv-so-01");
+    check("문제 조회·과목 필터", !!p1 && L.soBySubject("math").length === 7 && L.soBySubject("all").length === 19 && L.soBySubject("sci").length === 6);
+    var c0 = L.soStepCheck(p1.steps[0], "두 분수의 분모가 다르니 공통분모를 찾아야 해요");
+    check("발문식 채점: 핵심 낱말 짚기", c0.hits === 2 && c0.total === 2 && c0.pct === 100, c0.hits + "/" + c0.total);
+    var cEmpty = L.soStepCheck(p1.steps[0], "");
+    check("발문식 채점: 빈 답은 0", cEmpty.hits === 0 && cEmpty.empty === true);
+    var modelAnswers = p1.steps.map(function (st) { return st.model; });
+    var scModel = L.soScore(p1, modelAnswers);
+    check("모범 논리로 채점하면 100점", scModel.score === 100 && scModel.level === "아주 탄탄해요", scModel.score);
+    var scPoor = L.soScore(p1, ["모름", "그냥", "글쎄"]);
+    check("짧은 오답 채점은 낮은 점수", scPoor.score === 0 && scPoor.answered === 3, scPoor.score);
+    var soSum = L.soSummary({ "lv-so-01": { done: true, score: 80 }, "lv-so-02": { done: true, score: 60 }, "lv-so-03": { done: false, score: 40 } });
+    check("발문식 요약(완료 2·평균 70)", soSum.done === 2 && soSum.total === 19 && soSum.avg === 70, JSON.stringify({ d: soSum.done, a: soSum.avg }));
+
+    var qs = L.typeQuestions();
+    var ansSkip = qs.map(function (q) { for (var i = 0; i < q.choices.length; i++) if (q.choices[i].t === "skip") return i; return 0; });
+    var tsRes = L.typeScore(ansSkip);
+    check("공부타입 점수: 건너뛰기형 우세", tsRes.primary === "skip" && tsRes.scores.skip === 100 && tsRes.ranked.length === 6 && tsRes.answered === 12, JSON.stringify({ p: tsRes.primary, s: tsRes.scores.skip }));
+    var tsRes2 = L.typeScore(qs.map(function (q) { for (var i = 0; i < q.choices.length; i++) if (q.choices[i].t === "essay") return i; return 0; }));
+    check("공부타입 점수: 서술형형 우세", tsRes2.primary === "essay" && tsRes2.scores.essay === 100, tsRes2.primary);
+    check("공부타입 점수: 미응답은 0", L.typeScore([]).answered === 0 && L.typeScore([]).raw.skip === 0);
+
+    var items = L.recordItems("elem", { done: { "rec-e1": true }, memo: { "rec-e2": "기억에 남는다" }, custom: [{ id: "c-1", type: "독서", subject: "국어", title: "내가 추가한 독서", memo: "좋았다", done: true }] });
+    var prog = L.recordProgress(items);
+    check("점검 보드 항목 합치기(기본 6 + 직접 1)·진행률", items.length === 7 && items[0].done === true && items[1].memo === "기억에 남는다" && items[6].custom === true, items.length);
+    check("점검 보드 진행률(2/7·29%)·유형별 집계", prog.done === 2 && prog.total === 7 && prog.pct === 29 && prog.byType["독서"].done === 2 && prog.byType["활동"].total === 2, JSON.stringify(prog.byType));
+    var rsum = L.recordSummary({ stage: "mid", items: { mid: { done: { "rec-m1": true }, memo: {}, custom: [] } } });
+    check("점검 보드 단계 합계 요약", rsum.total === 18 && rsum.done === 1 && rsum.currentStage === "mid" && rsum.pct === 6, JSON.stringify({ d: rsum.done, t: rsum.total }));
+
+    /* --- 저장고 --- */
+    S.resetAll();
+    check("저장고 livedu 기본값", !!S.liveduGet() && !!S.liveduGet().so && S.liveduGet().type === null && S.liveduGet().record.stage === "elem" && S.lvRecordSummary().total === 18);
+    S.lvSoSave("lv-so-01", { draft: ["초안1", "", ""], step: 2, hints: 1 });
+    var rs1 = S.lvSoGet("lv-so-01");
+    check("발문식 초안·단계 저장", rs1.step === 2 && rs1.draft[0] === "초안1" && rs1.hints === 1 && rs1.done === false);
+    S.lvSoSave("lv-so-01", { answers: ["가", "나", "다"], done: true, score: 78, at: S.dateKey() });
+    check("발문식 완료 저장·완료 수", S.lvSoGet("lv-so-01").done === true && S.lvSoGet("lv-so-01").score === 78 && S.lvSoDoneCount() === 1);
+    S.lvTypeSave({ type: "focus", secondary: "memo", scores: { focus: 80 }, answers: [2] });
+    check("공부타입 결과 저장", S.lvTypeGet().type === "focus" && S.lvTypeGet().secondary === "memo" && S.lvTypeGet().scores.focus === 80);
+    S.lvTypeClear();
+    check("공부타입 진단 초기화(재진단)", S.lvTypeGet() === null);
+    var farBefore = S.lvRecordGet().stage;
+    S.lvRecordStage("high");
+    check("점검 보드 단계 전환 저장", farBefore === "elem" && S.lvRecordGet().stage === "high");
+    S.lvRecordToggle("high", "rec-h1");
+    check("점검 항목 체크·해제", S.lvRecordToggle("high", "rec-h1") === false && S.lvRecordToggle("high", "rec-h1") === true && S.lvRecordSummary().stages.high.done === 1);
+    S.lvRecordMemo("high", "rec-h2", "다음 주까지 준비");
+    check("점검 항목 메모 저장", S.lvRecordGet().items.high.memo["rec-h2"] === "다음 주까지 준비");
+    var added = S.lvRecordAdd("high", { title: "자율 활동 기록", subject: "진로", type: "활동", memo: "뿌듯했다" });
+    check("점검 항목 직접 추가", !!added && S.lvRecordGet().items.high.custom.length === 1 && S.lvRecordGet().items.high.custom[0].title === "자율 활동 기록");
+    check("점검 항목 추가 시 빈 제목 거부", S.lvRecordAdd("high", { title: "   " }) === null);
+    check("점검 항목 삭제(직접 추가만)", S.lvRecordRemove("high", added.id) === true && S.lvRecordGet().items.high.custom.length === 0 && S.lvRecordRemove("high", "rec-h1") === false);
+
+    /* --- 화면 흐름 --- */
+    S.resetAll();
+    ui.view = "home";
+    KA.render();
+    check("홈 v5 라이브에듀 카드", !!byId("acLiveduCard") && txt(byId("acLiveduCard")).indexOf("v5 라이브에듀 3종") >= 0);
+    check("홈 v5 진입 버튼 3종 + 허브·인쇄", allIds(["acLvSocratic", "acLvStudyType", "acLvRecord", "acLvOpen", "acLvRecordPrint"]));
+    check("홈 7과목 카드 유지", countCls("ac-card") === 7, countCls("ac-card"));
+    function allIds(list) { return list.every(function (id) { return !!byId(id); }); }
+
+    click(byId("acLvOpen"), "라이브에듀 허브");
+    check("v5 허브 화면(3종 카드·요약)", ui.view === "livedu" && !!byId("lvSummary") && countCls("cd-feature") === 3, ui.view);
+    check("v5 허브 정직 안내", txt(byId("lvHonest")).indexOf("로컬 자가진단") >= 0 && txt(byId("lvHonest")).indexOf("생기부") >= 0);
+
+    /* ① 발문식 말하는 풀이 */
+    click(byId("lvHubSo"), "말하는 풀이 목록");
+    check("발문식 목록 19개·과목 필터 칩", ui.view === "liveduSo" && byId("lvSoList") && collect(byId("lvSoList")).filter(function (n) { return cls(n, "cd-row"); }).length === 19, ui.view);
+    click(byId("lvSoSub-math"), "수학 필터");
+    check("수학 필터 → 7문제", collect(byId("lvSoList")).filter(function (n) { return cls(n, "cd-row"); }).length === 7);
+    click(byId("lvSoSub-all"), "전체 필터");
+    click(byId("lvSo-lv-so-01"), "1번 문제 열기");
+    check("발문식 3단계 화면 1단계", ui.view === "liveduSoTalk" && !!byId("lvSoProblem") && !!byId("lvSoQuestion") && !!byId("soInput") && !!byId("lvStep-1") && !!byId("lvStep-2") && !!byId("lvStep-3") && txt(byId("lvSoQuestion")).indexOf("가장 먼저") >= 0, ui.view);
+    check("예시 힌트 칩 3개", !!byId("lvHint-0") && !!byId("lvHint-1") && !!byId("lvHint-2"));
+    click(byId("lvSoNext"), "빈 답으로 다음");
+    check("빈 답이면 안내문·1단계 유지", !!byId("lvSoError") && ((S.lvSoGet("lv-so-01") || { step: 1 }).step === 1));
+    lvui.soDraft = null;
+    click(byId("lvHint-0"), "힌트 칩");
+    check("힌트 칩 → 내 답에 이어 붙기", (S.lvSoGet("lv-so-01").draft[0] || "").indexOf("분모") >= 0 && (lvui.soDraft || "").indexOf("분모") >= 0, lvui.soDraft);
+    check("힌트 사용 횟수 기록", S.lvSoGet("lv-so-01").hints === 1);
+    lvui.soDraft = p1.steps[0].model;
+    click(byId("lvSoNext"), "1단계 완료");
+    check("1단계 완료 → 2단계 발문", S.lvSoGet("lv-so-01").step === 2 && txt(byId("lvSoQuestion")).indexOf("통분") >= 0, txt(byId("lvSoQuestion")));
+    lvui.soDraft = p1.steps[1].model;
+    click(byId("lvSoNext"), "2단계 완료");
+    check("2단계 완료 → 3단계 발문", S.lvSoGet("lv-so-01").step === 3 && txt(byId("lvSoQuestion")).indexOf("바뀌면") >= 0, txt(byId("lvSoQuestion")));
+
+    /* TTS: 내 설명 듣기 */
+    var spoken = [];
+    g.__lvSpoken = spoken;
+    var origSpeak = g.speechSynthesis;
+    g.speechSynthesis = { speak: function (u) { spoken.push(u.text); }, cancel: function () {} };
+    g.SpeechSynthesisUtterance = function (t) { this.text = t; this.lang = ""; this.rate = 1; };
+    lvui.soDraft = p1.steps[2].model;
+    KA.lvSoSpeak();
+    check("내 설명 듣기(TTS) 호출", spoken.length === 1 && spoken[0].indexOf("분모가 처음부터") >= 0, spoken.length);
+    g.speechSynthesis = origSpeak;
+
+    var xpBefore = S.get().xp;
+    click(byId("lvSoNext"), "3단계 → 모범 논리와 비교");
+    var recDone = S.lvSoGet("lv-so-01");
+    check("모범 논리 비교 화면·완료 저장", ui.view === "liveduSoTalk" && lvui.soPhase === "compare" && !!byId("lvSoDoneCard") && recDone.done === true && recDone.score >= 80, recDone.score);
+    check("완료 XP 적립", S.get().xp >= xpBefore + 8, S.get().xp - xpBefore);
+    check("3단계 모범 비교 카드 3장·내 설명·모범 논리·낱말 표시", !!byId("lvCmp-1") && !!byId("lvCmp-2") && !!byId("lvCmp-3") && !!byId("lvCmpMine-1") && !!byId("lvCmpModel-1") && !!byId("lvCmpKw-1") && countCls("lv-kw") >= 6, countCls("lv-kw"));
+    check("모범 답·함정·팁 표시", txt(byId("lvSoAnswer")).indexOf("5/6") >= 0 && !!byId("lvSoPitfall") && !!byId("lvSoTip"));
+    check("오답노트·약점 클리닉·개뼈노트 연결 버튼", !!byId("lvSoToReport") && !!byId("lvSoToClinic") && !!byId("lvSoToGaeb"));
+    click(byId("lvSoToReport"), "오답노트·리포트 연결");
+    check("오답노트·리포트로 이동", ui.view === "report", ui.view);
+    KA.openLvSoTalk("lv-so-01");
+    check("완료 문제 다시 열면 비교 화면", ui.view === "liveduSoTalk" && lvui.soPhase === "compare");
+    click(byId("lvSoToClinic"), "약점 클리닉 연결");
+    check("관련 약점 클리닉으로 이동", ui.view === "clinic" && KA.clinic() && KA.clinic().spotId === "math-spot-3", ui.view);
+    KA.openLvSoTalk("lv-so-01");
+    click(byId("lvSoToGaeb"), "개뼈노트 연결");
+    check("개뼈노트로 이동", ui.view === "gaeb", ui.view);
+    KA.openLvSoTalk("lv-so-01");
+    click(byId("lvSoRetry"), "다시 풀기");
+    check("다시 풀기 → 1단계 초기화", ui.view === "liveduSoTalk" && lvui.soPhase === "talk" && S.lvSoGet("lv-so-01").step === 1 && S.lvSoGet("lv-so-01").done === false && S.lvSoGet("lv-so-01").answers[0] === "");
+    for (var si = 0; si < 3; si++) {
+      lvui.soDraft = p1.steps[si].model;
+      click(byId("lvSoNext"), "재도전 " + (si + 1) + "단계");
+    }
+    check("재도전 완료 저장", S.lvSoGet("lv-so-01").done === true && S.lvSoDoneCount() === 1);
+    click(byId("lvSoNextProblem"), "다음 문제");
+    check("다음 문제로 이동(lv-so-02)", ui.view === "liveduSoTalk" && lvui.soId === "lv-so-02" && lvui.soPhase === "talk", lvui.soId);
+    click(byId("lvSoBackList"), "목록으로");
+    check("문제 목록 복귀", ui.view === "liveduSo");
+
+    /* ② 공부타입 자가진단 */
+    KA.openLivedu();
+    click(byId("lvHubType"), "공부타입 허브 버튼");
+    check("공부타입 진단 시작 전 화면·정직 안내", ui.view === "liveduType" && !!byId("lvTypeIntro") && !!byId("lvTypeStart") && txt(byId("lvTypeHonest")).indexOf("로컬 자가진단") >= 0 && txt(byId("lvTypeHonest")).indexOf("비교가 아니") >= 0);
+    click(byId("lvTypeStart"), "진단 시작");
+    check("문항 1/12 표시·보기 4개", ui.view === "liveduType" && txt(byId("lvTypeCount")).indexOf("1 / 12") >= 0 && collect(byId("lvTypeChoices")).filter(function (n) { return cls(n, "lv-qchoice"); }).length === 4, txt(byId("lvTypeCount")));
+    var answersPicked = [];
+    for (var qi = 0; qi < 12; qi++) {
+      var qNow = L.typeQuestions()[qi];
+      var pick = 0, foundSkip = false;
+      for (var ci = 0; ci < qNow.choices.length; ci++) { if (qNow.choices[ci].t === "skip") { pick = ci; foundSkip = true; break; } }
+      answersPicked.push(pick);
+      click(byId("lvTypeChoice-" + pick), "문항 " + (qi + 1));
+    }
+    check("12문항 응답 → 결과 화면", ui.view === "liveduType" && lvui.typePhase === "result" && !!byId("lvTypeResult"), lvui.typePhase);
+    check("진단 결과 주 타입 = 개념 건너뛰기형", txt(byId("lvTypeName")).indexOf("개념 건너뛰기형") >= 0, txt(byId("lvTypeName")));
+    var radarNode = collect(byId("lvTypeResult")).filter(function (n) { return cls(n, "lv-radar"); })[0] || null;
+    check("레이더 SVG·6타입 막대", !!radarNode && radarNode.innerHTML.indexOf("<svg") >= 0 && radarNode.innerHTML.indexOf("polygon") >= 0 && countCls("lv-typebar") === 6, countCls("lv-typebar"));
+    check("1:1 처방 카드(루틴·피할 습관·강점·바로가기)", !!byId("lvTypeRx") && collect(byId("lvTypeRoutine")).filter(function (n) { return cls(n, "lv-routine-row"); }).length === 4 && collect(byId("lvTypeAvoid")).filter(function (n) { return n.tagName === "LI"; }).length === 3 && countCls("lv-strength") >= 2 && countCls("lv-cornerbtn") === 3, countCls("lv-routine-row"));
+    check("처방 진단 저장", S.lvTypeGet().type === "skip" && S.lvTypeGet().scores.skip === 100, S.lvTypeGet().type);
+    check("바로가기 코너 버튼(개뼈노트·발문식·말뼈사전)", !!byId("lvTypeCorner-gaeb") && !!byId("lvTypeCorner-socratic") && !!byId("lvTypeCorner-wordbook"));
+    check("결과 화면 정직 안내 2", txt(byId("lvTypeHonest2")).indexOf("로컬 자가진단") >= 0);
+    click(byId("lvTypeCorner-gaeb"), "처방 → 개뼈노트");
+    check("처방 바로가기 → 개뼈노트", ui.view === "gaeb", ui.view);
+    KA.openLivedu();
+    click(byId("lvHubType"), "공부타입 다시 열기");
+    check("저장된 진단 결과·다시 진단 버튼", !!byId("lvTypeShowSaved") && !!byId("lvTypeStart") && txt(byId("lvTypeSaved")).indexOf("개념 건너뛰기형") >= 0, txt(byId("lvTypeSaved")));
+    click(byId("lvTypeShowSaved"), "저장 결과 보기");
+    check("저장 결과 → 처방 카드", ui.view === "liveduType" && lvui.typePhase === "result" && txt(byId("lvTypeName")).indexOf("개념 건너뛰기형") >= 0);
+    click(byId("lvTypeRetake"), "다시 진단");
+    check("다시 진단 → 문항 1부터", lvui.typePhase === "quiz" && lvui.typeIdx === 0 && txt(byId("lvTypeCount")).indexOf("1 / 12") >= 0);
+    click(byId("lvTypeQuit"), "진단 나가기");
+    check("진단 나가기 → 시작 화면", lvui.typePhase === "intro" && !!byId("lvTypeIntro"));
+
+    /* ③ 고교학점제·생기부 셀프 점검 보드 */
+    KA.openLvRecord();
+    check("점검 보드 화면·3단계 탭·기본 6항목", ui.view === "liveduRecord" && !!byId("lvRecProgress") && !!byId("lvRecStage-elem") && !!byId("lvRecStage-mid") && !!byId("lvRecStage-high") && collect(byId("lvRecList")).filter(function (n) { return cls(n, "lv-rec-row"); }).length === 6, ui.view);
+    check("점검 보드 정직 안내", txt(byId("lvRecHonest")).indexOf("생기부") >= 0 && txt(byId("lvRecHonest")).indexOf("셀프") >= 0);
+    check("진행률 0%·유형별 4칸", txt(byId("lvRecPct")) === "0%" && countCls("lv-rectype") === 4, txt(byId("lvRecPct")));
+    click(byId("lvRecCheck-rec-e1"), "첫 항목 체크");
+    check("체크 → 진행률 1/6·17%·유형 집계", txt(byId("lvRecPct")) === "17%" && txt(byId("lvRecCount")).indexOf("1 / 6") >= 0 && S.lvRecordGet().items.elem.done["rec-e1"] === true, txt(byId("lvRecPct")));
+    var memoNode = byId("lvRecMemo-rec-e2");
+    memoNode.value = "재미있었다";
+    memoNode.dispatch("input", { target: memoNode });
+    check("메모 입력 → 저장", S.lvRecordGet().items.elem.memo["rec-e2"] === "재미있었다", S.lvRecordGet().items.elem.memo["rec-e2"]);
+    click(byId("lvRecType-독서"), "유형 선택");
+    check("활동 유형 선택", lvui.recType === "독서");
+    lvui.recDraft = { title: "자유 탐구 발표", subject: "과학", memo: "자신감이 생겼다" };
+    click(byId("lvRecAdd"), "항목 추가");
+    var customList = S.lvRecordGet().items.elem.custom;
+    check("직접 항목 추가(제목·과목·유형·느낀 점)", customList.length === 1 && customList[0].title === "자유 탐구 발표" && customList[0].subject === "과학" && customList[0].type === "독서" && customList[0].memo === "자신감이 생겼다", customList.length);
+    check("추가 후 7항목·진행률 1/7·14%", collect(byId("lvRecList")).filter(function (n) { return cls(n, "lv-rec-row"); }).length === 7 && txt(byId("lvRecPct")) === "14%", txt(byId("lvRecPct")));
+    click(byId("lvRecDel-" + customList[0].id), "직접 항목 삭제");
+    check("직접 항목 삭제 → 6항목", S.lvRecordGet().items.elem.custom.length === 0 && collect(byId("lvRecList")).filter(function (n) { return cls(n, "lv-rec-row"); }).length === 6);
+    click(byId("lvRecStage-high"), "고등학생 탭");
+    check("고등학생 탭 전환", S.lvRecordGet().stage === "high" && txt(byId("lvRecStageHint")).indexOf("고등학생") >= 0 && collect(byId("lvRecList")).filter(function (n) { return cls(n, "lv-rec-row"); }).length === 6);
+    click(byId("lvRecCheck-rec-h1"), "고등 항목 체크");
+    check("고등학생 진행률 1/6", txt(byId("lvRecPct")) === "17%" && S.lvRecordGet().items.high.done["rec-h1"] === true);
+    click(byId("lvRecPrint"), "A4 점검표 인쇄 화면");
+    check("A4 점검표 화면 1장", ui.view === "liveduPrint" && countCls("ac-paper") === 1 && UI_SCREEN() === "liveduPrint", ui.view);
+    var ptext = txt(g.__ids.main);
+    check("점검표 내용(제목·단계·진행률·체크·느낀 점·빈 기록 칸)", ptext.indexOf("고교학점제·생기부 비교과 셀프 점검표") >= 0 && ptext.indexOf("고등학생") >= 0 && ptext.indexOf("완료 1 / 6") >= 0 && ptext.indexOf("☑") >= 0 && ptext.indexOf("☐") >= 1 && ptext.indexOf("느낀 점") >= 0 && ptext.indexOf("직접 기록할 활동") >= 0);
+    check("점검표 셀프 도구 안내 문구", ptext.indexOf("학교생활기록부") >= 0 && ptext.indexOf("학교·선생님 안내") >= 0);
+    click(byId("lvRecPrintBack"), "점검표 뒤로");
+    check("점검표에서 보드 복귀", ui.view === "liveduRecord");
+
+    /* 홈 카드 통계 반영 */
+    ui.view = "home";
+    KA.render();
+    var stat = txt(byId("acLvStat"));
+    check("홈 v5 카드 통계 표시", stat.indexOf("발문식 1/19") >= 0 && stat.indexOf("개념 건너뛰기형") >= 0 && stat.indexOf("점검 보드 완료 2/18") >= 0, stat);
+
+    S.resetAll();
+    ui.view = "home";
+    lvui.soId = null; lvui.soPhase = null; lvui.soDraft = null; lvui.soSubject = "all";
+    lvui.typePhase = null; lvui.typeIdx = 0; lvui.typeAnswers = []; lvui.typeResult = null;
+    lvui.recType = "활동"; lvui.recDraft = { title: "", subject: "", memo: "" };
+    KA.render();
+  }
+
   g.__acadRun = function () {
     try {
       dataChecks();
@@ -1295,6 +1581,7 @@
       platoChecks();
       classdayChecks();
       v4Checks();
+      liveduChecks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

@@ -437,8 +437,8 @@ a { color: inherit; }
   .app { max-width: none; margin: 0; padding: 0; height: auto !important; min-height: 0 !important; display: block !important; box-shadow: none !important; }
   .ac-main { padding: 0 !important; height: auto !important; overflow: visible !important; flex: none !important; }
   .ac-top, .ac-tabbar, .toast-host, .ac-noprint, .ac-print .ac-note { display: none !important; }
-  body:not([data-screen="print"]):not([data-screen="platoPrint"]):not([data-screen="classdayPrint"]):not([data-screen="lasPrint"]):not([data-screen="gumonPrint"]) .ac-main > .view { display: none !important; }
-  body:not([data-screen="print"]):not([data-screen="platoPrint"]):not([data-screen="classdayPrint"]):not([data-screen="lasPrint"]):not([data-screen="gumonPrint"]) .ac-main::after {
+  body:not([data-screen="print"]):not([data-screen="platoPrint"]):not([data-screen="classdayPrint"]):not([data-screen="lasPrint"]):not([data-screen="gumonPrint"]):not([data-screen="liveduPrint"]) .ac-main > .view { display: none !important; }
+  body:not([data-screen="print"]):not([data-screen="platoPrint"]):not([data-screen="classdayPrint"]):not([data-screen="lasPrint"]):not([data-screen="gumonPrint"]):not([data-screen="liveduPrint"]) .ac-main::after {
     content: "킹아카데미 — 평가 화면에서 학습지를 만들어 인쇄하거나 PDF로 저장하세요.";
     display: block; padding: 40mm 0; font-size: 12pt; font-weight: 700; text-align: center;
   }
@@ -1146,3 +1146,167 @@ a { color: inherit; }
   .wb-word { font-size: 21px; }
 }
 
+
+/* ============================================================
+ *  🎓 v5 라이브에듀 3종 팩 — 발문식 말하는 풀이 · 공부타입 진단 · 생기부 셀프 점검 보드
+ * ============================================================ */
+.lv-home { background: linear-gradient(165deg, #eef2ff, #ffffff 72%); border-color: #d9dcfb; }
+.lv-honest { margin: 8px 0 0; padding: 9px 11px; border-radius: 12px; background: #f8fafc; border: 1.5px dashed var(--line-2); font-size: 10px; font-weight: 800; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+
+/* ---------- ① 발문식 말하는 풀이 ---------- */
+.lv-prob { padding: 14px 15px; background: linear-gradient(165deg, #f5f3ff, #ffffff 75%); border-color: #ddd6fe; }
+.lv-prob-text { margin: 4px 0 0; font-size: 13.5px; font-weight: 900; color: var(--ink); line-height: 1.6; word-break: keep-all; white-space: pre-wrap; }
+.lv-answer { margin: 9px 0 0; padding: 8px 11px; border-radius: 11px; background: #f2fdf6; border: 1.5px solid #bbf7d0; font-size: 11.5px; font-weight: 900; color: #166534; line-height: 1.5; word-break: keep-all; }
+.lv-stepbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0 2px; }
+.lv-stepbtn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; color: var(--muted); cursor: pointer; }
+.lv-stepbtn-no { width: 20px; height: 20px; border-radius: 999px; background: var(--bg-soft); display: grid; place-items: center; font-size: 10.5px; font-weight: 900; }
+.lv-stepbtn-label { font-size: 9.5px; font-weight: 900; white-space: nowrap; }
+.lv-stepbtn.is-active { border-color: var(--blue); background: var(--blue-soft); color: var(--blue-dark); }
+.lv-stepbtn.is-active .lv-stepbtn-no { background: var(--blue); color: #fff; }
+.lv-stepbtn.is-done { border-color: #bbf7d0; background: #f2fdf6; color: #15803d; }
+.lv-stepbtn.is-done .lv-stepbtn-no { background: var(--green); color: #fff; }
+.lv-stepcard { padding: 14px 15px; }
+.lv-step-q { margin: 3px 0 0; font-size: 15px; font-weight: 900; color: var(--ink); line-height: 1.5; letter-spacing: -.2px; word-break: keep-all; }
+.lv-hintchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.lv-hintchip { padding: 7px 10px; border: 1.5px solid #c7d7fb; border-radius: 999px; background: #f5f9ff; color: var(--blue-dark); font-size: 10.5px; font-weight: 900; text-align: left; line-height: 1.35; cursor: pointer; word-break: keep-all; }
+.lv-hintchip:active { transform: translateY(1px); }
+.lv-hintchip.is-on { border-color: var(--blue); background: var(--blue-soft); }
+.lv-so-input { margin-top: 10px; min-height: 96px; font-size: 13px; }
+.lv-so-error { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #fff6f6; border: 1.5px solid #fecaca; font-size: 10.5px; font-weight: 800; color: #be123c; line-height: 1.45; word-break: keep-all; }
+.lv-stepcard .cd-feature-acts { margin-top: 10px; }
+.lv-donecard { padding: 14px 15px; background: linear-gradient(165deg, #f5f3ff, #ffffff 72%); border-color: #ddd6fe; }
+.lv-done-top { display: flex; align-items: baseline; gap: 9px; margin-top: 2px; }
+.lv-done-score { font-size: 28px; font-weight: 900; color: #6d28d9; letter-spacing: -.8px; }
+.lv-done-level { font-size: 12px; font-weight: 900; color: var(--ink); }
+.lv-done-bar { margin-top: 4px; }
+.lv-donecard .cd-feature-acts { margin-top: 6px; }
+.lv-cmp { padding: 13px 14px; }
+.lv-cmp-q { margin: 2px 0 9px; font-size: 12px; font-weight: 900; color: #334155; line-height: 1.45; word-break: keep-all; }
+.lv-cmp-mine, .lv-cmp-model { padding: 9px 11px; border-radius: 12px; margin-top: 6px; }
+.lv-cmp-mine { background: #f5f9ff; border: 1.5px solid #d6e3fb; }
+.lv-cmp-model { background: #f8fafc; border: 1.5px solid var(--line); }
+.lv-cmp-mine b, .lv-cmp-model b { display: block; font-size: 10px; font-weight: 900; color: var(--blue-dark); margin-bottom: 3px; }
+.lv-cmp-model b { color: #475569; }
+.lv-cmp-mine p, .lv-cmp-model p { margin: 0; font-size: 11.5px; font-weight: 700; color: #33404f; line-height: 1.6; word-break: keep-all; white-space: pre-wrap; }
+.lv-cmp-mine .ac-mini-btn { margin-top: 7px; }
+.lv-kwrow { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.lv-kw { padding: 4px 8px; border-radius: 999px; font-size: 9.5px; font-weight: 900; }
+.lv-kw.is-hit { background: #eafaf0; color: #15803d; border: 1px solid #bbf7d0; }
+.lv-kw.is-miss { background: #fff8ef; color: #b45309; border: 1px solid #fde8c0; }
+.lv-pitfall { margin: 10px 2px 0; padding: 9px 11px; border-radius: 12px; background: #fffaf0; border: 1.5px solid #fde8c0; font-size: 11px; font-weight: 800; color: #8a6a34; line-height: 1.5; word-break: keep-all; }
+.lv-tip { margin: 8px 2px 0; padding: 9px 11px; border-radius: 12px; background: #f5f9ff; border: 1.5px solid #d6e3fb; font-size: 11px; font-weight: 800; color: #1e3a8a; line-height: 1.5; word-break: keep-all; }
+.lv-acts { padding: 12px 14px; }
+.lv-acts .cd-feature-acts { margin-top: 4px; }
+.lv-acts .cd-label { margin-top: 10px; }
+
+/* ---------- ② 공부타입 진단 ---------- */
+.lv-quizcard { padding: 14px 15px; }
+.lv-quiz-top { display: flex; flex-direction: column; gap: 6px; }
+.lv-quiz-count { font-size: 10.5px; font-weight: 900; color: var(--violet); }
+.lv-quiz-q { margin: 12px 0 10px; font-size: 15.5px; font-weight: 900; color: var(--ink); line-height: 1.5; letter-spacing: -.2px; word-break: keep-all; }
+.lv-qchoices { display: flex; flex-direction: column; gap: 7px; }
+.lv-qchoice { width: 100%; padding: 11px 12px; border: 1.5px solid var(--line-2); border-radius: 13px; background: #fff; text-align: left; font-size: 12px; font-weight: 800; color: #334155; line-height: 1.45; cursor: pointer; word-break: keep-all; }
+.lv-qchoice:active { transform: translateY(1px); }
+.lv-qchoice.is-on { border-color: var(--violet); background: #f5f3ff; color: #5b21b6; }
+.lv-typechips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+.lv-typechip { padding: 5px 8px; border-radius: 999px; background: var(--bg-soft); color: var(--muted); font-size: 9.5px; font-weight: 900; }
+.lv-saved { margin: 8px 0 0; font-size: 10px; font-weight: 800; color: var(--muted); line-height: 1.45; }
+.lv-typeres { padding: 14px 15px; background: linear-gradient(165deg, #f5f3ff, #ffffff 72%); border-color: #ddd6fe; }
+.lv-typeres-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lv-typeres-copy { flex: 1 1 auto; min-width: 0; }
+.lv-typeres-name { margin: 2px 0 0; font-size: 19px; font-weight: 900; color: var(--ink); letter-spacing: -.5px; }
+.lv-typeres-tag { margin: 3px 0 0; font-size: 11px; font-weight: 900; color: #6d28d9; line-height: 1.4; word-break: keep-all; }
+.lv-radar { flex: 0 0 auto; width: 132px; height: 124px; }
+.lv-radar-svg { display: block; width: 100%; height: 100%; }
+.lv-typeres-sum { margin: 9px 0 0; padding: 10px 11px; border-radius: 12px; background: #fff; border: 1.5px solid #ddd6fe; font-size: 11.5px; font-weight: 700; color: #334155; line-height: 1.6; word-break: keep-all; }
+.lv-typebars { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.lv-typebar { padding: 7px 9px; border-radius: 11px; background: #fff; border: 1.5px solid var(--line); }
+.lv-typebar.is-top { border-color: #c4b5fd; background: #faf7ff; }
+.lv-typebar-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.lv-typebar-top b { font-size: 11px; font-weight: 900; color: var(--ink); }
+.lv-typebar-top span { font-size: 10px; font-weight: 900; color: #6d28d9; }
+.lv-typebar .bar { margin-top: 4px; height: 6px; }
+.lv-typebar.is-top .bar > span, .lv-typeres .bar.ac-violet > span { background: var(--violet); }
+.lv-rx { padding: 13px 14px; }
+.lv-routine { display: flex; flex-direction: column; gap: 5px; }
+.lv-routine-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 9px; border-radius: 11px; background: var(--bg-soft); }
+.lv-routine-when { flex: 0 0 auto; min-width: 70px; padding: 3px 6px; border-radius: 8px; background: #ede9fe; color: #5b21b6; font-size: 9px; font-weight: 900; text-align: center; line-height: 1.3; }
+.lv-routine-what { margin: 0; font-size: 10.5px; font-weight: 700; color: #334155; line-height: 1.5; word-break: keep-all; }
+.lv-avoid { margin: 0; padding-left: 17px; display: flex; flex-direction: column; gap: 4px; }
+.lv-avoid li { font-size: 10.5px; font-weight: 700; color: #9f1239; line-height: 1.5; word-break: keep-all; }
+.lv-strengths { display: flex; flex-wrap: wrap; gap: 5px; }
+.lv-strength { padding: 5px 9px; border-radius: 999px; background: #eafaf0; color: #15803d; font-size: 10px; font-weight: 900; }
+.lv-corners { margin-top: 4px; }
+.lv-cornerbtn { padding: 8px 11px; font-size: 11px; border-color: #c4b5fd; color: #5b21b6; background: #faf7ff; }
+.lv-cornerwhy { margin: 8px 0 10px; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
+.lv-cornerwhy li { font-size: 9.5px; font-weight: 700; color: var(--muted); line-height: 1.45; word-break: keep-all; }
+.lv-rx .cd-feature-acts { margin-top: 6px; }
+
+/* ---------- ③ 고교학점제·생기부 셀프 점검 보드 ---------- */
+.lv-stagetabs { margin-top: 8px; }
+.lv-stagehint { margin: 8px 2px 0; font-size: 10.5px; font-weight: 800; color: var(--muted); line-height: 1.45; word-break: keep-all; }
+.lv-recprog { padding: 13px 14px; background: linear-gradient(165deg, #f5f3ff, #ffffff 75%); border-color: #ddd6fe; margin-top: 10px; }
+.lv-recprog-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lv-recprog-pct { display: block; font-size: 26px; font-weight: 900; color: #6d28d9; letter-spacing: -.8px; line-height: 1.15; }
+.lv-recprog-cnt { font-size: 10px; font-weight: 800; color: var(--muted); }
+.lv-rectypes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 9px; }
+.lv-rectype { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 7px; border-radius: 10px; background: #fff; border: 1.5px solid var(--line); min-width: 0; }
+.lv-rectype.is-done { border-color: #bbf7d0; background: #f2fdf6; }
+.lv-rectype-emoji { font-size: 12px; }
+.lv-rectype b { font-size: 9px; font-weight: 900; color: var(--ink); white-space: nowrap; }
+.lv-rectype span:last-child { font-size: 9px; font-weight: 800; color: var(--muted); }
+.lv-reclist { margin-top: 0; }
+.lv-rec-row { display: flex; align-items: flex-start; gap: 9px; padding: 10px 11px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; }
+.lv-rec-row.is-done { border-color: #bbf7d0; background: #f7fff9; }
+.lv-rec-row.is-custom { border-style: dashed; }
+.lv-check { flex: 0 0 auto; width: 24px; height: 24px; margin-top: 1px; border-radius: 8px; border: 1.5px solid var(--line-2); background: #fff; color: #fff; font-size: 13px; font-weight: 900; display: grid; place-items: center; cursor: pointer; }
+.lv-check.is-on { background: var(--green); border-color: var(--green); }
+.lv-rec-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.lv-rec-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.lv-rec-type { padding: 2px 7px; border-radius: 999px; font-size: 9px; font-weight: 900; background: var(--bg-soft); color: var(--muted); }
+.lv-ty-활동 { background: #e8f1ff; color: var(--blue-dark); }
+.lv-ty-수행평가 { background: #f3e8ff; color: #6d28d9; }
+.lv-ty-독서 { background: #eafaf0; color: #15803d; }
+.lv-ty-주제탐구 { background: #fff4e5; color: #b45309; }
+.lv-rec-subject { font-size: 9px; font-weight: 900; color: var(--muted-2); }
+.lv-rec-custom { font-size: 8.5px; font-weight: 900; color: #6d28d9; }
+.lv-rec-title { font-size: 11.5px; font-weight: 900; color: var(--ink); line-height: 1.45; word-break: keep-all; }
+.lv-rec-row.is-done .lv-rec-title { color: #166534; }
+.lv-rec-memo-input { width: 100%; padding: 7px 9px; border: 1.5px solid var(--line-2); border-radius: 9px; background: #fff; font-family: inherit; font-size: 11px; font-weight: 700; color: var(--ink); }
+.lv-rec-memo-input:focus { outline: none; border-color: var(--blue); }
+.lv-rec-del { flex: 0 0 auto; width: 24px; height: 24px; border: 1.5px solid var(--line-2); border-radius: 8px; background: #fff; color: var(--muted-2); font-size: 10px; font-weight: 900; cursor: pointer; }
+.lv-recadd { padding: 13px 14px; }
+.lv-rec-input { width: 100%; margin-top: 7px; padding: 10px 11px; border: 1.5px solid var(--line-2); border-radius: 11px; font-family: inherit; font-size: 12px; font-weight: 800; color: var(--ink); background: #fff; }
+.lv-rec-input:focus { outline: none; border-color: var(--blue); }
+.lv-recadd .cd-feature-acts { margin-top: 10px; }
+
+/* A4 점검표 */
+.lv-print-body .lv-p-sumline { margin: 0; font-size: 9.5px; font-weight: 800; color: #374151; line-height: 1.5; }
+.lv-print-body .lv-p-hintline { margin: 3px 0 0; font-size: 8px; font-weight: 700; color: #6b7280; line-height: 1.45; word-break: keep-all; }
+.lv-print-body .lv-p-item { margin-top: 7px; break-inside: avoid; }
+.lv-print-body .lv-p-item-top { margin: 0; font-size: 10px; font-weight: 800; color: #111827; line-height: 1.4; word-break: keep-all; }
+.lv-p-check { font-size: 12px; font-weight: 900; margin-right: 3px; }
+.lv-p-item-title { font-weight: 900; }
+.lv-p-item-meta { font-size: 8px; font-weight: 800; color: #6b7280; }
+.lv-p-item-memo { margin: 1px 0 0 17px; font-size: 8.5px; font-weight: 700; color: #4b5563; line-height: 1.4; word-break: keep-all; }
+.lv-p-line { margin-top: 2px; gap: 4px; }
+.lv-p-line .ac-pline { height: 1px; }
+.lv-print-body .lv-p-blank { margin-top: 8px; break-inside: avoid; }
+.lv-p-blank-top { margin: 0; font-size: 9px; font-weight: 700; color: #4b5563; line-height: 1.5; }
+.lv-p-more { margin: 5px 0 0; font-size: 8.5px; font-weight: 700; color: #6b7280; }
+
+@media print {
+  .ac-lv-print .lv-p-hintline { font-size: 7.4pt; }
+  .ac-lv-print .lv-p-item-top { font-size: 9pt; }
+  .ac-lv-print .lv-p-item-memo { font-size: 7.8pt; }
+  .ac-lv-print .lv-p-blank-top { font-size: 8pt; }
+  .ac-lv-print .lv-p-line .ac-pline { border-bottom: .5pt dashed #9ca3af; }
+}
+
+@media (max-width: 360px) {
+  .lv-stepbtn-label { font-size: 8.5px; }
+  .lv-typeres-name { font-size: 17px; }
+  .lv-radar { width: 112px; height: 106px; }
+  .lv-rectype b { font-size: 8px; }
+  .lv-routine-when { min-width: 58px; font-size: 8px; }
+}
