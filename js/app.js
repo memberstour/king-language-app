@@ -568,6 +568,7 @@
     wrap.appendChild(ewa32Banner());
     wrap.appendChild(april32Banner());
     wrap.appendChild(realdeal33Banner());
+    wrap.appendChild(nexple35Banner());
     wrap.appendChild(classdayBanner());
     wrap.appendChild(plannerRxCard());
     wrap.appendChild(outputBanner());
@@ -694,6 +695,7 @@
     featureGrid.appendChild(featureTile("mic", "🗣 나를 말하는 영어 · 리얼딜", realdeal33Sub(), "blue", openRealDeal33));
     featureGrid.appendChild(featureTile("book", "🗓️ 통합 편성표", schedule33Sub(), "green", openSchedule33));
     featureGrid.appendChild(featureTile("words", "📚 말해보카 어휘·리그", malhae34Sub(), "green", openMalhae34));
+    featureGrid.appendChild(featureTile("pencil", "🗒️ 2문항 2027 영어교육 계획서", nexple35Sub(), "purple", openNexple35));
     featureGrid.appendChild(featureTile("book", "🏫 클래스데이 전과목 팩", classdaySub(), "blue", openClassdayPack));
     if (L() === "en") {
       featureGrid.appendChild(featureTile("pencil", "케쌤 5형식 영작", "완료 " + S.kessam.doneCount() + " / " + KS().items.length + "문장", "blue", openKessam));
@@ -15074,6 +15076,102 @@
     return wrap;
   }
 
+  /* ---------- v35: 2문항 2027 영어교육 계획서 ---------- */
+  function nexple35Stats() {
+    var out = { hasPlan: false, stage: null, goal: null, stageKo: "", goalKo: "", title: "", daily: "" };
+    try {
+      if (global.KingNexple35 && global.KingNexple35.stats) {
+        var st = global.KingNexple35.stats();
+        out.hasPlan = !!st.hasPlan; out.stage = st.stage; out.goal = st.goal;
+        out.stageKo = st.stageKo || ""; out.goalKo = st.goalKo || ""; out.title = st.title || ""; out.daily = st.daily || "";
+      }
+    } catch (e) { /* noop */ }
+    return out;
+  }
+
+  function nexple35Sub() {
+    var st = nexple35Stats();
+    if (st.hasPlan) return st.stageKo + " · " + st.goalKo + " · 3·6·12개월 계획서 저장됨";
+    return "연락처 없이 2문항 → 3·6·12개월 맞춤 계획서";
+  }
+
+  function openNexple35() {
+    Speech.stop();
+    VoiceRec.stop();
+    v20StopRecog();
+    if (UI.speak26) { UI.speak26.rec = null; UI.speak26.running = false; }
+    if (global.KingNexple35) global.KingNexple35.openHub();
+    UI.view = "nexple35";
+    render();
+  }
+
+  function nexple35Banner() {
+    var st = nexple35Stats();
+    return el("button", {
+      class: "sk-banner nx-banner" + (st.hasPlan ? " is-done" : ""), type: "button", id: "nx35TodayBanner",
+      on: { click: openNexple35 }
+    }, [
+      el("span", { class: "sk-banner-emoji", text: "🗒️" }),
+      el("span", { class: "sk-banner-copy" }, [
+        el("b", { class: "sk-banner-title", text: "2문항 2027 영어교육 계획서" }),
+        el("span", { class: "sk-banner-sub", text: st.hasPlan ? (st.stageKo + " · " + st.goalKo + " · 3·6·12개월 계획서 저장됨") : "2문항만 고르면 3·6·12개월 맞춤 계획서가 바로 나와요" })
+      ]),
+      icon("chevron", "sk-banner-chev")
+    ]);
+  }
+
+  function openNexple35Corner(cid) {
+    Speech.stop();
+    VoiceRec.stop();
+    v20StopRecog();
+    if (cid === "schedule") { ssGoView("schedule33", "KingSchedule33", "openOverview"); return; }
+    if (cid === "malhae") { ssGoView("malhae34", "KingMalhae34", "openHub"); return; }
+    if (cid === "grammar") { openGrammar(); return; }
+    if (cid === "mri") { openGrammarMri(); return; }
+    if (cid === "habit") { openGrammarHabit(); return; }
+    if (cid === "realdeal") { ssGoView("realdeal33", "KingRealDeal33", "openHub"); return; }
+    if (cid === "ewa") { ssGoView("ewa32", "KingEwa32", "openReader"); return; }
+    if (cid === "phonics") { ssGoView("april32", "KingApril32", "openPhonics"); return; }
+    if (cid === "steady") { ssGoView("steady31", "KingSteady31", "openHub"); return; }
+    if (cid === "speak26") { openSpeak26(); return; }
+    if (cid === "crew") { ssGoView("crew29", "KingCrew29", "openHub"); return; }
+    if (cid === "podo") { ssGoView("podo27", "KingPodo27", "openHub"); return; }
+    if (cid === "elea") { ssGoView("elea28", "KingElea28", "openHub"); return; }
+    if (cid === "kessam") { openKessam(); return; }
+    if (cid === "ringle") { openRingle(); return; }
+    if (cid === "chosen") { openChosen(); return; }
+    if (cid === "egg") { openEgg("story"); return; }
+    if (cid === "output") { openOutputHome(); return; }
+    UI.view = "today";
+    render();
+  }
+
+  function nexple35Deps() {
+    return {
+      toast: toast,
+      beep: beep,
+      openCorner: openNexple35Corner,
+      openPrint: function () { UI.view = "nexple35Print"; render(); },
+      backFromPrint: function () { UI.view = "nexple35"; render(); },
+      goHome: function () { UI.view = "today"; render(); },
+      renderApp: render
+    };
+  }
+
+  function viewNexple35() {
+    var wrap = el("div", { class: "view view-nexple35" });
+    var M = global.KingNexple35;
+    if (M && M.mount) M.mount(wrap, nexple35Deps());
+    return wrap;
+  }
+
+  function viewNexple35Print() {
+    var wrap = el("div", { class: "view view-nexple35-print" });
+    var M = global.KingNexple35;
+    if (M && M.mountPrint) M.mountPrint(wrap, nexple35Deps());
+    return wrap;
+  }
+
   /* ---------- 🏫 클래스데이 전과목 팩 진입 (킹아카데미 /academy/#classday) ---------- */
   function classdayPackStats() {
     try {
@@ -16252,7 +16350,7 @@
       "bizDrill", "bibleLearn", "kessamItem", "nodetourPrint", "speakupRun",
       "jeongijoReview", "jeongijoClinic", "noesegimMatch", "noesegimQuiz",
       "speak26Drill", "speak26Custom", "speak26Quest", "speak26Refresh", "podo27Print", "elea28Print", "crew29Print", "steady31Print", "april32Print",
-      "realdeal33Print", "schedule33Print"].indexOf(UI.view) >= 0;
+      "realdeal33Print", "schedule33Print", "nexple35Print"].indexOf(UI.view) >= 0;
   }
 
   function goTab(id) {
@@ -16467,6 +16565,8 @@
     else if (UI.view === "schedule33") node = viewSchedule33();
     else if (UI.view === "schedule33Print") node = viewSchedule33Print();
     else if (UI.view === "malhae34") node = viewMalhae34();
+    else if (UI.view === "nexple35") node = viewNexple35();
+    else if (UI.view === "nexple35Print") node = viewNexple35Print();
     else if (UI.view === "grammarMri") node = viewGrammarMri();
     else if (UI.view === "grammarHabit") node = viewGrammarHabit();
     if (node) roots.main.appendChild(node);
@@ -16518,6 +16618,7 @@
       if (hash === "realdeal33") UI.view = "realdeal33";
       if (hash === "schedule33") UI.view = "schedule33";
       if (hash === "malhae34") UI.view = "malhae34";
+      if (hash === "nexple35") UI.view = "nexple35";
       if (hash === "grammarMri") UI.view = "grammarMri";
       if (hash === "grammarHabit") UI.view = "grammarHabit";
       if (UI.view === "reader" || UI.view === "run") UI.view = "today";
@@ -16732,6 +16833,9 @@
     schedule33Stats: schedule33Stats,
     openMalhae34: openMalhae34,
     malhae34Stats: malhae34Stats,
+    openNexple35: openNexple35,
+    nexple35Stats: nexple35Stats,
+    openNexple35Corner: openNexple35Corner,
     openGrammar: openGrammar,
     openGrammarMri: openGrammarMri,
     openGrammarHabit: openGrammarHabit,

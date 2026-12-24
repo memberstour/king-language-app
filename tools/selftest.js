@@ -5856,6 +5856,192 @@
     check("v34 초기화 후 타일 0으로", txt(collect(ids.main).filter(function (n) { return n.className && n.className.indexOf("feature-tile") >= 0 && txt(n).indexOf("말해보카 어휘·리그") >= 0; })[0]).indexOf("이번 주 0 XP") >= 0);
   }
 
+  /* ---------- v35 2문항 2027 영어교육 계획서 ---------- */
+  function v35Checks() {
+    var ui = g.KingApp.__ui;
+    var store = g.KingStore;
+    var KN = g.KING_NEXPLE35;
+    var NX = g.KingNexple35;
+
+    function tileNx() {
+      return collect(ids.main).filter(function (n) {
+        return n.className && n.className.indexOf("feature-tile") >= 0 && txt(n).indexOf("2문항 2027 영어교육 계획서") >= 0;
+      })[0] || null;
+    }
+
+    // --- 1) 데이터: 2문항 · 4×3 = 12개 계획서 ---
+    check("v35 2문항 데이터 — Q1 4단계 · Q2 3목표 = 12조합", KN.STAGES.length === 4 && KN.GOALS.length === 3 && KN.allPlanKeys().length === 12
+      && KN.STAGES.map(function (s) { return s.id; }).join(",") === "elem,middle,high,adult"
+      && KN.STAGES.map(function (s) { return s.ko; }).join(",") === "초등,중등,고등,성인"
+      && KN.GOALS.map(function (go) { return go.id; }).join(",") === "foundation,speaking,exam"
+      && KN.GOALS.map(function (go) { return go.ko + (go.sub ? "(" + go.sub + ")" : ""); }).join(",") === "기초·입문(읽기·파닉스),말하기·회화 유창성(입으로 꺼내는 힘),내신·서술형·어휘 강화(정확한 문장·어휘)");
+    check("v35 핵심 코너 6 — 통합 편성표·말해보카·서술형 문법·MRI 진단·리얼딜·EWA 리더", KN.CORE_IDS.join(",") === "schedule,malhae,grammar,mri,realdeal,ewa"
+      && KN.CORE_IDS.every(function (id) { return !!KN.CORNERS[id] && !!KN.CORNERS[id].name && !!KN.CORNERS[id].desc && !!KN.CORNERS[id].emoji; })
+      && KN.CORNERS.schedule.name.indexOf("12트랙") >= 0 && KN.CORNERS.malhae.name.indexOf("말해보카") >= 0
+      && KN.CORNERS.grammar.name.indexOf("마이티쳐 서술형 문법") >= 0 && KN.CORNERS.mri.name.indexOf("MRI") >= 0
+      && KN.CORNERS.realdeal.name.indexOf("리얼딜") >= 0 && KN.CORNERS.ewa.name.indexOf("EWA") >= 0);
+    var badPlan = [], titles = {}, titleDup = 0, extrasBad = [];
+    KN.STAGES.forEach(function (s) {
+      KN.GOALS.forEach(function (go) {
+        var p = KN.planFor(s.id, go.id);
+        var k = s.id + "-" + go.id;
+        if (!p || p.stage !== s.id || p.goal !== go.id || !p.title || !p.summary || !p.daily || !p.tip) { badPlan.push(k); return; }
+        if (titles[p.title]) titleDup += 1; titles[p.title] = 1;
+        if (p.phases.length !== 3 || p.phases.map(function (ph) { return ph.label; }).join(",") !== "3개월,6개월,12개월") badPlan.push(k + ":phases");
+        p.phases.forEach(function (ph) {
+          if (!ph.id || !ph.range || !ph.title || !ph.focus || !ph.check || ph.tasks.length !== 3 || !ph.corners.length) badPlan.push(k + ":" + ph.id);
+          ph.corners.forEach(function (c) { if (!KN.CORNERS[c]) badPlan.push(k + ":" + c); });
+        });
+        if (p.week.length !== 7 || p.week.map(function (w) { return w.d; }).join("") !== "월화수목금토일" || p.week.some(function (w) { return !w.task || (w.c && !KN.CORNERS[w.c]); })) badPlan.push(k + ":week");
+        if (!p.extras.length) extrasBad.push(k);
+        p.extras.forEach(function (c) { if (!KN.CORNERS[c] || KN.CORE_IDS.indexOf(c) >= 0) extrasBad.push(k + ":" + c); });
+        if (p.extras.filter(function (c, i2, a) { return a.indexOf(c) === i2; }).length !== p.extras.length) extrasBad.push(k + ":dup");
+        if (p.daily.indexOf("하루") !== 0) badPlan.push(k + ":daily");
+      });
+    });
+    check("v35 12개 계획서 — 3단계(m3·m6·m12)·과제 3·주간 7일·체크포인트", badPlan.length === 0 && titleDup === 0, badPlan.join(","));
+    check("v35 계획서 12개 제목 모두 다름 · 조합별 추가 코너 유효", Object.keys(titles).length === 12 && extrasBad.length === 0, extrasBad.join(","));
+    check("v35 잘못된 조합은 null", KN.planFor("elem", "nope") === null && KN.planFor("", "exam") === null && KN.planFor("elem", "") === null);
+
+    // --- 2) 홈 진입 카드 (v34 보존 · 영수증 계산기 없음) ---
+    store.resetAll(); NX.reset(); ui.view = "today"; g.KingApp.render();
+    check("v35 오늘 홈 — v35 단독 배너 카드", !!byId("nx35TodayBanner") && txt(byId("nx35TodayBanner")).indexOf("2문항 2027 영어교육 계획서") >= 0 && txt(byId("nx35TodayBanner")).indexOf("2문항만 고르면") >= 0 && txt(byId("nx35TodayBanner")).indexOf("영수증") < 0, txt(byId("nx35TodayBanner")));
+    check("v35 더 배우기 타일 — 기존 v34 타일과 함께 표시", !!tileNx() && txt(tileNx()).indexOf("연락처 없이 2문항") >= 0 && collect(ids.main).filter(function (n) { return n.className && n.className.indexOf("feature-tile") >= 0 && txt(n).indexOf("말해보카 어휘·리그") >= 0; }).length === 1);
+    check("v35 진입 통계 — 저장 전 hasPlan false", g.KingApp.nexple35Stats().hasPlan === false && g.KingApp.nexple35Stats().title === "");
+    check("v35 화면에 영수증 계산기 없음", txt(ids.main).indexOf("영수증") < 0);
+
+    // --- 3) Q1 → Q2 → 결과 ---
+    clickNode(byId("nx35TodayBanner"), "v35 홈 배너");
+    check("v35 진입 — Q1 4선택지 · Q2는 아직 숨김", ui.view === "nexple35" && NX.debug().step === "q1" && !!byId("n5Q1") && !byId("n5Q2")
+      && byClass("nx-opt-stage").length === 4 && !!byId("n5Stage-elem") && !!byId("n5Stage-middle") && !!byId("n5Stage-high") && !!byId("n5Stage-adult")
+      && byClass("nx-opt-goal").length === 0 && txt(byClass("nx-honest")[0]).indexOf("연락처") >= 0 && txt(byClass("nx-honest")[0]).indexOf("localStorage") >= 0);
+    clickNode(byId("n5Stage-elem"), "Q1 초등");
+    check("v35 Q1 선택 → Q2 열림 — 목표 3선택지 · Q1 답변 표시", NX.debug().step === "q2" && NX.debug().stage === "elem" && !!byId("n5Q2")
+      && byClass("nx-opt-goal").length === 3 && !!byId("n5Goal-foundation") && !!byId("n5Goal-speaking") && !!byId("n5Goal-exam")
+      && txt(byId("n5Q2")).indexOf("초등") >= 0 && !!byId("n5BackQ1") && store.nexple35.get().stage === null);
+    clickNode(byId("n5BackQ1"), "Q1로 돌아가기");
+    check("v35 Q1로 돌아가기 — Q2 닫힘", NX.debug().step === "q1" && !byId("n5Q2") && !!byId("n5Q1"));
+    clickNode(byId("n5Stage-elem"), "Q1 초등 다시");
+    clickNode(byId("n5Goal-foundation"), "Q2 기초·입문");
+    var pf = KN.planFor("elem", "foundation");
+    var sf = store.nexple35.get();
+    check("v35 결과 — 3·6·12개월 계획 카드 3장 · 제목·태그", NX.debug().step === "result" && ui.view === "nexple35" && txt(byId("n5ResultTitle")) === pf.title
+      && txt(byId("n5ResultSub")) === pf.summary && byClass("nx-phase").length === 3 && !!byId("n5Phase-m3") && !!byId("n5Phase-m6") && !!byId("n5Phase-m12")
+      && txt(byId("n5Phase-m3")).indexOf("3개월") >= 0 && txt(byId("n5Phase-m6")).indexOf("6개월") >= 0 && txt(byId("n5Phase-m12")).indexOf("12개월") >= 0
+      && txt(byId("n5ResultTags")).indexOf("초등") >= 0 && txt(byId("n5ResultTags")).indexOf("기초·입문") >= 0 && txt(byId("n5ResultTags")).indexOf(pf.daily) >= 0);
+    check("v35 결과 — 추천 주간 루틴 7일 · 핵심 코너 6 + 추가 3 · 인쇄/다시 만들기 버튼", byClass("nx-week-row").length === 7 && txt(byId("n5Week")).indexOf(pf.week[0].task) >= 0
+      && byClass("nx-corner").length === 6 + pf.extras.length && KN.CORE_IDS.every(function (id) { return !!byId("n5Go-" + id); }) && !!byId("n5Go-phonics") && !!byId("n5Go-steady") && !!byId("n5Go-egg")
+      && !!byId("n5PrintBtn") && !!byId("n5Remake") && !!byId("n5Tip") && txt(byId("n5Tip")).indexOf(pf.tip) >= 0
+      && txt(byId("n5Honest")).indexOf("참고안") >= 0 && txt(byId("n5Honest")).indexOf("개인에 따라") >= 0);
+    check("v35 결과 저장 — localStorage nexple35 stage/goal/at · 역사 1건 · 저장 표시", sf.stage === "elem" && sf.goal === "foundation" && !!sf.at && sf.history.length === 1 && sf.history[0].stage === "elem"
+      && txt(byId("n5SavedNote")).indexOf("저장됨") >= 0 && g.KingApp.nexple35Stats().hasPlan === true && g.KingApp.nexple35Stats().title === pf.title);
+    check("v35 단계 카드에 코너 바로가기 칩 · 체크포인트", byClass("nx-chip-btn").length >= 3 && !!byId("n5PhaseGo-m3-phonics") && !!byId("n5PhaseGo-m12-mri")
+      && txt(byId("n5Phase-m3")).indexOf(pf.phases[0].check) >= 0 && txt(byId("n5Phase-m3")).indexOf(pf.phases[0].tasks[0]) >= 0);
+
+    // --- 4) 4×3 = 12개 조합 모두 맞춤 계획서 ---
+    var comboBad = [], seenTitles = {};
+    KN.STAGES.forEach(function (s) {
+      KN.GOALS.forEach(function (go) {
+        NX.pickStage(s.id);
+        NX.pickGoal(go.id);
+        var p = KN.planFor(s.id, go.id);
+        var d = NX.debug();
+        var row = byClass("nx-week-row").length;
+        if (!(d.step === "result" && d.planKey === s.id + "-" + go.id && txt(byId("n5ResultTitle")) === p.title
+          && byClass("nx-phase").length === 3 && row === 7 && byClass("nx-corner").length === 6 + p.extras.length
+          && store.nexple35.get().stage === s.id && store.nexple35.get().goal === go.id
+          && txt(byId("n5ResultTags")).indexOf(s.ko) >= 0 && txt(byId("n5ResultTags")).indexOf(go.ko) >= 0)) {
+          comboBad.push(s.id + "-" + go.id);
+        }
+        seenTitles[p.title] = 1;
+      });
+    });
+    check("v35 4×3=12개 조합 모두 계획서 생성·저장 — 조합마다 다른 제목", comboBad.length === 0 && Object.keys(seenTitles).length === 12, comboBad.join(","));
+    check("v35 저장 역사 — 최근 10건까지만 유지", store.nexple35.get().history.length === 10 && store.nexple35.get().stage === "adult" && store.nexple35.get().goal === "exam");
+
+    // --- 5) 실제 코너 이동 ---
+    var navBad = [];
+    function tryNav(fn, label, viewWant, modName, key, val) {
+      g.KingApp.openNexple35();
+      if (fn) fn();
+      var btnFound = true;
+      if (typeof label === "string") {
+        var b = byId(label);
+        if (!b) { navBad.push(label + ":missing"); return; }
+        b.click();
+      }
+      if (ui.view !== viewWant) { navBad.push(label + ":" + ui.view); return; }
+      if (modName) {
+        var md = g[modName] && g[modName].debug ? g[modName].debug() : null;
+        if (!md || md[key] !== val) navBad.push(label + ":dbg:" + JSON.stringify(md && md[key]));
+      }
+    }
+    NX.pickStage("elem"); NX.pickGoal("foundation");
+    tryNav(null, "n5Go-schedule", "schedule33", "KingSchedule33", "view", "overview");
+    tryNav(null, "n5Go-malhae", "malhae34", "KingMalhae34", "tab", "vocab");
+    tryNav(null, "n5Go-grammar", "grammar");
+    tryNav(null, "n5Go-mri", "grammarMri");
+    tryNav(null, "n5Go-realdeal", "realdeal33", "KingRealDeal33", "view", "hub");
+    tryNav(null, "n5Go-ewa", "ewa32", "KingEwa32", "view", "reader");
+    tryNav(null, "n5Go-phonics", "april32", "KingApril32", "view", "phonics");
+    tryNav(null, "n5Go-steady", "steady31", "KingSteady31", "view", "hub");
+    tryNav(null, "n5Go-egg", "egg");
+    tryNav(null, "n5PhaseGo-m3-malhae", "malhae34");
+    tryNav(null, "n5WeekGo-0", "april32", "KingApril32", "view", "phonics");
+    NX.pickStage("elem"); NX.pickGoal("exam");
+    tryNav(null, "n5Go-kessam", "kessam");
+    tryNav(null, "n5Go-habit", "grammarHabit");
+    NX.pickStage("middle"); NX.pickGoal("speaking");
+    tryNav(null, "n5Go-output", "output");
+    tryNav(null, "n5Go-crew", "crew29", "KingCrew29", "view", "hub");
+    tryNav(null, "n5Go-podo", "podo27", "KingPodo27", "view", "hub");
+    tryNav(null, "n5Go-speak26", "speak26");
+    tryNav(null, "n5Go-ringle", "ringle");
+    tryNav(null, "n5Go-elea", "elea28", "KingElea28", "view", "hub");
+    check("v35 코너 바로가기 — 6개 핵심 + 추가 + 단계 칩 + 주간 버튼이 실제 화면으로 이동", navBad.length === 0, navBad.join(" / "));
+
+    // --- 6) A4 1쪽 계획서 인쇄 ---
+    NX.pickStage("elem"); NX.pickGoal("foundation");
+    g.KingApp.openNexple35();
+    clickNode(byId("n5PrintBtn"), "A4 계획서 인쇄");
+    check("v35 A4 인쇄 뷰 — 3단계·주간 7일·코너 체크리스트·나만의 기록", ui.view === "nexple35Print" && g.document.body.getAttribute("data-screen") === "nexple35Print"
+      && !!byId("n5Paper") && txt(byId("n5PaperTitle")) === "2027 영어교육 계획서" && txt(byId("n5PaperSub")) === pf.title
+      && txt(byId("n5PaperMeta")).indexOf("초등") >= 0 && txt(byId("n5PaperMeta")).indexOf("기초·입문") >= 0
+      && byClass("nx-p-phase").length === 3 && byClass("nx-p-week-row").length === 7 && byClass("nx-p-corner").length === 6 + pf.extras.length
+      && byClass("nx-p-note-line").length === 3 && !!byId("n5PrintDo") && !!byId("n5PrintBack")
+      && collect(ids.main).some(function (n) { return n.className && n.className.indexOf("no-print") >= 0; }), txt(byId("n5PaperSub")));
+    clickNode(byId("n5PrintBack"), "계획서로 돌아가기");
+    check("v35 인쇄 뷰 → 계획서 복귀", ui.view === "nexple35" && !!byId("n5Result") && txt(byId("n5ResultTitle")) === pf.title);
+
+    // --- 7) 다시 불러오기(저장 복원) · 다시 만들기 ---
+    store.load(); NX.reset(); ui.view = "today"; g.KingApp.render();
+    check("v35 홈 배너 저장 상태 반영", txt(byId("nx35TodayBanner")).indexOf("초등 · 기초·입문") >= 0 && txt(byId("nx35TodayBanner")).indexOf("저장됨") >= 0
+      && txt(tileNx()).indexOf("초등 · 기초·입문") >= 0);
+    clickNode(byId("nx35TodayBanner"), "저장된 계획서 열기");
+    check("v35 저장 복원 — 다시 열면 결과 화면 그대로", ui.view === "nexple35" && NX.debug().step === "result" && NX.debug().stage === "elem" && NX.debug().goal === "foundation"
+      && txt(byId("n5ResultTitle")) === pf.title && byClass("nx-phase").length === 3);
+    clickNode(byId("n5Remake"), "2문항 다시 고르기");
+    check("v35 다시 만들기 — 질문 Q1로 · 저장 지움", NX.debug().step === "q1" && !byId("n5Q2") && !!byId("n5Q1") && store.nexple35.get().stage === null && store.nexple35.get().goal === null && store.nexple35.get().at === null);
+    check("v35 다시 만들기 후 홈 통계 0", g.KingApp.nexple35Stats().hasPlan === false);
+
+    // --- 8) 깨진 저장값 정규화 ---
+    g.localStorage.setItem("kinglingo.state.v1", JSON.stringify({
+      nexple35: {
+        stage: "bad", goal: 5, at: 3,
+        history: [{ stage: "elem", goal: "exam", at: "2026-12-01T00:00:00Z" }, { stage: "elem", goal: "nope" }, "x", { stage: "adult", goal: "speaking", at: 7 }]
+      }
+    }));
+    store.load();
+    var nd = store.get();
+    check("v35 깨진 저장값 정규화 — 잘못된 조합 제거 · 기록 정리", nd.nexple35.stage === null && nd.nexple35.goal === null && nd.nexple35.at === null
+      && nd.nexple35.history.length === 2 && nd.nexple35.history[0].stage === "elem" && nd.nexple35.history[0].goal === "exam"
+      && nd.nexple35.history[1].stage === "adult" && nd.nexple35.history[1].goal === "speaking" && nd.nexple35.history[1].at === null, JSON.stringify(nd.nexple35));
+    check("v35 잘못된 조합 저장 거부", store.nexple35.savePlan("elem", "nope") === null && store.nexple35.savePlan("", "exam") === null && store.nexple35.get().stage === null);
+
+    store.resetAll(); NX.reset(); ui.view = "today"; g.KingApp.render();
+    check("v35 초기화 후 홈 카드 0 상태", txt(byId("nx35TodayBanner")).indexOf("2문항만 고르면") >= 0 && txt(tileNx()).indexOf("연락처 없이 2문항") >= 0);
+  }
+
   g.__run = function () {
     try {
       dataChecks();
@@ -5918,6 +6104,7 @@
       v32Checks();
       v33Checks();
       v34Checks();
+      v35Checks();
     } catch (e) {
       results.push({ name: "예외", ok: false, extra: (e && e.message) + " @ " + (e && e.stack ? String(e.stack).split("\n")[1] : "") });
     }

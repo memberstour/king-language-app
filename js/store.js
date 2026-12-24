@@ -155,6 +155,12 @@
         cloze: { asked: 0, right: 0, lastAt: null },
         wordquiz: { asked: 0, right: 0, runs: 0, tags: {}, lastAt: null }
       },
+      nexple35: {
+        stage: null,
+        goal: null,
+        at: null,
+        history: []
+      },
       createdAt: C.dateKey()
     };
   }
@@ -225,6 +231,7 @@
     st.realdeal33 = normalizeRealdeal33(st.realdeal33);
     st.schedule33 = normalizeSchedule33(st.schedule33);
     st.malhae34 = normalizeMalhae34(st.malhae34);
+    st.nexple35 = normalizeNexple35(st.nexple35);
     Object.keys(st.daily).forEach(function (k) {
       var v = Number(st.daily[k]);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFinite(v) || v <= 0) delete st.daily[k];
@@ -4557,6 +4564,47 @@
     }
     return out;
   }
+  /* ---------- v35 2문항 2027 영어교육 계획서 저장 ---------- */
+  function normalizeNexple35(raw) {
+    var out = { stage: null, goal: null, at: null, history: [] };
+    var KN = global.KING_NEXPLE35;
+    function okStage(s) { return !!str(s) && (!KN || !!KN.stageById(s)); }
+    function okGoal(s) { return !!str(s) && (!KN || !!KN.goalById(s)); }
+    if (!isObj(raw)) return out;
+    if (okStage(raw.stage) && okGoal(raw.goal)) {
+      out.stage = raw.stage;
+      out.goal = raw.goal;
+      out.at = str(raw.at) || null;
+    }
+    if (Array.isArray(raw.history)) raw.history.slice(-10).forEach(function (x) {
+      if (!isObj(x) || !okStage(x.stage) || !okGoal(x.goal)) return;
+      out.history.push({ stage: x.stage, goal: x.goal, at: str(x.at) || null });
+    });
+    return out;
+  }
+  function nx35() { return get().nexple35; }
+  function nx35SavePlan(stage, goal) {
+    var KN = global.KING_NEXPLE35;
+    if (!str(stage) || !str(goal)) return null;
+    if (KN && (!KN.stageById(stage) || !KN.goalById(goal))) return null;
+    var s = nx35();
+    var at = new Date().toISOString();
+    s.stage = stage;
+    s.goal = goal;
+    s.at = at;
+    if (!Array.isArray(s.history)) s.history = [];
+    s.history.push({ stage: stage, goal: goal, at: at });
+    if (s.history.length > 10) s.history = s.history.slice(-10);
+    save();
+    return s;
+  }
+  function nx35Reset() {
+    var s = get();
+    s.nexple35 = normalizeNexple35(null);
+    save();
+    return s.nexple35;
+  }
+
   function mh34() { return get().malhae34; }
   function mh34SetLevel(level) {
     var s = mh34();
@@ -5379,6 +5427,11 @@
       wordRun: mh34WordRun,
       weakTags: mh34WeakTags,
       reset: mh34Reset
+    },
+    nexple35: {
+      get: nx35,
+      savePlan: nx35SavePlan,
+      reset: nx35Reset
     },
     elea28: {
       level: elLevel,
