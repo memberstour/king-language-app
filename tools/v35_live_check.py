@@ -408,8 +408,6 @@ def run_mobile(browser, base, shots):
           and page.locator(".nx-p-note-line").count() == 3
           and page.locator("#n5PrintDo").count() == 1 and page.locator("#n5PrintBack").count() == 1)
     overflow(page, "[iPhone] A4 인쇄 미리보기")
-    if shots:
-        page.screenshot(path=os.path.join(SHOT_DIR, "raw-a4-plan-preview.png"))
     page.emulate_media(media="print")
     page.wait_for_timeout(220)
     pr = page.evaluate("""() => {
