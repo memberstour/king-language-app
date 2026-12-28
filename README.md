@@ -395,6 +395,20 @@ GitHub Pages의 `/<저장소>/` 하위 경로에서도 그대로 실행됩니다
 | 줄간격 | 본문 `line-height` 1.3~1.5 → **1.4~1.6** |
 | 대상 파일 | `css/styles.css` · `beginner/css/styles.css` · `hanja/css/styles.css` |
 
+### 🔠 아이들용 큰 글씨 — 킹수학 · 킹아카데미
+
+킹링고 v36과 **같은 기준**으로 **킹수학(`/math/`)과 킹아카데미(`/academy/`)의 화면 글씨를 한 단계 키웠습니다**(캐시 `kinglingo-math-v6` · `kinglingo-academy-v6`). 기능·데이터·`localStorage` 키·SVG 그래프는 그대로이고, A4 인쇄(`@media print` 블록: 킹수학 1개 · 킹아카데미 4개) 스타일은 건드리지 않았습니다.
+
+| 항목 | 내용 |
+| --- | --- |
+| 작은 보조 글씨 | 7~12.5px → **최소 13px** (13px→15px, 12.5px→14.5px) |
+| 본문·제목 글씨 | 13~21px → 약 **+15%** (13→15 · 14→16 · 15→17.5 · 16→18.5 · 20→23) |
+| 큰 숫자·제목 | 22~30px → 약 +8% (22→24 · 25→27 · 30→32.5), 30px 초과는 그대로 |
+| 줄간격 | 본문 `line-height` 1.3~1.5 → **1.4~1.6** |
+| 줄바꿈 보완 | 한 줄 말줄임으로 잘리던 목록 행(`.cd-row-copy b/span` · `.ac-row-copy span`)과 히어로 제목(`.ac-hero-title`)은 줄바꿈 허용 |
+| 대상 파일 | `math/css/styles.css` · `academy/css/academy.css` |
+| 점검 | `python3 tools/math_academy_bigfont_check.py [--live] [--shots]` |
+
 ## 앱 2 — 킹링고 입문 (러시아어 · 스페인어 · 베트남어)
 
 | 탭 | 내용 |
@@ -691,9 +705,9 @@ python3 tools/make_app_icons.py  # 앱 2·3
 python3 tools/build_standalone.py
 
 # 배포 전에 각 sw.js의 CACHE_NAME을 올려 주세요
-# (현재 앱 1은 kinglingo-v36, 앱 2는 kinglingo-beginner-v13, 앱 3(킹한자)은 kinglingo-hanja-v16, 아카데미는 kinglingo-academy-v5).
+# (현재 앱 1은 kinglingo-v36, 앱 2는 kinglingo-beginner-v13, 앱 3(킹한자)은 kinglingo-hanja-v16, 아카데미는 kinglingo-academy-v6, 킹수학은 kinglingo-math-v6).
 # 올리지 않으면 이미 설치한 홈 화면 앱이 예전 파일을 계속 씁니다.
-sw.js, beginner/sw.js, hanja/sw.js, academy/sw.js
+sw.js, beginner/sw.js, hanja/sw.js, academy/sw.js, math/sw.js
 
 # 배포 (main + gh-pages)
 bash tools/deploy.sh
@@ -722,5 +736,5 @@ bash tools/deploy.sh
 
 - 각 앱이 자체 `manifest.json`(standalone, 테마 색)과 `sw.js`(앱 껍데기 프리캐시)를 가집니다
 - 앱 1 서비스 워커는 `/beginner/`, `/hanja/`, `/academy/` 요청을 건드리지 않습니다
-- 아카데미는 자체 `manifest.json`·`sw.js`(`kinglingo-academy-v4`)·localStorage 키를 씁니다
+- 아카데미는 자체 `manifest.json`·`sw.js`(`kinglingo-academy-v6`)·localStorage 키를 씁니다
 - 아이폰: Safari → 공유 → **홈 화면에 추가** → 전체 화면 앱처럼 실행
