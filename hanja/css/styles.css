@@ -27,8 +27,8 @@ body {
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR",
     "Helvetica Neue", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
-  font-size: 15px;
-  line-height: 1.45;
+  font-size: 17.5px;
+  line-height: 1.57;
   -webkit-font-smoothing: antialiased;
   text-size-adjust: 100%;
 }
@@ -58,15 +58,15 @@ body {
   display: grid; place-items: center;
   width: 30px; height: 30px; border-radius: 10px;
   background: var(--brand); color: #fff;
-  font-weight: 900; font-size: 15px;
+  font-weight: 900; font-size: 17.5px;
   box-shadow: 0 2px 0 var(--brand-dark);
 }
-.brand-name { font-size: 18px; font-weight: 900; letter-spacing: -0.5px; white-space: nowrap; }
+.brand-name { font-size: 20.5px; font-weight: 900; letter-spacing: -0.5px; white-space: nowrap; }
 .chips { display: flex; gap: 6px; }
 .chip {
   display: inline-flex; align-items: center; gap: 4px;
   padding: 5px 9px; border-radius: 999px;
-  font-size: 12px; font-weight: 800;
+  font-size: 14px; font-weight: 800;
 }
 .chip .ico { width: 13px; height: 13px; }
 .chip b { font-weight: 900; }
@@ -80,20 +80,20 @@ body {
 .seg-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   border: 0; background: transparent; border-radius: 11px;
-  padding: 9px 6px; font-size: 13px; font-weight: 800; color: var(--muted);
+  padding: 9px 6px; font-size: 15px; font-weight: 800; color: var(--muted);
   cursor: pointer; min-height: 40px;
 }
 .seg-btn.is-active { background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgba(16, 24, 40, 0.1); }
-.seg-flag { font-size: 14px; line-height: 1; }
+.seg-flag { font-size: 16px; line-height: 1; }
 
 /* ---------- 본문 ---------- */
 .main { padding: 14px 16px 24px; }
 .view { animation: fade 0.18s ease; }
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .day-head { margin: 2px 0 10px; }
-.eyebrow { margin: 0 0 2px; font-size: 11.5px; font-weight: 800; color: var(--muted-2); letter-spacing: 0.2px; }
-.day-title { margin: 0; font-size: 23px; font-weight: 900; letter-spacing: -0.6px; }
-.day-goal { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.eyebrow { margin: 0 0 2px; font-size: 13px; font-weight: 800; color: var(--muted-2); letter-spacing: 0.2px; }
+.day-title { margin: 0; font-size: 25px; font-weight: 900; letter-spacing: -0.6px; }
+.day-goal { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
 
 .pills {
   display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px;
@@ -105,8 +105,8 @@ body {
   min-width: 46px; padding: 6px 8px; border-radius: 14px;
   border: 2px solid var(--line); background: #fff; cursor: pointer;
 }
-.pill-num { font-size: 12.5px; font-weight: 900; color: var(--muted); }
-.pill-emoji { font-size: 13px; }
+.pill-num { font-size: 14.5px; font-weight: 900; color: var(--muted); }
+.pill-emoji { font-size: 15px; }
 .pill.is-done { border-color: var(--green); background: #f3fbf3; }
 .pill.is-done .pill-num { color: var(--green); }
 .pill.is-active { border-color: var(--brand); background: var(--brand-soft); }
@@ -116,16 +116,16 @@ body {
   background: #fff; border-radius: var(--radius); padding: 14px 16px;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
 }
-.item-index { margin: 0 0 4px; font-size: 11px; font-weight: 800; color: var(--muted-2); }
+.item-index { margin: 0 0 4px; font-size: 13px; font-weight: 800; color: var(--muted-2); }
 .target {
-  margin: 0; font-size: 25px; font-weight: 900; line-height: 1.32; letter-spacing: -0.3px;
+  margin: 0; font-size: 27px; font-weight: 900; line-height: 1.43; letter-spacing: -0.3px;
   word-break: keep-all; overflow-wrap: anywhere;
 }
-.read-line { margin: 5px 0 0; font-size: 14px; font-weight: 700; color: var(--blue); letter-spacing: 0.1px; }
-.ko-line { margin: 6px 0 0; font-size: 14px; color: #4b5563; }
-.item-tip { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.read-line { margin: 5px 0 0; font-size: 16px; font-weight: 700; color: var(--blue); letter-spacing: 0.1px; }
+.ko-line { margin: 6px 0 0; font-size: 16px; color: #4b5563; }
+.item-tip { margin: 8px 0 0; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
 .audio-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-.foot-note { margin: 12px 2px 0; font-size: 11.5px; color: var(--muted-2); line-height: 1.5; }
+.foot-note { margin: 12px 2px 0; font-size: 13px; color: var(--muted-2); line-height: 1.6; }
 
 /* 한자 카드 */
 .hanja-top { display: flex; gap: 14px; align-items: center; }
@@ -135,25 +135,25 @@ body {
 }
 .hanja-card .hanja-char { min-width: 66px; text-align: center; }
 .hanja-meta { min-width: 0; }
-.hanja-read { margin: 0; font-size: 19px; font-weight: 900; }
-.hanja-ko { margin: 2px 0 0; font-size: 13.5px; color: #4b5563; }
-.hanja-sub { margin: 4px 0 0; font-size: 11.5px; color: var(--muted-2); font-weight: 700; }
+.hanja-read { margin: 0; font-size: 22px; font-weight: 900; }
+.hanja-ko { margin: 2px 0 0; font-size: 15.5px; color: #4b5563; }
+.hanja-sub { margin: 4px 0 0; font-size: 13px; color: var(--muted-2); font-weight: 700; }
 .ex-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .ex-chip {
   padding: 4px 9px; border-radius: 999px; background: var(--brand-soft);
-  color: var(--brand-dark); font-size: 12px; font-weight: 800;
+  color: var(--brand-dark); font-size: 14px; font-weight: 800;
 }
 
 /* ---------- 버튼 ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   border: 2px solid transparent; border-radius: 14px;
-  padding: 11px 14px; font-size: 14px; font-weight: 900;
+  padding: 11px 14px; font-size: 16px; font-weight: 900;
   background: #eef0f4; color: var(--ink); cursor: pointer;
   font-family: inherit;
 }
 .btn .ico { width: 18px; height: 18px; }
-.btn-small { padding: 8px 11px; font-size: 12.5px; border-radius: 12px; }
+.btn-small { padding: 8px 11px; font-size: 14.5px; border-radius: 12px; }
 .btn-primary { background: var(--brand); color: #fff; box-shadow: 0 3px 0 var(--brand-dark); }
 .btn-primary:active { transform: translateY(2px); box-shadow: none; }
 .btn-blue { background: var(--blue); color: #fff; }
@@ -167,15 +167,15 @@ body {
 /* ---------- 읽기·쓰기 ---------- */
 .letter-groups { display: grid; gap: 10px; }
 .letter-group { background: #fff; border-radius: var(--radius); padding: 12px 12px 14px; }
-.group-title { margin: 0 0 8px; font-size: 13px; font-weight: 900; color: var(--muted); }
+.group-title { margin: 0 0 8px; font-size: 15px; font-weight: 900; color: var(--muted); }
 .letter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; }
 .letter {
   display: flex; flex-direction: column; align-items: center; gap: 1px;
   padding: 8px 4px; border-radius: 12px; border: 2px solid var(--line);
   background: #fff; cursor: pointer; font-family: inherit;
 }
-.letter-ch { font-size: 19px; font-weight: 900; letter-spacing: 0.5px; }
-.letter-name { font-size: 10.5px; color: var(--muted-2); font-weight: 700; }
+.letter-ch { font-size: 22px; font-weight: 900; letter-spacing: 0.5px; }
+.letter-name { font-size: 13px; color: var(--muted-2); font-weight: 700; }
 .letter.is-active { border-color: var(--brand); background: var(--brand-soft); }
 
 .focus-card {
@@ -188,8 +188,8 @@ body {
 }
 .focus-ch.hanja { font-family: "Noto Serif CJK KR", "Songti SC", serif; font-weight: 600; color: var(--ink); }
 .focus-meta { min-width: 0; flex: 1; }
-.focus-read { margin: 2px 0 0; font-size: 18px; font-weight: 900; }
-.focus-ko { margin: 3px 0 8px; font-size: 13px; color: #4b5563; }
+.focus-read { margin: 2px 0 0; font-size: 20.5px; font-weight: 900; }
+.focus-ko { margin: 3px 0 8px; font-size: 15px; color: #4b5563; }
 .pad-host { margin-top: 12px; }
 
 /* 필기 연습장 */
@@ -202,11 +202,11 @@ body {
 }
 .pad-tools { display: grid; gap: 7px; margin-top: 10px; }
 .pad-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.pad-label { font-size: 11px; font-weight: 800; color: var(--muted-2); min-width: 42px; }
+.pad-label { font-size: 13px; font-weight: 800; color: var(--muted-2); min-width: 42px; }
 .pad-btns { display: flex; gap: 6px; }
 .chip-btn {
   border: 2px solid var(--line); background: #fff; border-radius: 999px;
-  padding: 6px 11px; font-size: 12px; font-weight: 800; color: #374151;
+  padding: 6px 11px; font-size: 14px; font-weight: 800; color: #374151;
   cursor: pointer; font-family: inherit;
 }
 .chip-btn.is-active { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); }
@@ -215,19 +215,19 @@ body {
   box-shadow: 0 0 0 2px var(--line); cursor: pointer;
 }
 .swatch.is-active { box-shadow: 0 0 0 2px var(--brand); }
-.pad-hint { margin: 8px 2px 0; font-size: 11.5px; color: var(--muted-2); }
+.pad-hint { margin: 8px 2px 0; font-size: 13px; color: var(--muted-2); }
 
 .card { background: #fff; border-radius: var(--radius); padding: 14px; margin-top: 12px; }
 .rules .rule { padding: 8px 0; border-top: 1px solid #f3f4f6; }
 .rules .rule:first-of-type { border-top: 0; }
-.rule-title { margin: 0; font-size: 13px; font-weight: 900; }
-.rule-body { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.rule-title { margin: 0; font-size: 15px; font-weight: 900; }
+.rule-body { margin: 2px 0 0; font-size: 14.5px; color: var(--muted); line-height: 1.6; }
 
 .char-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .char-chip {
   font-family: "Noto Serif CJK KR", "Songti SC", serif;
   min-width: 52px; height: 52px; border-radius: 14px; border: 2px solid var(--line);
-  background: #fff; font-size: 24px; font-weight: 600; cursor: pointer; color: var(--ink);
+  background: #fff; font-size: 26px; font-weight: 600; cursor: pointer; color: var(--ink);
 }
 .char-chip.is-active { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); }
 
@@ -242,15 +242,15 @@ body {
   box-shadow: 0 1px 3px rgba(16, 24, 40, 0.08);
 }
 .face-back { transform: rotateY(180deg); background: var(--brand-soft); }
-.card-tag { font-size: 11px; font-weight: 900; color: var(--muted-2); letter-spacing: 0.4px; }
-.card-main { margin: 0; font-size: 21px; font-weight: 900; line-height: 1.4; }
-.card-target { margin: 0; font-size: 25px; font-weight: 900; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+.card-tag { font-size: 13px; font-weight: 900; color: var(--muted-2); letter-spacing: 0.4px; }
+.card-main { margin: 0; font-size: 24px; font-weight: 900; line-height: 1.51; }
+.card-target { margin: 0; font-size: 27px; font-weight: 900; line-height: 1.46; word-break: keep-all; overflow-wrap: anywhere; }
 .card-char { margin: 0; min-height: 96px; display: flex; align-items: center; justify-content: center; font-family: "Noto Serif CJK KR", "Songti SC", serif; font-size: 92px; line-height: 1.1; }
-.card-sub { margin: 0; font-size: 13px; color: var(--muted); }
-.card-hint { font-size: 11.5px; color: var(--muted-2); }
+.card-sub { margin: 0; font-size: 15px; color: var(--muted); }
+.card-hint { font-size: 13px; color: var(--muted-2); }
 .flash-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
 .flash-nav { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
-.count { font-size: 12.5px; font-weight: 800; color: var(--muted); }
+.count { font-size: 14.5px; font-weight: 800; color: var(--muted); }
 
 /* ---------- 퀴즈 ---------- */
 .quiz-card {
@@ -258,8 +258,8 @@ body {
   display: flex; flex-direction: column; align-items: center; gap: 8px;
 }
 .quiz-char { margin: 0; font-family: "Noto Serif CJK KR", "Songti SC", serif; font-size: 74px; line-height: 1.1; }
-.quiz-target { margin: 0; font-size: 21px; font-weight: 900; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
-.quiz-q { margin: 4px 0 0; font-size: 13px; font-weight: 800; color: var(--muted); }
+.quiz-target { margin: 0; font-size: 24px; font-weight: 900; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+.quiz-q { margin: 4px 0 0; font-size: 15px; font-weight: 800; color: var(--muted); }
 .play-btn {
   display: grid; place-items: center; width: 58px; height: 58px; border-radius: 999px;
   border: 0; background: var(--blue); color: #fff; cursor: pointer;
@@ -270,20 +270,20 @@ body {
 .option {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   border: 2px solid var(--line); background: #fff; border-radius: 14px;
-  padding: 13px 14px; font-size: 14.5px; font-weight: 800; text-align: left;
+  padding: 13px 14px; font-size: 16.5px; font-weight: 800; text-align: left;
   cursor: pointer; font-family: inherit; color: var(--ink);
 }
 .option.is-locked { cursor: default; }
 .option.is-correct { border-color: var(--green); background: #f2fbf3; color: #166534; }
 .option.is-wrong { border-color: var(--red); background: #fef2f2; color: #991b1b; }
-.banner { margin-top: 12px; border-radius: 12px; padding: 11px 13px; font-size: 13px; font-weight: 800; }
+.banner { margin-top: 12px; border-radius: 12px; padding: 11px 13px; font-size: 15px; font-weight: 800; }
 .banner.good { background: #f2fbf3; color: #166534; }
 .banner.bad { background: #fef2f2; color: #991b1b; }
-.reveal { margin: 10px 0 0; font-size: 13.5px; font-weight: 700; color: #374151; text-align: center; }
+.reveal { margin: 10px 0 0; font-size: 15.5px; font-weight: 700; color: #374151; text-align: center; }
 #main > .view > .btn-wide { margin-top: 12px; }
 .result-card { background: #fff; border-radius: var(--radius); padding: 26px 18px; text-align: center; }
 .result-score { margin: 0; font-size: 46px; font-weight: 900; color: var(--brand); }
-.result-copy { margin: 6px 0 0; font-size: 13.5px; color: var(--muted); }
+.result-copy { margin: 6px 0 0; font-size: 15.5px; color: var(--muted); }
 
 /* ---------- 하단 탭 ---------- */
 .tabbar {
@@ -302,16 +302,16 @@ body {
 }
 .tab-ico { display: inline-flex; }
 .tab-ico .ico { width: 23px; height: 23px; }
-.tab-label { font-size: 10.5px; font-weight: 800; }
+.tab-label { font-size: 13px; font-weight: 800; }
 .tab.is-active { color: var(--brand-dark); }
 
 .noscript { padding: 24px; text-align: center; }
 @media (max-width: 360px) {
-  .target { font-size: 22px; }
-  .day-title { font-size: 20px; }
+  .target { font-size: 24px; }
+  .day-title { font-size: 23px; }
   .hanja-char { font-size: 46px; }
   .focus-ch { font-size: 40px; min-width: 62px; }
-  .seg-btn { font-size: 12px; padding: 8px 4px; }
+  .seg-btn { font-size: 14px; padding: 8px 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; transition-duration: 0.001s !important; }
@@ -325,8 +325,8 @@ body {
   padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line);
   background: #fff; color: inherit; text-decoration: none;
 }
-.app-link-name { font-size: 14px; font-weight: 900; }
-.app-link-desc { font-size: 11px; font-weight: 700; color: var(--muted-2); text-align: right; }
+.app-link-name { font-size: 16px; font-weight: 900; }
+.app-link-desc { font-size: 13px; font-weight: 700; color: var(--muted-2); text-align: right; }
 
 /* ---------- 성조 표 ---------- */
 .tones { margin-top: 12px; }
@@ -336,16 +336,16 @@ body {
   padding: 9px 4px; border-radius: 12px; border: 2px solid var(--line);
   background: #fff; cursor: pointer; font-family: inherit;
 }
-.tone-mark { font-size: 22px; font-weight: 900; line-height: 1.1; }
-.tone-name { font-size: 10px; font-weight: 800; color: var(--muted-2); text-align: center; }
-.tone-ex { font-size: 11px; font-weight: 700; color: var(--muted); }
+.tone-mark { font-size: 24px; font-weight: 900; line-height: 1.1; }
+.tone-name { font-size: 13px; font-weight: 800; color: var(--muted-2); text-align: center; }
+.tone-ex { font-size: 13px; font-weight: 700; color: var(--muted); }
 .tone.is-active { border-color: var(--brand); background: var(--brand-soft); }
 
 /* ---------- 쓰기 연습장: 회차·도구·획순 (v11) ---------- */
 .pad { display: grid; gap: 8px; }
 
 .round-strip { display: flex; align-items: center; gap: 8px; }
-.round-label { font-size: 11px; font-weight: 800; color: var(--muted-2); }
+.round-label { font-size: 13px; font-weight: 800; color: var(--muted-2); }
 .round-dots { display: flex; gap: 5px; }
 .rdot {
   display: block; width: 15px; height: 15px; border-radius: 999px;
@@ -357,7 +357,7 @@ body {
 body[data-app="hanja"] .rdot.is-current { box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.12); }
 .round-badge {
   margin-left: auto; padding: 4px 10px; border-radius: 999px;
-  background: #eef0f4; color: var(--muted); font-size: 11.5px; font-weight: 900;
+  background: #eef0f4; color: var(--muted); font-size: 13px; font-weight: 900;
   letter-spacing: -0.2px; white-space: nowrap;
 }
 .round-badge.is-done { background: #f2fbf3; color: #166534; }
@@ -374,8 +374,8 @@ body[data-app="hanja"] .rdot.is-current { box-shadow: 0 0 0 3px rgba(192, 57, 43
 }
 .round-done-ico .ico { width: 17px; height: 17px; }
 .round-done-body { min-width: 0; }
-.round-done-title { margin: 0; font-size: 13.5px; font-weight: 900; color: #166534; }
-.round-done-sub { margin: 1px 0 0; font-size: 11.5px; font-weight: 700; color: #15803d; }
+.round-done-title { margin: 0; font-size: 15.5px; font-weight: 900; color: #166534; }
+.round-done-sub { margin: 1px 0 0; font-size: 13px; font-weight: 700; color: #15803d; }
 .round-done-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .round-done-actions .btn { padding: 9px 8px; }
 
@@ -383,9 +383,9 @@ body[data-app="hanja"] .rdot.is-current { box-shadow: 0 0 0 3px rgba(192, 57, 43
 .order-play { gap: 5px; }
 .order-play .ico { width: 15px; height: 15px; }
 .order-play.is-active { border-color: var(--brand); color: var(--brand-dark); background: var(--brand-soft); }
-.order-count { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--muted-2); }
-.pad-note { margin: 2px; font-size: 11.5px; color: var(--muted-2); }
-.order-tip { margin: 0 2px; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+.order-count { margin-left: auto; font-size: 13px; font-weight: 800; color: var(--muted-2); }
+.pad-note { margin: 2px; font-size: 13px; color: var(--muted-2); }
+.order-tip { margin: 0 2px; font-size: 13px; line-height: 1.57; color: var(--muted); }
 .order-tip::before { content: "✍️ "; }
 
 .tool-seg { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: #eef0f4; }
@@ -398,18 +398,18 @@ body[data-app="hanja"] .rdot.is-current { box-shadow: 0 0 0 3px rgba(192, 57, 43
 
 /* ---------- A4 쓰기 연습장 ---------- */
 .sheet-entry { display: flex; flex-direction: column; gap: 9px; }
-.sheet-entry-copy b { display: block; font-size: 14px; font-weight: 900; }
-.sheet-entry-copy span { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.sheet-entry-copy b { display: block; font-size: 16px; font-weight: 900; }
+.sheet-entry-copy span { display: block; margin-top: 2px; font-size: 13px; font-weight: 700; color: var(--muted); }
 .sheet-entry .btn-wide { margin-top: 0; }
 
 .sheet-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
-.sheet-nav-sum { font-size: 11.5px; font-weight: 800; color: var(--muted-2); }
+.sheet-nav-sum { font-size: 13px; font-weight: 800; color: var(--muted-2); }
 .ws-options { display: flex; flex-direction: column; gap: 8px; }
-.ws-opt-label { margin: 0; font-size: 10.5px; font-weight: 900; color: var(--muted-2); }
-.ws-opt-note { margin: 0; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.ws-opt-label { margin: 0; font-size: 13px; font-weight: 900; color: var(--muted-2); }
+.ws-opt-note { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
 .ws-select {
   width: 100%; min-height: 44px; border: 2px solid var(--line); border-radius: 12px;
-  background: #fff; padding: 9px 10px; font-family: inherit; font-size: 13px; font-weight: 800;
+  background: #fff; padding: 9px 10px; font-family: inherit; font-size: 15px; font-weight: 800;
   color: var(--ink); appearance: none; -webkit-appearance: none;
 }
 .ws-print { margin-top: 3px; }
@@ -419,10 +419,10 @@ body[data-app="hanja"] .rdot.is-current { box-shadow: 0 0 0 3px rgba(192, 57, 43
   padding: 15px 13px; box-shadow: 0 2px 0 #eef1f4;
 }
 .ws-head { border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
-.ws-brand { margin: 0; font-size: 10.5px; font-weight: 900; color: var(--brand-dark); }
-.ws-title-main { margin: 2px 0 0; font-size: 17px; font-weight: 900; letter-spacing: -0.4px; word-break: keep-all; }
-.ws-sub { margin: 3px 0 0; font-size: 10.5px; font-weight: 800; color: var(--muted-2); }
-.ws-meta-row { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 11.5px; font-weight: 800; color: var(--muted); }
+.ws-brand { margin: 0; font-size: 13px; font-weight: 900; color: var(--brand-dark); }
+.ws-title-main { margin: 2px 0 0; font-size: 19.5px; font-weight: 900; letter-spacing: -0.4px; word-break: keep-all; }
+.ws-sub { margin: 3px 0 0; font-size: 13px; font-weight: 800; color: var(--muted-2); }
+.ws-meta-row { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 13px; font-weight: 800; color: var(--muted); }
 .ws-meta-row span { display: inline-flex; align-items: center; gap: 4px; }
 .ws-meta-row i { font-style: normal; }
 .ws-blank { display: inline-block; width: 72px; height: 12px; border-bottom: 1px solid #9ca3af; }
@@ -434,10 +434,10 @@ body[data-app="hanja"] .rdot.is-current { box-shadow: 0 0 0 3px rgba(192, 57, 43
 .ws-no {
   display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
   width: 17px; height: 17px; border-radius: 999px; background: var(--ink); color: #fff;
-  font-size: 9.5px; font-weight: 900; align-self: center;
+  font-size: 13px; font-weight: 900; align-self: center;
 }
-.ws-title { font-size: 11.5px; font-weight: 900; color: var(--ink); word-break: keep-all; }
-.ws-meta { margin-left: auto; font-size: 9.5px; font-weight: 700; color: var(--muted-2); white-space: nowrap; }
+.ws-title { font-size: 13px; font-weight: 900; color: var(--ink); word-break: keep-all; }
+.ws-meta { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--muted-2); white-space: nowrap; }
 .ws-cells { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 6px; }
 .ws-cell {
   position: relative; aspect-ratio: 1 / 1; border: 1px dashed #cbd5e1; border-radius: 7px;
@@ -452,8 +452,8 @@ body[data-app="hanja"] .rdot.is-current { box-shadow: 0 0 0 3px rgba(192, 57, 43
 body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC", serif; font-weight: 500; }
 .ws-cell.is-pair .ws-glyph { font-size: clamp(12px, 4.6vw, 20px); letter-spacing: -0.5px; }
 .ws-cell.is-long .ws-glyph { font-size: clamp(9px, 3.4vw, 15px); }
-.ws-foot { margin: 5px 0 0; font-size: 10px; font-weight: 700; color: var(--muted-2); line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
-.ws-note { margin: 12px 2px 0; font-size: 11px; color: var(--muted-2); line-height: 1.5; }
+.ws-foot { margin: 5px 0 0; font-size: 13px; font-weight: 700; color: var(--muted-2); line-height: 1.51; word-break: keep-all; overflow-wrap: anywhere; }
+.ws-note { margin: 12px 2px 0; font-size: 13px; color: var(--muted-2); line-height: 1.6; }
 
 /* ---------- A4 인쇄 ---------- */
 @media print {
@@ -498,21 +498,21 @@ body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC"
 
 /* ---------- 급수 선택 (v14) ---------- */
 .seg-grade { margin-top: 8px; }
-.seg-grade .seg-btn { padding: 8px 2px; font-size: 12.5px; min-height: 36px; }
+.seg-grade .seg-btn { padding: 8px 2px; font-size: 14.5px; min-height: 36px; }
 .seg-grade-name { letter-spacing: -0.3px; white-space: nowrap; }
 .grade-status { display: flex; align-items: center; gap: 8px; margin: 6px 2px 2px; }
-.grade-note { margin: 0; flex: 1; font-size: 11px; font-weight: 800; color: var(--muted-2); line-height: 1.3; }
+.grade-note { margin: 0; flex: 1; font-size: 13px; font-weight: 800; color: var(--muted-2); line-height: 1.4; }
 .seg-mini { width: auto; padding: 3px; border-radius: 11px; }
-.seg-mini .seg-btn { padding: 5px 9px; font-size: 11px; min-height: 28px; border-radius: 9px; }
+.seg-mini .seg-btn { padding: 5px 9px; font-size: 13px; min-height: 28px; border-radius: 9px; }
 .lv-chip {
   margin-left: auto; align-self: flex-start; padding: 3px 8px; border-radius: 999px;
-  background: #eef0f4; color: var(--muted); font-size: 10.5px; font-weight: 900; white-space: nowrap;
+  background: #eef0f4; color: var(--muted); font-size: 13px; font-weight: 900; white-space: nowrap;
 }
 .review-banner { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .review-banner-copy { display: grid; gap: 2px; flex: 1; min-width: 0; }
-.review-banner-copy b { font-size: 14px; }
-.review-banner-copy span { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
-.tab-label { white-space: nowrap; font-size: 10px; }
+.review-banner-copy b { font-size: 16px; }
+.review-banner-copy span { font-size: 13px; color: var(--muted); line-height: 1.46; }
+.tab-label { white-space: nowrap; font-size: 13px; }
 
 /* ---------- 실전 모의고사 (v14) ---------- */
 .exam-intro { margin-bottom: 4px; }
@@ -521,18 +521,18 @@ body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC"
   background: #fff; border-radius: 14px; padding: 10px 4px; text-align: center;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
 }
-.exam-stat b { display: block; font-size: 19px; font-weight: 900; letter-spacing: -0.5px; }
-.exam-stat span { font-size: 10.5px; color: var(--muted-2); font-weight: 700; }
+.exam-stat b { display: block; font-size: 22px; font-weight: 900; letter-spacing: -0.5px; }
+.exam-stat span { font-size: 13px; color: var(--muted-2); font-weight: 700; }
 .exam-types { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .exam-type {
-  margin: 0 0 6px; font-size: 11px; font-weight: 900; color: var(--brand-dark);
+  margin: 0 0 6px; font-size: 13px; font-weight: 900; color: var(--brand-dark);
   background: var(--brand-soft); display: inline-block; padding: 3px 9px; border-radius: 999px;
 }
 .exam-word {
   margin: 8px 0 10px; text-align: center; font-size: 40px; font-weight: 600; letter-spacing: 2px;
   font-family: "Noto Serif CJK KR", "Songti SC", serif;
 }
-.exam-read { margin: 8px 0 6px; text-align: center; font-size: 26px; font-weight: 900; }
+.exam-read { margin: 8px 0 6px; text-align: center; font-size: 28px; font-weight: 900; }
 .result-copy.is-bad { color: #b91c1c; }
 .write-box {
   position: relative; display: grid; place-items: center; min-height: 200px;
@@ -540,7 +540,7 @@ body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC"
 }
 .write-box-hint {
   position: absolute; top: 8px; left: 0; right: 0; text-align: center;
-  font-size: 10.5px; color: var(--muted-2); font-weight: 700;
+  font-size: 13px; color: var(--muted-2); font-weight: 700;
 }
 .write-canvas { touch-action: none; border-radius: 10px; }
 .write-answer-char {
@@ -552,12 +552,12 @@ body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC"
   border-radius: 12px; padding: 10px 12px; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
 }
 .wrong-char {
-  font-family: "Noto Serif CJK KR", "Songti SC", serif; font-size: 26px; font-weight: 600; min-width: 36px;
+  font-family: "Noto Serif CJK KR", "Songti SC", serif; font-size: 28px; font-weight: 600; min-width: 36px;
 }
-.wrong-char.small-char { font-family: inherit; font-size: 14px; font-weight: 900; min-width: 48px; }
-.wrong-read { flex: 1; font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.wrong-char.small-char { font-family: inherit; font-size: 16px; font-weight: 900; min-width: 48px; }
+.wrong-read { flex: 1; font-size: 14.5px; color: var(--muted); font-weight: 700; }
 .wrong-tag {
-  font-size: 10.5px; font-weight: 800; color: var(--brand-dark);
+  font-size: 13px; font-weight: 800; color: var(--brand-dark);
   background: var(--brand-soft); border-radius: 999px; padding: 4px 8px; white-space: nowrap;
 }
 .review-card {
@@ -568,32 +568,32 @@ body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC"
   margin: 0; font-family: "Noto Serif CJK KR", "Songti SC", serif;
   font-size: 96px; font-weight: 600; line-height: 1.08;
 }
-.review-read { margin: 8px 0 0; font-size: 21px; font-weight: 900; }
-.review-meta { margin: 4px 0 0; font-size: 12px; color: var(--muted-2); font-weight: 700; }
+.review-read { margin: 8px 0 0; font-size: 24px; font-weight: 900; }
+.review-meta { margin: 4px 0 0; font-size: 14px; color: var(--muted-2); font-weight: 700; }
 .review-card .ex-row { justify-content: center; }
 
 /* ---------- A4 모의시험지 (v14) ---------- */
-.paper-toggle { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 12.5px; font-weight: 800; }
+.paper-toggle { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 14.5px; font-weight: 800; }
 .paper-body { margin-top: 10px; display: grid; gap: 8px; }
 .paper-q { border-top: 1px dashed #e5e7eb; padding-top: 6px; break-inside: avoid; page-break-inside: avoid; }
-.paper-q-head { margin: 0; font-size: 11px; color: #374151; font-weight: 800; }
+.paper-q-head { margin: 0; font-size: 13px; color: #374151; font-weight: 800; }
 .paper-no { color: var(--brand-dark); }
 .paper-char {
   margin: 4px 0 0; font-family: "Noto Serif CJK KR", "Songti SC", serif;
-  font-size: 26px; font-weight: 600;
+  font-size: 28px; font-weight: 600;
 }
-.paper-read { margin: 4px 0 0; font-size: 15px; font-weight: 900; }
+.paper-read { margin: 4px 0 0; font-size: 17.5px; font-weight: 900; }
 .paper-word {
   margin: 4px 0 0; font-family: "Noto Serif CJK KR", "Songti SC", serif;
-  font-size: 22px; font-weight: 600; letter-spacing: 1px;
+  font-size: 24px; font-weight: 600; letter-spacing: 1px;
 }
-.paper-opts { margin: 4px 0 0; font-size: 12px; color: #111827; word-break: keep-all; }
+.paper-opts { margin: 4px 0 0; font-size: 14px; color: #111827; word-break: keep-all; }
 .paper-write-box {
   margin-top: 4px; height: 24mm; border: 1px dashed #cbd5e1; border-radius: 4px;
-  display: grid; place-items: center; font-size: 10.5px; color: #6b7280;
+  display: grid; place-items: center; font-size: 13px; color: #6b7280;
 }
 .paper-key-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px 8px; margin-top: 8px; }
-.paper-key-row { display: flex; gap: 6px; align-items: baseline; font-size: 11px; }
+.paper-key-row { display: flex; gap: 6px; align-items: baseline; font-size: 13px; }
 .paper-key-no { font-weight: 900; color: var(--brand-dark); min-width: 14px; }
 .paper-key-ans { font-weight: 700; word-break: keep-all; }
 .exam-key { page-break-before: always; break-before: page; margin-top: 14px; }
@@ -612,7 +612,7 @@ body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC"
 }
 
 .unit-picker { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; }
-.unit-picker-label { font-size: 11px; font-weight: 900; color: var(--muted-2); white-space: nowrap; }
+.unit-picker-label { font-size: 13px; font-weight: 900; color: var(--muted-2); white-space: nowrap; }
 .unit-jump { margin: 0; }
 
 /* ---------- 한자 원리 4컷 만화 (v15) ---------- */
@@ -624,17 +624,17 @@ body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC"
 }
 .cm-today-ch {
   flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px;
-  background: var(--brand); color: #fff; font-family: "Noto Serif CJK KR", "Songti SC", serif; font-size: 22px; font-weight: 600;
+  background: var(--brand); color: #fff; font-family: "Noto Serif CJK KR", "Songti SC", serif; font-size: 24px; font-weight: 600;
 }
 .cm-today-copy { display: grid; gap: 1px; flex: 1; min-width: 0; }
-.cm-today-copy b { font-size: 13.5px; font-weight: 900; }
-.cm-today-copy span { font-size: 11.5px; color: var(--muted); line-height: 1.35; word-break: keep-all; }
-.cm-today-go { flex: 0 0 auto; font-size: 11.5px; font-weight: 900; color: var(--brand-dark); white-space: nowrap; }
+.cm-today-copy b { font-size: 15.5px; font-weight: 900; }
+.cm-today-copy span { font-size: 13px; color: var(--muted); line-height: 1.46; word-break: keep-all; }
+.cm-today-go { flex: 0 0 auto; font-size: 13px; font-weight: 900; color: var(--brand-dark); white-space: nowrap; }
 
 .cm-progress { margin-top: 0; }
 .cm-progress-top { display: flex; justify-content: space-between; align-items: baseline; }
-.cm-progress-top b { font-size: 13.5px; font-weight: 900; }
-.cm-progress-top span { font-size: 12px; font-weight: 900; color: var(--brand-dark); }
+.cm-progress-top b { font-size: 15.5px; font-weight: 900; }
+.cm-progress-top span { font-size: 14px; font-weight: 900; color: var(--brand-dark); }
 .cm-bar { height: 8px; margin-top: 8px; border-radius: 999px; background: #f1e3e0; overflow: hidden; }
 .cm-bar i { display: block; height: 100%; border-radius: 999px; background: var(--brand); }
 
@@ -646,12 +646,12 @@ body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC"
 .cm-continue-ch {
   flex: 0 0 auto; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px;
   background: var(--brand-soft); border: 1.5px solid var(--brand-line); color: var(--brand-dark);
-  font-family: "Noto Serif CJK KR", "Songti SC", serif; font-size: 24px; font-weight: 600;
+  font-family: "Noto Serif CJK KR", "Songti SC", serif; font-size: 26px; font-weight: 600;
 }
 .cm-continue-copy { display: grid; gap: 1px; flex: 1; min-width: 0; }
-.cm-continue-copy b { font-size: 12.5px; font-weight: 900; color: var(--brand-dark); }
-.cm-continue-copy span { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cm-continue-go { flex: 0 0 auto; font-size: 11.5px; font-weight: 900; color: var(--brand-dark); white-space: nowrap; }
+.cm-continue-copy b { font-size: 14.5px; font-weight: 900; color: var(--brand-dark); }
+.cm-continue-copy span { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-continue-go { flex: 0 0 auto; font-size: 13px; font-weight: 900; color: var(--brand-dark); white-space: nowrap; }
 
 .cm-filter { margin-top: 10px; }
 .cm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
@@ -665,14 +665,14 @@ body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC"
   font-family: "Noto Serif CJK KR", "Songti SC", serif; font-size: 34px; font-weight: 600; line-height: 1.05;
   color: var(--brand-dark);
 }
-.cm-card-read { font-size: 12px; font-weight: 900; }
-.cm-card-title { font-size: 11px; color: var(--muted); line-height: 1.35; word-break: keep-all; min-height: 2.7em; }
+.cm-card-read { font-size: 14px; font-weight: 900; }
+.cm-card-title { font-size: 13px; color: var(--muted); line-height: 1.46; word-break: keep-all; min-height: 2.7em; }
 .cm-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 4px; }
-.cm-tag { font-size: 9.5px; font-weight: 900; border-radius: 999px; padding: 2px 7px; white-space: nowrap; }
+.cm-tag { font-size: 13px; font-weight: 900; border-radius: 999px; padding: 2px 7px; white-space: nowrap; }
 .cm-tag-picto { background: #e0f2fe; color: #075985; }
 .cm-tag-combine { background: #fef3c7; color: #92400e; }
 .cm-tag-sound { background: #ede9fe; color: #5b21b6; }
-.cm-card-state { font-size: 9.5px; font-weight: 800; color: var(--muted-2); white-space: nowrap; }
+.cm-card-state { font-size: 13px; font-weight: 800; color: var(--muted-2); white-space: nowrap; }
 .cm-card.is-read .cm-card-state { color: var(--green); }
 
 /* 만화 보기 — 4컷 페이지 */
@@ -685,14 +685,14 @@ body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC"
 }
 .cm-no {
   position: absolute; top: 0; left: 0; z-index: 2; width: 20px; height: 20px; display: grid; place-items: center;
-  background: #2b2b2b; color: #fff; font-size: 11px; font-weight: 900; border-bottom-right-radius: 8px;
+  background: #2b2b2b; color: #fff; font-size: 13px; font-weight: 900; border-bottom-right-radius: 8px;
 }
 .cm-stage { position: relative; }
 .cm-art { border-radius: 6px; overflow: hidden; background: #eef2f7; }
 .cm-svg { display: block; width: 100%; aspect-ratio: 200 / 120; height: auto; }
 .cm-bubble {
   position: absolute; z-index: 3; max-width: 64%; padding: 4px 7px; border-radius: 10px;
-  background: #fff; border: 1.5px solid #2b2b2b; font-size: 10px; font-weight: 800; line-height: 1.25;
+  background: #fff; border: 1.5px solid #2b2b2b; font-size: 13px; font-weight: 800; line-height: 1.25;
   color: #111827; word-break: keep-all; box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.18);
 }
 .cm-bubble::after {
@@ -706,7 +706,7 @@ body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC"
 .cm-bubble.is-tl::after, .cm-bubble.is-tr::after { top: 100%; bottom: auto; margin-top: -4px; }
 .cm-bubble.is-bl::after, .cm-bubble.is-br::after { bottom: 100%; margin-bottom: -4px; transform: rotate(225deg); }
 .cm-bubble.is-tr::after, .cm-bubble.is-br::after { left: auto; right: 14px; }
-.cm-cap { margin: 4px 2px 0; font-size: 10px; line-height: 1.35; font-weight: 700; color: #374151; word-break: keep-all; }
+.cm-cap { margin: 4px 2px 0; font-size: 13px; line-height: 1.46; font-weight: 700; color: #374151; word-break: keep-all; }
 
 /* 3컷 분해 공식 · 4컷 오늘의 단어 */
 .cm-stage-formula, .cm-stage-words { display: flex; flex-direction: column; gap: 4px; }
@@ -722,17 +722,17 @@ body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC"
 .cm-part { display: grid; justify-items: center; gap: 1px; min-width: 30px; }
 .cm-part-ch {
   display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: #fff;
-  border: 1.5px solid #2b2b2b; font-family: "Noto Serif CJK KR", "Songti SC", serif; font-size: 20px; font-weight: 600; line-height: 1;
+  border: 1.5px solid #2b2b2b; font-family: "Noto Serif CJK KR", "Songti SC", serif; font-size: 23px; font-weight: 600; line-height: 1;
 }
 .cm-part.is-result .cm-part-ch { background: var(--brand); color: #fff; border-color: var(--brand-dark); }
-.cm-part-name { font-size: 8.5px; font-weight: 800; color: var(--muted); white-space: nowrap; }
-.cm-part-role { display: none; font-size: 8px; color: var(--muted-2); white-space: nowrap; }
-.cm-op { font-size: 14px; font-weight: 900; color: var(--muted); line-height: 32px; }
+.cm-part-name { font-size: 13px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+.cm-part-role { display: none; font-size: 13px; color: var(--muted-2); white-space: nowrap; }
+.cm-op { font-size: 16px; font-weight: 900; color: var(--muted); line-height: 32px; }
 .cm-formula.is-many { gap: 1px; }
 .cm-formula.is-many .cm-part { min-width: 24px; }
-.cm-formula.is-many .cm-part-ch { width: 25px; height: 25px; font-size: 16px; border-radius: 6px; }
-.cm-formula.is-many .cm-part-name { font-size: 7.4px; }
-.cm-formula.is-many .cm-op { font-size: 11px; line-height: 25px; }
+.cm-formula.is-many .cm-part-ch { width: 25px; height: 25px; font-size: 18.5px; border-radius: 6px; }
+.cm-formula.is-many .cm-part-name { font-size: 13px; }
+.cm-formula.is-many .cm-op { font-size: 13px; line-height: 25px; }
 .cm-thumb { width: 52px; height: 32px; border-radius: 8px; overflow: hidden; border: 1.5px solid #2b2b2b; background: #fff; }
 .cm-thumb svg { display: block; width: 100%; height: 100%; }
 .cm-words { position: relative; display: grid; gap: 3px; width: 100%; padding: 1px; }
@@ -744,28 +744,28 @@ body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC"
   position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 4px;
   background: #fff; border: 1.2px solid var(--brand-line); border-radius: 8px; padding: 3px 5px; min-width: 0;
 }
-.cm-word-ko { font-size: 12.5px; font-weight: 900; white-space: nowrap; }
-.cm-word-han { font-size: 10px; color: var(--brand-dark); font-weight: 800; white-space: nowrap; }
-.cm-word-m { flex: 1 1 100%; font-size: 8.5px; color: var(--muted); line-height: 1.25; word-break: keep-all; }
+.cm-word-ko { font-size: 14.5px; font-weight: 900; white-space: nowrap; }
+.cm-word-han { font-size: 13px; color: var(--brand-dark); font-weight: 800; white-space: nowrap; }
+.cm-word-m { flex: 1 1 100%; font-size: 13px; color: var(--muted); line-height: 1.25; word-break: keep-all; }
 
 /* 만화 아래 분해·단어 카드 */
 .cm-deco { margin-top: 10px; }
-.cm-sec-title { margin: 0 0 8px; font-size: 13px; font-weight: 900; }
+.cm-sec-title { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
 .cm-formula.is-static { justify-content: flex-start; gap: 6px; }
 .cm-formula.is-static .cm-part-role { display: block; }
-.cm-formula.is-static .cm-part-ch { width: 42px; height: 42px; font-size: 26px; }
+.cm-formula.is-static .cm-part-ch { width: 42px; height: 42px; font-size: 28px; }
 .cm-formula.is-static .cm-op { line-height: 42px; }
 .cm-formula.is-static .cm-thumb { width: 76px; height: 46px; }
-.cm-origin { margin: 10px 0 0; font-size: 12.5px; color: #374151; font-weight: 700; line-height: 1.5; word-break: keep-all; }
+.cm-origin { margin: 10px 0 0; font-size: 14.5px; color: #374151; font-weight: 700; line-height: 1.6; word-break: keep-all; }
 .cm-wlist { display: grid; gap: 6px; }
 .cm-wrow {
   display: flex; align-items: baseline; gap: 6px; width: 100%; text-align: left; padding: 8px 10px;
   border: 1.2px solid var(--line); border-radius: 12px; background: #fff; font-family: inherit; color: var(--ink);
   cursor: pointer; min-width: 0;
 }
-.cm-wrow-ko { font-size: 14px; font-weight: 900; white-space: nowrap; }
-.cm-wrow-han { font-size: 12px; font-weight: 800; color: var(--brand-dark); white-space: nowrap; }
-.cm-wrow-m { font-size: 11px; color: var(--muted); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-wrow-ko { font-size: 16px; font-weight: 900; white-space: nowrap; }
+.cm-wrow-han { font-size: 14px; font-weight: 800; color: var(--brand-dark); white-space: nowrap; }
+.cm-wrow-m { font-size: 13px; color: var(--muted); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cm-wrow .ico { width: 15px; height: 15px; flex: 0 0 auto; color: var(--muted-2); align-self: center; }
 .cm-actions { display: grid; gap: 8px; margin-top: 12px; }
 .cm-actions .btn-wide { margin-top: 0; }
@@ -776,32 +776,32 @@ body[data-app="hanja"] .ws-glyph { font-family: "Noto Serif CJK KR", "Songti SC"
 .cmq-art svg { display: block; width: 100%; aspect-ratio: 200 / 120; height: auto; }
 .cmq-formula {
   margin: 6px 0 0; text-align: center; font-family: "Noto Serif CJK KR", "Songti SC", serif;
-  font-size: 30px; font-weight: 600; letter-spacing: 1px;
+  font-size: 32.5px; font-weight: 600; letter-spacing: 1px;
 }
-.option-text.is-char { font-family: "Noto Serif CJK KR", "Songti SC", serif; font-size: 24px; font-weight: 600; }
+.option-text.is-char { font-family: "Noto Serif CJK KR", "Songti SC", serif; font-size: 26px; font-weight: 600; }
 
 /* A4 4컷 만화 학습지 */
 .cm-sheet-select { width: 100%; }
 .cm-paper { margin-top: 12px; }
 .cm-paper-strip { margin-top: 8px; }
 .cm-ws-sec { margin-top: 10px; }
-.cm-ws-title { margin: 0 0 5px; font-size: 12px; font-weight: 900; color: var(--brand-dark); }
+.cm-ws-title { margin: 0 0 5px; font-size: 14px; font-weight: 900; color: var(--brand-dark); }
 .cm-ws-formula { justify-content: flex-start; gap: 5px; }
 .cm-blank-box { display: inline-block; width: 30px; height: 30px; border: 1.5px dashed #9ca3af; border-radius: 7px; background: #fff; }
 .cm-blank-box.is-wide { width: 38px; height: 38px; }
-.cm-ws-hint { margin: 6px 0 0; font-size: 10px; color: var(--muted); line-height: 1.4; word-break: keep-all; }
+.cm-ws-hint { margin: 6px 0 0; font-size: 13px; color: var(--muted); line-height: 1.51; word-break: keep-all; }
 .cm-ws-lines { display: grid; gap: 8px; margin-top: 6px; }
 .cm-ws-lines span { display: block; height: 1px; border-bottom: 1px solid #cbd5e1; }
 .cm-ws-cells { max-width: 320px; }
 .cm-ws-words { display: grid; gap: 5px; }
-.cm-ws-word { display: flex; align-items: baseline; gap: 6px; font-size: 10.5px; }
+.cm-ws-word { display: flex; align-items: baseline; gap: 6px; font-size: 13px; }
 .cm-ws-word b { font-weight: 900; white-space: nowrap; }
-.cm-ws-word span { color: var(--muted); font-size: 9.5px; word-break: keep-all; }
+.cm-ws-word span { color: var(--muted); font-size: 13px; word-break: keep-all; }
 .cm-ws-writeline { flex: 1; min-width: 30px; border-bottom: 1px solid #cbd5e1; height: 10px; }
 .cm-ws-quiz { display: grid; gap: 4px; }
-.cm-ws-qhead { margin: 0; font-size: 10.5px; font-weight: 800; word-break: keep-all; }
-.cm-ws-opts { margin: 1px 0 0; font-size: 10.5px; color: #374151; }
-.cm-ws-key { margin: 6px 0 0; font-size: 8.5px; color: var(--muted-2); word-break: keep-all; }
+.cm-ws-qhead { margin: 0; font-size: 13px; font-weight: 800; word-break: keep-all; }
+.cm-ws-opts { margin: 1px 0 0; font-size: 13px; color: #374151; }
+.cm-ws-key { margin: 6px 0 0; font-size: 13px; color: var(--muted-2); word-break: keep-all; }
 
 /* A4 4컷 만화 학습지 인쇄 */
 @media print {

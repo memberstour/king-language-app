@@ -383,6 +383,18 @@ GitHub Pages의 `/<저장소>/` 하위 경로에서도 그대로 실행됩니다
 | 🖨️ A4 1쪽 인쇄 | 계획서 · 주간 루틴 · 코너 체크리스트 · 나만의 기록(3줄)을 A4 세로 1쪽으로 인쇄/PDF 저장. |
 | 🧾 기록 | `kinglingo.state.v1`의 `nexple35`(stage·goal·at·history 최근 10건)에 저장. 다시 열면 저장본이 그대로 나오고, **🔄 다시 만들기**로 2문항을 새로 고릅니다. 해시 `#nexple35` 진입. |
 
+### 🔠 아이들용 큰 글씨 (v36)
+
+아이들이 보기 편하도록 **킹링고 · 입문 · 킹한자 세 앱의 화면 글씨를 한 단계 키웠습니다**(캐시 `kinglingo-v36` · `kinglingo-beginner-v13` · `kinglingo-hanja-v16`). 기능·데이터·`localStorage` 키는 그대로이고, A4 인쇄(`@media print`) 스타일은 건드리지 않았습니다.
+
+| 항목 | 내용 |
+| --- | --- |
+| 작은 보조 글씨 | 9~11.5px → **최소 13px**, 12px → 14px |
+| 본문·제목 글씨 | 13~21px → 약 **+15%** (13→15 · 14→16 · 15→17.5 · 16→18.5 · 20→23) |
+| 큰 숫자·제목 | 22~30px → 약 +8% (25→27 · 30→32.5), 30px 초과 이모지·큰 표시는 그대로 |
+| 줄간격 | 본문 `line-height` 1.3~1.5 → **1.4~1.6** |
+| 대상 파일 | `css/styles.css` · `beginner/css/styles.css` · `hanja/css/styles.css` |
+
 ## 앱 2 — 킹링고 입문 (러시아어 · 스페인어 · 베트남어)
 
 | 탭 | 내용 |
@@ -560,6 +572,7 @@ python3 tools/test_apps.py
 # + v33 🗣 리얼딜 클라쓰 팩 + 🗓️ 12트랙 통합 학습 편성표 (나를 말하는 영어 16주제·초안 빌더·1분 독백·따라 말하기·꼬리 질문·내 스토리 / Z1→S1→S2 44주 로드맵·복습 마커·A4 / 12트랙 84일 415블록·체크·출처 앱 이동·A4)
 # + v34 📚 말해보카 어휘·리그(어휘력 측정 20문제·CEFR 게이지·빈칸 퀴즈 레벨 ±1·SRS / 카드 배열 문법 24문항 12태그·핀셋 재출제 / 주간 리그 5티어·캐릭터 5단계·가상 페이스메이커) + 🩺 마이티쳐 심화(MRI급 서술형 진단 10문항 8영역·정답 vs 대표 오답·집중 훈련 / 학습 습관 코칭 6배지 / 서술형 문법 47문장)
 # + v35 🗒️ 2문항 2027 영어교육 계획서 (연락처 없이 Q1 연령/단계 4 × Q2 핵심 목표 3 → 12개 조합별 3·6·12개월 맞춤 계획서 · 주간 루틴 7일 · 핵심 코너 6 바로가기 · A4 1쪽 인쇄 · 로컬 저장/다시 만들기)
+# + v36 🔠 아이들용 큰 글씨 (킹링고·입문·킹한자 화면 글씨 최소 13px·+15%, 줄간격 1.4~1.6, @media print 유지 / 캐시 kinglingo-v36·kinglingo-beginner-v13·kinglingo-hanja-v16)
 python3 tools/lingo_browser_test.py --shots
 
 # 라이브(깃허브 페이지) 메아리 코칭·한국어 힌트·메이트 리포트 스크린샷
@@ -678,7 +691,7 @@ python3 tools/make_app_icons.py  # 앱 2·3
 python3 tools/build_standalone.py
 
 # 배포 전에 각 sw.js의 CACHE_NAME을 올려 주세요
-# (현재 앱 1은 kinglingo-v35, 앱 2는 v12, 앱 3(킹한자)은 kinglingo-hanja-v15, 아카데미는 kinglingo-academy-v4).
+# (현재 앱 1은 kinglingo-v36, 앱 2는 kinglingo-beginner-v13, 앱 3(킹한자)은 kinglingo-hanja-v16, 아카데미는 kinglingo-academy-v5).
 # 올리지 않으면 이미 설치한 홈 화면 앱이 예전 파일을 계속 씁니다.
 sw.js, beginner/sw.js, hanja/sw.js, academy/sw.js
 
