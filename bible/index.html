@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>킹성경 — 한·영·중 3개 국어 성경 공부</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="개역한글·World English Bible·和合本 세 역본을 절마다 나란히 읽고, 3개 국어 음성으로 듣기(연속 재생·수면 타이머), 단어를 눌러 뜻·병음·숙어를 보고, 빈칸 암송과 A4 학습지·단어장 인쇄로 공부하는 성경 PWA. 66권 1,189장 전체 수록.">
+  <meta name="theme-color" content="#5b21b6">
+  <meta name="color-scheme" content="light">
+  <meta name="format-detection" content="telephone=no">
+
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="킹성경">
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body data-app="bible">
+  <div class="app" id="app">
+    <header id="topbar" class="topbar">
+      <div class="tb-left">
+        <span class="tb-logo" aria-hidden="true">📖</span>
+        <div class="tb-title"><b>킹성경</b><small>한 · 영 · 중 3개 국어 성경</small></div>
+      </div>
+      <div id="tbPill" class="tb-pill">불러오는 중…</div>
+    </header>
+    <main id="main" class="main" tabindex="-1">
+      <div class="loading">성경을 불러오는 중…</div>
+    </main>
+    <nav id="tabbar" class="tabbar" aria-label="주요 메뉴">
+      <a href="#today" data-view="today"><span class="ti">🏠</span><span>오늘</span></a>
+      <a href="#read" data-view="read"><span class="ti">📖</span><span>읽기</span></a>
+      <a href="#listen" data-view="listen"><span class="ti">🎧</span><span>듣기</span></a>
+      <a href="#quiz" data-view="quiz"><span class="ti">🧩</span><span>암송</span></a>
+      <a href="#search" data-view="search"><span class="ti">🔍</span><span>검색</span></a>
+      <a href="#me" data-view="me"><span class="ti">⭐</span><span>기록</span></a>
+    </nav>
+  </div>
+
+  <!-- 어디서든 뜨는 고정 미니 플레이어 -->
+  <div id="playerBar" class="player-bar" role="region" aria-label="음성 듣기 플레이어" hidden>
+    <button id="pbPrev" class="pb-btn" type="button" aria-label="이전 절">⏮</button>
+    <button id="pbToggle" class="pb-btn pb-play" type="button" aria-label="재생 또는 일시정지">▶</button>
+    <button id="pbNext" class="pb-btn" type="button" aria-label="다음 절">⏭</button>
+    <button id="pbOpen" class="pb-info" type="button" aria-label="듣기 화면 열기">
+      <span class="pb-dot" aria-hidden="true"></span>
+      <span id="pbText">준비 중…</span>
+    </button>
+    <button id="pbStop" class="pb-btn" type="button" aria-label="정지">⏹</button>
+  </div>
+
+  <div id="modalRoot" class="modal-host" hidden></div>
+  <div id="sheetRoot" class="sheet-host" hidden></div>
+  <div id="toast" class="toast-host" role="status" aria-live="polite"></div>
+  <div id="printSheet" class="print-sheet" aria-hidden="true"></div>
+
+  <script src="./js/featured.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

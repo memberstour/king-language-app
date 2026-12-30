@@ -1,0 +1,1090 @@
+# 킹성경 내장 영어 사전 원본 — 한 줄에 「영어표제어<TAB>한국어 뜻」. #으로 시작하면 주석.
+# WEB(World English Bible) 본문 빈도 분석으로 뽑은 핵심 어휘 + 성경 핵심 단어. tools/build_bible_dicts.py가 forms와 함께 JSON으로 만듭니다.
+the	그 (정관사 — 이미 언급했거나 정해진 바로 그)
+of	~의, ~에 속한
+and	그리고, ~와(과)
+to	~에게, ~으로, ~하기 위해
+you	너, 너희, 당신(들)
+in	~안에, ~속에
+he	그(는) — 남성 3인칭
+will	~할 것이다 (미래); 뜻, 의지
+for	~을 위해, ~에게; 왜냐하면
+i	나
+a	하나의, 어떤 (부정관사)
+that	저것, 그것; ~라는 것 (접속사)
+his	그의
+your	너의, 너희의
+is	이다, 있다 (be의 3인칭)
+they	그들
+lord	주, 주님; 영주, 주인
+him	그를, 그에게 (he의 목적격)
+with	~와 함께, ~으로
+who	누구, ~하는 사람
+be	있다, 이다, 되다
+it	그것
+all	모든, 전부
+them	그들을, 그들에게 (they의 목적격)
+my	나의
+have	가지다, 있다 (완료 조동사로도 씀)
+on	~위에, ~에 대하여
+shall	~할 것이다 (미래·약속·명령)
+from	~로부터, ~에서
+was	이었다, 있었다 (be의 과거)
+me	나를, 나에게
+god	하나님, 신(神)
+their	그들의
+but	그러나, 하지만; ~을 제외하고
+say	말하다, 이르다; 말씀
+are	이다, 있다 (be의 복수·2인칭)
+not	~않다 (부정)
+out	밖으로, 밖에
+which	어느 것, ~하는 (관계대명사)
+as	~처럼, ~으로서, ~할 때
+this	이것, 이
+by	~에 의해, ~로, ~까지
+were	이었다, 있었다 (be의 과거 복수)
+has	가지다, 있다 (have의 3인칭)
+when	~할 때, 언제
+one	하나, 한 명
+up	위로, 올라
+son	아들
+king	왕
+there	거기에, 거기에는
+then	그때, 그러고 나서
+man	사람, 남자
+had	가졌다, 있었다 (have의 과거)
+people	백성, 사람들
+house	집, 가문; 궁전
+into	~안으로
+so	그래서, 그렇게; 매우
+we	우리
+her	그녀의, 그녀를
+children	아이들, 자녀 (child의 복수)
+no	아니오; 아무 ~도 없다
+land	땅, 지역; 이스라엘 땅
+came	왔다 (come의 과거)
+before	~앞에, ~전에
+come	오다, 오시다
+at	~에, ~에서
+if	만일 ~라면, ~인지
+men	남자들, 사람들 (man의 복수)
+go	가다
+also	또한, 역시
+those	저것들, 저 사람들
+against	~에 맞서, ~을 대적하여
+day	날, 낮, 하루
+do	하다, 행하다
+now	지금, 이제
+hand	손; 권세, 힘
+don't	~하지 말라, ~하지 않는다 (do not)
+went	갔다 (go의 과거)
+because	왜냐하면, ~때문에
+made	만들었다, 했다 (make의 과거)
+may	~할 수 있다; ~하기를 (소원)
+its	그것의
+behold	보라, 보아라 (주의를 부르는 말)
+saying	말하면서; 속담, 격언
+therefore	그러므로, 따라서
+let	~하게 하라, ~하자
+or	또는, 혹은
+us	우리를, 우리에게
+these	이것들, 이 사람들
+like	~처럼, ~같이; 좋아하다
+father	아버지, 조상
+our	우리의
+down	아래로, 내려
+thing	것, 일, 물건
+what	무엇, ~하는 것
+even	~조차, 심지어; 저녁
+sons	아들들 (son의 복수)
+says	말한다, 이른다 (say의 3인칭)
+away	멀리, 떠나서
+over	~위에, 넘어; ~동안
+an	하나의, 어떤 (a의 모음 앞 형태)
+david	다윗 (이스라엘 왕)
+she	그녀
+among	~사이에, ~가운데
+make	만들다, 하다, 삼다
+know	알다, 알게 하다
+jesus	예수
+earth	땅, 지구, 세상
+give	주다, 드리다
+name	이름
+am	이다, 있다 (be의 1인칭)
+great	큰, 위대한
+days	날들, 시절 (day의 복수)
+after	~뒤에, ~을 따라
+moses	모세
+city	성, 도시
+two	둘
+judah	유다 (지파·지역·사람)
+place	곳, 장소
+heart	마음, 중심
+bring	가져오다, 데려오다, 이르다
+put	두다, 놓다
+take	취하다, 데려가다, 받다
+according	~에 따라, ~대로
+offering	제물, 예물, 봉헌
+jerusalem	예루살렘
+good	좋은, 선한; 선
+every	모든, 매
+way	길, 방법, 도
+whom	누구를, ~하는 사람을
+see	보다, 알다
+word	말씀, 말, 단어
+set	놓다, 세우다, 두다
+more	더, 더 많은
+send	보내다
+holy	거룩한, 성스러운
+saw	보았다 (see의 과거)
+tell	말하다, 알리다, 전하다
+bring	가져오다, 데려오다
+hear	듣다
+called	불렀다, 이름하였다 (call의 과거)
+call	부르다, 이름하다; 외치다
+own	자기(의), 소유하다
+egypt	애굽, 이집트
+evil	악한, 악; 재앙
+any	어떤, 아무
+servant	종, 하인, 신하
+nor	~도 아니다
+hundred	백, 100
+spirit	영, 영혼; 성령; 마음
+through	~을 통해, ~을 지나
+did	했다 (do의 과거)
+time	때, 시간
+many	많은
+should	~해야 한다, ~할 것이다
+himself	그 자신, 스스로
+fathers	아버지들, 조상들 (father의 복수)
+how	어떻게, 얼마나
+where	어디에, ~하는 곳
+done	했다, 이루었다 (do의 과거분사)
+spoke	말했다 (speak의 과거)
+words	말들, 말씀들 (word의 복수)
+been	있었다 (be의 과거분사)
+until	~까지, ~할 때까지
+eat	먹다
+christ	그리스도
+fire	불
+brothers	형제들 (brother의 복수)
+again	다시, 또
+gave	주었다 (give의 과거)
+eyes	눈들 (eye의 복수)
+years	해들, 세월 (year의 복수)
+would	~할 것이다 (will의 과거); ~하곤 했다
+servants	종들 (servant의 복수)
+law	법, 율법
+nations	나라들, 민족들 (nation의 복수)
+priest	제사장, 사제
+given	주었다, 주어졌다 (give의 과거분사)
+thousand	천, 1000
+three	셋, 세
+life	생명, 목숨, 삶
+than	~보다
+answered	대답했다 (answer의 과거)
+voice	소리, 음성
+yet	아직; 그러나
+commanded	명했다 (command의 과거)
+together	함께, 같이
+seven	일곱
+speak	말하다, 이르다
+hands	손들 (hand의 복수)
+work	일, 일하다; 역사
+about	~에 대하여, ~쯤
+cities	성들, 도시들 (city의 복수)
+why	왜
+blood	피
+sin	죄, 죄를 짓다
+another	또 다른, 다른 하나
+might	~할지도 모른다 (may의 과거); 힘, 능력
+off	떨어져, ~에서
+first	첫째, 처음
+sword	칼
+soul	영혼, 목숨, 마음
+forever	영원히
+old	오래된, 늙은; 옛
+around	주위에, ~둘레에
+themselves	그들 자신, 스스로
+water	물
+gold	금, 황금
+peace	평화, 평안
+found	찾았다 (find의 과거)
+priests	제사장들 (priest의 복수)
+other	다른, 다른 것
+mouth	입
+death	죽음, 사망
+wife	아내
+head	머리; 우두머리
+sea	바다, 바다(홍해·지중해)
+yes	예, 그렇다
+neither	~도 아니다, 둘 다 아니다
+under	~아래에, ~밑에
+glory	영광, 영화
+face	얼굴, 면
+high	높은, 지극히 높은
+saul	사울 (이스라엘 초대 왕)
+altar	제단
+bread	떡, 빵
+side	쪽, 편, 옆
+right	오른쪽; 옳은, 의로운
+year	해, 년
+toward	~을 향하여, ~쪽으로
+jacob	야곱
+became	되었다 (become의 과거)
+some	어떤, 약간
+brother	형제, 동생
+live	살다, 살아 있다; 살게 하다
+cut	베다, 끊다
+keep	지키다, 보존하다
+left	왼쪽; 떠났다 (leave의 과거)
+young	어린, 젊은
+woman	여자, 아내
+love	사랑, 사랑하다
+near	가까운, 가까이
+drink	마시다; 마실 것
+five	다섯
+covenant	언약, 계약
+heaven	하늘, 천국
+kingdom	나라, 왕국, 통치
+dead	죽은, 죽은 자들
+armies	군대들 (army의 복수)
+kings	왕들 (king의 복수)
+wicked	악한, 악인
+four	넷
+lived	살았다 (live의 과거)
+concerning	~에 관하여, ~에 대하여
+silver	은, 은화
+aaron	아론
+twenty	스물, 20
+daughter	딸
+stand	서다, 서 있다
+field	밭, 들
+flesh	육체, 살, 육신
+righteousness	의, 의로움
+both	둘 다, 양쪽 모두
+struck	쳤다, 때렸다 (strike의 과거)
+without	~없이, ~이 없이
+dwell	거하다, 살다
+back	뒤, 등; 돌아오다
+sight	시야, 눈; 보는 것
+blessed	복을 받은, 복된; 찬송하리로다 (bless의 과거)
+stood	섰다 (stand의 과거)
+told	말했다, 알렸다 (tell의 과거)
+turn	돌리다, 돌이키다, 변하다
+taken	취해진, 데려간 (take의 과거분사)
+cause	원인, 까닭; ~하게 하다
+rest	쉼, 안식; 남은 것; 쉬다
+wilderness	광야, 들
+comes	온다 (come의 3인칭)
+can	~할 수 있다
+surely	분명히, 정녕
+tent	장막, 천막
+night	밤
+righteous	의로운, 옳은
+burnt	탄, 불탄; 번제 (burnt offering)
+listen	듣다, 귀 기울이다
+mighty	강한, 능한, 용사
+fear	두려움, 두려워하다; 경외
+being	존재, 있는 것; ~하면서 (be의 현재분사)
+today	오늘
+babylon	바벨론, 바빌론
+die	죽다
+offerings	제물들 (offering의 복수)
+each	각각, 각
+solomon	솔로몬
+cast	던지다, 던져 넣다, 내쫓다
+waters	물들, 바다들 (water의 복수)
+end	끝, 마지막
+middle	가운데, 중간
+whose	누구의, ~의 것
+chief	으뜸의, 우두머리
+very	매우, 대단히; 바로 그
+return	돌아오다, 돌아가다
+nothing	아무것도 없음, 아무것도 ~않다
+spoken	말한, 말해진 (speak의 과거분사)
+become	되다
+gate	문, 성문
+killed	죽였다 (kill의 과거)
+only	오직, 단지; 유일한
+written	기록된, 쓰여진 (write의 과거분사)
+won't	~하지 않을 것이다 (will not)
+everyone	모든 사람, 누구나
+turned	돌이켰다, 돌았다 (turn의 과거)
+having	가진, ~하면서 (have의 현재분사)
+seen	본 (see의 과거분사)
+princes	방백들, 고관들 (prince의 복수)
+feet	발들 (foot의 복수)
+while	~하는 동안, ~하는 사이
+long	긴, 오래된; 오랫동안
+month	달, 월
+full	가득한, 충만한
+does	한다 (do의 3인칭)
+deliver	건지다, 구원하다, 넘겨주다
+anger	분노, 노
+afraid	두려워하는, 무서워하는
+philistines	블레셋 사람들
+jews	유대인들
+light	빛, 등불; 가벼운
+delivered	건졌다, 넘겨주었다 (deliver의 과거)
+levites	레위인들
+gathered	모았다, 모였다 (gather의 과거)
+mother	어머니
+sky	하늘
+well	우물, 샘; 잘
+daughters	딸들 (daughter의 복수)
+here	여기
+world	세상, 세계
+faith	믿음, 신앙
+wine	포도주
+tribe	지파, 부족
+disciples	제자들
+destroy	멸망시키다, 파괴하다
+body	몸, 육체; 시체
+multitude	무리, 많은 사람
+army	군대
+whoever	누구든지 ~하는 사람
+yourself	너 자신, 스스로
+iniquity	죄악, 불의
+prophet	선지자, 예언자
+please	제발, 부디; 기쁘게 하다
+most	가장, 대부분
+between	~사이에
+enemies	원수들 (enemy의 복수)
+wrath	진노, 분노
+seek	찾다, 구하다
+prophets	선지자들
+built	지었다, 세웠다 (build의 과거)
+pass	지나가다, 건너가다
+inheritance	기업, 유산, 상속
+little	작은, 적은
+power	능력, 권세, 힘
+gods	신들 (god의 복수)
+same	같은, 동일한
+walk	걷다, 행하다
+offer	드리다, 제물로 바치다, 제공하다
+send	보내다
+yourselves	너희 자신, 스스로
+laid	놓았다, 눕혔다 (lay의 과거)
+abraham	아브라함
+whole	온, 전체의
+kill	죽이다
+pharaoh	바로 (애굽 왕)
+morning	아침
+praise	찬양, 찬양하다
+much	많은, 많이
+died	죽었다 (die의 과거)
+war	전쟁
+joseph	요셉
+wisdom	지혜
+works	일들, 행한 일들 (work의 복수)
+ten	열, 10
+fell	떨어졌다, 넘어졌다 (fall의 과거)
+cubits	규빗 (길이 단위)
+asked	물었다, 청했다 (ask의 과거)
+joshua	여호수아
+strong	강한, 굳센
+temple	성전, 성막
+ground	땅, 흙, 마당
+serve	섬기다, 봉사하다
+far	먼, 멀리
+fall	떨어지다, 넘어지다
+fruit	열매, 과일
+peoples	민족들, 백성들 (people의 복수)
+oil	기름
+unclean	부정한, 더러운
+mountain	산
+wise	지혜로운, 현명한
+kindness	인자, 친절, 자비
+truth	진리, 참
+known	알려진, 아는 (know의 과거분사)
+sins	죄들 (sin의 복수)
+male	남자, 남성
+within	~안에, ~안에서
+gone	간, 떠난 (go의 과거분사)
+ways	길들, 행실 (way의 복수)
+show	보이다, 보여 주다
+assembly	회중, 집회
+food	음식, 양식
+sheep	양들 (단·복수)
+strength	힘, 능력
+six	여섯
+lay	눕다, 두다 (lie의 과거)
+though	비록 ~일지라도
+border	경계, 지경
+can't	~할 수 없다 (cannot)
+places	곳들, 장소들 (place의 복수)
+country	땅, 나라, 시골
+inhabitants	주민들, 거민들
+stone	돌
+burned	불태웠다, 탔다 (burn의 과거)
+living	살아 있는; 생활 (live의 현재분사)
+ark	궤 (언약궤·방주)
+jordan	요단
+houses	집들 (house의 복수)
+let's	~하자 (let us)
+tree	나무
+angel	천사
+offspring	후손, 자손
+third	셋째, 세 번째
+second	둘째, 두 번째; 초
+child	아이, 자녀
+still	아직, 여전히; 고요한
+judge	재판장, 사사; 판단하다
+elders	장로들 (elder의 복수)
+twelve	열둘, 12
+thirty	서른, 30
+returned	돌아왔다 (return의 과거)
+sacrifice	제사, 희생제물; 바치다
+above	위에, ~위에
+save	구원하다, 구하다
+loving	사랑하는 (love의 현재분사)
+times	때들, 횟수 (time의 복수)
+began	시작했다 (begin의 과거)
+rejoice	기뻐하다, 즐거워하다
+door	문
+wall	성벽, 벽
+throne	보좌, 왕좌
+book	책, 두루마리; 기록
+women	여자들 (woman의 복수)
+mountains	산들 (mountain의 복수)
+judgment	심판, 판단
+families	가족들, 족속들 (family의 복수)
+find	찾다, 발견하다
+coming	오는 중인, 오심 (come의 현재분사)
+poor	가난한, 불쌍한
+ephraim	에브라임
+receive	받다, 영접하다
+born	태어난 (bear의 과거분사)
+able	할 수 있는, 능한
+broken	부러진, 상한 (break의 과거분사)
+news	소식, 기쁜 소식
+joy	기쁨, 즐거움
+battle	전투, 싸움
+must	~해야 한다 (의무)
+moab	모압
+new	새로운, 새
+destroyed	멸망시켰다, 파괴되었다 (destroy의 과거)
+isn't	~이 아니다 (is not)
+sat	앉았다 (sit의 과거)
+build	짓다, 세우다
+enter	들어가다
+understanding	명철, 지각, 이해
+whatever	무엇이든지
+filled	채웠다, 가득 찼다 (fill의 과거)
+stones	돌들 (stone의 복수)
+sanctuary	성소, 성전
+darkness	어두움, 흑암
+remember	기억하다, 기념하다
+knowledge	지식, 앎
+bear	낳다, 지다, 견디다; 곰
+cry	부르짖다, 외치다; 울부짖음
+answer	대답, 대답하다
+carried	옮겼다, 메었다 (carry의 과거)
+reigned	통치했다 (reign의 과거)
+heads	머리들, 우두머리들 (head의 복수)
+believe	믿다, 신뢰하다
+salvation	구원
+lest	~하지 않도록, ~할까 두려워
+nation	나라, 민족
+such	그러한, 이와 같은
+benjamin	베냐민
+fifty	쉰, 50
+kept	지켰다, 보관했다 (keep의 과거)
+part	부분, 편; 나누다
+zion	시온
+forty	마흔, 40
+valley	골짜기, 골
+reign	통치, 통치하다
+look	보다, 바라보다
+lands	땅들, 지역들 (land의 복수)
+sun	해, 태양
+peter	베드로
+camp	진영, 진치다
+river	강, 시내
+sake	~을 위하여, 까닭
+happen	일어나다, 되다
+counted	세었다, 여겼다 (count의 과거)
+cried	외쳤다, 울었다 (cry의 과거)
+meal	음식, 식사; 소제(素祭)
+commandment	계명, 명령
+paul	바울
+trees	나무들 (tree의 복수)
+arose	일어났다 (arise의 과거)
+evening	저녁
+bore	낳았다, 지었다 (bear의 과거)
+pieces	조각들 (piece의 복수)
+commandments	계명들 (commandment의 복수)
+mercy	긍휼, 자비, 인자
+heavens	하늘들, 하늘
+bronze	놋, 청동
+gather	모이다, 모으다
+lives	목숨들, 생명들 (life의 복수); 살다 (live의 3인칭)
+father's	아버지의
+anything	무엇이든, 아무것도
+command	명령, 명령하다
+ask	묻다, 청하다, 구하다
+myself	나 자신, 스스로
+east	동쪽, 동방
+help	돕다, 도움
+passed	지나갔다 (pass의 과거)
+lifted	들어 올렸다 (lift의 과거)
+statutes	율례들, 규례들
+animals	짐승들, 동물들
+desire	원하다, 바라다; 소원
+moreover	또한, 게다가
+service	섬김, 예배, 봉사
+jeremiah	예레미야
+indeed	참으로, 실로
+number	수, 숫자; 세다
+honor	존귀, 영예; 공경하다
+meeting	모임, 회막(성막)
+open	열린, 열다
+manasseh	므낫세
+departed	떠났다 (depart의 과거)
+pasture	꼴, 목장, 풀밭
+appointed	정했다, 세웠다 (appoint의 과거)
+anyone	누구든지, 아무도
+going	가는 중인 (go의 현재분사)
+fled	도망쳤다 (flee의 과거)
+get	얻다, 가다
+gates	문들, 성문들 (gate의 복수)
+hope	소망, 바람, 희망
+hold	잡다, 붙들다, 지키다
+gives	준다 (give의 3인칭)
+samuel	사무엘
+david's	다윗의
+firstborn	맏아들, 장자
+south	남쪽, 남방
+whether	~인지 아닌지
+grace	은혜, 은총
+presence	임재, 면전, 앞
+rose	일어났다 (rise의 과거); 장미
+money	돈, 은전
+ones	사람들, 것들 (one의 복수)
+joab	요압
+wind	바람, 기운
+throughout	~내내, ~전체에
+half	절반, 반
+received	받았다 (receive의 과거)
+fine	좋은, 고운; 벌금
+north	북쪽, 북방
+vessels	그릇들, 기물들
+sabbath	안식일
+burn	태우다, 타다
+feast	절기, 잔치, 축제
+court	뜰, 궁정, 재판정
+incense	향, 분향
+leave	떠나다, 두고 가다, 남기다
+wood	나무, 목재
+looked	보았다 (look의 과거)
+prince	방백, 왕자, 고관
+chosen	택한, 선택된 (choose의 과거분사)
+counsel	계략, 충고, 모략
+certainly	확실히, 분명히
+just	의로운, 공의로운; 방금, 단지
+rise	일어나다, 오르다
+lie	거짓말; 눕다, 놓여 있다
+family	가족, 족속
+certain	어떤, 확실한
+congregation	회중, 총회
+break	깨뜨리다, 끊다; 부러뜨리다
+gilead	길르앗
+hezekiah	히스기야
+could	~할 수 있었다 (can의 과거)
+livestock	가축들
+generations	세대들 (generation의 복수)
+arise	일어나다, 일어나라
+makes	만든다, 삼는다 (make의 3인칭)
+wickedness	악함, 악행
+outside	밖, 바깥
+portion	분깃, 몫, 부분
+isaac	이삭
+followed	따랐다 (follow의 과거)
+sit	앉다
+hill	산, 언덕
+opened	열었다, 열렸다 (open의 과거)
+spread	펴다, 퍼뜨리다
+seventh	일곱째, 칠 일
+assyria	앗수르
+wives	아내들 (wife의 복수)
+slain	죽임당한, 살해된 (slay의 과거분사)
+since	~이후로, ~때문에
+sinned	죄를 지었다 (sin의 과거)
+plunder	탈취물, 노략; 약탈하다
+better	더 나은, 더 좋은
+ears	귀들 (ear의 복수)
+lips	입술들 (lip의 복수)
+rock	반석, 바위
+justice	공의, 정의
+tabernacle	성막, 장막
+john	요한
+samaria	사마리아
+husband	남편
+meet	만나다, 마주치다; 적합한
+grain	곡식, 곡물
+sing	노래하다, 찬송하다
+clean	깨끗한, 정한
+entered	들어갔다 (enter의 과거)
+animal	짐승, 동물
+dust	흙, 티끌, 먼지
+alone	혼자, 홀로; 오직
+none	아무도 ~않다, 아무것도 ~않다
+jonathan	요나단
+ate	먹었다 (eat의 과거)
+perish	멸망하다, 죽다
+horses	말들 (horse의 복수)
+flock	양 떼, 무리
+strike	치다, 때리다
+hearts	마음들 (heart의 복수)
+bull	수소, 황소
+beloved	사랑하는, 사랑받는
+bless	복을 주다, 축복하다, 찬송하다
+lies	거짓말들 (lie의 복수); 눕다 (lie의 3인칭)
+teach	가르치다
+raised	일으켰다, 높였다 (raise의 과거)
+fat	기름진, 살진; 기름
+offered	드렸다, 바쳤다 (offer의 과거)
+tribes	지파들 (tribe의 복수)
+depart	떠나다, 출발하다
+chariots	병거들 (chariot의 복수)
+immediately	즉시, 곧
+cloud	구름
+edom	에돔
+encamped	진을 쳤다 (encamp의 과거)
+beyond	~너머에, ~밖에
+ordinances	규례들, 의식들
+sister	자매, 누이
+master	주인, 선생, 주
+goes	간다 (go의 3인칭)
+sought	찾았다, 구했다 (seek의 과거)
+desolate	황폐한, 황무지
+garments	옷들, 의복들 (garment의 복수)
+clothing	의복, 옷
+baal	바알
+carry	나르다, 메다, 지니다
+saved	구원했다, 구했다 (save의 과거)
+idols	우상들 (idol의 복수)
+destruction	멸망, 파괴
+finished	마쳤다, 끝났다 (finish의 과거)
+prepared	준비했다 (prepare의 과거)
+neighbor	이웃, 이웃 사람
+woe	화, 재앙, 슬픔
+sound	소리; 건전한
+eye	눈
+thanks	감사, 감사합니다
+walked	걸었다, 행했다 (walk의 과거)
+favor	은혜, 호의, 은총
+thus	이와 같이, 이렇게, 그리하여
+curse	저주, 저주하다
+famine	기근, 흉년
+next	다음의, 옆의
+ammon	암몬
+wait	기다리다, 바라다
+pillars	기둥들 (pillar의 복수)
+prayer	기도
+pray	기도하다
+anointed	기름 부은, 기름부음 받은 (anoint의 과거)
+free	자유한, 자유롭게 하다
+labor	수고, 노동; 수고하다
+buried	묻었다, 장사 지냈다 (bury의 과거)
+worship	예배, 경배; 예배하다
+follow	따르다
+present	현재의; 드리다, 나아가다
+captains	장관들, 대장들 (captain의 복수)
+hidden	숨겨진, 감추인 (hide의 과거분사)
+alive	살아 있는
+never	결코 ~않다, 한 번도 ~않다
+possession	소유, 기업
+flee	도망치다, 피하다
+absalom	압살롬
+stayed	머물렀다 (stay의 과거)
+captain	대장, 장관
+linen	세마포, 베
+enemy	원수, 적
+captivity	포로, 사로잡힘
+angry	화난, 노한
+lot	제비; 몫
+bow	활; 절하다, 몸을 굽히다
+lamb	어린양, 새끼 양
+tongue	혀, 언어
+beginning	처음, 시작
+rain	비, 비를 내리다
+bound	묶인, 결박된 (bind의 과거분사)
+named	이름한, 불린 (name의 과거)
+iron	철, 쇠
+served	섬겼다 (serve의 과거)
+possess	소유하다, 차지하다
+fight	싸우다, 전투
+pure	순전한, 깨끗한
+jeroboam	여로보암
+elijah	엘리야
+caused	일으켰다, 하게 했다 (cause의 과거)
+understand	깨닫다, 이해하다
+lift	들다, 들어 올리다
+led	이끌었다 (lead의 과거)
+revealed	나타냈다, 계시했다 (reveal의 과거)
+plague	재앙, 염병
+bones	뼈들 (bone의 복수)
+seventy	일흔, 70
+covered	덮었다 (cover의 과거)
+generation	세대
+ear	귀
+poured	쏟았다, 부었다 (pour의 과거)
+kind	친절한; 종류
+eaten	먹은 (eat의 과거분사)
+stay	머물다, 머무르다
+clothes	옷, 의복
+trouble	환난, 고난, 근심
+utterly	온전히, 철저히
+image	형상, 우상
+egyptians	애굽 사람들
+swore	맹세했다 (swear의 과거)
+names	이름들 (name의 복수)
+guard	지키다, 경비병
+write	쓰다, 기록하다
+always	항상, 언제나
+fourth	넷째, 네 번째
+birds	새들 (bird의 복수)
+except	~을 제외하고
+angels	천사들
+standing	서 있는 (stand의 현재분사)
+speaking	말하는 (speak의 현재분사)
+hate	미워하다, 증오하다
+remain	남다, 남아 있다
+atonement	속죄, 화목
+canaan	가나안
+rich	부유한, 부요한
+small	작은
+glad	기쁜, 즐거운
+trust	신뢰하다, 의지하다
+nebuchadnezzar	느부갓네살
+sign	표적, 징조, 이적
+donkey	나귀
+esau	에서
+broke	깨뜨렸다 (break의 과거)
+width	너비, 넓이
+shut	닫다, 닫힌
+foot	발
+established	세웠다, 굳게 했다 (establish의 과거)
+foreigner	이방인, 외국인
+shekels	세겔 (화폐·무게 단위)
+remnant	남은 자, 남은 무리
+however	그러나, 아무리 ~해도
+saints	성도들
+prophesy	예언하다
+hour	시간, 때
+pharisees	바리새인들
+prostitute	창녀, 음녀
+lion	사자
+meat	고기, 음식
+shame	수치, 부끄러움
+greatly	크게, 대단히
+fallen	떨어진, 넘어진 (fall의 과거분사)
+prepare	준비하다
+consumed	소멸했다, 삼켰다 (consume의 과거)
+consider	생각하다, 헤아리다
+others	다른 사람들, 다른 것들
+refuge	피난처, 은신처
+declare	선포하다, 알리다
+pleasant	기쁜, 아름다운, 상쾌한
+exceedingly	심히, 대단히
+last	마지막의, 지난; 계속되다
+mind	마음, 생각
+doing	하는 것, 행함 (do의 현재분사)
+lamp	등불, 등잔
+jehoshaphat	여호사밧
+knows	안다 (know의 3인칭)
+deeds	행적, 행한 일들
+lambs	어린양들 (lamb의 복수)
+riches	부, 재물
+person	사람
+knew	알았다 (know의 과거)
+traveled	여행했다 (travel의 과거)
+sacrifices	제사들, 희생제물들
+table	상, 식탁
+eight	여덟
+length	길이
+believed	믿었다 (believe의 과거)
+bowed	절했다, 몸을 굽혔다 (bow의 과거)
+behind	뒤에, 뒤로
+draw	끌다, 당기다, 나아가다
+blind	맹인, 눈먼
+gentiles	이방인들
+daniel	다니엘
+sleep	잠, 자다
+faces	얼굴들 (face의 복수)
+flocks	양 떼들 (flock의 복수)
+captive	포로, 사로잡힌
+hide	숨기다, 감추다
+early	일찍, 이른
+want	원하다, 바라다; 부족
+cover	덮다, 가리다
+hair	머리털, 털
+vain	헛된, 공허한
+waste	황폐, 낭비; 황폐케 하다
+continually	계속하여, 늘
+increase	증가하다, 번성하다
+branches	가지들 (branch의 복수)
+song	노래, 찬송
+faithful	신실한, 충성스러운
+goat	염소
+healed	고쳤다, 나았다 (heal의 과거)
+villages	마을들 (village의 복수)
+fulfilled	이루었다, 성취되었다 (fulfill의 과거)
+sold	팔았다 (sell의 과거)
+committed	범했다, 맡겼다 (commit의 과거)
+rulers	통치자들, 관원들
+dry	마른, 건조한
+birth	출생, 탄생
+wash	씻다
+pit	구덩이, 웅덩이
+sick	병든, 아픈
+listened	들었다 (listen의 과거)
+household	집안, 가족
+gad	갓
+cup	잔, 컵
+reason	이유, 까닭
+souls	영혼들 (soul의 복수)
+exalted	높임받은, 높이다 (exalt의 과거)
+abundance	풍성함, 넘침
+teaching	가르침, 교훈
+greater	더 큰
+along	~을 따라, 함께
+garment	옷, 의복
+vision	환상, 이상, 보이는 것
+seeing	보는 것 (see의 현재분사)
+matter	일, 문제, 사건
+room	방, 자리
+mother's	어머니의
+obey	순종하다, 따르다
+goats	염소들 (goat의 복수)
+reproach	수치, 비방
+messengers	사자들, 전령들
+wouldn't	~하지 않을 것이다 (would not)
+passover	유월절
+testimony	증거, 증언
+abominations	가증한 일들, 우상들
+authority	권세, 권위
+amen	아멘 (진실로 그렇습니다)
+everything	모든 것
+cursed	저주받은 (curse의 과거분사)
+oh	오, 아 (감탄사)
+womb	태, 모태
+rams	숫양들 (ram의 복수)
+watch	지켜보다, 파수하다; 파수꾼
+pour	쏟다, 붓다
+acts	행위들, 행한 일들 (act의 복수)
+signs	표적들, 징조들 (sign의 복수)
+yours	네 것, 너희의 것
+dream	꿈, 꿈꾸다
+precious	귀한, 보배로운
+rod	지팡이, 막대기
+brings	가져온다 (bring의 3인칭)
+skin	가죽, 피부
+selah	셀라 (시편의 묵상·간주 표시)
+top	꼭대기, 위
+witness	증인, 증거; 증언하다
+golden	금으로 된, 황금의
+reuben	르우벤
+white	흰, 하얀
+beside	~옆에, ~곁에; ~외에
+pay	지불하다, 갚다
+eleazar	엘르아살
+perfect	완전한, 온전한
+true	참된, 진실한
+female	여자, 여성
+sixty	예순, 60
+youth	청년, 젊음
+everlasting	영원한, 영구한
+vineyard	포도원
+appeared	나타났다 (appear의 과거)
+affliction	환난, 고난
+takes	취한다, 가져간다 (take의 3인칭)
+levi	레위
+apart	따로, 떨어져
+worthy	합당한, 자격 있는
+fought	싸웠다 (fight의 과거)
+ruler	통치자, 관원
+wings	날개들 (wing의 복수)
+eternal	영원한, 영생의
+ahab	아합
+chaldeans	갈대아 사람들
+beautiful	아름다운
+cattle	가축, 소
+hebron	헤브론
+dan	단
+unless	~하지 않는 한
+parts	부분들 (part의 복수)
+bed	침대, 잠자리
+defect	흠, 결점
+nevertheless	그럼에도 불구하고
+clothed	옷 입은 (clothe의 과거분사)
+tents	장막들 (tent의 복수)
+bethel	벧엘
+escape	피하다, 도망치다, 탈출
+loves	사랑한다 (love의 3인칭)
+trespass	범죄, 허물
+think	생각하다, 여기다
+ready	준비된, 준비하다
+walls	성벽들, 벽들 (wall의 복수)
+galilee	갈릴리
+scattered	흩어졌다, 흩뿌렸다 (scatter의 과거)
+wept	울었다 (weep의 과거)
+ever	언제나, 한 번이라도
+lebanon	레바논
+doors	문들 (door의 복수)
+syria	수리아, 시리아
+simon	시몬
+harvest	추수, 수확
+forsaken	버림받은, 버린 (forsake의 과거분사)
+thousands	천들, 수천 (thousand의 복수)
+neck	목
+longer	더 긴; 더 이상
+edge	가장자리, 날
+wrote	썼다 (write의 과거)
+measure	척량, 기준; 재다
+delight	기쁨, 즐거움
+blessing	복, 축복
+sitting	앉아 있는 (sit의 현재분사)
+few	적은, 몇
+troubled	괴로워하는, 고난당한 (trouble의 과거분사)
+looking	보고 있는 (look의 현재분사)
+abomination	가증한 것, 혐오
+arm	팔, 힘
+read	읽다
+scribes	서기관들
+front	앞, 전면
+too	너무, 또한
+remains	남은 것들; 남아 있다 (remain의 3인칭)
+west	서쪽, 서방
+horns	뿔들 (horn의 복수)
+lying	누운, 거짓된 (lie의 현재분사)
+judged	심판했다, 판단했다 (judge의 과거)
+mine	나의 것
+prison	옥, 감옥
+vine	포도나무
+speaks	말한다 (speak의 3인칭)
+mixed	섞인, 혼합된 (mix의 과거분사)
+false	거짓의, 거짓된
+burning	타는, 불타는 (burn의 현재분사)
+taught	가르쳤다 (teach의 과거)
+divided	나누었다, 갈라졌다 (divide의 과거)
+rule	다스리다, 통치하다; 규칙
+fish	물고기
+shechem	세겜
+home	집, 가정
+happened	일어났다 (happen의 과거)
+adversaries	대적자들
+wave	물결; 흔들다
+desolation	황폐, 황무지
+seed	씨, 후손
+rooms	방들 (room의 복수)
+lead	이끌다, 인도하다
+# --- 보충: 빈도 상위 미수록 단어 + 성경 핵심 어휘 ---
+israel	이스라엘
+mount	산 (고유명사 앞에 붙는 '산'); 타다
+sheol	스올, 음부 (죽은 자의 세계)
+appearance	모습, 나타남, 외모
+grass	풀, 잔디
+cherubim	그룹들 (법궤 위의 천사 형상)
+devour	삼키다, 집어삼키다
+observe	지키다, 준수하다; 관찰하다
+deep	깊은; 깊음, 심연
+amorites	아모리 사람들
+stretched	내민, 편 (stretch의 과거)
+tomb	무덤, 무덤에 장사하다
+feed	먹이다, 기르다
+company	무리, 일행; 교제
+upright	정직한, 올바른
+loud	큰소리의, 큰
+jericho	여리고
+endures	영존하다, 견디다 (endure의 3인칭)
+psalm	시, 시편
+ashamed	부끄러워하는
+upward	위로, 위쪽으로
+tenth	열째; 십분의 일
+inherit	상속하다, 기업으로 받다
+else	다른, 그 밖에
+oath	맹세, 서약
+raise	일으키다, 높이다, 세우다
+inner	안의, 내면의
+trumpet	나팔, 나팔을 불다
+need	필요, 필요로 하다
+needy	곤궁한 자, 가난한 자
+foolish	어리석은, 미련한
+streets	거리들 (street의 복수)
+surface	표면, 지면
+height	높이, 높음
+moved	움직였다, 감동되었다 (move의 과거)
+damascus	다메섹
+defiled	더럽혀진, 부정하게 된 (defile의 과거분사)
+likewise	이와 같이, 마찬가지로
+testify	증언하다, 증거하다
+fool	미련한 자, 어리석은 자
+friends	친구들 (friend의 복수)
+apostles	사도들 (apostle의 복수)
+fifth	다섯째, 다섯 번째
+violence	폭력, 강포
+ship	배
+establish	세우다, 굳게 하다
+afterward	그 후에, 나중에
+ourselves	우리 자신, 스스로
+afflicted	고난당하는, 괴로워하는
+once	한 번, 일찍이, ~한 때에
+unleavened	누룩 없는, 무교의
+officers	관리들, 장교들
+forget	잊다, 잊어버리다
+burden	짐, 무거운 짐
+crown	관, 왕관, 면류관
+forgive	용서하다, 사하다
+seat	자리, 보좌
+bashan	바산
+balaam	발람
+fail	실패하다, 없어지다
+abner	아브넬
+thoughts	생각들 (thought의 복수)
+count	세다, 여기다; 수
+shepherd	목자, 양치는 자
+parable	비유
+disciple	제자
+sinner	죄인
+tax	세금, 세
+collector	세리, 거두는 자
+centurion	백부장
+leper	나병환자
+demon	귀신, 악귀
+devil	마귀
+satan	사탄, 사단
+resurrection	부활
+crucify	십자가에 못 박다
+baptize	세례를 주다, 세례를 베풀다
+repent	회개하다
+miracle	기적, 이적
+scripture	성경, 성경 말씀
+prophecy	예언, 예언의 말씀
+creation	창조, 피조물
+creator	창조자, 조물주
+almighty	전능한, 전능자
+savior	구원자, 구세주
+messiah	메시아
+gospel	복음
+gentile	이방인
+pharisee	바리새인
+sadducee	사두개인
+scribe	서기관
+elder	장로, 연장자
+apostle	사도
+synagogue	회당
+promise	약속, 약속하다
+desert	광야, 사막
+wheat	밀
+mustard	겨자
+fig	무화과
+olive	감람, 올리브
+hell	지옥, 음부
+cross	십자가; 건너다
+rabbi	랍비, 선생
+hallelujah	할렐루야 (여호와를 찬양하라)
+hosanna	호산나 (구원하소서)
+worthy	합당한, 자격 있는

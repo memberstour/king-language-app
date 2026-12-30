@@ -1,0 +1,27 @@
+{
+  "name": "킹성경 — 한·영·중 3개 국어 성경 공부",
+  "short_name": "킹성경",
+  "description": "개역한글·World English Bible·和合本 세 역본을 절마다 나란히 읽고, 3개 국어 음성으로 듣기(연속 재생·수면 타이머), 단어를 눌러 뜻·병음·숙어 확인, 빈칸 암송과 A4 학습지·단어장 인쇄로 공부하는 성경 PWA.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#5b21b6",
+  "lang": "ko",
+  "dir": "ltr",
+  "categories": ["education", "books"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "오늘의 말씀", "short_name": "오늘", "url": "./#today", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
+    { "name": "성경 읽기", "short_name": "읽기", "url": "./#read", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
+    { "name": "음성으로 듣기", "short_name": "듣기", "url": "./#listen", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
+    { "name": "빈칸 암송", "short_name": "암송", "url": "./#quiz", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] }
+  ]
+}

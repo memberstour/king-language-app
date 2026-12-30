@@ -9,6 +9,7 @@
 | **킹링고 입문** | <https://memberstour.github.io/king-language-app/beginner/> | 러시아어 · 스페인어 · 베트남어 **완전 처음** 과정 · 읽기·쓰기(문자/성조) + 손글씨 연습장 |
 | **킹한자** | <https://memberstour.github.io/king-language-app/hanja/> | 한국어문회 7급~3급 배정한자 1,817자 · 훈과 음 · 부수/획수 · 🎬 한자 원리 4컷 만화 56편 · 격자 연습장 · 실전 모의고사 · A4 학습지 |
 | **킹아카데미** | <https://memberstour.github.io/king-language-app/academy/> | 7과목 통합 학습 허브 · 국어/과학/사회/한국사 학습관 · 개뼈노트 · 약점 클리닉 · 오늘의 미션 · D-Day · 교과 문해력 · 전 영역 평가와 리포트 · 🏫 클래스데이 전과목 팩(쌍둥이 문항·백지테스트·관리형 독서실) · 🌟 v4 통합 팩(라스북 인문·융합 탐구 · 구몬식 100% 주관식·손글씨 풀이 · 온리원 말뼈사전·메타인지 핀셋 코치) |
+| **킹성경** | <https://memberstour.github.io/king-language-app/bible/> | 한·영·중 3개 국어 성경 공부 — 개역한글·World English Bible·和合本 **66권 1,189장 전체** 절별 병렬 읽기 · 단어를 누르면 뜻·병음·숙어 사전(영어 1,084표제어·숙어 77, 중국어 636단어·성구 53, 한자 병음 3,031자) · 🎧 「음성으로 듣기」 연속 재생 플레이어(언어 순서 7종·절 반복 1/2/3/무한·따라 말하기 간격 0/2/4초·속도 0.6~1.2x·다음 장 자동 이어듣기·수면 타이머 15/30분/장 끝까지·자동 스크롤) · 오늘의 3개 국어 말씀 · 빈칸 암송 퀴즈 · 검색 · 내 단어장(복습·A4 인쇄) · A4 3개 국어 학습지 1쪽 인쇄 |
 
 세 앱은 각각 독립된 PWA입니다. `manifest.json`, `sw.js`, 아이콘, `localStorage` 키가
 서로 다르므로 한 홈 화면에 나란히 설치해도 기록이 섞이지 않습니다.
@@ -30,6 +31,10 @@ academy/                                    ← 앱 4 (킹아카데미)
   js/data.js  js/data-science.js  js/data-social.js  js/data-history.js
   js/data-linked.js  js/data-spots.js  js/data-reading.js  js/data-plato.js  js/data-classday.js
   js/plato.js  js/classday.js  js/store.js  js/app.js
+bible/                                      ← 앱 6 (킹성경 · 한·영·중 3개 국어 성경)
+  index.html  manifest.json  sw.js  css/styles.css  js/app.js  js/featured.js
+  data/index.json  data/{ko,en,zh}/01~66.json  data/dict-en.json  data/dict-zh.json  data/pinyin.json
+  (빌더: tools/build_bible_data.py · tools/build_bible_dicts.py · tools/make_bible_icons.py · 점검: tools/bible_live_check.py)
 tools/                                      ← 아이콘 생성, 헤드리스 점검, 배포
 dist/kinglingo-standalone.html              ← 앱 1 단일 파일 빌드
 ```

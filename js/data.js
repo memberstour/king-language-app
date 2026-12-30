@@ -536,7 +536,8 @@
       { name: "킹링고", desc: "영어 · 중국어 · 일본어", href: "./", active: true },
       { name: "킹링고 입문", desc: "러시아어 · 스페인어 · 베트남어", href: "./beginner/" },
       { name: "킹한자", desc: "한자 읽기 · 따라 쓰기", href: "./hanja/" },
-      { name: "킹아카데미", desc: "7과목 통합 학습 · 클래스데이 팩", href: "./academy/" }
+      { name: "킹아카데미", desc: "7과목 통합 학습 · 클래스데이 팩", href: "./academy/" },
+      { name: "킹성경", desc: "한·영·중 3개 국어 성경 공부", href: "./bible/" }
     ]
   };
 })(typeof window !== "undefined" ? window : this);
